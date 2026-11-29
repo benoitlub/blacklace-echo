@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "@/styles/max-liberty.css";
 
-type Props = { onBack: () => void };
+type Props = { onBack: () => void; fromPort?: boolean };
 type Cocktail = { name: string; note: string; story: string; vision: string; sound: number; clue: string };
 const drinks: Cocktail[] = [
   { name: "La Violette de Feuch", note: "Gin, fraise, citron, Curaçao bleu et Ginger Beer", story: "Le cocktail de la Fée Belette.", vision: "violette", sound: 720, clue: "Une lueur de la Belette traverse les fleurs." },
@@ -13,7 +13,7 @@ const drinks: Cocktail[] = [
 const DURATION = 25000;
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
 
-export default function MaxLiberty({ onBack }: Props) {
+export default function MaxLiberty({ onBack, fromPort = false }: Props) {
   const [sound, setSound] = useState(false);
   const [tablet, setTablet] = useState(false);
   const [dialogueLine, setDialogueLine] = useState(0);
@@ -104,7 +104,7 @@ export default function MaxLiberty({ onBack }: Props) {
       {active !== null && intensity !== "off" && <div className="max-visions" />}
     </div>
     <header className="max-header">
-      <button onClick={onBack}>← HoloMap</button>
+      {fromPort ? <a href={`${import.meta.env.BASE_URL}port/`} style={{color:"inherit"}}>← Port de Porsa Rotas</a> : <button onClick={onBack}>← HoloMap</button>}
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
       <button aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>
