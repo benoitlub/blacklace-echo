@@ -69,6 +69,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [foundMosaic, setFoundMosaic] = useState(false);
   const [marketInspected, setMarketInspected] = useState(false);
   const [dialogueLine, setDialogueLine] = useState(0);
+  const [teaTopic, setTeaTopic] = useState<string | null>(null);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLElement>(null);
@@ -79,6 +80,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
   const resident = residents.find(item => item.actor === selectedActor);
+  const teaReplies: Record<string,string> = { island: "Ici, même les chemins ont des histoires. Tu devrais prendre le temps de te perdre dans Rotas.", marty: "Marty ? Il rêve de transformer chaque instant en piste de danse. Même les pauses thé.", feuch: "Le Feuch, c’est l’esprit de la fête. Pas besoin de le chercher : parfois, la fête te trouve.", loft: "Mon loft est mon refuge. Mais aujourd’hui, je préfère les terrasses et un peu de compagnie." };
   const baseHeight = Math.max(size.height, size.width / scene.ratio);
   const baseWidth = baseHeight * scene.ratio;
   const width = baseWidth * camera.zoom;
@@ -133,7 +135,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
-    setSceneId(id); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
+    setSceneId(id); setTeaTopic(null); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
     setCamera({ zoom: 1, x: .5, y: .5 }); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
@@ -251,6 +253,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
       <div className="rv-camera" aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
+      {sceneId === "tea" && !selected && !showResidents && <aside className="rv-note" aria-label="Conversation avec Natasha"><div className="rv-character-heading"><img className="rv-character-portrait" src={`${import.meta.env.BASE_URL}assets/rotas/Characters/natasha.webp`} alt="Natasha" /><div><span className="rv-eyebrow">SALON DE THÉ · RENCONTRE SCÉNARISÉE</span><h2>Natasha</h2></div></div><p className="rv-dialogue" aria-live="polite">{teaTopic ? teaReplies[teaTopic] : "Salut ! Tu viens t’asseoir un moment ? J’avais justement envie de discuter."}</p><div className="rv-resident-list">{Object.entries({island:"L’île",marty:"Marty",feuch:"Le Feuch",loft:"Ton loft"}).map(([id,label]) => <button key={id} type="button" aria-pressed={teaTopic === id} onClick={() => setTeaTopic(id)}>{label}</button>)}</div><p className="rv-dialogue-disclaimer">Dialogue scénarisé local, indépendant des présences en direct de Sherlock.</p></aside>}
       {(selected || showResidents) && <aside className="rv-note" aria-label={selected ? "Détail du lieu" : "Habitants de Rotas"}>
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={() => { setSelected(null); setSelectedActor(null); setShowResidents(false); }}>×</button>
         {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
