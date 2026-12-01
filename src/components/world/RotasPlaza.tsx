@@ -74,6 +74,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [dialogueLine, setDialogueLine] = useState(0);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&viewport.current)encounters=m.mountResidentEncounters(viewport.current,{place:"rotas",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
   useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&viewport.current)stage=m.mountAloisiaStage(viewport.current,"rotas",{gestureRoot:viewport.current.parentElement||viewport.current});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
   const faceButton = useRef<HTMLButtonElement>(null);
   const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
