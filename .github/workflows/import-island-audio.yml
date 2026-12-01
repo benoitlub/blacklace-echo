@@ -1,0 +1,31 @@
+name: Import island audio
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/import-island-audio.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          mkdir -p public/assets/audio
+          fetch_audio() {
+            curl --fail --location --retry 3 --user-agent 'BlacklaceIsland/1.0 (licensed game audio import)' "$1" -o /tmp/source-audio
+            ffprobe -v error -select_streams a:0 -show_entries stream=codec_name /tmp/source-audio
+            ffmpeg -nostdin -v error -y -i /tmp/source-audio -vn -c:a libvorbis -q:a 4 "$2"
+          }
+          fetch_audio https://opengameart.org/sites/default/files/space_ranger_seamless_loop.wav public/assets/audio/space-ranger.ogg
+          fetch_audio https://opengameart.org/sites/default/files/trance_adventure_bpm140_0.ogg public/assets/audio/trance-adventure.ogg
+          fetch_audio https://upload.wikimedia.org/wikipedia/commons/f/f1/Oceanwavescrushing.ogg public/assets/audio/ocean.ogg
+          fetch_audio https://upload.wikimedia.org/wikipedia/commons/3/38/Birds_forest.ogg public/assets/audio/birds.ogg
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/assets/audio
+          git diff --cached --quiet || git commit -m 'Import licensed island audio recordings'
+          git push
