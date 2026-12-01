@@ -17,6 +17,10 @@ const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-lib
 export default function MaxLiberty({ onBack }: Props) {
   const [sound, setSound] = useState(false);
   const [tablet, setTablet] = useState(false);
+  const [talk, setTalk] = useState(false);
+  const [full, setFull] = useState(false);
+  const visit = useRef<HTMLElement>(null);
+  useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));document.addEventListener("fullscreenchange",sync);sync();return ()=>document.removeEventListener("fullscreenchange",sync);},[]);
   const [dialogueLine, setDialogueLine] = useState(0);
   const [selected, setSelected] = useState(1);
   const [active, setActive] = useState<number | null>(null);
@@ -94,7 +98,7 @@ export default function MaxLiberty({ onBack }: Props) {
     try { if (!audio.current) audio.current = new AudioContext(); await audio.current.resume(); setSound(true); }
     catch { setSound(false); }
   }
-  function sip(index: number) { setSelected(index); setActive(index); setDialogueLine(2); }
+  function sip(index: number) { setSelected(index); setActive(index); setDialogueLine(2); setTablet(false); }
   const dialogue = [
     "Bienvenue au Max Liberty ! Installe-toi, la mer est à toi.",
     "Touche la tablette. Les verres vont apparaître sur le comptoir.",
@@ -107,7 +111,7 @@ export default function MaxLiberty({ onBack }: Props) {
   }, []);
 
   const effectClass = active === null || intensity === "off" ? "" : `max-perception--${drinks[active].vision} max-perception--${intensity}`;
-  return <section className="max-visit" role="dialog" aria-modal="true" aria-label="Visite du Max Liberty">
+  return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty">
     <div ref={world} className={`max-world ${effectClass}`} aria-hidden="true">
       <div className="max-backdrop" />
       {!missing && <img key={scene} className="max-photo" src={asset(scene === "bar" ? "bar-interieur.webp" : "bar-plage.webp")} alt="" onError={() => setMissing(true)} />}
@@ -115,15 +119,21 @@ export default function MaxLiberty({ onBack }: Props) {
       <div className="max-floating-title">MAX LIBERTY</div>
       {active !== null && intensity !== "off" && <div className="max-visions" />}
     </div>
-    <header className="max-header">
+    <header className="max-header" hidden>
       <button onClick={onBack}>← HoloMap</button>
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
       <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
       <button aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>
+    <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void visit.current?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
+    <button className="max-map-marker" onClick={onBack}>HoloMap ↖</button>
+    <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
+    <button className="max-beach-marker" onClick={()=>{setScene(v=>v==="bar"?"plage":"bar");setMissing(false);}}>{scene==="bar"?"Plage":"Comptoir"} ↔</button>
+    <button className="max-talk-marker" onClick={()=>{setTalk(v=>!v);setTablet(false);}}>Max</button>
+    <button className="max-audio-icon" aria-label={sound?"Couper le son":"Activer le son"} onClick={()=>void toggleSound()}>{sound?"♫":"♪"}</button>
     <div className="max-counter-stage">
-      <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
-        <span aria-hidden="true">▤</span> {tablet ? "Fermer la tablette" : "✦ Tablette du comptoir"}
+      <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setTalk(false); setDialogueLine(1); }}>
+        <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
       </button>
       {tablet && <div className="max-hologram" aria-label="Cocktails holographiques">
         <div className="max-holo-track">
@@ -138,17 +148,17 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>
       </div>}
     </div>
-    <div className="max-bottom max-bottom--immersive">
+    <div className="max-bottom max-bottom--immersive" hidden={!talk}>
       <div className="max-host max-dialogue" aria-live="polite">
         <div className="max-dialogue-portrait" aria-hidden="true">🍹</div>
-        <div><strong>MAX · Barman du Max Liberty</strong><p>{dialogue[dialogueLine]}</p>
+        <div><button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button><strong>MAX · Barman du Max Liberty</strong><p>{dialogue[dialogueLine]}</p>
           <div className="max-dialogue-actions">
             {dialogueLine < 2 && <button onClick={() => setDialogueLine(value => value + 1)}>Continuer →</button>}
-            <button onClick={() => { setTablet(true); setDialogueLine(1); }}>Voir les cocktails</button>
+            <button onClick={() => { setTablet(true); setTalk(false); setDialogueLine(1); }}>Voir les cocktails</button>
           </div>
         </div>
       </div>
-      <div className="max-compact-tools">
+      <div className="max-compact-tools" hidden>
         <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
         <button onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>↔ {scene === "bar" ? "Plage" : "Comptoir"}</button>
         {active !== null && <button onClick={stopEffect}>✕ Stop effet</button>}
