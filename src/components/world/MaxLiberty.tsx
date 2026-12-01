@@ -112,6 +112,7 @@ export default function MaxLiberty({ onBack }: Props) {
       <div className="max-backdrop" />
       {!missing && <img key={scene} className="max-photo" src={asset(scene === "bar" ? "bar-interieur.webp" : "bar-plage.webp")} alt="" onError={() => setMissing(true)} />}
       <div className="max-vignette" />
+      <div className="max-floating-title">MAX LIBERTY</div>
       {active !== null && intensity !== "off" && <div className="max-visions" />}
     </div>
     <header className="max-header">
