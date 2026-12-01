@@ -30,6 +30,7 @@ export default function MaxLiberty({ onBack }: Props) {
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
   const faceButton = useRef<HTMLButtonElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)encounters=m.mountResidentEncounters(world.current,{place:"max",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
   useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
   useEffect(()=>{
     if(!faceButton.current)return;
