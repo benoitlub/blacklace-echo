@@ -15,17 +15,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           mkdir -p public/assets/audio
-          fetch_audio() {
-            curl --fail --location --retry 3 --user-agent 'BlacklaceIsland/1.0 (licensed game audio import)' "$1" -o /tmp/source-audio
-            ffprobe -v error -select_streams a:0 -show_entries stream=codec_name /tmp/source-audio
-            ffmpeg -nostdin -v error -y -i /tmp/source-audio -vn -c:a libvorbis -q:a 4 "$2"
+          wiki_url() {
+            python3 -c 'import hashlib,sys,urllib.parse; n=sys.argv[1]; h=hashlib.md5(n.encode()).hexdigest(); print("https://upload.wikimedia.org/wikipedia/commons/"+h[0]+"/"+h[:2]+"/"+urllib.parse.quote(n))' "$1"
           }
-          fetch_audio https://opengameart.org/sites/default/files/space_ranger_seamless_loop.wav public/assets/audio/space-ranger.ogg
-          fetch_audio https://opengameart.org/sites/default/files/trance_adventure_bpm140_0.ogg public/assets/audio/trance-adventure.ogg
-          fetch_audio https://upload.wikimedia.org/wikipedia/commons/f/f1/Oceanwavescrushing.ogg public/assets/audio/ocean.ogg
-          fetch_audio https://upload.wikimedia.org/wikipedia/commons/3/38/Birds_forest.ogg public/assets/audio/birds.ogg
+          fetch_audio() {
+            local url="$1" dest="$2"
+            if curl --fail --location --retry 3 --user-agent 'BlacklaceIsland/1.0 (licensed game audio import)' "$url" -o /tmp/source-audio &&
+               ffmpeg -nostdin -v error -y -i /tmp/source-audio -map 0:a:0 -c:a libvorbis -q:a 4 /tmp/validated.ogg &&
+               ffprobe -v error -select_streams a:0 -show_entries stream=codec_name /tmp/validated.ogg; then
+              mv /tmp/validated.ogg "$dest"
+            else
+              echo "::warning::Failed to import $dest"
+            fi
+          }
+          fetch_audio https://opengameart.org/sites/default/files/trance_adventure_bpm140.ogg public/assets/audio/trance-adventure.ogg
+          fetch_audio "$(wiki_url Oceanwavescrushing.ogg)" public/assets/audio/ocean.ogg
+          fetch_audio "$(wiki_url Birds_forest.ogg)" public/assets/audio/birds.ogg
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/assets/audio
           git diff --cached --quiet || git commit -m 'Import licensed island audio recordings'
           git push
+          for file in trance-adventure ocean birds; do
+            test -s "public/assets/audio/$file.ogg" || exit 1
+          done
