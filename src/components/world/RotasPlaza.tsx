@@ -1,3 +1,4 @@
+import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
@@ -221,6 +222,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         }
       }}>
+      <SherlockCaption place="rotas" />
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
         onPointerLeave={() => { if (!pointers.current.size && !face.current?.active) resetLook(); }}
