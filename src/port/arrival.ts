@@ -63,7 +63,7 @@ function animate(now: number) {
 }
 get('enter').onclick = () => {
   // Fullscreen requires a user gesture; offer it as part of entering, without blocking arrival.
-  if (!document.fullscreenElement && root.requestFullscreen) void root.requestFullscreen().catch(() => {});
+  if (window.parent === window && !document.fullscreenElement && document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(() => {});
   if (phase !== 'quay') return;
   if (reduced.matches || !ready) { welcome(); return; }
   setPhase('crossing'); start = 0; frame = requestAnimationFrame(animate);
@@ -71,11 +71,13 @@ get('enter').onclick = () => {
 get('skip').onclick = welcome;
 get('next').onclick = () => { if (line < 2) { line++; updateLine(); } else setPhase('explore'); };
 get('explore').onclick = () => setPhase('explore');
-get('night-toggle').onclick = () => {
-  const night = root.dataset.night !== 'true'; root.dataset.night = String(night);
-  get('night-toggle').textContent = night ? '☀ Jour' : '☾ Nuit';
-  get('night-toggle').setAttribute('aria-pressed', String(night));
-};
+function syncIslandLight() {
+  const hour = new Date().getHours();
+  root.dataset.night = String(hour < 7 || hour >= 19);
+}
+syncIslandLight();
+const lightTimer = window.setInterval(syncIslandLight, 30000);
+window.addEventListener('pagehide', () => clearInterval(lightTimer));
 let pointer: { x: number; y: number; id: number } | undefined;
 function parallax(x: number, y: number) {
   if (reduced.matches || phase === 'crossing') return;
@@ -161,33 +163,6 @@ async function init() {
 installNavigation(root, reduced, () => phase, setPhase);
 void init();
 
-// A quiet local sea bed, generated only following an explicit gesture.
-let audio: AudioContext | undefined;
-let sea: AudioBufferSourceNode | undefined;
-get('sound-toggle').onclick = async () => {
-  try {
-    if (!audio) {
-      audio = new AudioContext();
-      const buffer = audio.createBuffer(1, audio.sampleRate * 4, audio.sampleRate);
-      const samples = buffer.getChannelData(0);
-      let smooth = 0;
-      for (let i = 0; i < samples.length; i++) { smooth = (smooth + .025 * (Math.random() * 2 - 1)) / 1.025; samples[i] = smooth * 2; }
-      sea = audio.createBufferSource(); sea.buffer = buffer; sea.loop = true;
-      const filter = audio.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 600;
-      const gain = audio.createGain(); gain.gain.value = .13;
-      sea.connect(filter).connect(gain).connect(audio.destination); sea.start();
-    } else if (audio.state === 'running') await audio.suspend(); else await audio.resume();
-    const on = audio.state === 'running';
-    get('sound-toggle').textContent = on ? 'Son : oui' : 'Son : non';
-    get('sound-toggle').setAttribute('aria-pressed', String(on));
-  } catch { get('sound-toggle').textContent = 'Son indisponible'; }
-};
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && audio?.state === 'running') {
-    void audio.suspend(); get('sound-toggle').textContent = 'Son : non'; get('sound-toggle').setAttribute('aria-pressed', 'false');
-  }
-});
-
 // Only project verified inhabitants onto the existing places. Movement remains
 // authoritative in Sherlock and its existing Rotas/HoloMap renderer.
 const endpoint = import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL;
@@ -212,4 +187,4 @@ async function refreshResidents() {
   } catch { document.querySelectorAll('.residents').forEach(element => element.textContent = ''); }
 }
 if (endpoint) { void refreshResidents(); poll = window.setInterval(refreshResidents, 15000); }
-window.addEventListener('pagehide', () => { clearInterval(poll); clearTimeout(timer); void audio?.close(); });
+window.addEventListener('pagehide', () => { clearInterval(poll); clearTimeout(timer);  });
