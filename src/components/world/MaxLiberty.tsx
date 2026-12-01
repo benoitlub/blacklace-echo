@@ -21,7 +21,7 @@ export default function MaxLiberty({ onBack }: Props) {
   const [talk, setTalk] = useState(false);
   const [full, setFull] = useState(false);
   const visit = useRef<HTMLElement>(null);
-  useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));document.addEventListener("fullscreenchange",sync);sync();return ()=>document.removeEventListener("fullscreenchange",sync);},[]);
+  useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));const restore=()=>{if(sessionStorage.getItem('blacklace-fullscreen')==='on'&&!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener('pointerdown',restore,{once:true});document.addEventListener("fullscreenchange",sync);sync();return ()=>{document.removeEventListener("fullscreenchange",sync);document.removeEventListener("pointerdown",restore);};},[]);
   const [dialogueLine, setDialogueLine] = useState(0);
   const [selected, setSelected] = useState(1);
   const [active, setActive] = useState<number | null>(null);
@@ -129,7 +129,7 @@ export default function MaxLiberty({ onBack }: Props) {
       <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
       <button hidden aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>
-    <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void visit.current?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
+    <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement){sessionStorage.setItem("blacklace-fullscreen","off");void document.exitFullscreen().catch(()=>{});}else{sessionStorage.setItem("blacklace-fullscreen","on");void document.documentElement.requestFullscreen?.().catch(()=>{});}}}>⛶</button>
     <button className="max-map-marker" onClick={onBack}>HoloMap ↖</button>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button className="max-beach-marker" onClick={()=>{setScene(v=>v==="bar"?"plage":"bar");setMissing(false);}}>{scene==="bar"?"Plage":"Comptoir"} ↔</button>
