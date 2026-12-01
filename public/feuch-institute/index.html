@@ -127,7 +127,7 @@ header.glass{padding:5px 9px;border-radius:10px;background:#10201c80;box-shadow:
 @media(max-height:520px){.brand-links{display:flex}.hall-portals .portal{font-size:11px}.object-links .object-trigger{font-size:11px;max-width:150px}.institute-tools .controls{max-height:65dvh}}
 [data-scene="hall"] .title{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 header.glass{background:none;border:0;box-shadow:none;backdrop-filter:none}.brand>small,.brand>strong,.institute-tools,#mode{display:none!important}.stage .title,[data-scene=hall] .title{left:5%;bottom:7%;width:85%;height:auto;max-width:85%;overflow:visible;clip-path:none;text-align:left;transform:translate(calc(var(--x)*42px),calc(var(--y)*26px));filter:blur(calc(.35px + max(var(--x),calc(-1 * var(--x)),var(--y),calc(-1 * var(--y)))*2px));z-index:5}.stage .title h1{font-size:clamp(22px,5vw,62px)}.hall-portals .portal,.object-links .object-trigger{filter:blur(calc(.2px + max(var(--x),calc(-1 * var(--x)),var(--y),calc(-1 * var(--y)))*1.3px))}#fi-full{position:fixed;right:8px;top:8px;z-index:50;background:#10282b38;color:#ffe9b7;border:0;border-radius:50%;width:44px;height:44px}@media(prefers-reduced-motion:reduce){.stage .title,.hall-portals .portal,.object-links .object-trigger{filter:none}}</style>
-</head>
+<link rel="stylesheet" href="../sherlock-caption.css"></head>
 <body>
 <main>
 <div class="frame">
@@ -548,5 +548,5 @@ window.blFace=installFaceParallax({button,vendorBase:new URL('../vendor/mediapip
 button.addEventListener('click',()=>{if(inclination)arreterInclinaison();centrer.hidden=false});
 gyroButton.addEventListener('click',()=>window.blFace.stop());
 </script>
-<button id="fi-full" aria-label="Plein écran">⛶</button><script>document.getElementById('fi-full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});};</script></body>
+<button id="fi-full" aria-label="Plein écran">⛶</button><script>document.getElementById('fi-full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});};</script><section data-live-dialogue-box hidden aria-live="polite"><h2 data-live-speaker></h2><p data-live-dialogue></p></section><div data-world-presence="institute" hidden></div><script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script></body>
 </html>
