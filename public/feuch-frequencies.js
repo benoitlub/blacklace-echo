@@ -3,12 +3,12 @@ export function createFeuchFrequencies(){
  let context=null,analyser=null,source=null,buffer=null;
  const values={bass:0,mid:0,treble:0,energy:0};
  async function connect(stream){
-  if(!(stream instanceof MediaStream))throw new TypeError('An authorized audio stream is required');
+  if(!stream || typeof stream.getAudioTracks!=='function')throw new TypeError('An authorized audio stream is required');
   if(!stream.getAudioTracks().length)throw new Error('No audio track');
   if(!context)context=new AudioContext();
   await context.resume();
   source?.disconnect();analyser?.disconnect();
-  analyser=context.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.8;
+  analyser=context.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.65;
   source=context.createMediaStreamSource(stream);source.connect(analyser);
   buffer=new Uint8Array(analyser.frequencyBinCount);
  }
