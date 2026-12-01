@@ -1,4 +1,5 @@
 import { parsePublicFeed } from '../blacklace/sherlock-feed';
+import { installFaceParallax } from './face-parallax.js';
 import { installNavigation } from './navigation.js';
 import * as THREE from 'three';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
@@ -85,9 +86,13 @@ function parallax(x: number, y: number) {
 // Ambient drift keeps the harbour alive even before the visitor touches the screen.
 // Manual movement temporarily takes precedence. Reduced-motion preference is respected.
 let lastManualParallax = 0;
+const face = installFaceParallax({button:get('face-toggle'),vendorBase:new URL('../vendor/mediapipe/',location.href).href,reduced,onMove:(x:number,y:number)=>{
+  lastManualParallax=performance.now();
+  parallax(x,y);
+}});
 let ambientFrame = 0;
 function ambientParallax(now: number) {
-  if (!reduced.matches && phase !== 'crossing' && document.visibilityState === 'visible' && now - lastManualParallax > 3500) {
+  if (!reduced.matches && phase !== 'crossing' && document.visibilityState === 'visible' && !face.active && now - lastManualParallax > 3500) {
     parallax(Math.sin(now / 11000) * .22, Math.cos(now / 14000) * .12);
   }
   ambientFrame = requestAnimationFrame(ambientParallax);
@@ -99,12 +104,13 @@ root.onpointerdown = e => {
   pointer = { x: e.clientX, y: e.clientY, id: e.pointerId }; root.setPointerCapture(e.pointerId);
 };
 root.onpointermove = e => {
+  if(face.active)return;
   lastManualParallax = performance.now();
   if (e.pointerType === 'mouse') parallax(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
   else if (pointer?.id === e.pointerId) parallax((pointer.x - e.clientX) / 150, (pointer.y - e.clientY) / 150);
 };
 root.onpointerup = root.onpointercancel = () => { pointer = undefined; };
-get('recenter').onclick = () => parallax(0, 0);
+get('recenter').onclick = () => { face.recenter(); parallax(0, 0); };
 window.onkeydown = e => { if (e.key === 'Escape') { if (phase === 'welcome') setPhase('explore'); else if (phase !== 'explore') welcome(); } };
 reduced.onchange = () => { if (reduced.matches && phase === 'crossing') welcome(); parallax(0, 0); };
 document.querySelector<HTMLElement>('.landmarks')!.inert = true;
