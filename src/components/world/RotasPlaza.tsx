@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
+import { installFaceParallax } from "../../port/face-parallax.js";
 
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
@@ -71,6 +72,19 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [dialogueLine, setDialogueLine] = useState(0);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  const faceButton = useRef<HTMLButtonElement>(null);
+  const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
+  useEffect(() => {
+    if (!faceButton.current) return;
+    const controller = installFaceParallax({button:faceButton.current,vendorBase:new URL(import.meta.env.BASE_URL+"vendor/mediapipe/",location.origin).href,onMove:(x:number,y:number)=>{
+      viewport.current?.style.setProperty("--rv-look-x",String(x));
+      viewport.current?.style.setProperty("--rv-look-y",String(y));
+      viewport.current?.style.setProperty("--rv-face-x",String(x));
+      viewport.current?.style.setProperty("--rv-face-y",String(y));
+    }});
+    face.current=controller;
+    return ()=>{controller.destroy();face.current=null};
+  },[]);
   const root = useRef<HTMLElement>(null);
   const back = useRef<HTMLAnchorElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -148,6 +162,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   function zoom(delta: number) { setCamera(value => ({ ...value, zoom: clamp(value.zoom + delta, 1, 2.5) })); }
   function reset() { setCamera({ zoom: 1, x: .5, y: .5 }); setSelected(null); setSelectedActor(null); setShowResidents(false); resetLook(); }
   function resetLook() {
+    face.current?.recenter();
     viewport.current?.style.removeProperty("--rv-look-x");
     viewport.current?.style.removeProperty("--rv-look-y");
   }
@@ -164,7 +179,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); startGesture();
   }
   function pointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (perspective && pointers.current.size < 2 && !(event.target as HTMLElement).closest("button")) {
+    if (!face.current?.active && perspective && pointers.current.size < 2 && !(event.target as HTMLElement).closest("button")) {
       const rect = event.currentTarget.getBoundingClientRect();
       const x = clamp(2 * (event.clientX - rect.left) / rect.width - 1, -1, 1);
       const y = clamp(2 * (event.clientY - rect.top) / rect.height - 1, -1, 1);
@@ -184,7 +199,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     const nextY = py - (py - startY) * nextZoom / initial.camera.zoom + metrics.y - initial.y;
     setCamera({ zoom: nextZoom, x: (size.width / 2 - clamp(nextX, size.width - w, 0)) / w, y: (size.height / 2 - clamp(nextY, size.height - h, 0)) / h });
   }
-  function pointerEnd(event: ReactPointerEvent<HTMLDivElement>) { pointers.current.delete(event.pointerId); setDragging(pointers.current.size > 0); if (!pointers.current.size) resetLook(); startGesture(); }
+  function pointerEnd(event: ReactPointerEvent<HTMLDivElement>) { pointers.current.delete(event.pointerId); setDragging(pointers.current.size > 0); if (!pointers.current.size && !face.current?.active) resetLook(); startGesture(); }
   async function toggleSound() {
     if (sound) { setSound(false); return; }
     try {
@@ -207,14 +222,15 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       }}>
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
-        onPointerLeave={() => { if (!pointers.current.size) resetLook(); }}
+        onPointerLeave={() => { if (!pointers.current.size && !face.current?.active) resetLook(); }}
         onKeyDown={event => {
           if (event.target !== event.currentTarget) return;
           const moves: Record<string, [number, number]> = { ArrowLeft: [-.06, 0], ArrowRight: [.06, 0], ArrowUp: [0, -.06], ArrowDown: [0, .06] };
           if (moves[event.key]) { event.preventDefault(); const [x,y] = moves[event.key]; setCamera(c => ({ ...c, x: clamp(c.x + x, 0, 1), y: clamp(c.y + y, 0, 1) })); }
           if (["+", "=", "-", "Home"].includes(event.key)) { event.preventDefault(); if (event.key === "Home") reset(); else zoom(event.key === "-" ? -.25 : .25); }
         }}>
-        {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : ""}`}
+        <div className="rv-floating-title" aria-hidden="true">{scene.title}</div>
+        {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneId} src={`${import.meta.env.BASE_URL}assets/rotas/${sceneId}.webp`} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { setImageError(true); setImageLoading(false); }} />
@@ -244,13 +260,14 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <a ref={back} href={`${import.meta.env.BASE_URL}port/`} className="rv-back" aria-label="← Port de Porsa Rotas">← Port de Porsa Rotas</a>
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
+          <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
           {sceneId === "square" && depthReady && <button type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
           <button type="button" aria-pressed={night} onClick={() => setNight(!night)}>{night ? "☀ Jour" : "☾ Soir"}</button>
           <button type="button" aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "Son activé" : "Activer le son"}</button>
         </div></details>
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
-      <div className="rv-camera" aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
+      <div className="rv-camera" style={{display:"none"}} aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
       {(selected || showResidents) && <aside className="rv-note" aria-label={selected ? "Détail du lieu" : "Habitants de Rotas"}>
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={() => { setSelected(null); setSelectedActor(null); setShowResidents(false); }}>×</button>
         {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>

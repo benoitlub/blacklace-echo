@@ -195,11 +195,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <nav class="landmarks" aria-label="Explorer les lieux depuis le panorama">
     <button class="landmark" data-place="rotas" data-title="ROTAS" data-destination="../map?place=rotas" type="button"><strong>ROTAS</strong><small>Entrer dans le village</small></button>
     <button class="landmark" data-place="institute" data-title="FEUCH INSTITUTE" data-destination="../feuch-institute/" type="button"><strong>FEUCH INSTITUTE</strong><small>Entrer</small></button>
-    <button class="landmark" data-place="max" data-title="MAX LIBERTY" data-destination="../map" type="button"><strong>MAX LIBERTY</strong><small>Bar · aperçu</small></button>
-    <button class="landmark" data-place="sator" data-title="SATOR" data-destination="../map" type="button"><strong>SATOR</strong><small>Forêt · aperçu</small></button>
+    <button class="landmark" data-place="max" data-title="MAX LIBERTY" data-destination="../map?place=max" type="button"><strong>MAX LIBERTY</strong><small>Entrer au bar</small></button>
+    <button class="landmark" data-place="sator" data-title="SATOR" data-destination="../coastal-walk/#sator" type="button"><strong>SATOR</strong><small>Rejoindre la clairière</small></button>
   </nav>
   <section id="institute-portal" hidden aria-label="Lieu immersif" style="position:absolute;inset:0;z-index:80;background:#07131f">
-    <iframe id="institute-frame" title="Lieu immersif" loading="lazy" allow="fullscreen" style="width:100%;height:100%;border:0;display:block"></iframe>
+    <iframe id="institute-frame" title="Lieu immersif" loading="lazy" allow="fullscreen; camera" style="width:100%;height:100%;border:0;display:block"></iframe>
     <button id="institute-return" aria-label="Retour au port" title="Retour au port" type="button" class="pill" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;background:#07131fb0;color:#ffeccc;border:1px solid #ffeccc66;padding:10px 16px">←</button>
   </section>
   <div class="travel" aria-live="polite" aria-atomic="true"><div class="travel-title" id="travel-title"></div><div class="travel-note">Le paysage vous ouvre le chemin…</div></div>
@@ -211,7 +211,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <a href="../map" class="pill explore-only">HoloMap</a>
       <button id="sound-toggle" class="pill" type="button" aria-pressed="false">Son : non</button><button id="night-toggle" type="button" class="pill" aria-pressed="false">☾ Nuit</button>
       <button id="fullscreen-toggle" type="button" class="pill" aria-label="Activer le plein écran" aria-pressed="false" title="Plein écran">⛶</button>
-      <button id="tracking-toggle" type="button" class="pill explore-only" aria-pressed="false" title="Perspective par mouvement de l’appareil">◉ Perspective</button>
+      <button style="display:none" id="tracking-toggle" type="button" class="pill explore-only" aria-pressed="false" title="Perspective par mouvement de l’appareil">◉ Perspective</button>
+      <button id="face-toggle" type="button" class="pill" aria-pressed="false" title="Suivi local du visage">◎ Visage</button>
       <button id="skip" type="button" class="pill">Passer l’introduction</button>
     </div></details>
   </header>
@@ -230,7 +231,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   </section>
   <footer class="lowerbar" aria-label="Accès aux lieux">
     <div class="places"><span class="status glass" style="padding:10px">Touchez un lieu dans le paysage</span><a class="pill" href="../map">◈ Carte secondaire</a></div>
-    <div class="settings"><button id="recenter" class="pill" type="button" title="Recentrer la perspective">◎</button><span class="status glass" style="padding:10px">Vue fenêtre · tactile / souris</span></div>
+    <div class="settings"><button id="recenter" class="pill" type="button" title="Recentrer la perspective">◎</button><span class="status glass" style="padding:10px">Suivi facial · tactile en secours</span></div>
   </footer>
 </main>
 <script type="module" src="../src/port/arrival.ts"></script>

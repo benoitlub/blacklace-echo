@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "@/styles/max-liberty.css";
+import { installFaceParallax } from "../../port/face-parallax.js";
 
 type Props = { onBack: () => void };
 type Cocktail = { name: string; note: string; story: string; vision: string; sound: number; clue: string };
@@ -22,6 +23,16 @@ export default function MaxLiberty({ onBack }: Props) {
   const [scene, setScene] = useState<"bar" | "plage">("bar");
   const [missing, setMissing] = useState(false);
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
+  const faceButton = useRef<HTMLButtonElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!faceButton.current)return;
+    const controller=installFaceParallax({button:faceButton.current,vendorBase:new URL(import.meta.env.BASE_URL+"vendor/mediapipe/",location.origin).href,onMove:(x:number,y:number)=>{
+      world.current?.style.setProperty("--max-look-x",String(x));
+      world.current?.style.setProperty("--max-look-y",String(y));
+    }});
+    return ()=>controller.destroy();
+  },[]);
   const audio = useRef<AudioContext | null>(null);
   const effectGain = useRef<GainNode | null>(null);
   const effectOsc = useRef<OscillatorNode | null>(null);
@@ -97,15 +108,17 @@ export default function MaxLiberty({ onBack }: Props) {
 
   const effectClass = active === null || intensity === "off" ? "" : `max-perception--${drinks[active].vision} max-perception--${intensity}`;
   return <section className="max-visit" role="dialog" aria-modal="true" aria-label="Visite du Max Liberty">
-    <div className={`max-world ${effectClass}`} aria-hidden="true">
+    <div ref={world} className={`max-world ${effectClass}`} aria-hidden="true">
       <div className="max-backdrop" />
       {!missing && <img key={scene} className="max-photo" src={asset(scene === "bar" ? "bar-interieur.webp" : "bar-plage.webp")} alt="" onError={() => setMissing(true)} />}
       <div className="max-vignette" />
+      <div className="max-floating-title">MAX LIBERTY</div>
       {active !== null && intensity !== "off" && <div className="max-visions" />}
     </div>
     <header className="max-header">
       <button onClick={onBack}>← HoloMap</button>
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
+      <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
       <button aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>
     <div className="max-counter-stage">
@@ -136,6 +149,7 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>
       </div>
       <div className="max-compact-tools">
+        <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
         <button onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>↔ {scene === "bar" ? "Plage" : "Comptoir"}</button>
         {active !== null && <button onClick={stopEffect}>✕ Stop effet</button>}
         <label>Effets <select value={intensity} onChange={e => setIntensity(e.target.value as "normal" | "soft" | "off")}>

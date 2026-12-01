@@ -1,0 +1,42 @@
+name: Import coastal assets
+on:
+  push:
+    branches: [immersive-face-parallax]
+    paths: ['.github/workflows/import-coastal-assets.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: immersive-face-parallax
+      - name: Extract verified asset paths from main
+        run: |
+          git fetch origin main
+          git show FETCH_HEAD:public/assets/blacklace/blacklace-parallax-prototype.zip > /tmp/coastal.zip
+          python - <<'PY'
+          import zipfile, pathlib
+          scenes = 'coast coast-forest sator forest refuge gateway cave waterfall mangrove furnace'.split()
+          expected = {f'public/assets/coastal-walk/{s}/{p}/{l}.webp' for s in scenes for p in ('day','night') for l in ('master','far','middle','near')}
+          with zipfile.ZipFile('/tmp/coastal.zip') as z:
+              assert expected <= set(z.namelist()), 'Missing assets'
+              assert z.testzip() is None
+              for name in sorted(expected):
+                  data = z.read(name)
+                  assert data[:4] == b'RIFF' and data[8:12] == b'WEBP', name
+                  path = pathlib.Path(name)
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(data)
+          print('Verified and extracted', len(expected), 'WebP assets')
+          PY
+      - name: Commit assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/assets/coastal-walk
+          git diff --cached --quiet && exit 0
+          git commit -m "Import 80 coastal parallax assets"
+          git push origin HEAD:immersive-face-parallax
