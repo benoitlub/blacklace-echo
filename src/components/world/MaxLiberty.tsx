@@ -30,6 +30,7 @@ export default function MaxLiberty({ onBack }: Props) {
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
   const faceButton = useRef<HTMLButtonElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
   useEffect(()=>{
     if(!faceButton.current)return;
     const controller=installFaceParallax({button:faceButton.current,vendorBase:new URL(import.meta.env.BASE_URL+"vendor/mediapipe/",location.origin).href,onMove:(x:number,y:number)=>{
@@ -125,14 +126,14 @@ export default function MaxLiberty({ onBack }: Props) {
       <button onClick={onBack}>← HoloMap</button>
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
       <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
-      <button aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
+      <button hidden aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>
     <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void visit.current?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
     <button className="max-map-marker" onClick={onBack}>HoloMap ↖</button>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button className="max-beach-marker" onClick={()=>{setScene(v=>v==="bar"?"plage":"bar");setMissing(false);}}>{scene==="bar"?"Plage":"Comptoir"} ↔</button>
     <button className="max-talk-marker" onClick={()=>{setTalk(v=>!v);setTablet(false);}}>Max</button>
-    <button className="max-audio-icon" aria-label={sound?"Couper le son":"Activer le son"} onClick={()=>void toggleSound()}>{sound?"♫":"♪"}</button>
+    <button hidden className="max-audio-icon" aria-label={sound?"Couper le son":"Activer le son"} onClick={()=>void toggleSound()}>{sound?"♫":"♪"}</button>
     <div className="max-counter-stage">
       <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setTalk(false); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
