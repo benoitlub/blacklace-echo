@@ -1,5 +1,5 @@
 // Lightweight procedural wildlife; independent of camera transforms.
-const habitats={coast:['bird','butterfly'], 'coast-forest':['butterfly','pollen'],sator:['pollen','butterfly'],forest:['bird','pollen'],refuge:['butterfly','pollen'],gateway:['pollen'],cave:['pollen'],waterfall:['mist','butterfly'],mangrove:['bird','mist'],furnace:['ember','mist']};
+const habitats={port:['bird','mist'],rotas:['bird','butterfly'],max:['pollen','butterfly'],institute:['pollen'],coast:['bird','butterfly'], 'coast-forest':['butterfly','pollen'],sator:['pollen','butterfly'],forest:['bird','pollen'],refuge:['butterfly','pollen'],gateway:['pollen'],cave:['pollen'],waterfall:['mist','butterfly'],mangrove:['bird','mist'],furnace:['ember','mist']};
 export function createLivingScene(root){
  const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
  Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'1'});
