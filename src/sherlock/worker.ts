@@ -150,7 +150,7 @@ export default {
           }
         }
         for (const character of Object.values(session.state.characters)) {
-          if (!latestByActor.has(character.id)) entries.push({
+          entries.push({
             id: `presence:${session.state.cycle}:${character.id}`,
             cycle: session.state.cycle,
             actor: character.id,
@@ -176,7 +176,7 @@ export default {
             .map((turn, i) => ({ id: item.encounterId + ":" + i, cycle: item.cycle,
               place: encounter.place, speaker: turn.speaker, text: turn.text }));
         }).slice(-24);
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, residents: Object.values(session.state.characters).map(c=>({id:c.id,place:c.place,occupation:c.occupation??null,occupationSince:c.occupationSince??null,available:c.occupation!== "rest"})) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);
