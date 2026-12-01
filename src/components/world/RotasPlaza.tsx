@@ -74,6 +74,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [dialogueLine, setDialogueLine] = useState(0);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&viewport.current)stage=m.mountAloisiaStage(viewport.current,"rotas",{gestureRoot:viewport.current.parentElement||viewport.current});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
   const faceButton = useRef<HTMLButtonElement>(null);
   const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
   useEffect(() => {
@@ -266,7 +267,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
           {sceneId === "square" && depthReady && <button type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
           <button type="button" aria-pressed={night} onClick={() => setNight(!night)}>{night ? "☀ Jour" : "☾ Soir"}</button>
-          <button type="button" aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "Son activé" : "Activer le son"}</button>
+          <button hidden type="button" aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "Son activé" : "Activer le son"}</button>
         </div></details>
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
