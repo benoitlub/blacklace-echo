@@ -16,7 +16,7 @@ function playNext(){if(speaking||!queued.length||!dialogueTarget)return;
  dialogueTarget.textContent=turn.text;
  if(dialogueName)dialogueName.textContent=(names[turn.speaker]||turn.speaker).toUpperCase();
  if(dialogueBox)dialogueBox.hidden=false;
- setTimeout(()=>{speaking=false;playNext()},Math.max(4200,Math.min(11000,turn.text.length*75)));
+ setTimeout(()=>{speaking=false;if(dialogueBox)dialogueBox.hidden=true;playNext()},Math.max(4200,Math.min(11000,turn.text.length*75)));
 }
 if(!url)return;
 let timer;
