@@ -330,11 +330,13 @@ function position(event) {
 }
 
 function recentrer() {
+  window.blFace?.recenter();
   neutre = null;
   move(0, 0);
 }
 
 function lireInclinaison(event) {
+  if (window.blFace?.active) return;
   if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma) || contact) return;
   clearTimeout(attente);
   const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
@@ -510,6 +512,7 @@ stage.addEventListener('pointerdown', event => {
   stage.setPointerCapture(event.pointerId);
 });
 stage.addEventListener('pointermove', event => {
+  if (window.blFace?.active) return;
   if (event.pointerType === 'mouse') move(...position(event));
   else if (contact?.id === event.pointerId) {
     move((event.clientX - contact.x) / 75, (event.clientY - contact.y) / 75);
@@ -535,6 +538,15 @@ function setMotionLabel() {
 }
 reduced.addEventListener('change', setMotionLabel);
 setMotionLabel();
+</script>
+<script type="module">
+import {installFaceParallax} from '../face-parallax.js';
+const gyroButton=document.querySelector('#gyro');
+const button=document.createElement('button');button.type='button';button.textContent='◎ Visage';button.setAttribute('aria-pressed','false');
+gyroButton.after(button);
+window.blFace=installFaceParallax({button,vendorBase:new URL('../vendor/mediapipe/',location.href).href,onMove:move});
+button.addEventListener('click',()=>{if(inclination)arreterInclinaison();centrer.hidden=false});
+gyroButton.addEventListener('click',()=>window.blFace.stop());
 </script>
 </body>
 </html>
