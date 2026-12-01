@@ -61,7 +61,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [selected, setSelected] = useState<Stop | null>(null);
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const [showResidents, setShowResidents] = useState(false);
-  const [night, setNight] = useState(false);
+  const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
+  useEffect(()=>{let alive=true;const sync=async()=>{const h=new Date().getHours();let dark=h<7||h>=19;try{const res=await fetch("https://blacklace-sherlock.benoitlubert.workers.dev/api/aloisia/ambience",{cache:"no-store"});if(res.ok){const d=await res.json();if(d.phase!=="phase-signal"&&typeof d.night==="boolean")dark=d.night;}}catch{}if(alive)setNight(dark);};void sync();const timer=setInterval(sync,30000);return()=>{alive=false;clearInterval(timer)};},[]);
   const [sound, setSound] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
@@ -256,7 +257,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         </div>}
       </div>
       <div className="rv-vignette" aria-hidden="true" />
-      <header className="rv-header">
+      <header className="rv-header"><button className="rv-full" aria-label="Plein écran" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void viewport.current?.parentElement?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
         <a ref={back} href={`${import.meta.env.BASE_URL}port/`} className="rv-back" aria-label="← Port de Porsa Rotas">← Port de Porsa Rotas</a>
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
