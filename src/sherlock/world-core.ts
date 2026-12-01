@@ -18,20 +18,32 @@ export type HiddenEntityState = {
 export type WorldEvent =
   | { id: string; cycle: number; type: "cycle.started" }
   | { id: string; cycle: number; type: "character.moved"; actor: CharacterId; from: PlaceId; to: PlaceId }
-  | { id: string; cycle: number; type: "character.waited"; actor: CharacterId; at: PlaceId }
+  | { id: string; cycle: number; type: "character.waited"; actor: CharacterId; at: PlaceId; occupation?: Occupation }
   | { id: string; cycle: number; type: "characters.met"; actors: readonly [CharacterId, CharacterId]; at: PlaceId };
 
+export type Occupation = "rest" | "chat" | "work" | "broadcast" | "dj" | "meditate" | "deliver" | "cocktails" | "gateway";
+export function occupationsFor(id: string, place: PlaceId): Occupation[] {
+ const result: Occupation[] = ["rest","chat","work"];
+ if(id==="natasha") result.push("broadcast");
+ if(id==="marty") result.push("deliver","gateway");
+ if(id==="slobodane") result.push("meditate");
+ if(id==="nikolas" && ["max","ludmila","fournaise"].includes(place)) result.push("dj");
+ if(id==="lolo" && place==="max") result.push("cocktails");
+ return result;
+}
 export type CharacterActivity = "idle" | "exploring" | "observing" | "socializing" | "working";
 export type CharacterState = {
   id: CharacterId;
   place: PlaceId;
   activity?: CharacterActivity;
   intention?: string;
+  occupation?: Occupation;
+  occupationSince?: number;
   lastAction?: "wait" | "move";
 };
 export type WorldState = { cycle: number; characters: Record<CharacterId, CharacterState>; hidden: Record<HiddenEntityId, HiddenEntityState> };
 export type WorldLog = { initial: WorldState; events: WorldEvent[] };
-export type ProposedAction = { actor: CharacterId; kind: "move"; to: PlaceId } | { actor: CharacterId; kind: "wait" };
+export type ProposedAction = { actor: CharacterId; kind: "move"; to: PlaceId } | { actor: CharacterId; kind: "wait"; occupation?: Occupation };
 
 export const BLACKLACE_HIDDEN: readonly HiddenEntityState[] = [
   { id: "aloisia", kind: "consciousness", observable: false, state: "active", mood: "curious", influence: ["port", "rotas", "max", "ludmila", "sator", "institute", "fournaise", "reboot", "observatoire"], description: "Conscience diffuse de Blacklace Island. Aloisia est l'île; elle n'est pas localisable." },
@@ -81,10 +93,12 @@ export function applyEvent(state: WorldState, event: WorldEvent): WorldState {
   if (!actor) throw new Error("Unknown character");
   if (event.type === "character.waited") {
     if (actor.place !== event.at) throw new Error("Invalid wait location");
+    if(event.occupation && !occupationsFor(actor.id,actor.place).includes(event.occupation)) throw new Error("Invalid occupation");
+    if(event.occupation) return {...state,characters:{...state.characters,[actor.id]:{...actor,occupation:event.occupation,occupationSince:actor.occupation===event.occupation?actor.occupationSince??event.cycle:event.cycle,lastAction:"wait"}}};
     return { ...state, characters: { ...state.characters, [actor.id]: { ...actor, activity: "observing", intention: `Observer ${event.at}`, lastAction: "wait" } } };
   }
   if (actor.place !== event.from || !CONNECTIONS[event.from].includes(event.to)) throw new Error("Invalid movement");
-  return { ...state, characters: { ...state.characters, [actor.id]: { ...actor, place: event.to, activity: "exploring", intention: `Explorer ${event.to}`, lastAction: "move" } } };
+  return { ...state, characters: { ...state.characters, [actor.id]: { ...actor, place: event.to, occupation: undefined, occupationSince: undefined, activity: "exploring", intention: `Explorer ${event.to}`, lastAction: "move" } } };
 }
 
 export function replay(initial: WorldState, events: readonly WorldEvent[]): WorldState {
@@ -103,7 +117,7 @@ export function runCycle(state: WorldState, actions: readonly ProposedAction[]):
     const actor = next.characters[action.actor];
     if (!actor) throw new Error("Unknown character");
     const event: WorldEvent = action.kind === "wait"
-      ? { id: `${cycle}:${events.length}`, cycle, type: "character.waited", actor: action.actor, at: actor.place }
+      ? { id: `${cycle}:${events.length}`, cycle, type: "character.waited", actor: action.actor, at: actor.place, ...(action.occupation ? {occupation:action.occupation}: {}) }
       : { id: `${cycle}:${events.length}`, cycle, type: "character.moved", actor: action.actor, from: actor.place, to: action.to };
     next = applyEvent(next, event);
     events.push(event);
