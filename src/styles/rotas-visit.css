@@ -77,3 +77,5 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rotas-visit--night .rv-vignette{background:linear-gradient(#08152de0,#13294430 26%,#0a193a45 60%,#060e25ec)}
 .rotas-visit--night .rv-water i{border-color:#8ee9f2b5;box-shadow:0 0 9px #63b8d4a3}
 @media(prefers-reduced-motion:reduce){.rv-water i{animation:none}}
+
+@media(prefers-reduced-motion:no-preference){.rv-canvas--face-flat{transform:translate3d(calc(var(--rv-camera-x,0px) - 6px * var(--rv-face-x,0)),calc(var(--rv-camera-y,0px) - 4px * var(--rv-face-y,0)),0)}.rv-canvas--face-flat .rv-scene{scale:1.025}}
