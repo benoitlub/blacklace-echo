@@ -36,11 +36,16 @@ export function installFaceParallax({button, onMove, vendorBase, reduced=matchMe
    }frame=requestAnimationFrame(tick);
   }catch(e){if(id===generation){stop();button.title='Suivi indisponible : '+e.message;button.textContent='◎ Réessayer visage'}}
  }
- button.addEventListener('click',start);
+ const preference='blacklace-face-enabled';
+ const remember=value=>{try{sessionStorage.setItem(preference,value?'1':'0')}catch{}};
+ const toggle=()=>{remember(!(running||pending));void start()};
+ button.addEventListener('click',toggle);
+ let resume=false;try{resume=sessionStorage.getItem(preference)==='1'}catch{}
+ if(resume&&!reduced.matches)queueMicrotask(()=>{if(!running&&!pending&&generation===0)void start()});
  const visibility=()=>{if(document.hidden)stop()};
  const motion=()=>{if(reduced.matches)stop()};
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',stop);
  reduced.addEventListener('change',motion);
- return {stop,destroy(){stop();button.removeEventListener('click',start);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running||pending}};
+ return {stop,destroy(){stop();button.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running||pending}};
 }
