@@ -229,6 +229,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           if (moves[event.key]) { event.preventDefault(); const [x,y] = moves[event.key]; setCamera(c => ({ ...c, x: clamp(c.x + x, 0, 1), y: clamp(c.y + y, 0, 1) })); }
           if (["+", "=", "-", "Home"].includes(event.key)) { event.preventDefault(); if (event.key === "Home") reset(); else zoom(event.key === "-" ? -.25 : .25); }
         }}>
+        <div className="rv-floating-title" aria-hidden="true">{scene.title}</div>
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneId} src={`${import.meta.env.BASE_URL}assets/rotas/${sceneId}.webp`} alt={scene.subtitle} className="rv-scene" draggable={false}
