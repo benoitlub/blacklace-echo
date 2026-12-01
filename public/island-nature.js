@@ -2,6 +2,7 @@
 const habitats={port:[['surf',-.7,.8],['bird',.55,1.4],['wind',0,1.5]],rotas:[['water',.05,.65],['bird',-.65,1.2],['wind',.5,1.8]],max:[['surf',.7,.7],['wind',-.5,1.1],['bird',.2,1.8]],institute:[['wind',-.6,1.6],['surf',.6,2]],coast:[['surf',-.8,1],['wind',.4,1.2],['bird',.6,1.5]],'coast-forest':[['wind',-.3,1],['bird',.6,.8]],forest:[['wind',-.5,1],['bird',.6,.8]],sator:[['wind',0,1.4],['bird',.6,.8]],refuge:[['wind',-.6,1],['fire',.4,.65],['bird',.7,1.5]],gateway:[['wind',0,2]],cave:[['drip',.5,.7],['wind',-.4,2]],waterfall:[['water',0,.35],['surf',-.5,1.2],['bird',.7,1.5]],mangrove:[['water',.5,.9],['bird',-.6,.7],['wind',0,1.8]],furnace:[['rumble',0,.7],['fire',.6,.8],['wind',-.5,1.3]]};
 const textures={surf:[380,.6,.18],water:[1250,.55,.13],wind:[650,.45,.065],fire:[2200,1.2,.045],rumble:[95,.8,.2]};
 export function createIslandNature(){
+ try{if(window.parent!==window&&window.parent.blacklaceSharedAudio?.nature)return window.parent.blacklaceSharedAudio.nature;}catch{}
  let ctx,bus,buffer,timer,place='coast',night=false,look=0,proximity=1,voices=[],closed=false;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function spatial(v){const t=ctx.currentTime,dx=v.x-look*.65,dist=Math.hypot(v.depth/Math.max(.2,proximity),dx*.55);v.pan.pan.setTargetAtTime(v.kind==='wind'?dx*.3:clamp(dx,-1,1),t,.18);v.gain.gain.setTargetAtTime(v.level/(1+dist*dist),t,.3);}
