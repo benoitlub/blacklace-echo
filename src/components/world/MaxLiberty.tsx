@@ -148,6 +148,7 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>
       </div>
       <div className="max-compact-tools">
+        <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
         <button onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>↔ {scene === "bar" ? "Plage" : "Comptoir"}</button>
         {active !== null && <button onClick={stopEffect}>✕ Stop effet</button>}
         <label>Effets <select value={intensity} onChange={e => setIntensity(e.target.value as "normal" | "soft" | "off")}>
