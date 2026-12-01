@@ -1,3 +1,4 @@
+import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import "@/styles/max-liberty.css";
 import { installFaceParallax } from "../../port/face-parallax.js";
@@ -112,7 +113,8 @@ export default function MaxLiberty({ onBack }: Props) {
 
   const effectClass = active === null || intensity === "off" ? "" : `max-perception--${drinks[active].vision} max-perception--${intensity}`;
   return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty">
-    <div ref={world} className={`max-world ${effectClass}`} aria-hidden="true">
+    <SherlockCaption place="max" />
+      <div ref={world} className={`max-world ${effectClass}`} aria-hidden="true">
       <div className="max-backdrop" />
       {!missing && <img key={scene} className="max-photo" src={asset(scene === "bar" ? "bar-interieur.webp" : "bar-plage.webp")} alt="" onError={() => setMissing(true)} />}
       <div className="max-vignette" />
