@@ -1,6 +1,6 @@
 import { appendCycle, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
-import { CONNECTIONS, runCycle } from "./world-core";
+import { CONNECTIONS, runCycle, occupationsFor } from "./world-core";
 import type { ProposedAction, WorldState } from "./world-core";
 
 /** Boundary for an actual Octopus decision service. No scripted or local fallback. */
@@ -31,6 +31,7 @@ export function allowedActionsFor(state: WorldState, actorId: string): ProposedA
   if (!actor) throw new Error("Unknown character");
   return [
     { actor: actorId, kind: "wait" },
+    ...occupationsFor(actorId,actor.place).map(occupation=>({actor:actorId,kind:"wait" as const,occupation})),
     ...CONNECTIONS[actor.place].map((to) => ({ actor: actorId, kind: "move" as const, to })),
   ];
 }
@@ -58,7 +59,7 @@ export async function commitOctopusCycle(
   const permitted = (action: ProposedAction) => allowedActions.some(candidate =>
     candidate.actor === action.actor &&
     candidate.kind === action.kind &&
-    (candidate.kind === "wait" || (action.kind === "move" && candidate.to === action.to))
+    ((candidate.kind === "wait" && action.kind === "wait" && candidate.occupation === action.occupation) || (candidate.kind === "move" && action.kind === "move" && candidate.to === action.to))
   );
   // A model may return a plausible but forbidden move. Ask Octopus once more;
   // never substitute a scripted action or bypass the authoritative rules.
