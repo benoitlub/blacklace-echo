@@ -1,0 +1,46 @@
+// Shared local face tracking. No camera frames leave the browser.
+export function installFaceParallax({button, onMove, vendorBase, reduced=matchMedia('(prefers-reduced-motion: reduce)')}) {
+ let generation=0, stream, video, detector, frame=0, neutral, running=false, pending=false, last=0, x=0,y=0;
+ const clamp=n=>Math.max(-1,Math.min(1,n));
+ function stop(){
+  generation++; running=false; pending=false; cancelAnimationFrame(frame);
+  stream?.getTracks().forEach(t=>t.stop()); stream=undefined;
+  if(video){video.pause();video.srcObject=null;video=undefined}
+  detector?.close();detector=undefined;neutral=undefined;x=y=0;onMove(0,0);
+  button.disabled=false;button.textContent='◎ Visage';button.setAttribute('aria-pressed','false');
+ }
+ async function start(){
+  if(running||pending){stop();return}
+  if(reduced.matches){button.title='Mouvement réduit activé';return}
+  const id=++generation;pending=true;button.textContent='Annuler caméra';
+  const check=()=>{if(id!==generation)throw new Error('Annulé')};
+  try{
+   if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('Caméra indisponible');
+   const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:320},height:{ideal:240}}});
+   if(id!==generation){s.getTracks().forEach(t=>t.stop());return}stream=s;
+   video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=s;await video.play();check();
+   const mp=await import(/* @vite-ignore */ new URL('vision_bundle.mjs',vendorBase).href);check();
+   const files=await mp.FilesetResolver.forVisionTasks(new URL('wasm',vendorBase).href);check();
+   const d=await mp.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numFaces:1});
+   if(id!==generation){d.close();return}detector=d;running=true;pending=false;last=0;
+   button.textContent='◎ Visage actif';button.setAttribute('aria-pressed','true');button.title='Désactiver le suivi facial';
+   function tick(now){
+    if(!running||id!==generation)return;
+    try{
+     if(now-last>=100&&video.readyState>=2){last=now;const p=detector.detectForVideo(video,now).faceLandmarks?.[0]?.[1];
+      if(p){neutral??={x:p.x,y:p.y};x+=(clamp((neutral.x-p.x)*5)-x)*.35;y+=(clamp((neutral.y-p.y)*5)-y)*.35}
+      else{x*=.75;y*=.75}onMove(x,y);
+     }
+     frame=requestAnimationFrame(tick);
+    }catch(e){stop();button.title='Détection interrompue ; tactile disponible'}
+   }frame=requestAnimationFrame(tick);
+  }catch(e){if(id===generation){stop();button.title='Suivi indisponible : '+e.message;button.textContent='◎ Réessayer visage'}}
+ }
+ button.addEventListener('click',start);
+ const visibility=()=>{if(document.hidden)stop()};
+ const motion=()=>{if(reduced.matches)stop()};
+ document.addEventListener('visibilitychange',visibility);
+ window.addEventListener('pagehide',stop);
+ reduced.addEventListener('change',motion);
+ return {stop,destroy(){stop();button.removeEventListener('click',start);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running||pending}};
+}
