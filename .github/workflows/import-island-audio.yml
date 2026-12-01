@@ -31,11 +31,14 @@ jobs:
           fetch_audio https://opengameart.org/sites/default/files/trance_adventure_bpm140.ogg public/assets/audio/trance-adventure.ogg
           fetch_audio "$(wiki_url Oceanwavescrushing.ogg)" public/assets/audio/ocean.ogg
           fetch_audio "$(wiki_url Birds_forest.ogg)" public/assets/audio/birds.ogg
+          fetch_audio https://opengameart.org/sites/default/files/osmotic_memory.flac public/assets/audio/osmotic-memory.ogg
+          fetch_audio 'https://opengameart.org/sites/default/files/Of%20Far%20Different%20Nature%20-%20Liquid%20Flame%20%28CC0%29.mp3' public/assets/audio/liquid-flame.ogg
+          fetch_audio https://opengameart.org/sites/default/files/space_ranger_seamless_loop_preview_no_watermark.mp3 public/assets/audio/space-ranger.ogg
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/assets/audio
           git diff --cached --quiet || git commit -m 'Import licensed island audio recordings'
           git push
-          for file in trance-adventure ocean birds; do
+          for file in trance-adventure ocean birds osmotic-memory liquid-flame space-ranger; do
             test -s "public/assets/audio/$file.ogg" || exit 1
           done
