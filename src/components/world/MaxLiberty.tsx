@@ -133,6 +133,7 @@ export default function MaxLiberty({ onBack }: Props) {
     <button className="max-map-marker" onClick={onBack}>HoloMap ↖</button>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button className="max-beach-marker" onClick={()=>{setScene(v=>v==="bar"?"plage":"bar");setMissing(false);}}>{scene==="bar"?"Plage":"Comptoir"} ↔</button>
+    {!tablet && !talk && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
     <button className="max-talk-marker" onClick={()=>{setTalk(v=>!v);setTablet(false);}}>Max</button>
     <button hidden className="max-audio-icon" aria-label={sound?"Couper le son":"Activer le son"} onClick={()=>void toggleSound()}>{sound?"♫":"♪"}</button>
     <div className="max-counter-stage">
