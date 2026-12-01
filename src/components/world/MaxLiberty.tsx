@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "@/styles/max-liberty.css";
 
-type Props = { onBack: () => void };
+type Props = { onBack: () => void; backLabel?: string };
 type Cocktail = { name: string; note: string; story: string; vision: string; sound: number; clue: string };
 const drinks: Cocktail[] = [
   { name: "La Violette de Feuch", note: "Gin, fraise, citron, Curaçao bleu et Ginger Beer", story: "Le cocktail de la Fée Belette.", vision: "violette", sound: 720, clue: "Une lueur de la Belette traverse les fleurs." },
@@ -13,15 +13,17 @@ const drinks: Cocktail[] = [
 const DURATION = 25000;
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
 
-export default function MaxLiberty({ onBack }: Props) {
+export default function MaxLiberty({ onBack, backLabel = "HoloMap" }: Props) {
   const [sound, setSound] = useState(false);
   const [tablet, setTablet] = useState(false);
   const [dialogueLine, setDialogueLine] = useState(0);
   const [selected, setSelected] = useState(1);
   const [active, setActive] = useState<number | null>(null);
+  const [lastVision, setLastVision] = useState<Cocktail["vision"]>(drinks[1].vision);
   const [scene, setScene] = useState<"bar" | "plage">("bar");
   const [missing, setMissing] = useState(false);
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
+  const touchOrigin = useRef<{ id: number; x: number; y: number }>();
   const audio = useRef<AudioContext | null>(null);
   const effectGain = useRef<GainNode | null>(null);
   const effectOsc = useRef<OscillatorNode | null>(null);
@@ -83,7 +85,13 @@ export default function MaxLiberty({ onBack }: Props) {
     try { if (!audio.current) audio.current = new AudioContext(); await audio.current.resume(); setSound(true); }
     catch { setSound(false); }
   }
-  function sip(index: number) { setSelected(index); setActive(index); setDialogueLine(2); }
+  function sip(index: number) {
+    setSelected(index);
+    setLastVision(drinks[index].vision);
+    setActive(index);
+    setTablet(false);
+    setDialogueLine(2);
+  }
   const dialogue = [
     "Bienvenue au Max Liberty ! Installe-toi, la mer est à toi.",
     "Touche la tablette. Les verres vont apparaître sur le comptoir.",
@@ -95,16 +103,60 @@ export default function MaxLiberty({ onBack }: Props) {
     return () => { document.body.style.overflow = old; };
   }, []);
 
-  const effectClass = active === null || intensity === "off" ? "" : `max-perception--${drinks[active].vision} max-perception--${intensity}`;
-  return <section className="max-visit" role="dialog" aria-modal="true" aria-label="Visite du Max Liberty">
-    <div className={`max-world ${effectClass}`} aria-hidden="true">
+  const showVision = active !== null && intensity !== "off";
+  const photo = asset(scene === "bar" ? "00_fond_complet.webp" : "bar-plage.webp");
+
+  function updateDepth(element: HTMLElement, x: number, y: number) {
+    element.style.setProperty("--max-x", String(Math.max(-1, Math.min(1, x))));
+    element.style.setProperty("--max-y", String(Math.max(-1, Math.min(1, y))));
+  }
+  return <section
+    className="max-visit"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Visite du Max Liberty"
+    onPointerDown={(event) => {
+      if (event.pointerType === "mouse" || touchOrigin.current ||
+          (event.target as Element).closest("button, select, a, label")) return;
+      touchOrigin.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }}
+    onPointerMove={(event) => {
+      const touch = touchOrigin.current;
+      if (event.pointerType === "mouse") {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        updateDepth(event.currentTarget, 2 * (event.clientX - bounds.left) / bounds.width - 1,
+          2 * (event.clientY - bounds.top) / bounds.height - 1);
+      } else if (touch?.id === event.pointerId) {
+        updateDepth(event.currentTarget, (event.clientX - touch.x) / 100, (event.clientY - touch.y) / 100);
+      }
+    }}
+    onPointerLeave={(event) => { if (event.pointerType === "mouse") updateDepth(event.currentTarget, 0, 0); }}
+    onLostPointerCapture={(event) => {
+      if (touchOrigin.current?.id !== event.pointerId) return;
+      touchOrigin.current = undefined;
+      updateDepth(event.currentTarget, 0, 0);
+    }}
+  >
+    <div className="max-world" aria-hidden="true">
       <div className="max-backdrop" />
-      {!missing && <img key={scene} className="max-photo" src={asset(scene === "bar" ? "bar-interieur.webp" : "bar-plage.webp")} alt="" onError={() => setMissing(true)} />}
+      <div className="max-depth-room">
+        {!missing && <img key={scene} className="max-photo" src={photo} alt="" onError={() => setMissing(true)} />}
+        <div className={`max-vision-layer max-perception--${lastVision}`}
+          data-active={showVision} data-intensity={intensity}>
+          {!missing && <img className="max-photo" src={photo} alt="" />}
+          <div className="max-visions" />
+        </div>
+      </div>
+      {scene === "bar" && !missing && <>
+        <img className="max-depth-cutout max-depth-counter" src={asset("03_comptoir_tabourets.webp")} alt="" />
+        <img className="max-depth-cutout max-depth-plants" src={asset("05_vegetation_avant.webp")} alt="" />
+      </>}
+      <div className="max-depth-glow" />
       <div className="max-vignette" />
-      {active !== null && intensity !== "off" && <div className="max-visions" />}
     </div>
     <header className="max-header">
-      <button onClick={onBack}>← HoloMap</button>
+      <button onClick={onBack}>← {backLabel}</button>
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
       <button aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>

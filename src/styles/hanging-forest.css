@@ -1,0 +1,64 @@
+
+.hanging-forest {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  color: #f3edf6;
+  background: #15241d;
+}
+.hanging-forest-backdrop,
+.hanging-forest-backdrop img,
+.hanging-forest-vision { position: absolute; inset: 0; }
+.hanging-forest-backdrop { z-index: -1; }
+.hanging-forest-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.hanging-forest-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0b1114e6, transparent 26%, transparent 52%, #100e19cb);
+}
+.hanging-forest-vision {
+  background: radial-gradient(ellipse at 50% 45%, #e0b0ff3d, transparent 47%),
+    radial-gradient(ellipse at 65% 20%, #8a5dc142, transparent 64%), #3413494d;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.hanging-forest[data-trance="true"] .hanging-forest-vision { opacity: .8; }
+.hanging-forest[data-trance="true"][data-step="3"] .hanging-forest-vision { opacity: 1; }
+.hanging-forest-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.hanging-forest-header a { color: #ead9f5; text-decoration: underline; text-underline-offset: .2em; }
+.hanging-forest-header h1 { font-size: clamp(1.35rem, 4vw, 2.4rem); font-weight: 650; }
+.hanging-forest-dialogue {
+  width: min(44rem, calc(100% - 2rem));
+  margin: clamp(9rem, 24vh, 20rem) auto clamp(1rem, 4vh, 3rem);
+  padding: clamp(1rem, 4vw, 1.8rem);
+  border: 1px solid #c1a9d477;
+  border-radius: 1rem;
+  background: #191625ed;
+}
+.hanging-forest-dialogue h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin-block: .2rem .55rem; }
+.hanging-forest-dialogue p { line-height: 1.55; }
+.hanging-forest-speaker { font-weight: 650; color: #d3b6ea; }
+.hanging-forest-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+.hanging-forest-actions button {
+  min-height: 44px;
+  padding: .5rem .85rem;
+  border-radius: .55rem;
+  color: #1b1423;
+  background: #dcc4f0;
+}
+.hanging-forest-actions .hanging-forest-secondary { color: #f3edf6; background: #342940; }
+@media (prefers-reduced-motion: reduce) {
+  .hanging-forest-vision { transition: none; }
+}

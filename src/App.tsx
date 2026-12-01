@@ -13,6 +13,8 @@ import Map from "./pages/Map.tsx";
 import Aloisia from "./pages/Aloisia.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import WorldDirectory from "./pages/WorldDirectory.tsx";
+import MaxLibertyVisit from "./pages/MaxLibertyVisit.tsx";
+import HangingForest from "./pages/HangingForest.tsx";
 import NatashaLoft from "./pages/NatashaLoft.tsx";
 import RotasLivingStreet from "./pages/RotasLivingStreet.tsx";
 
@@ -25,7 +27,7 @@ function IslandEntrance() {
 
 function WorldSignal() {
   const { pathname } = useLocation();
-  if (pathname === "/natasha-loft") return null;
+  if (["/natasha-loft", "/max-liberty", "/foret-suspendue"].includes(pathname.replace(/\/$/, ""))) return null;
   return <>
     <div className="bl-build-marker">BLACKLACE ISLAND // SHERLOCK WORLD SIGNAL</div>
     <div className="bl-build-footer">MONDE VIVANT // ÉVÉNEMENTS VÉRIFIÉS PAR SHERLOCK</div>
@@ -45,6 +47,8 @@ const App = () => (
           <Route path="/map" element={<Map />} />
           <Route path="/aloisia" element={<Aloisia />} />
           <Route path="/atlas" element={<WorldDirectory />} />
+          <Route path="/max-liberty" element={<MaxLibertyVisit />} />
+          <Route path="/foret-suspendue" element={<HangingForest />} />
           <Route path="/natasha-loft" element={<NatashaLoft />} />
           <Route path="/rotas-live" element={<RotasLivingStreet />} />
           <Route path="*" element={<NotFound />} />

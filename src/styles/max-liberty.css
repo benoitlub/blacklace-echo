@@ -30,3 +30,51 @@
 @keyframes max-holo-rise{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:700px){.max-bottom--immersive{position:absolute;display:flex;flex-direction:column-reverse;align-items:stretch;bottom:0;margin:0 8px 8px;padding:0;gap:6px}.max-dialogue{padding:8px;font-size:.83rem}.max-dialogue-portrait{width:42px;min-width:42px;height:54px;font-size:1.4rem}.max-compact-tools{align-self:flex-end;font-size:.8rem;padding:6px}.max-counter-stage{bottom:35%;width:96vw}.max-holo-glass{flex-basis:92px;padding:7px 3px}.max-glass{width:32px;height:43px}.max-hologram{padding:6px}.max-header{position:relative}.max-header button{padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){.max-hologram{animation:none}}
+
+.max-visit { touch-action: pan-y; }
+.max-depth-room, .max-depth-glow {
+  position: absolute;
+  inset: -14px;
+  transition: transform 170ms ease-out;
+}
+.max-depth-room {
+  transform: translate(calc(var(--max-x, 0) * -8px), calc(var(--max-y, 0) * -5px));
+}
+.max-depth-glow {
+  background: radial-gradient(ellipse at 12% 9%, #ffbf663b, transparent 38%),
+    radial-gradient(ellipse at 90% 45%, #e4934630, transparent 35%);
+  mix-blend-mode: screen;
+  transform: translate(calc(var(--max-x, 0) * 11px), calc(var(--max-y, 0) * 7px));
+}
+.max-vision-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.15s ease-in-out;
+}
+.max-vision-layer[data-active="true"] { opacity: 1; }
+.max-vision-layer[data-active="true"][data-intensity="soft"] { opacity: .43; }
+.max-vision-layer .max-photo { transition: filter .65s ease; }
+.max-vision-layer .max-visions {
+  background: radial-gradient(ellipse at 55% 40%, #ea9cfd35, transparent 70%),
+    repeating-radial-gradient(circle at 55% 45%, transparent 0 42px, #d59bff1a 44px 48px, transparent 51px 90px);
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .max-depth-room, .max-depth-glow { transform: none; }
+}
+
+.max-depth-cutout {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  max-width: none;
+  object-fit: cover;
+  transition: transform 170ms ease-out;
+}
+.max-depth-counter { transform: translate(calc(var(--max-x, 0) * 2px), calc(var(--max-y, 0) * 1px)); }
+.max-depth-plants { transform: translate(calc(var(--max-x, 0) * 12px), calc(var(--max-y, 0) * 7px)); }
+@media (prefers-reduced-motion: reduce) {
+  .max-depth-cutout { transform: none; }
+}

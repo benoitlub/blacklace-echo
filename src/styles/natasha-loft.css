@@ -49,3 +49,13 @@
   .natasha-loft-room,
   .natasha-loft-avatar { transform: none; transition: none; }
 }
+
+.natasha-loft-destinations { display: flex; justify-content: center; flex-wrap: wrap; gap: .35rem .85rem; }
+.natasha-loft-destinations a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f1c38e;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}

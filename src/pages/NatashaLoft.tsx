@@ -187,6 +187,10 @@ export default function NatashaLoft() {
         {status === "loading" && <p role="status">Chargement de Natasha…</p>}
         {status === "failed" && <p role="status">L’avatar de Natasha n’a pas pu être affiché.</p>}
         <NatashaConversation onOpenChange={() => setParallax(0, 0)} />
+        <nav className="natasha-loft-destinations" aria-label="Quitter le loft">
+          <Link to="/max-liberty" state={{ from: "loft" }}>Aller au Max Liberty</Link>
+          <Link to="/foret-suspendue" state={{ from: "loft" }}>Aller à la forêt suspendue</Link>
+        </nav>
       </footer>
     </main>
   );
