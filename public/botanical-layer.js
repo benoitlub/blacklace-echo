@@ -1,0 +1,12 @@
+// Optional transparent botanical sprites. Camera motion stays on the parent.
+export function createBotanicalLayer(root){
+ const host=document.createElement('div');host.setAttribute('aria-hidden','true');
+ Object.assign(host.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'3',transform:'translate(calc(var(--x,0)*24px),calc(var(--y,0)*15px))'});
+ root.append(host);let generation=0,animations=[],nodes=[],influence=[0,0,0],alive=true;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const clear=()=>{animations.forEach(a=>a.cancel());animations=[];nodes=[];host.replaceChildren()};
+ function refresh(){animations.forEach((a,i)=>{a.playbackRate=.7+influence[0]*.8+nodes[i].flex*.3;if(reduced.matches||document.hidden)a.pause();else a.play();});nodes.forEach(({img})=>{img.style.filter='saturate('+(1+influence[0]*.45)+') hue-rotate('+ (influence[1]*12+influence[2]*25)+'deg)';});}
+ async function setScene(id,phase){const token=++generation;clear();const base=new URL('assets/coastal-walk/'+encodeURIComponent(id)+'/'+phase+'/',import.meta.url);try{const res=await fetch(new URL('flora.json',base));if(!res.ok)return;const data=await res.json();if(!alive||token!==generation||!Array.isArray(data))return;for(const [i,p] of data.slice(0,12).entries()){if(!p||typeof p.file!=='string'||!/^[a-zA-Z0-9_-]+\.webp$/.test(p.file))continue;const clamp=(v,d,min,max)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;const img=new Image();img.alt='';const flex=clamp(p.flex,.5,0,1);Object.assign(img.style,{position:'absolute',left:clamp(p.x,50,-20,120)+'%',top:clamp(p.y,50,-20,120)+'%',width:clamp(p.width,20,1,100)+'%',transformOrigin:clamp(p.anchorX,50,0,100)+'% '+clamp(p.anchorY,100,0,100)+'%',transition:'filter 2s linear'});img.src=new URL(p.file,base).href;img.onerror=()=>{img.style.visibility='hidden'};host.append(img);nodes.push({img,flex});const angle=1+flex*3;animations.push(img.animate([{transform:'rotate('+(-angle)+'deg)'},{transform:'rotate('+angle+'deg)'},{transform:'rotate('+(-angle)+'deg)'}],{duration:4800+i*370,iterations:Infinity,easing:'ease-in-out',delay:-i*310}));}refresh();}catch{/* No manifest: leave original scene untouched. */}}
+ reduced.addEventListener('change',refresh);document.addEventListener('visibilitychange',refresh);
+ return {setScene,setInfluence(v){influence=v;refresh()},destroy(){alive=false;generation++;clear();host.remove();reduced.removeEventListener('change',refresh);document.removeEventListener('visibilitychange',refresh)}};
+}
