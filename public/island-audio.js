@@ -1,5 +1,6 @@
 // Original procedural music sketches, no third-party recordings.
 export function createIslandAudio(){
+ try{if(window.parent!==window&&window.parent.blacklaceSharedAudio?.music)return window.parent.blacklaceSharedAudio.music;}catch{}
  let ctx,bus,stream,timer,step=0,next=0,noise,profile;
  const styles={downtempo:[92,'dub'],ambientDub:[76,'dub'],organic:[108,'house'],psybient:[84,'ambient'],progressive:[126,'trance'],psytrance:[138,'trance'],world:[100,'tribal'],tribal:[88,'tribal'],ambient:[64,'ambient'],hypnotic:[58,'ambient'],psychill:[92,'dub'],dark:[82,'ambient'],minimal:[120,'house'],breakbeat:[132,'break'],jungle:[166,'break']};
  const scenes={port:['downtempo','ambientDub'],rotas:['organic','ambientDub'],max:['ambientDub','minimal'],institute:['ambient','psybient'],coast:['downtempo','ambientDub'],'coast-forest':['organic','psybient'],forest:['organic','psybient'],sator:['progressive','psytrance'],refuge:['world','tribal'],gateway:['ambient','hypnotic'],cave:['psychill','dark'],waterfall:['ambient','hypnotic'],mangrove:['ambientDub','minimal'],furnace:['breakbeat','jungle']};
