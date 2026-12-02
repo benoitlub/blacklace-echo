@@ -1,0 +1,49 @@
+// The host owns playback. Scene cleanup and visibility cannot close or resume it.
+export function createIslandSession(music, nature, { storage = sessionStorage, hidden = () => document.hidden, onChange = () => {} } = {}) {
+  let enabled = storage.getItem('blacklace-audio') !== 'off';
+  let started = false, external = false, musicStart, natureStart;
+  const playing = () => started && enabled && !external && !hidden();
+  function sync() {
+    if (playing()) { music.resume(); nature.resume(); }
+    else { music.pause(); nature.pause(); }
+    onChange({ enabled, started, external, playing: playing() });
+  }
+  async function startMusic() {
+    if (!musicStart) musicStart = music.start({ paused: !playing() }).catch(error => { musicStart = null; throw error; });
+    const stream = await musicStart;
+    sync();
+    return stream;
+  }
+  async function startNature() {
+    if (!natureStart) natureStart = nature.start({ paused: !playing() }).catch(error => { natureStart = null; throw error; });
+    await natureStart;
+    sync();
+  }
+  const shared = {
+    music: { setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
+    nature: { setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), start: startNature, pause() {}, resume() {}, destroy() {} },
+  };
+  async function start() {
+    started = true;
+    sync();
+    await Promise.all([startMusic(), startNature()]);
+  }
+  return {
+    shared, start, sync,
+    async toggle() { enabled = external || !enabled; external = false; storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); await start(); },
+    pauseForExternal() { external = true; sync(); },
+    async resumeFromExternal() { external = false; await start(); },
+    leaveScene() { music.setArtifact(null); },
+    destroy() { music.destroy(); nature.destroy(); },
+  };
+}
+
+// Resolve only known in-world destinations, preserving query strings and fragments.
+export function resolveIslandScene(value, base) {
+  let url;
+  try { url = new URL(value, base); } catch { return null; }
+  if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
+  const path = url.pathname.slice(base.pathname.length).replace(/\/$/, '');
+  if (!['port', 'map', 'rotas', 'feuch-institute', 'coastal-walk', 'atlas', 'control', 'aloisia'].includes(path)) return null;
+  return url;
+}

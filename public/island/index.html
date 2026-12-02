@@ -1,15 +1,22 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Blacklace Island</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07131f}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#full,#sound{position:fixed;z-index:10;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#10282b99;color:#ffe9b7;font-size:22px}#full{top:12px}#sound{bottom:12px}#enter{position:fixed;inset:0;z-index:20;background:#10282b88;color:#ffe9b7;border:0;font:700 24px Georgia}#enter[hidden]{display:none}</style></head><body><iframe id="scene" title="Blacklace Island" allow="camera; fullscreen; autoplay"></iframe><button id="full" aria-label="Plein écran">⛶</button><button id="sound" aria-label="Ambiances sonores">♪</button><button id="enter">Entrer sur Blacklace Island</button><script type="module">
-import {createIslandAudio} from '../island-audio.js';
-import {createIslandNature} from '../island-nature.js';
-const music=createIslandAudio(),nature=createIslandNature(),frame=document.querySelector('#scene'),base=new URL('../',location.href);
-let enabled=true,started=false,stream;
-window.blacklaceSharedAudio={music:{setScene:(...a)=>music.setScene(...a),start:async()=>{if(!stream)stream=await music.start();if(!enabled)music.pause();return stream},pause(){},resume(){},destroy(){}},nature:{setScene:(...a)=>nature.setScene(...a),setBirds:(...a)=>nature.setBirds(...a),setPerspective:(...a)=>nature.setPerspective(...a),start:async()=>{await nature.start();if(!enabled)nature.pause()},pause(){},resume(){},destroy(){}}};
-function allowed(u){return u.origin===base.origin&&u.pathname.startsWith(base.pathname)&&!u.pathname.startsWith(new URL('island/',base).pathname)}
-function go(value){const u=new URL(value,base);if(!allowed(u))return;try{const current=new URL(frame.contentWindow.location.href);if(current.pathname===u.pathname&&current.search===u.search){frame.contentWindow.location.hash=u.hash;return;}}catch{}frame.src=u.href;}
-frame.addEventListener('load',()=>{try{const doc=frame.contentDocument;const u=new URL(frame.contentWindow.location.href);if(!allowed(u))return;history.replaceState(null,'','#'+encodeURIComponent(u.pathname.slice(base.pathname.length)+u.search+u.hash));doc.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank'||e.ctrlKey||e.metaKey)return;const next=new URL(a.href,u);if(!allowed(next)||next.pathname===u.pathname&&next.search===u.search)return;e.preventDefault();go(next.href)},true);const css=doc.createElement('style');css.textContent='.max-full-icon,.rv-full,#fullscreen-toggle,#fi-full,#night-toggle,#sound-toggle{display:none!important}';doc.head.append(css);}catch{}});
-document.querySelector('#enter').onclick=()=>{document.querySelector('#enter').hidden=true;void document.documentElement.requestFullscreen?.().catch(()=>{});if(enabled){started=true;void window.blacklaceSharedAudio.music.start().catch(()=>{});void window.blacklaceSharedAudio.nature.start().catch(()=>{});}};
-document.querySelector('#full').onclick=()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{})};
-document.querySelector('#sound').onclick=()=>{enabled=!enabled;document.querySelector('#sound').textContent=enabled?'♪':'♩';if(enabled){if(!started){started=true;void window.blacklaceSharedAudio.music.start();void window.blacklaceSharedAudio.nature.start()}else{music.resume();nature.resume()}}else{music.pause();nature.pause()}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){music.pause();nature.pause()}else if(enabled&&started){music.resume();nature.resume()}});
-let initial='port/';try{if(location.hash){initial=decodeURIComponent(location.hash.slice(1));if(!initial.includes('/')&&!initial.includes('?'))initial+='/' }}catch{}go(initial);
-</script></body></html>
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blacklace Island</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07131f;color:#ffe9b7;font:16px system-ui}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tool{position:fixed;z-index:10;right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;border:1px solid #ffffff66;background:#10282bdd;color:#ffe9b7;font-size:22px;cursor:pointer}
+#full{top:max(12px,env(safe-area-inset-top))}#sound{bottom:max(12px,env(safe-area-inset-bottom))}
+#enter{position:fixed;inset:0;z-index:20;background:#10282bcc;color:#ffe9b7;border:0;font:700 24px Georgia;cursor:pointer}
+#resume-external{position:fixed;z-index:11;left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 80px);padding:12px;background:#10282bee;color:#ffe9b7;border:1px solid #ffe9b777;border-radius:12px;min-height:44px}
+#status{position:fixed;z-index:12;bottom:70px;left:12px;max-width:calc(100% - 80px);padding:8px;background:#10282bee;border-radius:8px;font-size:13px}
+[hidden]{display:none!important}button:focus-visible{outline:3px solid #ffe9b7;outline-offset:2px}
+</style></head><body>
+<iframe id="scene" title="Blacklace Island" allow="camera; fullscreen; autoplay"></iframe>
+<button id="full" class="tool" aria-label="Activer le plein écran" aria-pressed="false">⛶</button>
+<button id="sound" class="tool" aria-label="Activer les ambiances" aria-pressed="false">♪</button>
+<button id="resume-external" hidden>Reprendre les ambiances de l’île</button>
+<p id="status" role="status" hidden></p>
+<button id="enter">Entrer sur Blacklace Island</button>
+<script type="module" src="../island-shell.js"></script>
+</body></html>

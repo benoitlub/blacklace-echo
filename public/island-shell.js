@@ -1,0 +1,100 @@
+import { createIslandAudio } from './island-audio.js';
+import { createIslandNature } from './island-nature.js';
+import { createIslandSession, resolveIslandScene } from './island-session.js';
+
+const frame = document.querySelector('#scene');
+const base = new URL('../', location.href);
+const sound = document.querySelector('#sound');
+const full = document.querySelector('#full');
+const status = document.querySelector('#status');
+const resume = document.querySelector('#resume-external');
+let entered = false;
+function report(message) { status.textContent = message; status.hidden = !message; }
+const session = createIslandSession(createIslandAudio(), createIslandNature(), { onChange(state) {
+  sound.textContent = state.playing ? '♪' : '♩';
+  sound.setAttribute('aria-pressed', String(state.playing));
+  sound.setAttribute('aria-label', state.playing ? 'Couper les ambiances' : 'Reprendre les ambiances');
+  resume.hidden = !state.external;
+} });
+window.blacklaceSharedAudio = session.shared;
+function relative(url) { return url.pathname.slice(base.pathname.length) + url.search + url.hash; }
+function remember(url, push = false) {
+  const hash = '#' + encodeURIComponent(relative(url));
+  if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
+}
+function navigate(value, { push = true } = {}) {
+  const url = resolveIslandScene(value, base);
+  if (!url) return false;
+  let current;
+  try { current = new URL(frame.contentWindow.location.href); } catch { /* initial load */ }
+  remember(url, push);
+  if (current?.pathname === url.pathname && current.search === url.search) {
+    if (current.hash !== url.hash) frame.contentWindow.location.hash = url.hash;
+    return true;
+  }
+  session.leaveScene();
+  frame.src = url.href;
+  return true;
+}
+window.blacklaceImmersion = { navigate, pauseForExternal: () => session.pauseForExternal() };
+function fromAddress() {
+  let destination = 'port/';
+  try { if (location.hash) destination = decodeURIComponent(location.hash.slice(1)); } catch { /* use port */ }
+  if (!navigate(destination, { push: false })) navigate('port/', { push: false });
+}
+frame.addEventListener('load', () => {
+  const doc = frame.contentDocument;
+  if (!doc) return;
+  const url = resolveIslandScene(frame.contentWindow.location.href, base);
+  if (!url) return;
+  remember(url);
+  const atPort = url.pathname === new URL('port/', base).pathname;
+  document.querySelector('#enter').hidden = entered || atPort;
+  const style = doc.createElement('style');
+  style.textContent = '.max-full-icon,.rv-full,#fullscreen-toggle,#fi-full,[data-island-audio-control]{display:none!important}';
+  doc.head.append(style);
+  doc.addEventListener('click', event => {
+    if (atPort && event.target.closest?.('#enter')) enterIsland();
+    const link = event.target.closest?.('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download')) return;
+    const next = new URL(link.href, doc.baseURI);
+    if (next.hostname === 'open.spotify.com') { session.pauseForExternal(); return; }
+    if (link.target && link.target !== '_self') return;
+    if (resolveIslandScene(next.href, base)) { event.preventDefault(); navigate(next.href); }
+  }, true);
+  const child = frame.contentWindow;
+  child.addEventListener('hashchange', () => remember(new URL(child.location.href)));
+  child.addEventListener('popstate', () => remember(new URL(child.location.href)));
+  for (const method of ['pushState', 'replaceState']) {
+    const original = child.history[method].bind(child.history);
+    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); };
+  }
+});
+window.addEventListener('popstate', fromAddress);
+window.addEventListener('hashchange', fromAddress);
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    else report('Le plein écran n’est pas disponible dans ce navigateur.');
+  } catch { report('Le navigateur a refusé le plein écran. La visite reste accessible.'); }
+}
+document.addEventListener('fullscreenchange', () => {
+  const active = Boolean(document.fullscreenElement);
+  full.setAttribute('aria-pressed', String(active));
+  full.setAttribute('aria-label', active ? 'Quitter le plein écran' : 'Activer le plein écran');
+});
+function enterIsland() {
+  if (entered) return;
+  entered = true;
+  document.querySelector('#enter').hidden = true;
+  if (!document.fullscreenElement) void toggleFullscreen();
+  void session.start().catch(() => report('Touchez le bouton musical pour reprendre le son.'));
+}
+document.querySelector('#enter').onclick = enterIsland;
+full.onclick = () => void toggleFullscreen();
+sound.onclick = () => void session.toggle().catch(() => report('Les ambiances n’ont pas pu démarrer. Réessayez.'));
+resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les ambiances n’ont pas pu reprendre.'));
+document.addEventListener('visibilitychange', session.sync);
+window.addEventListener('pagehide', event => { if (!event.persisted) session.destroy(); });
+fromAddress();
