@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blacklace Island · Simulation des rencontres</title>
+<style>body{margin:0;background:#10282b;color:#ffe9b7;font:16px system-ui}main{max-width:1100px;margin:auto;padding:16px}h1{font:700 28px Georgia}p{max-width:75ch;line-height:1.5}.controls{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:18px 0}label{display:grid;gap:6px}select,input{min-height:44px;font:inherit}#stage{position:relative;min-height:620px;height:72dvh;background-size:cover;background-position:center;border:1px solid #b89a65;border-radius:14px;overflow:hidden}#stage:before{content:'';position:absolute;inset:0;background:#10282b66}a{color:#aee5d6}.bl-resident-markers{top:10%}</style>
+</head><body><main>
+<h1>Simulation locale des rencontres</h1>
+<p>Fais varier l’heure et le feuch pour explorer les règles proposées. Les quatre habitants sont placés ici pour cet essai : ces positions ne sont pas celles du monde en direct. Aucun déplacement ni événement Sherlock n’est écrit.</p>
+<div class="controls">
+<label>Heure de l’île <input id="hour" type="range" min="0" max="23.75" step=".25" value="12"><output id="hour-value">12 h</output></label>
+<label>Niveau de feuch <select id="feuch"><option value="0">0 · calme</option><option value="1">1 · léger</option><option value="2">2 · marqué</option><option value="3">3 · intense</option></select></label>
+<label>Lieu de l’essai <select id="place"><option value="rotas">Rotas</option><option value="port">Port</option><option value="max">Max Liberty</option><option value="sator">SATOR</option><option value="institute">Institute</option></select></label>
+</div><p id="result" role="status"></p><div id="stage" aria-label="Décor de simulation des rencontres"></div>
+<p><a href="../../island/">Entrer dans la visite de l’île</a></p>
+</main><script type="module">
+import {mountResidentEncounters} from '../../resident-encounters.js';
+const base=new URL('../../',location.href),stage=document.querySelector('#stage'),hour=document.querySelector('#hour'),feuch=document.querySelector('#feuch'),place=document.querySelector('#place');
+stage.style.backgroundImage=`url("${new URL('assets/rotas/square.webp',base)}")`;
+const encounters=mountResidentEncounters(stage,{base,place:()=>place.value,read:async()=>({world:{hour:Number(hour.value),feuch:Number(feuch.value)},residents:['natasha','marty','slobodane','nikolas'].map(id=>({id,place:place.value,available:true,occupation:null}))}),onResidents:rows=>{document.querySelector('#result').textContent=rows.length+' rencontre'+(rows.length>1?'s':'')+' disponible'+(rows.length>1?'s':'')+' dans cette simulation.';}});
+for(const control of [hour,feuch,place])control.addEventListener('input',()=>{const value=Number(hour.value);document.querySelector('#hour-value').textContent=Math.floor(value)+' h '+String(Math.round((value%1)*60)).padStart(2,'0');void encounters.refresh();});
+window.addEventListener('pagehide',()=>encounters.destroy());
+</script></body></html>

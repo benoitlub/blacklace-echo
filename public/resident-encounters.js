@@ -1,8 +1,109 @@
-const residents={'natasha':['Natasha','Natasha Live','control#liveScreen'],'marty':['Marty','Gateway Experience',''],'slobodane':['Slobodane','Rencontre',''],'nikolas':['Nikolas','Rencontre',''],'lolo':['Lolo','Rencontre',''],'ludmila':['Ludmila','Rencontre',''],'marie-jeanne':['Marie Jeanne','Rencontre',''],'max':['Max','Rencontre',''],'lili':['Lili','Rencontre','']};
-export function mountResidentEncounters(root,{place,url,base}){
- if(!url)return {destroy(){}};
- const box=document.createElement('div');Object.assign(box.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'7'});root.append(box);
- let alive=true,busy=false;const abort=new AbortController();
- async function refresh(){if(busy||document.hidden||!alive)return;busy=true;try{const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:abort.signal});if(!r.ok)throw Error('offline');const d=await r.json();if(!alive)return;if(!Array.isArray(d.entries))throw Error('invalid');const snapshots=d.entries.filter(e=>e&&Number.isSafeInteger(e.cycle)&&e.cycle>=1&&typeof e.actor==='string'&&e.id==='presence:'+e.cycle+':'+e.actor&&e.kind==='waited');const cycle=Math.max(0,...snapshots.map(e=>e.cycle));const here=typeof place==='function'?place():place;const present=Array.isArray(d.residents)?d.residents.filter(e=>e&&e.place===here&&e.available===true&&Object.hasOwn(residents,e.id)).map(e=>({...e,actor:e.id})):snapshots.filter(e=>e.cycle===cycle&&e.place===here&&Object.hasOwn(residents,e.actor));box.replaceChildren();present.slice(0,8).forEach((e,i)=>{const [name,activity,link]=residents[e.actor];const route=e.occupation==='broadcast'?link:'';const labels={broadcast:'Natasha Live',dj:'DJ set',meditate:'Méditation',deliver:'Livraison',cocktails:'Cocktails',gateway:'Gateway Experience',chat:'Discussion',work:'Travail'};const a=document.createElement(route?'a':'span');a.textContent=name+(labels[e.occupation]?' · '+labels[e.occupation]:'');if(route){a.href=new URL(route,base).href;a.style.pointerEvents='auto';a.setAttribute('aria-label',name+' : ouvrir le signal vidéo');}Object.assign(a.style,{position:'absolute',left:(18+(i%3)*32)+'%',top:(28+Math.floor(i/3)*14)+'%',transform:'translate(-50%,-50%) translate(calc(var(--rv-look-x,var(--max-look-x,var(--px,var(--x,0)))) * 18px),calc(var(--y,0) * 10px))',font:'bold clamp(13px,2.4vw,25px) Georgia',color:'#ffe5ae',textShadow:'0 2px 6px #000,0 0 12px #000',textDecoration:'none',whiteSpace:'nowrap'});box.append(a);});}catch{box.replaceChildren()}finally{busy=false}}
- void refresh();const timer=setInterval(refresh,15000);window.addEventListener('hashchange',refresh);document.addEventListener('visibilitychange',refresh);return {destroy(){alive=false;abort.abort();clearInterval(timer);window.removeEventListener('hashchange',refresh);document.removeEventListener('visibilitychange',refresh);box.remove();}};
+import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
+import { RESIDENT_CONVERSATIONS, residentAction } from './resident-dialogues.js';
+
+let instance = 0;
+const activities = {broadcast:'Transmission',dj:'DJ set',meditate:'Méditation',deliver:'Livraison',cocktails:'Cocktails',gateway:'Gateway Experience',chat:'Discussion',work:'Travail'};
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+export function mountResidentEncounters(root, {place,url,base,read,onResidents} = {}) {
+  if (!url && !read) return {destroy(){},refresh:async()=>{},open(){return false;}};
+  base = new URL(base || './', location.href);
+  if (!document.querySelector('link[data-resident-styles]')) {
+    const link = document.createElement('link');link.rel='stylesheet';link.href=new URL('resident-encounters.css',base).href;link.dataset.residentStyles='';document.head.append(link);
+  }
+  // Some scene canvases are intentionally aria-hidden. Interactive encounters
+  // belong next to those canvases, not inside their inaccessible subtree.
+  const host = root.closest('[aria-hidden="true"]')?.parentElement || root;
+  const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';host.append(box);
+  const markers = element('div','bl-resident-markers');
+  const panel = element('section','bl-resident-panel');panel.id=`resident-panel-${++instance}`;panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
+  const titlebar=element('div','bl-resident-title'),title=element('strong','');
+  const close=element('button','bl-resident-close','×');close.type='button';close.setAttribute('aria-label','Fermer la rencontre');
+  titlebar.append(title,close);
+  const greeting=element('p','bl-resident-greeting'),topics=element('div','bl-resident-topics'),reply=element('p','bl-resident-reply');reply.setAttribute('aria-live','polite');
+  const actionBox=element('div','bl-resident-action');
+  const caption=element('p','bl-resident-caption','Dialogue local scénarisé. La présence provient du signal de l’île.');
+  panel.append(titlebar,greeting,topics,reply,actionBox,caption);
+  const notice=element('p','bl-resident-notice');notice.setAttribute('role','status');
+  box.append(markers,panel,notice);
+  let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
+  const answers=new Map();
+  function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
+  function currentPlace(){return typeof place==='function'?place():place;}
+  function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
+  function closePanel(restore=true){
+    selected=null;panel.hidden=true;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
+    if(restore&&opener?.isConnected)opener.focus();
+  }
+  close.onclick=()=>closePanel();
+  panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closePanel();}});
+  function show(row,button){
+    selected=row.id;opener=button;notice.textContent='';
+    markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded',String(node===button)));
+    const profile=RESIDENT_CONVERSATIONS[row.id];
+    title.textContent=RESIDENT_NAMES[row.id];panel.setAttribute('aria-label',`Rencontre avec ${title.textContent}`);
+    greeting.textContent=profile.greeting;reply.textContent=answers.get(row.id)||'';topics.replaceChildren();
+    for(const topic of profile.topics){
+      const choice=element('button','',topic.label);choice.type='button';
+      choice.onclick=()=>{reply.textContent=topic.reply(last.context);answers.set(row.id,reply.textContent);};topics.append(choice);
+    }
+    renderAction(row);
+    panel.hidden=false;close.focus();
+  }
+  function renderAction(row){
+    actionBox.replaceChildren();const action=residentAction(row.id,row);if(!action)return;
+    const link=element('a','',action.label);link.href=action.url||new URL(action.path,base).href;
+    if(action.url){link.target='_blank';link.rel='noopener noreferrer';}
+    actionBox.append(link);
+  }
+  function render(){
+    const present=here();
+    onResidents?.(present.map(row=>({...row,name:RESIDENT_NAMES[row.id],activityLabel:activities[row.encounter.activity]||''})),last?.context);
+    let lostSelection=false;
+    if(selected&&!present.some(row=>row.id===selected)){
+      const name=RESIDENT_NAMES[selected];lostSelection=true;closePanel(false);notice.textContent=`La rencontre avec ${name} n’est plus disponible.`;
+    }
+    const focused=document.activeElement?.closest?.('[data-resident]')?.dataset.resident;
+    markers.replaceChildren();
+    for(const row of present.slice(0,8)){
+      const profile=RESIDENT_CONVERSATIONS[row.id];
+      const button=element(profile?'button':'span','bl-resident-marker');button.dataset.resident=row.id;
+      if(profile){
+        button.type='button';button.setAttribute('aria-label',`Rencontrer ${RESIDENT_NAMES[row.id]}`);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded',String(row.id===selected));
+        if(profile.portrait){const img=element('img','');img.src=new URL('assets/rotas/Characters/'+profile.portrait,base).href;img.alt='';img.onerror=()=>img.replaceWith(initialFor(row.id));button.append(img);}
+        else button.append(initialFor(row.id));
+        button.onclick=()=>show(row,button);
+      }
+      button.append(element('span','',RESIDENT_NAMES[row.id]),element('small','',activities[row.encounter.activity]||''));markers.append(button);
+      if(row.id===selected){opener=button;renderAction(row);}
+      if(row.id===focused)button.focus();
+    }
+    if(lostSelection){notice.tabIndex=-1;notice.focus({preventScroll:true});}
+  }
+  async function refresh(){
+    if(!alive||document.hidden)return;
+    if(busy){dirty=true;render();return;}
+    busy=true;request=new AbortController();const timeout=setTimeout(()=>request?.abort(),8000);
+    try{
+      let payload;
+      if(read)payload=await read();
+      else {const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:request.signal});if(!response.ok)throw Error('offline');payload=await response.json();}
+      if(!alive)return;
+      last=residentProjection(payload);notice.textContent='';box.dataset.state='ready';render();
+    }catch{
+      if(alive){last=null;box.dataset.state='unavailable';render();}
+    }finally{
+      clearTimeout(timeout);request=null;busy=false;
+      if(dirty&&alive){dirty=false;void refresh();}
+    }
+  }
+  function changed(){render();void refresh();}
+  void refresh();const timer=setInterval(refresh,15000);
+  window.addEventListener('hashchange',changed);document.addEventListener('visibilitychange',refresh);
+  function open(id){const row=here().find(row=>row.id===id);const button=[...markers.children].find(node=>node.dataset.resident===id);if(!row||!button||!RESIDENT_CONVERSATIONS[id])return false;show(row,button);return true;}
+  return {refresh,open,destroy(){alive=false;request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();}};
 }

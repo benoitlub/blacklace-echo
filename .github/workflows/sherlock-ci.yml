@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/sherlock/**'
+      - 'public/resident-policy.js'
       - 'src/blacklace/**'
       - 'src/pages/Index.tsx'
       - '.github/workflows/sherlock-ci.yml'
