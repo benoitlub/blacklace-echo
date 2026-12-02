@@ -8,7 +8,7 @@ Le port délègue toutes ses destinations au conteneur, y compris Max Liberty et
 
 `island-session.js` détient la préférence audio. Les scènes empruntent le même flux ; leur démontage ne ferme plus le moteur partagé. Elles ne peuvent pas annuler une coupure globale du son ou reprendre celui-ci pendant une pause Spotify. Les effets musicaux temporaires sont réinitialisés au départ d’une scène.
 
-Le lien Spotify suspend musique et ambiances. Le retour présente une commande explicite de reprise. Blacklace ne capture et n’analyse pas le son Spotify externe. Les commandes globales de son et de plein écran restent accessibles ; les commandes locales correspondantes sont masquées dans le conteneur.
+Le lien Spotify suspend musique et ambiances. Le retour présente une commande explicite de reprise. Blacklace ne capture et n’analyse pas le son Spotify externe. Les commandes globales de son et de plein écran restent accessibles ; les commandes locales correspondantes sont masquées dans le conteneur. Dans Rotas, le réglage compact est repositionné pour ne plus recouvrir le lien de retour au port.
 
 Trois fichiers référencés mais absents ont été récupérés depuis les sources déjà consignées dans `public/assets/audio/CREDITS.txt` et le workflow d’import : Space Ranger, Osmotic Memory et Liquid Flame. Ils ont été réencodés en Ogg Vorbis qualité 4 et contrôlés avec ffprobe, sans ajout de dépendance à un service musical.
 
@@ -17,6 +17,7 @@ Trois fichiers référencés mais absents ont été récupérés depuis les sour
 - Build Vite et contrôle TypeScript réussis.
 - 52 tests Vitest réussis, dont six pour le partage du flux, le mute, la pause Spotify, les erreurs de démarrage et les destinations autorisées.
 - `scripts/island-immersion-smoke.mjs` exécuté sur le build avec Chrome Headless Shell 131, aux dimensions 1440 × 900 et 393 × 851, mouvement réduit activé. Parcours vérifié : port, Max Liberty, plage/comptoir, sentier, retour, Rotas. Le même document parent et ses deux contextes audio subsistent ; mute et plein écran persistent. La sortie volontaire du plein écran est respectée. Aucun fichier musical en 404 ni erreur JavaScript pendant ce parcours.
+- Le contrôle Rotas existant passe aussi sur les formats mobile, bureau et paysage : images, parcours, interactions, zoom clavier, gestes, habitants et retour au port. Les anciennes interactions avec des commandes maintenant masquées ont été remplacées par les commandes clavier disponibles, et le scénario de bascule manuelle nuit retiré puisque cette commande n’est plus exposée.
 - Spotify simulé comme destination externe pour vérifier pause et reprise ; aucune connexion à un compte Spotify n’est nécessaire au test.
 - Captures de Max Liberty vérifiées visuellement au format mobile. Le workflow `Island immersion` reproduit le parcours sur une PR et conserve ses captures.
 
