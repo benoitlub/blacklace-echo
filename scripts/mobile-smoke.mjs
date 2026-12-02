@@ -11,7 +11,7 @@ for (let attempt = 0; attempt < 120; attempt++) {
 }
 assert.ok(ready, 'Built application did not start');
 await mkdir('qa-output',{recursive:true});
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   for (const device of [{name:'mobile',width:390,height:844,touch:true},{name:'desktop',width:1440,height:900,touch:false},{name:'landscape',width:844,height:390,touch:true}]) {
     const page = await browser.newPage({viewport:{width:device.width,height:device.height},hasTouch:device.touch,deviceScaleFactor:1,reducedMotion:'reduce'});
@@ -84,9 +84,9 @@ try {
       await page.screenshot({path:`qa-output/rotas-evening-${device.name}.png`});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1),'Horizontal page overflow');
        await page.getByRole('link',{name:'← Port de Porsa Rotas',exact:true}).click();
-       await page.waitForURL('**/blacklace-echo/port/');
+       await page.waitForURL('**/blacklace-echo/island/**');
        assert.equal(await page.locator('.rotas-visit').count(),0,'Returning to port must leave the plaza');
-       assert.ok(await page.locator('#port').count()>0,'Port scene must load');
+       await page.frameLocator('#scene').locator('#port').waitFor();
 
       assert.deepEqual(errors,[],'Browser runtime errors');
       console.log(`Rotas ${device.name}: scene navigation, images, zoom, keyboard, residents, return passed`);
