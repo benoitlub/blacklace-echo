@@ -72,10 +72,16 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 
 .rv-artifact{width:78px;height:78px;object-fit:contain;flex:0 0 78px;filter:drop-shadow(0 5px 8px #0007)}
 @media(max-width:480px){.rv-artifact{width:64px;height:64px;flex-basis:64px}}
-/* Night treatment is provisional until dedicated painted night backgrounds are available. */
-.rotas-visit--night .rv-scene{filter:brightness(.35) saturate(.66) contrast(1.08) hue-rotate(9deg)}
-.rotas-visit--night .rv-vignette{background:linear-gradient(#08152de0,#13294430 26%,#0a193a45 60%,#060e25ec)}
+/* Local lighting reveals the original glass and stone around the painted lamps. */
+.rotas-visit--night .rv-scene{filter:brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
+.rotas-visit--night .rv-vignette{background:linear-gradient(#08152db0,#13294412 26%,#0a193a18 60%,#060e2590)}
 .rotas-visit--night .rv-water i{border-color:#8ee9f2b5;box-shadow:0 0 9px #63b8d4a3}
+.rv-lantern-detail{background-size:100% 100%;background-repeat:no-repeat;opacity:0;pointer-events:none;transition:opacity 1.4s ease}
+.rotas-visit--night .rv-lantern-detail{opacity:1;filter:brightness(1.28) saturate(1.1) sepia(.24)}
+.rv-lantern-bloom{position:absolute;pointer-events:none;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(ellipse,#ffdb983d 0%,#ffc77424 16%,#f8b6560c 45%,transparent 72%);mix-blend-mode:screen;transition:opacity 1.4s ease}
+.rotas-visit--night .rv-lantern-bloom{opacity:calc(.65 + var(--island-music-bass,0) * .25)}
+@media(prefers-reduced-motion:no-preference){.rv-canvas--face-flat .rv-lantern-bloom{scale:1.025}}
+@media(prefers-reduced-motion:reduce){.rv-lantern-detail,.rv-lantern-bloom{transition:none}}
 @media(prefers-reduced-motion:reduce){.rv-water i{animation:none}}
 
 @media(prefers-reduced-motion:no-preference){.rv-canvas--face-flat{transform:translate3d(calc(var(--rv-camera-x,0px) - 6px * var(--rv-face-x,0)),calc(var(--rv-camera-y,0px) - 4px * var(--rv-face-y,0)),0)}.rv-canvas--face-flat .rv-scene{scale:1.025}}
