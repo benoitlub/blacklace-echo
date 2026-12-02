@@ -11,8 +11,13 @@ on:
       - 'src/port/**'
       - 'port/**'
       - 'src/components/world/MaxLiberty.tsx'
+      - 'src/components/world/RotasPlaza.tsx'
+      - 'src/styles/rotas-visit.css'
+      - 'src/data/rotasLighting.ts'
       - 'src/test/island-session.test.ts'
+      - 'src/test/island-ambience.test.ts'
       - 'scripts/island-immersion-smoke.mjs'
+      - 'scripts/rotas-night-smoke.mjs'
       - '.github/workflows/island-immersion.yml'
 permissions:
   contents: read
@@ -39,6 +44,7 @@ jobs:
             sleep 1
           done
           node scripts/island-immersion-smoke.mjs
+          node scripts/rotas-night-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

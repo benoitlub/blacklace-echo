@@ -2,11 +2,12 @@ import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
+import { ROTAS_LIGHTS, lanternMask, type RotasSceneId } from "@/data/rotasLighting";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
-type SceneId = "square" | "tea" | "market" | "stairs" | "coast" | "shop";
+type SceneId = RotasSceneId;
 type Stop = { id: string; label: string; x: number; y: number; destination?: SceneId; description: string };
 type Scene = { title: string; subtitle: string; ratio: number; stops: Stop[] };
 const SCENES: Record<SceneId, Scene> = {
@@ -63,7 +64,6 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const [showResidents, setShowResidents] = useState(false);
   const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
-  useEffect(()=>{let alive=true;const sync=async()=>{const h=new Date().getHours();let dark=h<7||h>=19;try{const res=await fetch("https://blacklace-sherlock.benoitlubert.workers.dev/api/aloisia/ambience",{cache:"no-store"});if(res.ok){const d=await res.json();if(d.phase!=="phase-signal"&&typeof d.night==="boolean")dark=d.night;}}catch{}if(alive)setNight(dark);};void sync();const timer=setInterval(sync,30000);return()=>{alive=false;clearInterval(timer)};},[]);
   const [sound, setSound] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
@@ -75,7 +75,18 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&viewport.current)encounters=m.mountResidentEncounters(viewport.current,{place:"rotas",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
-  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&viewport.current)stage=m.mountAloisiaStage(viewport.current,"rotas",{gestureRoot:viewport.current.parentElement||viewport.current});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
+  useEffect(() => {
+    let alive = true;
+    let stage: { destroy(): void } | undefined;
+    const element = viewport.current;
+    const syncLight = (event: Event) => setNight((event as CustomEvent<{ night: boolean }>).detail.night);
+    element?.addEventListener("blacklace:ambience", syncLight);
+    const url = import.meta.env.BASE_URL + "aloisia-stage.js";
+    void import(/* @vite-ignore */ url).then(module => {
+      if (alive && element) stage = module.mountAloisiaStage(element, "rotas", { gestureRoot: element.parentElement || element });
+    }).catch(console.warn);
+    return () => { alive = false; element?.removeEventListener("blacklace:ambience", syncLight); stage?.destroy(); };
+  }, []);
   const faceButton = useRef<HTMLButtonElement>(null);
   const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
   useEffect(() => {
@@ -214,6 +225,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
+      data-lighting={night ? "night" : "day"} data-scene={sceneId}
       className={`rotas-visit ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
         if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go("square"); else onBack(); }
@@ -246,7 +258,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           </>}
           <div className="rv-sunlight" aria-hidden="true" />
           {(sceneId === "square" || sceneId === "market") && <img className="rv-decor rv-decor-banner" src={`${import.meta.env.BASE_URL}assets/rotas/Props/banniere-oeil.svg`} alt="" aria-hidden="true" draggable={false} />}
-          {(sceneId === "tea" || sceneId === "shop") && <img className="rv-decor rv-decor-lantern" src={`${import.meta.env.BASE_URL}assets/rotas/Props/lanterne.svg`} alt="" aria-hidden="true" draggable={false} />}
+          <div className="rv-scene rv-lantern-detail" aria-hidden="true" style={{
+            backgroundImage: `url("${import.meta.env.BASE_URL}assets/rotas/${sceneId}.webp")`,
+            maskImage: lanternMask(sceneId), WebkitMaskImage: lanternMask(sceneId),
+          }} />
+          {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
+            style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
           {scene.stops.map((stop) => <button key={stop.id} type="button" className={`rv-hotspot ${selected?.id === stop.id ? "is-selected" : ""}`}
             style={{ left: clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: clamp(stop.y / 100 * height, -offsetY + 125, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
@@ -267,7 +284,6 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
           <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
           {sceneId === "square" && depthReady && <button type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
-          <button type="button" aria-pressed={night} onClick={() => setNight(!night)}>{night ? "☀ Jour" : "☾ Soir"}</button>
           <button hidden type="button" aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "Son activé" : "Activer le son"}</button>
         </div></details>
       </header>
