@@ -12,6 +12,7 @@ const scenes = [
 try {
   for (const [name, width, height, motion] of [['mobile',393,851,'reduce'], ['desktop',1440,900,'no-preference']]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, timezoneId: 'Europe/Paris' });
+    await context.route('**/api/sherlock/public-feed',route=>route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
     const page = await context.newPage();
     const errors = [], missing = [];
     let payload = { phase: 'phase-feuch', night: true };

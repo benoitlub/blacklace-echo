@@ -242,5 +242,20 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 </main>
 <script type="module" src="../src/port/arrival.ts"></script>
 <section data-live-dialogue-box hidden aria-live="polite" class="glass" style="position:fixed;bottom:80px;left:3%;width:min(850px,94%);display:flex;align-items:center;gap:12px;padding:14px;pointer-events:none;z-index:25" aria-label="Conversation des habitants"><img class="portrait" src="../public/port/marie-jeanne.webp" alt="Portrait illustratif du port"><div class="speech"><h2 data-live-speaker>HABITANT</h2><small>Conversation vérifiée · Octopus / Sherlock</small><p data-live-dialogue></p></div></section><div data-world-presence="port" hidden></div>
-<script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script><script type="module">import {mountAloisiaStage} from '../public/aloisia-stage.js';const root=document.querySelector('#port');if(root){const stage=mountAloisiaStage(root,'port');window.addEventListener('pagehide',e=>{if(!e.persisted)stage.destroy()});}</script><script type="module">import {mountResidentEncounters} from '../public/resident-encounters.js';const root=document.querySelector('#port');if(root){const encounters=mountResidentEncounters(root,{place:'port',url:window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL,base:new URL('../',location.href)});window.addEventListener('pagehide',e=>{if(!e.persisted)encounters.destroy()});}</script></body>
+<script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script><script type="module">import {mountAloisiaStage} from '../public/aloisia-stage.js';const root=document.querySelector('#port');if(root){const stage=mountAloisiaStage(root,'port');window.addEventListener('pagehide',e=>{if(!e.persisted)stage.destroy()});}</script><script type="module">
+import {mountResidentEncounters} from '../public/resident-encounters.js';
+function startPortEncounters(){
+  const root=document.querySelector('#port');
+  if(!root)return;
+  const encounters=mountResidentEncounters(root,{
+    place:'port',
+    url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL||window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL,
+    base:new URL('../',location.href),
+  });
+  window.addEventListener('pagehide',event=>{if(!event.persisted)encounters.destroy()});
+}
+// Vite can evaluate this module before the deferred public feed config.
+if(document.readyState==='complete')startPortEncounters();
+else window.addEventListener('DOMContentLoaded',startPortEncounters,{once:true});
+</script></body>
 </html>

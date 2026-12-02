@@ -50,13 +50,14 @@ const portraitFor = (actor: string, name: string) => {
   if (identity.includes("marie-jeanne") || identity.includes("marie jeanne")) return "marie-jeanne.webp";
   return null;
 };
-const RESIDENT_POSITIONS = [{ x: 48, y: 66 }, { x: 62, y: 63 }, { x: 35, y: 56 }, { x: 74, y: 59 }, { x: 44, y: 78 }, { x: 64, y: 77 }];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [sceneId, setSceneId] = useState<SceneId>("square");
   const scene = SCENES[sceneId];
+  const [encounterResidents, setEncounterResidents] = useState<RotasResident[] | null>(null);
+  const visibleResidents = encounterResidents ?? residents;
   const [dragging, setDragging] = useState(false);
   const [camera, setCamera] = useState<Camera>({ zoom: 1, x: .5, y: .5 });
   const [size, setSize] = useState({ width: 1, height: 1 });
@@ -74,7 +75,20 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [dialogueLine, setDialogueLine] = useState(0);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
-  useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&viewport.current)encounters=m.mountResidentEncounters(viewport.current,{place:"rotas",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
+  const encounterController = useRef<{ destroy(): void; open(id: string): boolean } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let encounters: { destroy(): void; open(id: string): boolean } | undefined;
+    const base = new URL(import.meta.env.BASE_URL, location.origin);
+    void import(/* @vite-ignore */ new URL("resident-encounters.js", base).href).then(module => {
+      if (alive && viewport.current) encounters = module.mountResidentEncounters(viewport.current, {
+        place: "rotas", url: import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL, base,
+        onResidents: (rows) => setEncounterResidents(rows.map(row => ({actor:row.id,name:row.name,color:"#ffe5ae",activity:row.activityLabel}))),
+      });
+      encounterController.current = encounters ?? null;
+    }).catch(console.warn);
+    return () => { alive = false; encounters?.destroy(); encounterController.current = null; };
+  }, []);
   useEffect(() => {
     let alive = true;
     let stage: { destroy(): void } | undefined;
@@ -107,7 +121,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const audio = useRef<AudioContext | null>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
-  const resident = residents.find(item => item.actor === selectedActor);
+  const resident = visibleResidents.find(item => item.actor === selectedActor);
   const baseHeight = Math.max(size.height, size.width / scene.ratio);
   const baseWidth = baseHeight * scene.ratio;
   const width = baseWidth * camera.zoom;
@@ -269,12 +283,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             style={{ left: clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: clamp(stop.y / 100 * height, -offsetY + 125, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
             <span>{stop.destination ? "→" : "+"}</span><strong>{stop.label}</strong>
           </button>)}
-          {sceneId === "square" && residents.map((person, i) => {
-            const pos = RESIDENT_POSITIONS[i % RESIDENT_POSITIONS.length];
-            return <button key={person.actor} className="rv-resident" tabIndex={-1} type="button" aria-label={`Observer ${person.name}`} title={person.name}
-              style={{ left: `${pos.x + Math.floor(i / RESIDENT_POSITIONS.length) * 2}%`, top: `${pos.y}%`, "--resident-color": person.color } as CSSProperties}
-              onClick={() => { setSelectedActor(person.actor); setDialogueLine(0); setPortraitError(false); setSelected(null); setShowResidents(true); }}><span /><strong>{person.name}</strong></button>;
-          })}
+
         </div>}
       </div>
       <div className="rv-vignette" aria-hidden="true" />
@@ -293,8 +302,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={() => { setSelected(null); setSelectedActor(null); setShowResidents(false); }}>×</button>
         {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
           <div className="rv-character-heading">{resident && (portraitFor(resident.actor, resident.name) && !portraitError ? <img className="rv-character-portrait" src={`${import.meta.env.BASE_URL}${portraitFor(resident.actor, resident.name) === "marie-jeanne.webp" ? "port/marie-jeanne.webp" : `assets/rotas/Characters/${portraitFor(resident.actor, resident.name)}`}`} alt={`Portrait de ${resident.name}`} onError={() => setPortraitError(true)} /> : <div className="rv-character-portrait rv-character-placeholder" role="img" aria-label={`Portrait de ${resident.name} non disponible`}>{resident.name.slice(0, 1).toUpperCase()}</div>)}<div><span className="rv-eyebrow">PRÉSENCES SHERLOCK · PLACE DE ROTAS</span><h2>{resident?.name ?? "Les habitants"}</h2></div></div>
-          {resident ? <><p className="rv-dialogue">{dialogueLine === 0 ? `Vous approchez de ${resident.name}. ${resident.activity ? `Cette personne semble occupée : ${resident.activity}.` : "Elle observe les alentours."}` : dialogueLine === 1 ? `« Bonjour. Je suis ${resident.name}. »` : resident.intention ? `« Pour le moment, je pense à ceci : ${resident.intention}. »` : "« Rotas change selon les gens qui la traversent. »"}</p><div className="rv-interaction"><button type="button" onClick={() => setDialogueLine(value => (value + 1) % 3)}>{dialogueLine === 0 ? "Saluer" : dialogueLine === 1 ? "Demander des nouvelles" : "Recommencer la conversation"}</button></div><p className="rv-dialogue-disclaimer">Dialogue local scénarisé ; les activités et intentions proviennent du signal Sherlock lorsqu’il est disponible.</p>{resident.lastEvent && <p>{resident.lastEvent}</p>}</> : <p>{residents.length ? "Choisissez un habitant pour lire son activité reçue de Sherlock." : "Aucune présence reçue pour Rotas actuellement."}</p>}
-          <div className="rv-resident-list">{residents.map(person => <button key={person.actor} type="button" aria-pressed={person.actor === selectedActor} onClick={() => { setSelectedActor(person.actor); setDialogueLine(0); }}>{person.name}</button>)}</div>
+          {resident ? <><p className="rv-dialogue">{dialogueLine === 0 ? `Vous approchez de ${resident.name}. ${resident.activity ? `Cette personne semble occupée : ${resident.activity}.` : "Elle observe les alentours."}` : dialogueLine === 1 ? `« Bonjour. Je suis ${resident.name}. »` : resident.intention ? `« Pour le moment, je pense à ceci : ${resident.intention}. »` : "« Rotas change selon les gens qui la traversent. »"}</p><div className="rv-interaction"><button type="button" onClick={() => setDialogueLine(value => (value + 1) % 3)}>{dialogueLine === 0 ? "Saluer" : dialogueLine === 1 ? "Demander des nouvelles" : "Recommencer la conversation"}</button></div><p className="rv-dialogue-disclaimer">Dialogue local scénarisé ; les activités et intentions proviennent du signal Sherlock lorsqu’il est disponible.</p>{resident.lastEvent && <p>{resident.lastEvent}</p>}</> : <p>{visibleResidents.length ? "Choisissez un habitant pour lire son activité reçue de Sherlock." : "Aucune présence reçue pour Rotas actuellement."}</p>}
+          <div className="rv-resident-list">{visibleResidents.map(person => <button key={person.actor} type="button" aria-pressed={person.actor === selectedActor} onClick={() => { if (encounterController.current?.open(person.actor)) { setShowResidents(false); setSelectedActor(null); } else { setSelectedActor(person.actor); setDialogueLine(0); } }}>{person.name}</button>)}</div>
         </>}
       </aside>}
       <footer className="rv-footer">{(foundMosaic || marketInspected) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}</span>}
@@ -302,7 +311,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <summary>⌁ Chemins</summary>
           <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{id === "square" ? "La place" : id === "tea" ? "Salon de thé" : id === "market" ? "Marché" : id === "stairs" ? "Escaliers" : id === "coast" ? "La côte" : "Boutiques"}</button>)}</nav>
         </details>
-        <button className="rv-people" type="button" onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants · {residents.length}</button>
+        <button className="rv-people" type="button" onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants · {visibleResidents.length}</button>
       </footer>
     </section>
   );

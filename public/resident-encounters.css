@@ -1,0 +1,21 @@
+.bl-resident-encounters{position:absolute;inset:0;z-index:35;pointer-events:none;color:#ffe9b7;font-family:Georgia,serif}
+.bl-resident-markers{position:absolute;left:12px;right:12px;top:19%;display:flex;justify-content:space-around;align-items:flex-start;flex-wrap:wrap;gap:12px}
+.bl-resident-marker{pointer-events:auto;display:grid;justify-items:center;gap:4px;max-width:190px;min-width:44px;min-height:44px;padding:8px!important;background:#10282b88!important;border:1px solid #ffe9b744!important;border-radius:14px!important;color:#ffe9b7!important;font:700 clamp(13px,2.3vw,20px) Georgia!important;text-align:center;text-shadow:0 2px 5px #000;cursor:pointer}
+.bl-resident-marker img,.bl-resident-initial{width:46px;height:46px;object-fit:cover;object-position:50% 20%;border-radius:50%;background:#143534;border:1px solid #d1ad68}
+.bl-resident-initial{display:grid;place-items:center;font:700 23px Georgia}
+.bl-resident-marker small{font:12px system-ui;color:#f3ddbc;font-weight:400}
+.bl-resident-marker[aria-expanded=true]{outline:2px solid #ffe9b7}
+span.bl-resident-marker{pointer-events:none;cursor:default}
+#port:not([data-phase="explore"])>.bl-resident-encounters{display:none}
+.bl-resident-encounters .bl-resident-panel{pointer-events:auto;position:absolute;left:50%;bottom:max(12%,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(410px,calc(100% - 28px));max-height:65dvh;overflow:auto;box-sizing:border-box;padding:18px;background:#10282bf5;color:#ffe9b7;border:1px solid #d5b77a;border-radius:16px;box-shadow:0 12px 50px #0008;font:15px/1.5 system-ui;text-shadow:none}
+.bl-resident-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;font:700 23px Georgia}
+.bl-resident-encounters .bl-resident-panel button,.bl-resident-encounters .bl-resident-panel a{pointer-events:auto;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;color:#ffe9b7;background:#214340;border:1px solid #ffe9b755;border-radius:8px;font:14px system-ui;text-decoration:none;cursor:pointer}
+.bl-resident-encounters .bl-resident-panel .bl-resident-close{min-width:44px;margin-left:auto;flex-shrink:0;font-size:20px}
+.bl-resident-topics{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.bl-resident-reply{border-left:2px solid #c6a668;padding-left:12px;white-space:normal}
+.bl-resident-caption{color:#c6c9b9;font-size:11px!important;margin-top:14px}
+.bl-resident-action{margin-top:8px}
+.bl-resident-notice{position:absolute;bottom:22%;left:14px;right:14px;text-align:center;font:13px system-ui;text-shadow:0 2px 5px #000;pointer-events:none}
+.bl-resident-encounters [hidden]{display:none!important}
+.bl-resident-encounters :focus-visible{outline:3px solid #ffe9b7;outline-offset:3px}
+@media(max-width:600px){.bl-resident-markers{top:15%;gap:6px}.bl-resident-marker{font-size:13px!important;max-width:140px;padding:6px!important}.bl-resident-marker small{font-size:10px}.bl-resident-marker img,.bl-resident-initial{width:36px;height:36px}.bl-resident-encounters .bl-resident-panel{max-height:61dvh;bottom:12%;padding:14px}}

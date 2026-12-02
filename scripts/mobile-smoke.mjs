@@ -15,6 +15,7 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
 try {
   for (const device of [{name:'mobile',width:390,height:844,touch:true},{name:'desktop',width:1440,height:900,touch:false},{name:'landscape',width:844,height:390,touch:true}]) {
     const page = await browser.newPage({viewport:{width:device.width,height:device.height},hasTouch:device.touch,deviceScaleFactor:1,reducedMotion:'reduce'});
+    await page.route('**/api/sherlock/public-feed',route=>route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     try {

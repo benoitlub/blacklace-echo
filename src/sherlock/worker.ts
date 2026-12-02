@@ -8,6 +8,7 @@ import { loadDialogues, appendDialogue } from "./dialogue-persistence";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
 import { decideAloisiaAmbience } from "./aloisia-decision";
+import { publicResidentProjection } from "./resident-projection";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
@@ -15,6 +16,7 @@ export interface SherlockBindings {
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
+  SHERLOCK_WORLD_TIMEZONE?: string;
 }
 
 function json(value: unknown, status = 200): Response {
@@ -176,7 +178,7 @@ export default {
             .map((turn, i) => ({ id: item.encounterId + ":" + i, cycle: item.cycle,
               place: encounter.place, speaker: turn.speaker, text: turn.text }));
         }).slice(-24);
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, residents: Object.values(session.state.characters).map(c=>({id:c.id,place:c.place,occupation:c.occupation??null,occupationSince:c.occupationSince??null,available:c.occupation!== "rest"})) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);

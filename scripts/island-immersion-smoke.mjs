@@ -13,6 +13,7 @@ try {
       const Native = window.AudioContext;
       window.AudioContext = class extends Native { constructor(...args) { super(...args); window.audioContexts.push(this); } };
     });
+    await context.route('**/api/sherlock/public-feed',route=>route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
     const page = await context.newPage();
     const errors = [], missing = [];
     page.on('pageerror', error => errors.push(error.message));

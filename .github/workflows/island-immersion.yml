@@ -5,6 +5,9 @@ on:
       - 'public/island/**'
       - 'public/island-*.js'
       - 'public/aloisia-stage.js'
+      - 'public/resident-*.js'
+      - 'public/resident-encounters.css'
+      - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
       - 'public/assets/audio/**'
       - 'src/App.tsx'
@@ -16,8 +19,12 @@ on:
       - 'src/data/rotasLighting.ts'
       - 'src/test/island-session.test.ts'
       - 'src/test/island-ambience.test.ts'
+      - 'src/test/resident-policy.test.ts'
+      - 'src/sherlock/resident-projection*'
+      - 'src/sherlock/worker.ts'
       - 'scripts/island-immersion-smoke.mjs'
       - 'scripts/rotas-night-smoke.mjs'
+      - 'scripts/resident-encounters-smoke.mjs'
       - '.github/workflows/island-immersion.yml'
 permissions:
   contents: read
@@ -35,6 +42,8 @@ jobs:
       - run: npm test
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
       - run: npx playwright install --with-deps chromium
       - name: Verify the built island journey
         run: |
@@ -45,6 +54,7 @@ jobs:
           done
           node scripts/island-immersion-smoke.mjs
           node scripts/rotas-night-smoke.mjs
+          node scripts/resident-encounters-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
