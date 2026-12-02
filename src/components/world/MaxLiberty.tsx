@@ -124,13 +124,14 @@ export default function MaxLiberty({ onBack }: Props) {
       {active !== null && intensity !== "off" && <div className="max-visions" />}
     </div>
     <header className="max-header" hidden>
-      <button onClick={onBack}>← HoloMap</button>
+      <button onClick={onBack}>← HoloMap</button><a href={`${import.meta.env.BASE_URL}port/`}>← Port</a>
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
       <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
       <button hidden aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "🔊 Son activé" : "🔇 Activer le son"}</button>
     </header>
     <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement){sessionStorage.setItem("blacklace-fullscreen","off");void document.exitFullscreen().catch(()=>{});}else{sessionStorage.setItem("blacklace-fullscreen","on");void document.documentElement.requestFullscreen?.().catch(()=>{});}}}>⛶</button>
-    <button className="max-map-marker" onClick={onBack}>HoloMap ↖</button>
+    <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
+    <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button className="max-beach-marker" onClick={()=>{setScene(v=>v==="bar"?"plage":"bar");setMissing(false);}}>{scene==="bar"?"Plage":"Comptoir"} ↔</button>
     {!tablet && !talk && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
