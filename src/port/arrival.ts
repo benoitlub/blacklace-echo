@@ -28,6 +28,7 @@ function setPhase(next: string) {
     dispose(); line = 0; updateLine(); get('next').focus();
   }
   if (next === 'explore') {
+    sessionStorage.setItem('blacklace-port-arrived', 'yes');
     get('skip').hidden = true;
     document.querySelector<HTMLAnchorElement>('.places a')!.focus();
   }
@@ -161,7 +162,8 @@ async function init() {
   finally { clearTimeout(fontTimeout); enter.disabled = false; enter.textContent = 'Entrer sur Blacklace Island →'; }
 }
 installNavigation(root, reduced, () => phase, setPhase);
-void init();
+if (window.parent !== window && sessionStorage.getItem('blacklace-port-arrived') === 'yes') setPhase('explore');
+else void init();
 
 // Only project verified inhabitants onto the existing places. Movement remains
 // authoritative in Sherlock and its existing Rotas/HoloMap renderer.

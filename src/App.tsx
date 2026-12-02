@@ -17,8 +17,8 @@ import WorldDirectory from "./pages/WorldDirectory.tsx";
 const queryClient = new QueryClient();
 
 function IslandEntrance() {
-  useEffect(() => { window.location.replace(`${import.meta.env.BASE_URL}port/`); }, []);
-  return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#07131f", color: "#ffeccc" }}><a href={`${import.meta.env.BASE_URL}port/`}>Entrer sur Blacklace Island →</a></main>;
+  useEffect(() => { window.location.replace(`${import.meta.env.BASE_URL}island/`); }, []);
+  return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#07131f", color: "#ffeccc" }}><a href={`${import.meta.env.BASE_URL}island/`}>Entrer sur Blacklace Island →</a></main>;
 }
 
 const App = () => (

@@ -11,7 +11,7 @@ for (let attempt = 0; attempt < 120; attempt++) {
 }
 assert.ok(ready, 'Built application did not start');
 await mkdir('qa-output',{recursive:true});
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   for (const device of [{name:'mobile',width:390,height:844,touch:true},{name:'desktop',width:1440,height:900,touch:false},{name:'landscape',width:844,height:390,touch:true}]) {
     const page = await browser.newPage({viewport:{width:device.width,height:device.height},hasTouch:device.touch,deviceScaleFactor:1,reducedMotion:'reduce'});
@@ -38,22 +38,19 @@ try {
       assert.match(await page.locator('.rv-journal').innerText(),/1 motif relevé/);
       assert.match(await page.locator('.rv-camera output').innerText(),/165/);
       await page.getByRole('button',{name:'Fermer le détail',exact:true}).click();
-      await page.getByRole('button',{name:'Recentrer la vue',exact:true}).click();
-      for (let i=0;i<8;i++) {
-        const button=page.getByRole('button',{name:'Zoom avant',exact:true});
-        if(await button.isEnabled()) await button.click();
-      }
-      assert.match(await page.locator('.rv-camera output').innerText(),/250/);
-      assert.equal(await page.getByRole('button',{name:'Zoom avant',exact:true}).isDisabled(),true);
+      // The immersive view exposes camera control through the keyboard and gestures.
       const viewport = page.locator('.rv-viewport');
-      await viewport.focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
+      await viewport.focus(); await page.keyboard.press('Home');
+      for (let i=0;i<8;i++) await page.keyboard.press('+');
+      assert.match(await page.locator('.rv-camera output').textContent(),/250/);
+      await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
       const transform = await page.locator('.rv-canvas').evaluate(el=>getComputedStyle(el).transform);
       await page.keyboard.press('ArrowLeft');
       if(device.name==='mobile') assert.notEqual(await page.locator('.rv-canvas').evaluate(el=>getComputedStyle(el).transform),transform,'Keyboard pan must move the camera');
       for (const [label,file,title] of [['Salon de thé','tea','Les terrasses du thé'],['Marché','market','La rue du marché'],['Escaliers','stairs','Les escaliers fleuris'],['La côte','coast','Le passage de la côte'],['Boutiques','shop','La rue des boutiques'],['La place','square','La place de Rotas']]) {
         await page.locator('.rv-paths summary').click();
         await page.getByRole('navigation',{name:'Étapes de la promenade'}).getByRole('button',{name:label,exact:true}).click();
-        await page.getByRole('heading',{name:title,exact:true}).waitFor();
+        assert.equal(await page.locator('.rv-floating-title').textContent(),title);
         await page.waitForFunction(file=>{const img=document.querySelector('.rv-scene');return img?.src.endsWith('/'+file+'.webp')&&img.complete&&img.naturalWidth>0;},file);
         assert.equal(await page.locator('.rv-note').count(),0);
         if(device.name==='mobile') await page.screenshot({path:`qa-output/rotas-${file}-mobile.png`});
@@ -73,20 +70,18 @@ try {
       await page.locator('.rv-paths summary').click();
       await page.getByRole('navigation',{name:'Étapes de la promenade'}).getByRole('button',{name:'La place',exact:true}).click();
       assert.equal(await page.locator('.rv-image-status').count(),0);
-      await page.locator('.rv-tools summary').click();
-      await page.getByRole('button',{name:'☾ Soir',exact:true}).click();
-      assert.equal(await page.getByRole('button',{name:'☀ Jour',exact:true}).getAttribute('aria-pressed'),'true');
+      // Lighting follows the island clock; no manual night switch is exposed here.
       await page.getByRole('button',{name:/Habitants ·/}).click();
       await page.locator('.rv-note').waitFor();
       assert.match(await page.locator('.rv-note').innerText(),/SHERLOCK/);
       assert.match(await page.locator('.rv-journal').innerText(),/1 motif relevé/);
       await page.keyboard.press('Escape');
-      await page.screenshot({path:`qa-output/rotas-evening-${device.name}.png`});
+      await page.screenshot({path:`qa-output/rotas-residents-${device.name}.png`});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1),'Horizontal page overflow');
        await page.getByRole('link',{name:'← Port de Porsa Rotas',exact:true}).click();
-       await page.waitForURL('**/blacklace-echo/port/');
+       await page.waitForURL('**/blacklace-echo/island/**');
        assert.equal(await page.locator('.rotas-visit').count(),0,'Returning to port must leave the plaza');
-       assert.ok(await page.locator('#port').count()>0,'Port scene must load');
+       await page.frameLocator('#scene').locator('#port').waitFor();
 
       assert.deepEqual(errors,[],'Browser runtime errors');
       console.log(`Rotas ${device.name}: scene navigation, images, zoom, keyboard, residents, return passed`);

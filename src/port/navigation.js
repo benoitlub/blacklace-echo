@@ -43,6 +43,8 @@ document.querySelectorAll('.landmark').forEach(button=>button.addEventListener('
   if(getPhase()!=='explore')return;
   const destination=button.dataset.destination;
   document.querySelector('#travel-title').textContent=button.dataset.title;
+  // The outer island host keeps fullscreen and audio alive for every destination.
+  if(window.parent!==window && window.parent.blacklaceImmersion?.navigate(new URL(destination,location.href).href))return;
   if(['institute','rotas'].includes(button.dataset.place) && document.fullscreenElement===root){
     // Keep the same fullscreen document alive: navigation would end browser fullscreen.
     const portal=document.querySelector('#institute-portal');

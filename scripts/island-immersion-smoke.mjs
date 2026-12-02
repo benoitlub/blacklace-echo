@@ -1,0 +1,74 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+
+mkdirSync('artifacts', { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const origin = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
+try {
+  for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 393, 851]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name === 'mobile' });
+    await context.addInitScript(() => {
+      window.audioContexts = [];
+      const Native = window.AudioContext;
+      window.AudioContext = class extends Native { constructor(...args) { super(...args); window.audioContexts.push(this); } };
+    });
+    const page = await context.newPage();
+    const errors = [], missing = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => { if (response.url().includes('/assets/audio/') && response.status() >= 400) missing.push(response.url()); });
+    await page.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-signal' } }));
+    await page.goto(origin + 'port/');
+    await page.waitForURL('**/island/**');
+    const host = page.frameLocator('#scene');
+    await host.locator('#enter').click();
+    await page.waitForFunction(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running'));
+    const token = await page.evaluate(() => window.shellToken = crypto.randomUUID());
+    await host.locator('#explore').click();
+    await host.locator('[data-place="max"]').click();
+    await host.locator('.max-visit').waitFor();
+    assert.ok((await page.locator('#scene').getAttribute('src')).includes('map?place=max'));
+    assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true, 'fullscreen survives port → Max Liberty');
+    await host.locator('.max-beach-marker').click();
+    await host.locator('.max-photo').evaluate(img => img.decode());
+    await host.locator('.max-beach-marker').click();
+    await page.locator('#sound').click();
+    await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
+    await host.locator('.max-coast-marker').click();
+    await host.locator('#enter').click();
+    await host.locator('#forward-marker').click();
+    assert.equal(await page.evaluate(() => window.shellToken), token);
+    assert.equal(await page.evaluate(() => window.audioContexts.length), 2, 'no replacement parent contexts');
+    assert.ok(await page.evaluate(() => window.audioContexts.every(c => c.state === 'suspended')), 'mute survives navigation');
+    await page.locator('#sound').click();
+    await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'running'));
+    await page.evaluate(() => window.blacklaceImmersion.navigate('map?place=max'));
+    await host.locator('.max-nikolas-marker').waitFor();
+    await page.route('https://open.spotify.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Spotify test</title>' }));
+    await page.screenshot({ path: `artifacts/island-${name}-max.png` });
+    const popupPromise = context.waitForEvent('page');
+    await host.locator('.max-nikolas-marker').click();
+    const popup = await popupPromise;
+    await popup.close();
+    await page.locator('#resume-external').waitFor();
+    await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.ok(await page.evaluate(() => window.audioContexts.every(c => c.state === 'suspended')), 'Spotify pause survives return');
+    await page.locator('#resume-external').click();
+    await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'running'));
+    await host.locator('.max-visit > a[href$="port/"]').click();
+    await host.locator('#port').waitFor();
+    assert.equal(await page.evaluate(() => window.shellToken), token);
+    assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true);
+    await page.screenshot({ path: `artifacts/island-${name}.png` });
+    await page.locator('#full').click();
+    await page.waitForFunction(() => !document.fullscreenElement);
+    await host.locator('[data-place="rotas"]').click();
+    await host.locator('.rotas-visit').waitFor();
+    assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), false, 'voluntary exit is respected');
+    assert.deepEqual(missing, [], 'all musical recordings are served');
+    assert.deepEqual(errors, [], 'no runtime errors');
+    console.log(`PASS ${name}: port, Max, beach, coast, mute, Spotify, return, Rotas, fullscreen ownership`);
+    await context.close();
+  }
+} finally { await browser.close(); }
