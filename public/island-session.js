@@ -25,6 +25,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
   };
   async function start() {
     started = true;
+    storage.setItem('blacklace-audio', enabled ? 'on' : 'off');
     sync();
     await Promise.all([startMusic(), startNature()]);
   }
