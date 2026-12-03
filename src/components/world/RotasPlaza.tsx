@@ -1,3 +1,4 @@
+import RotasParallaxLayers from "./RotasParallaxLayers";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
@@ -8,17 +9,34 @@ import { installFaceParallax } from "../../port/face-parallax.js";
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
 type SceneId = RotasSceneId;
-type Stop = { id: string; label: string; x: number; y: number; destination?: SceneId; description: string };
+type Stop = { id: string; label: string; x: number; y: number; destination?: SceneId; description: string; path?: string };
 type Scene = { title: string; subtitle: string; ratio: number; stops: Stop[] };
 const SCENES: Record<SceneId, Scene> = {
+  "tea-inside": { title: "Le salon de thé", subtitle: "Une halte à l’intérieur de Rotas", ratio: 1/2, stops: [
+    {id:"tea-table",label:"Prendre une pause",x:42,y:71,description:"Une théière, des tasses et une table ronde : ici, la visite peut ralentir. Le salon prolonge la vie du village à l’intérieur."},
+    {id:"tea-story",label:"Les histoires du village",x:65,y:48,description:"Le marché, les boutiques et le salon de thé font partie de Rotas. Ouvre « Habitants et récits » pour retrouver Marty et lui demander de te présenter le village."},
+    {id:"outside",label:"Ressortir sur la terrasse",x:52,y:32,destination:"tea",description:"Retrouver la rue."},
+  ]},
+  "eye-inside": { title: "La Maison de l’Œil", subtitle: "Pierre, spirales et regards sur Rotas", ratio: 1/2, stops: [
+    {id:"eye-mosaic",label:"Observer la mosaïque",x:48,y:74,description:"La spirale du sol répond aux pavés du village. Tu peux conserver ce détail dans ton carnet d’observation."},
+    {id:"eye-window",label:"Regarder vers la place",x:49,y:47,description:"L’ouverture donne un autre point de vue sur Rotas. L’œil sculpté et les dômes turquoise prolongent l’identité du village."},
+    {id:"outside",label:"Retour sur la place",x:50,y:55,destination:"square",description:"Sortir de la Maison de l’Œil."},
+  ]},
+  balconies: { title: "Les balcons de Rotas", subtitle: "Le village s’ouvre sur la mer", ratio: 1/2, stops: [
+    {id:"view",label:"Observer le panorama",x:48,y:37,description:"Les terrasses et les toits turquoise descendent vers la mer. D’ici, Rotas se lit en étages plutôt qu’en rues."},
+    {id:"east",label:"Vers l’autre rive de l’île",x:77,y:62,path:"island-places/#east-path",description:"Rejoindre les habitations de l’autre côté de l’île."},
+    {id:"stairs",label:"Redescendre les escaliers",x:34,y:78,destination:"stairs",description:"Retour vers les ruelles."},
+  ]},
   square: { title: "La place de Rotas", subtitle: "Pierre dorée, dômes turquoise et chemins en spirale", ratio: 4 / 3, stops: [
-    { id: "eye", label: "Maison de l’Œil", x: 57, y: 36, description: "Le grand dôme et son œil sculpté veillent sur la place. Observez les volumes de pierre claire, le cuivre et la végétation qui gagne les toitures." },
+    { id: "eye", destination: "eye-inside", label: "Maison de l’Œil", x: 57, y: 36, description: "Le grand dôme et son œil sculpté veillent sur la place. Observez les volumes de pierre claire, le cuivre et la végétation qui gagne les toitures." },
     { id: "tea", label: "Salon de thé", x: 25, y: 43, destination: "tea", description: "Rejoindre les terrasses du salon de thé." },
     { id: "shop", label: "Boutique", x: 84, y: 48, destination: "shop", description: "Se rapprocher des vitrines et des étals." },
     { id: "fountain", label: "Fontaine centrale", x: 51, y: 61, description: "L’eau et les mosaïques marquent le cœur de Rotas. Autour du bassin, les spirales relient les chemins et les terrasses." },
+    { id: "east", label: "Autre rive · habitations", x: 74, y: 29, path:"island-places/#east-path", description:"Rejoindre le loft, la maison de Lolo et le FeuchLab." },
     { id: "market", label: "Marché", x: 37, y: 73, destination: "market", description: "Descendre vers les échoppes du marché." },
   ] },
   tea: { title: "Les terrasses du thé", subtitle: "Auvents turquoise et petits passages fleuris", ratio: 9 / 16, stops: [
+    { id: "inside", label: "Entrer dans le salon", x: 52, y: 58, destination: "tea-inside", description: "Pousser la porte du salon de thé." },
     { id: "tables", label: "Observer la terrasse", x: 61, y: 45, description: "Des tables se nichent sous les auvents. Les lanternes, les poteries et les plantes prolongent le salon jusque dans la rue." },
     { id: "stairs", label: "Vers les escaliers", x: 30, y: 39, destination: "stairs", description: "Monter entre les terrasses." },
   ] },
@@ -28,6 +46,7 @@ const SCENES: Record<SceneId, Scene> = {
     { id: "coast", label: "Vers la côte", x: 39, y: 25, destination: "coast", description: "Poursuivre la promenade vers la mer." },
   ] },
   stairs: { title: "Les escaliers fleuris", subtitle: "Rotas se découvre aussi en hauteur", ratio: 9 / 16, stops: [
+    { id: "balcony", label: "Monter aux balcons", x: 55, y: 27, destination: "balconies", description: "Prendre de la hauteur sur Rotas." },
     { id: "bridge", label: "Observer la passerelle", x: 65, y: 36, description: "Escaliers, arches et passerelles relient les niveaux. Les pavés à spirales accompagnent la montée entre les façades végétales." },
     { id: "tea", label: "Vers le salon de thé", x: 23, y: 51, destination: "tea", description: "Retrouver les terrasses." },
     { id: "coast", label: "Descendre vers la mer", x: 77, y: 48, destination: "coast", description: "Prendre le passage ouvert sur la côte." },
@@ -56,6 +75,8 @@ type Camera = { zoom: number; x: number; y: number };
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [sceneId, setSceneId] = useState<SceneId>("square");
   const scene = SCENES[sceneId];
+  const interiorIndex = ({"tea-inside":0,"eye-inside":1,balconies:2} as Partial<Record<SceneId,number>>)[sceneId];
+  const sceneAsset = (dark:boolean) => interiorIndex === undefined ? (dark ? `night/${sceneId}.webp` : `${sceneId}.webp`) : "interiors.webp";
   const [encounterResidents, setEncounterResidents] = useState<RotasResident[] | null>(null);
   const visibleResidents = encounterResidents ?? residents;
   const [dragging, setDragging] = useState(false);
@@ -68,10 +89,14 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [sound, setSound] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
+  const [planesReady,setPlanesReady] = useState(false);
+  useEffect(()=>setPlanesReady(false),[sceneId,night]);
   const [depth, setDepth] = useState(true);
   const [depthReady, setDepthReady] = useState(false);
   const [foundMosaic, setFoundMosaic] = useState(false);
   const [marketInspected, setMarketInspected] = useState(false);
+  const [observations,setObservations] = useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem("blacklace.rotas.observations.v1")||"[]");return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch{return []}});
+  function recordObservation(id:string){const next=[...new Set([...observations,id])];setObservations(next);try{localStorage.setItem("blacklace.rotas.observations.v1",JSON.stringify(next))}catch{}}
   const [dialogueLine, setDialogueLine] = useState(0);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -184,6 +209,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     requestAnimationFrame(() => viewport.current?.focus());
   }
   function observe(stop: Stop) {
+    if (stop.path) { window.location.href = new URL(stop.path, new URL(import.meta.env.BASE_URL,location.origin)).href; return; }
     if (stop.destination) { go(stop.destination); return; }
     setSelected(stop); setSelectedActor(null); setShowResidents(false);
     setCamera({ zoom: 1.65, x: stop.x / 100, y: stop.y / 100 });
@@ -263,19 +289,20 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <div className="rv-floating-title" aria-hidden="true">{scene.title}</div>
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
-          <img key={sceneId} src={`${import.meta.env.BASE_URL}assets/rotas/${sceneId}.webp`} alt={scene.subtitle} className="rv-scene" draggable={false}
+          <img key={sceneId} src={`${import.meta.env.BASE_URL}assets/rotas/${sceneAsset(night)}`} data-authored-night={night&&interiorIndex===undefined} style={interiorIndex === undefined ? {opacity:planesReady?0:1} : {objectFit:"cover",objectPosition:`${interiorIndex*50}% center`}} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { setImageError(true); setImageLoading(false); }} />
-          {sceneId === "square" && <>
+          {interiorIndex === undefined && <RotasParallaxLayers key={`${sceneId}-${night}`} scene={sceneId} src={`${import.meta.env.BASE_URL}assets/rotas/${sceneAsset(night)}`} night={night} onReady={setPlanesReady}/>}
+          {sceneId === "square" && !planesReady && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
               className="rv-scene rv-depth-plate" hidden={!perspective} onLoad={() => setDepthReady(true)} onError={() => setDepthReady(false)} />
             {perspective && <img src={`${import.meta.env.BASE_URL}assets/rotas/square.webp`} alt="" draggable={false} className="rv-scene rv-near" />}
           </>}
           <div className="rv-sunlight" aria-hidden="true" />
           {(sceneId === "square" || sceneId === "market") && <img className="rv-decor rv-decor-banner" src={`${import.meta.env.BASE_URL}assets/rotas/Props/banniere-oeil.svg`} alt="" aria-hidden="true" draggable={false} />}
-          <div className="rv-scene rv-lantern-detail" aria-hidden="true" style={{
+          {false && interiorIndex === undefined && <div className="rv-scene rv-lantern-detail" aria-hidden="true" style={{
             backgroundImage: `url("${import.meta.env.BASE_URL}assets/rotas/${sceneId}.webp")`,
             maskImage: lanternMask(sceneId), WebkitMaskImage: lanternMask(sceneId),
-          }} />
+          }} />}
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
@@ -300,7 +327,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       <div className="rv-camera" style={{display:"none"}} aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
       {(selected || showResidents) && <aside className="rv-note" aria-label={selected ? "Détail du lieu" : "Habitants de Rotas"}>
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={() => { setSelected(null); setSelectedActor(null); setShowResidents(false); }}>×</button>
-        {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
+        {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{interiorIndex !== undefined && !selected.destination && !selected.path && <div className="rv-interaction"><button type="button" disabled={observations.includes(selected.id)} onClick={()=>recordObservation(selected.id)}>{observations.includes(selected.id)?"Observation conservée ✓":"Garder cette observation"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
           <div className="rv-character-heading">{resident && (portraitFor(resident.actor, resident.name) && !portraitError ? <img className="rv-character-portrait" src={`${import.meta.env.BASE_URL}${portraitFor(resident.actor, resident.name) === "marie-jeanne.webp" ? "port/marie-jeanne.webp" : `assets/rotas/Characters/${portraitFor(resident.actor, resident.name)}`}`} alt={`Portrait de ${resident.name}`} onError={() => setPortraitError(true)} /> : <div className="rv-character-portrait rv-character-placeholder" role="img" aria-label={`Portrait de ${resident.name} non disponible`}>{resident.name.slice(0, 1).toUpperCase()}</div>)}<div><span className="rv-eyebrow">PRÉSENCES SHERLOCK · PLACE DE ROTAS</span><h2>{resident?.name ?? "Les habitants"}</h2></div></div>
           {resident ? <><p className="rv-dialogue">{dialogueLine === 0 ? `Vous approchez de ${resident.name}. ${resident.activity ? `Cette personne semble occupée : ${resident.activity}.` : "Elle observe les alentours."}` : dialogueLine === 1 ? `« Bonjour. Je suis ${resident.name}. »` : resident.intention ? `« Pour le moment, je pense à ceci : ${resident.intention}. »` : "« Rotas change selon les gens qui la traversent. »"}</p><div className="rv-interaction"><button type="button" onClick={() => setDialogueLine(value => (value + 1) % 3)}>{dialogueLine === 0 ? "Saluer" : dialogueLine === 1 ? "Demander des nouvelles" : "Recommencer la conversation"}</button></div><p className="rv-dialogue-disclaimer">Dialogue local scénarisé ; les activités et intentions proviennent du signal Sherlock lorsqu’il est disponible.</p>{resident.lastEvent && <p>{resident.lastEvent}</p>}</> : <p>{visibleResidents.length ? "Choisissez un habitant pour lire son activité reçue de Sherlock." : "Aucune présence reçue pour Rotas actuellement."}</p>}
           <div className="rv-resident-list">{visibleResidents.map(person => <button key={person.actor} type="button" aria-pressed={person.actor === selectedActor} onClick={() => { if (encounterController.current?.open(person.actor)) { setShowResidents(false); setSelectedActor(null); } else { setSelectedActor(person.actor); setDialogueLine(0); } }}>{person.name}</button>)}</div>
@@ -309,7 +336,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       <footer className="rv-footer">{(foundMosaic || marketInspected) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}</span>}
         <details className="rv-paths">
           <summary>⌁ Chemins</summary>
-          <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{id === "square" ? "La place" : id === "tea" ? "Salon de thé" : id === "market" ? "Marché" : id === "stairs" ? "Escaliers" : id === "coast" ? "La côte" : "Boutiques"}</button>)}</nav>
+          <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{id === "square" ? "La place" : id === "tea" ? "Salon de thé" : id === "market" ? "Marché" : id === "stairs" ? "Escaliers" : id === "coast" ? "La côte" : id === "shop" ? "Boutiques" : SCENES[id].title}</button>)}</nav>
         </details>
         <button className="rv-people" type="button" onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants · {visibleResidents.length}</button>
       </footer>

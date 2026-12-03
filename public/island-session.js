@@ -45,6 +45,6 @@ export function resolveIslandScene(value, base) {
   try { url = new URL(value, base); } catch { return null; }
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const path = url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-  if (!['port', 'map', 'rotas', 'feuch-institute', 'coastal-walk', 'atlas', 'control', 'aloisia'].includes(path)) return null;
+  if (!['port', 'map', 'rotas', 'feuch-institute', 'coastal-walk', 'island-places', 'atlas', 'control', 'aloisia'].includes(path)) return null;
   return url;
 }

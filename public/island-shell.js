@@ -1,3 +1,4 @@
+import { mountResidentGuide } from './resident-guide.js';
 import { createCollectionSession } from './collection-session.js';
 import { mountCollectionUI } from './collection-ui.js';
 import { mountLiquidScenery } from './liquid-scenery.js';
@@ -12,6 +13,19 @@ const full = document.querySelector('#full');
 const status = document.querySelector('#status');
 const resume = document.querySelector('#resume-external');
 let entered = false;
+let meetingTimer;
+const residentGuide = mountResidentGuide(document, {base,
+  url: new URL('../world-feed-config.js',location.href),
+  read: async()=>{const endpoint=window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL||'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed';const response=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6000)});if(!response.ok)throw Error('offline');return response.json()},
+  travel(id,place,path){
+    enterIsland();
+    clearTimeout(meetingTimer);
+    window.blacklaceMeeting=id?{id,place,destination:new URL(path,base).href,until:Date.now()+15000}:null;
+    navigate(path);
+    frame.contentWindow?.dispatchEvent(new Event('blacklace:meet'));
+    if(id)meetingTimer=setTimeout(()=>{if(window.blacklaceMeeting?.id===id){window.blacklaceMeeting=null;residentGuide.report('La rencontre n’a pas pu s’ouvrir. Le personnage a peut-être changé d’activité ; consulte à nouveau les habitants.')}},15000);
+  }
+});
 function report(message) { status.textContent = message; status.hidden = !message; }
 const session = createIslandSession(createIslandAudio(), createIslandNature(), { onChange(state) {
   sound.textContent = state.playing ? '♪' : '♩';
@@ -37,6 +51,7 @@ function remember(url, push = false) {
 function navigate(value, { push = true } = {}) {
   const url = resolveIslandScene(value, base);
   if (!url) return false;
+  const pending=window.blacklaceMeeting;if(pending&&pending.destination&&url.href!==pending.destination)window.blacklaceMeeting=null;
   let current;
   try { current = new URL(frame.contentWindow.location.href); } catch { /* initial load */ }
   remember(url, push);
@@ -113,5 +128,5 @@ full.onclick = () => void toggleFullscreen();
 sound.onclick = () => void session.toggle().catch(() => report('Les ambiances n’ont pas pu démarrer. Réessayez.'));
 resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les ambiances n’ont pas pu reprendre.'));
 document.addEventListener('visibilitychange', session.sync);
-window.addEventListener('pagehide', event => { if (!event.persisted) { session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
+window.addEventListener('pagehide', event => { if (!event.persisted) { session.destroy(); scenery?.destroy(); collectionUI.destroy(); residentGuide.destroy();clearTimeout(meetingTimer); clearInterval(collectionTimer); } });
 fromAddress();

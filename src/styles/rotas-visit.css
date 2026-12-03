@@ -93,3 +93,14 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 /* Keep the return link clear of the compact settings and fullscreen controls. */
 .rotas-visit .rv-header{left:0;right:0;top:0;width:auto;max-width:none}
 .rotas-visit .rv-header .rv-tools{left:auto;right:58px}
+/* Five independently moving surfaces. The sky has no painted architecture. */
+.rv-five-planes{position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate}
+.rv-parallax-plane{position:absolute;inset:-1.5%;pointer-events:none;transform:translate(calc(var(--rv-look-x,var(--rv-face-x,0))*var(--plane-speed)*1px),calc(var(--rv-look-y,var(--rv-face-y,0))*var(--plane-speed)*.65px));will-change:transform;mask-size:100% 100%;mask-repeat:no-repeat}
+.rv-parallax-plane img{width:100%;height:100%;object-fit:fill;pointer-events:none}
+.rv-parallax-plane-0{background:radial-gradient(ellipse at 60% 18%,#d1e8f7 0%,#8bc5df 50%,#a7cdd7 100%)}
+.is-night .rv-parallax-plane-0{background:radial-gradient(circle at 23% 11%,#fff 0 .45px,transparent 1px),radial-gradient(circle at 63% 28%,#d5e8ff 0 .5px,transparent 1px),radial-gradient(ellipse at 58% 10%,#102b53,#040e22 75%);background-size:139px 173px,197px 139px,100% 100%}
+.rv-parallax-plane-1 img{object-fit:cover;object-position:center bottom}
+@media(prefers-reduced-motion:reduce){.rv-parallax-plane{transform:none;will-change:auto}}
+
+.rotas-visit--night .rv-scene[data-authored-night=true]{filter:none}
+.rv-parallax-plane canvas{width:100%;height:100%;pointer-events:none}
