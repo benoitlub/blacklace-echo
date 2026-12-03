@@ -1,3 +1,4 @@
+import { RESIDENT_STORIES, rememberStory, readStoryJournal } from './resident-stories.js';
 import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction } from './resident-dialogues.js';
 
@@ -31,18 +32,18 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   const notice=element('p','bl-resident-notice');notice.setAttribute('role','status');
   box.append(markers,panel,notice);
   let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
-  const answers=new Map();
+  const answers=new Map();let storyAction=null;
   function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
   function currentPlace(){return typeof place==='function'?place():place;}
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
   function closePanel(restore=true){
-    selected=null;panel.hidden=true;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
+    selected=null;storyAction=null;panel.hidden=true;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
     if(restore&&opener?.isConnected)opener.focus();
   }
   close.onclick=()=>closePanel();
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closePanel();}});
   function show(row,button){
-    selected=row.id;opener=button;notice.textContent='';
+    selected=row.id;storyAction=null;opener=button;notice.textContent='';
     markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded',String(node===button)));
     const profile=RESIDENT_CONVERSATIONS[row.id];
     title.textContent=RESIDENT_NAMES[row.id];panel.setAttribute('aria-label',`Rencontre avec ${title.textContent}`);
@@ -51,12 +52,27 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
       const choice=element('button','',topic.label);choice.type='button';
       choice.onclick=()=>{reply.textContent=topic.reply(last.context);answers.set(row.id,reply.textContent);};topics.append(choice);
     }
+    const stories=RESIDENT_STORIES[row.id]||[];
+    if(stories.length){
+      const heading=element('strong','bl-story-heading','L’histoire de l’île');topics.append(heading);
+      for(const story of stories){
+        const heard=readStoryJournal(localStorage).includes(story.id);
+        const choice=element('button','bl-story-choice',story.label+(heard?' ✓':''));choice.type='button';
+        choice.onclick=()=>{
+          reply.textContent=story.text;answers.set(row.id,story.text);
+          const saved=rememberStory(story.id,localStorage);choice.textContent=story.label+(saved?' ✓':'');
+          caption.textContent=saved?'Récit ajouté au carnet.':'Récit affiché ; le carnet n’a pas pu être enregistré.';
+          storyAction=story;actionBox.replaceChildren();if(story.path){const link=element('a','',story.destination);link.href=new URL(story.path,base).href;actionBox.append(link);}
+        };topics.append(choice);
+      }
+    }
+    caption.textContent='Dialogue local scénarisé. La présence provient du signal de l’île.';
     renderAction(row);
     panel.hidden=false;close.focus();
   }
   function renderAction(row){
-    actionBox.replaceChildren();const action=residentAction(row.id,row);if(!action)return;
-    const link=element('a','',action.label);link.href=action.url||new URL(action.path,base).href;
+    actionBox.replaceChildren();const action=storyAction||residentAction(row.id,row);if(!action||(!action.url&&!action.path))return;
+    const link=element('a','',action.label||action.destination);link.href=action.url||new URL(action.path,base).href;
     if(action.url){link.target='_blank';link.rel='noopener noreferrer';}
     actionBox.append(link);
   }
@@ -82,6 +98,12 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
       if(row.id===selected){opener=button;renderAction(row);}
       if(row.id===focused)button.focus();
     }
+    let pending;try{pending=window.parent.blacklaceMeeting}catch{}
+    if(pending&&pending.place===currentPlace()&&pending.until>Date.now()){
+      const row=present.find(row=>row.id===pending.id);
+      const button=[...markers.children].find(node=>node.dataset.resident===pending.id);
+      if(row&&button?.getClientRects().length&&RESIDENT_CONVERSATIONS[row.id]){window.parent.blacklaceMeeting=null;show(row,button);}
+    }
     if(lostSelection){notice.tabIndex=-1;notice.focus({preventScroll:true});}
   }
   async function refresh(){
@@ -103,7 +125,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   }
   function changed(){render();void refresh();}
   void refresh();const timer=setInterval(refresh,15000);
-  window.addEventListener('hashchange',changed);document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('hashchange',changed);window.addEventListener('blacklace:meet',changed);const observer=new MutationObserver(render);observer.observe(host,{attributes:true,attributeFilter:['data-phase']});document.addEventListener('visibilitychange',refresh);
   function open(id){const row=here().find(row=>row.id===id);const button=[...markers.children].find(node=>node.dataset.resident===id);if(!row||!button||!RESIDENT_CONVERSATIONS[id])return false;show(row,button);return true;}
-  return {refresh,open,destroy(){alive=false;request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();}};
+  return {refresh,open,destroy(){alive=false;request?.abort();clearInterval(timer);observer.disconnect();window.removeEventListener('blacklace:meet',changed);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();}};
 }

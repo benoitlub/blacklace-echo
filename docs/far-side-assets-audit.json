@@ -1,0 +1,479 @@
+{
+  "date": "2026-12-03",
+  "scope": "committed coastal-walk asset directories",
+  "renderer": "legacy three layers: far, middle, near",
+  "scenes": [
+    {
+      "scene": "volcanic-descent",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "celestial-plateau",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "observatory",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "mushroom-garden",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "lantern-path",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "brumeux-library",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "underwater-cave",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "sator-hidden",
+      "variants": [
+        {
+          "phase": "day",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        },
+        {
+          "phase": "night",
+          "files": [],
+          "master": false,
+          "fivePlaneFiles": [
+            {
+              "name": "sky",
+              "present": false
+            },
+            {
+              "name": "background",
+              "present": false
+            },
+            {
+              "name": "middle",
+              "present": false
+            },
+            {
+              "name": "near",
+              "present": false
+            },
+            {
+              "name": "foreground",
+              "present": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

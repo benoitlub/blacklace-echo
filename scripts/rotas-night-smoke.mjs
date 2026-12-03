@@ -29,10 +29,19 @@ try {
       await page.getByRole('navigation', { name: 'Étapes de la promenade' }).getByRole('button', { name: label, exact: true }).click();
       await page.waitForFunction(id => { const img = document.querySelector('.rv-scene'); return img?.src.endsWith('/' + id + '.webp') && img.complete && img.naturalWidth > 0; }, id);
       originalSources.set(id, await page.locator('img.rv-scene').first().getAttribute('src'));
-      const light = page.locator('.rv-lantern-detail');
-      assert.notEqual(await light.evaluate(e => getComputedStyle(e).maskImage), 'none', `${id}: local light mask`);
-      assert.equal(await light.evaluate(e => getComputedStyle(e).pointerEvents), 'none');
-      assert.equal(await light.evaluate(e => getComputedStyle(e).backgroundImage.includes('/' + e.closest('.rotas-visit').dataset.scene + '.webp')), true, 'original illustration lights itself');
+      assert.match(originalSources.get(id),/\/night\//,`${id}: authored night plate`);
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.rv-five-planes')).opacity==='1');
+      assert.equal(await page.locator('[data-parallax-plane]').count(),5,'five independent planes');
+      assert.equal(await page.locator('[data-parallax-plane="0"] img').count(),0,'sky contains no baked architecture');
+      const far=page.locator('.rv-five-planes');
+      assert.match(await far.getAttribute('data-background-src'),/distant-night/,'separate rear landscape asset');
+      assert.equal(await page.locator('.rv-five-planes').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+      if(motion!=='reduce'){
+        await page.locator('.rv-viewport').evaluate(e=>{e.style.setProperty('--rv-look-x','.8');e.style.setProperty('--rv-look-y','.4')});
+        const transforms=await page.locator('[data-parallax-plane]').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).transform));
+        assert.notEqual(transforms[0],transforms[1],'sky and rear scenery move independently');
+        assert.equal(new Set(transforms).size,5,'five depth speeds');
+      }
       await page.clock.runFor(1600);
       await page.screenshot({ path: `artifacts/rotas-${id}-night-${name}.png` });
     }
@@ -41,16 +50,16 @@ try {
     await page.clock.runFor(31000);
     await page.locator('.rotas-visit[data-lighting="day"]').waitFor();
     assert.equal(await page.locator('.rv-viewport').getAttribute('data-aloisia-night'), 'false');
-    assert.equal(await page.locator('img.rv-scene').first().getAttribute('src'), originalSources.get('square'));
+    assert.notEqual(await page.locator('img.rv-scene').first().getAttribute('src'), originalSources.get('square'),'day and night use different authored images');
     await page.clock.runFor(1600);
-    assert.equal(await page.locator('.rv-lantern-detail').evaluate(e => getComputedStyle(e).opacity), '0');
+    assert.match(await page.locator('.rv-five-planes').getAttribute('data-background-src'),/distant-day/);
     await page.screenshot({ path: `artifacts/rotas-square-day-${name}.png` });
     // A lost service or an unknown phase falls back to the current local hour.
     payload = { phase: 'unknown', night: true };
     await page.clock.runFor(31000);
     assert.equal(await page.locator('.rotas-visit').getAttribute('data-lighting'), 'day');
     if (motion === 'reduce') {
-      assert.equal(await page.locator('.rv-lantern-detail').evaluate(e => getComputedStyle(e).transitionDuration), '0s');
+      assert.equal(await page.locator('[data-parallax-plane="4"]').evaluate(e=>getComputedStyle(e).transform),'none');
       assert.equal(await page.locator('.rv-viewport').evaluate(e => e.style.getPropertyValue('--island-music-bass')), '0');
     }
     await page.locator('.rv-viewport').focus();
@@ -63,7 +72,7 @@ try {
     await page.frameLocator('#scene').locator('#port').waitFor();
     assert.deepEqual(errors, [], 'no runtime errors');
     assert.deepEqual(missing, [], 'no missing village assets');
-    console.log(`PASS ${name}: six lantern-lit scenes, original art, shared light/sound state, clock fallback, reduced motion, interactions and return`);
+    console.log(`PASS ${name}: six authored night scenes, five planes, detached sky and distant landscape, shared light/sound state, clock fallback, reduced motion, interactions and return`);
     await context.close();
   }
 } finally { await browser.close(); }

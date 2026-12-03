@@ -3,6 +3,13 @@ on:
   pull_request:
     paths:
       - 'public/island/**'
+      - 'public/island-places/**'
+      - 'public/assets/rotas/**'
+      - 'src/components/world/RotasParallaxLayers.tsx'
+      - 'src/data/rotasDepth.ts'
+      - 'src/test/rotas-depth.test.ts'
+      - 'src/test/resident-stories.test.ts'
+      - 'scripts/island-discovery-smoke.mjs'
       - 'public/island-*.js'
       - 'public/aloisia-stage.js'
       - 'public/resident-*.js'
@@ -55,6 +62,7 @@ jobs:
           node scripts/island-immersion-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/resident-encounters-smoke.mjs
+          ISLAND_URL=http://127.0.0.1:8080/blacklace-echo/ node scripts/island-discovery-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

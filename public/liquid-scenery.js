@@ -27,7 +27,9 @@ export function mountLiquidScenery(doc, session) {
     #port .landscape.base,#port .depth.far {filter:var(--liquid-far,blur(0px))}
     #port .depth.mid,.scene img.backdrop {filter:var(--liquid-middle,blur(0px))}
     #port .depth.near,.scene img.furniture {filter:var(--liquid-near,blur(0px))}
-    img.rv-scene,.max-photo {filter:var(--liquid-middle,blur(0px))}
+    .rv-parallax-plane img,.rv-parallax-plane canvas {filter:var(--liquid-middle,blur(0px))}
+    .rotas-visit--night .rv-scene[data-authored-night=true]{filter:var(--liquid-middle,blur(0px))}
+    img.rv-scene,.max-photo,.place-art {filter:var(--liquid-middle,blur(0px))}
     .rotas-visit--night img.rv-scene {filter:var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
   `;
   doc.head.append(style);

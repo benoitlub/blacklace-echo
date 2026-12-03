@@ -19,3 +19,5 @@ span.bl-resident-marker{pointer-events:none;cursor:default}
 .bl-resident-encounters [hidden]{display:none!important}
 .bl-resident-encounters :focus-visible{outline:3px solid #ffe9b7;outline-offset:3px}
 @media(max-width:600px){.bl-resident-markers{top:15%;gap:6px}.bl-resident-marker{font-size:13px!important;max-width:140px;padding:6px!important}.bl-resident-marker small{font-size:10px}.bl-resident-marker img,.bl-resident-initial{width:36px;height:36px}.bl-resident-encounters .bl-resident-panel{max-height:61dvh;bottom:12%;padding:14px}}
+
+.bl-story-heading{flex-basis:100%;margin-top:8px}.bl-story-choice{width:100%;justify-content:flex-start!important;text-align:left}
