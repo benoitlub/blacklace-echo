@@ -1,3 +1,6 @@
+import { createCollectionSession } from './collection-session.js';
+import { mountCollectionUI } from './collection-ui.js';
+import { mountLiquidScenery } from './liquid-scenery.js';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js';
 import { createIslandSession, resolveIslandScene } from './island-session.js';
@@ -17,6 +20,15 @@ const session = createIslandSession(createIslandAudio(), createIslandNature(), {
   resume.hidden = !state.external;
 } });
 window.blacklaceSharedAudio = session.shared;
+const collection = createCollectionSession({ storage: localStorage });
+window.blacklaceCollection = collection;
+const collectionUI = mountCollectionUI(document, collection);
+let scenery = null, musicProfile = '';
+const collectionTimer = setInterval(() => {
+  const state = collection.snapshot();
+  const profile = state.profiles.length > 1 ? 'sator' : state.profiles[0] || null;
+  if (profile !== musicProfile) { musicProfile = profile; session.shared.music.setArtifact(profile); }
+}, 250);
 function relative(url) { return url.pathname.slice(base.pathname.length) + url.search + url.hash; }
 function remember(url, push = false) {
   const hash = '#' + encodeURIComponent(relative(url));
@@ -32,7 +44,10 @@ function navigate(value, { push = true } = {}) {
     if (current.hash !== url.hash) frame.contentWindow.location.hash = url.hash;
     return true;
   }
+  scenery?.destroy();
+  scenery = null;
   session.leaveScene();
+  musicProfile = '';
   frame.src = url.href;
   return true;
 }
@@ -48,6 +63,8 @@ frame.addEventListener('load', () => {
   const url = resolveIslandScene(frame.contentWindow.location.href, base);
   if (!url) return;
   remember(url);
+  scenery?.destroy();
+  scenery = mountLiquidScenery(doc, collection);
   const atPort = url.pathname === new URL('port/', base).pathname;
   document.querySelector('#enter').hidden = entered || atPort;
   const style = doc.createElement('style');
@@ -96,5 +113,5 @@ full.onclick = () => void toggleFullscreen();
 sound.onclick = () => void session.toggle().catch(() => report('Les ambiances n’ont pas pu démarrer. Réessayez.'));
 resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les ambiances n’ont pas pu reprendre.'));
 document.addEventListener('visibilitychange', session.sync);
-window.addEventListener('pagehide', event => { if (!event.persisted) session.destroy(); });
+window.addEventListener('pagehide', event => { if (!event.persisted) { session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();
