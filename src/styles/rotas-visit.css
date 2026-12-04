@@ -93,3 +93,6 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 /* Keep the return link clear of the compact settings and fullscreen controls. */
 .rotas-visit .rv-header{left:0;right:0;top:0;width:auto;max-width:none}
 .rotas-visit .rv-header .rv-tools{left:auto;right:58px}
+
+/* Immersive quiet mode */
+.rotas-visit .rv-floating-title{font-size:clamp(18px,3.8vw,48px);bottom:9%;filter:blur(.35px);animation:bl-title-fade 6s forwards}.rotas-visit .rv-hotspot strong{filter:none;font-size:clamp(12px,1.6vw,18px)}.rotas-visit .rv-hotspot>span{background:transparent;border:0;box-shadow:none}.rotas-visit .rv-footer{left:auto;right:60px}.rotas-visit .rv-note{bottom:12%;max-height:55dvh;background:#10282bd9}.rotas-visit:has(.rv-note) :is(.rv-floating-title,.rv-hotspot,.bl-resident-markers,.rv-footer),.rotas-visit:has(.bl-resident-encounters[data-interacting]) :is(.rv-floating-title,.rv-hotspot,.rv-footer,.rv-note){visibility:hidden}.rotas-visit[data-quiet=true] :is(.rv-hotspot,.bl-resident-markers,.rv-footer){opacity:0;pointer-events:none}.rotas-visit[data-quiet=true] :is(.rv-hotspot,.bl-resident-markers,.rv-footer):focus-within{opacity:1;pointer-events:auto}@keyframes bl-title-fade{0%,75%{opacity:1}100%{opacity:0}}
