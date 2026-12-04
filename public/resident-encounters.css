@@ -19,3 +19,6 @@ span.bl-resident-marker{pointer-events:none;cursor:default}
 .bl-resident-encounters [hidden]{display:none!important}
 .bl-resident-encounters :focus-visible{outline:3px solid #ffe9b7;outline-offset:3px}
 @media(max-width:600px){.bl-resident-markers{top:15%;gap:6px}.bl-resident-marker{font-size:13px!important;max-width:140px;padding:6px!important}.bl-resident-marker small{font-size:10px}.bl-resident-marker img,.bl-resident-initial{width:36px;height:36px}.bl-resident-encounters .bl-resident-panel{max-height:61dvh;bottom:12%;padding:14px}}
+
+/* Immersive quiet mode */
+.bl-resident-marker{background:transparent!important;border:0!important;border-radius:0!important;font-size:clamp(14px,1.8vw,20px)!important;text-shadow:0 2px 6px #000,0 0 8px #000}.bl-panel-portrait{width:48px;height:48px;border-radius:50%;object-fit:cover}.bl-resident-markers{top:23%;gap:8px}.bl-resident-encounters[data-interacting] .bl-resident-markers{visibility:hidden}
