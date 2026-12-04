@@ -15,6 +15,9 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   if (!document.querySelector('link[data-resident-styles]')) {
     const link = document.createElement('link');link.rel='stylesheet';link.href=new URL('resident-encounters.css',base).href;link.dataset.residentStyles='';document.head.append(link);
   }
+  if (!Array.from(document.querySelectorAll('link[rel=stylesheet]')).some(link=>link.href.endsWith('/sherlock-caption.css'))) {
+    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('sherlock-caption.css',base).href;document.head.append(link);
+  }
   // Some scene canvases are intentionally aria-hidden. Interactive encounters
   // belong next to those canvases, not inside their inaccessible subtree.
   const host = root.closest('[aria-hidden="true"]')?.parentElement || root;
@@ -37,7 +40,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
   function closePanel(restore=true){
     selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
-    if(restore&&opener?.isConnected)opener.focus();
+    if(restore){render();const button=[...markers.children].find(node=>node.dataset.resident===opener?.dataset.resident);button?.focus();}
   }
   close.onclick=()=>closePanel();
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closePanel();}});
