@@ -36,7 +36,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   function currentPlace(){return typeof place==='function'?place():place;}
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
   function closePanel(restore=true){
-    selected=null;panel.hidden=true;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
+    selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
     if(restore&&opener?.isConnected)opener.focus();
   }
   close.onclick=()=>closePanel();
@@ -45,14 +45,14 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
     selected=row.id;opener=button;notice.textContent='';
     markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded',String(node===button)));
     const profile=RESIDENT_CONVERSATIONS[row.id];
-    title.textContent=RESIDENT_NAMES[row.id];panel.setAttribute('aria-label',`Rencontre avec ${title.textContent}`);
+    title.textContent=RESIDENT_NAMES[row.id];panel.querySelector('.bl-panel-portrait')?.remove();if(profile.portrait){const img=element('img','bl-panel-portrait');img.src=new URL('assets/rotas/Characters/'+profile.portrait,base).href;img.alt='';img.onerror=()=>img.remove();titlebar.prepend(img);}panel.setAttribute('aria-label',`Rencontre avec ${title.textContent}`);
     greeting.textContent=profile.greeting;reply.textContent=answers.get(row.id)||'';topics.replaceChildren();
     for(const topic of profile.topics){
       const choice=element('button','',topic.label);choice.type='button';
       choice.onclick=()=>{reply.textContent=topic.reply(last.context);answers.set(row.id,reply.textContent);};topics.append(choice);
     }
     renderAction(row);
-    panel.hidden=false;close.focus();
+    panel.hidden=false;box.dataset.interacting='true';close.focus();
   }
   function renderAction(row){
     actionBox.replaceChildren();const action=residentAction(row.id,row);if(!action)return;
@@ -69,16 +69,14 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
     }
     const focused=document.activeElement?.closest?.('[data-resident]')?.dataset.resident;
     markers.replaceChildren();
-    for(const row of present.slice(0,8)){
+    for(const row of (selected ? present.filter(row=>row.id===selected) : present.slice(0,3))){
       const profile=RESIDENT_CONVERSATIONS[row.id];
       const button=element(profile?'button':'span','bl-resident-marker');button.dataset.resident=row.id;
       if(profile){
         button.type='button';button.setAttribute('aria-label',`Rencontrer ${RESIDENT_NAMES[row.id]}`);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded',String(row.id===selected));
-        if(profile.portrait){const img=element('img','');img.src=new URL('assets/rotas/Characters/'+profile.portrait,base).href;img.alt='';img.onerror=()=>img.replaceWith(initialFor(row.id));button.append(img);}
-        else button.append(initialFor(row.id));
         button.onclick=()=>show(row,button);
       }
-      button.append(element('span','',RESIDENT_NAMES[row.id]),element('small','',activities[row.encounter.activity]||''));markers.append(button);
+      button.append(element('span','',RESIDENT_NAMES[row.id]));markers.append(button);
       if(row.id===selected){opener=button;renderAction(row);}
       if(row.id===focused)button.focus();
     }
