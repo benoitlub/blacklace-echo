@@ -22,3 +22,5 @@ span.bl-resident-marker{pointer-events:none;cursor:default}
 
 /* Immersive quiet mode */
 .bl-resident-marker{background:transparent!important;border:0!important;border-radius:0!important;font-size:clamp(14px,1.8vw,20px)!important;text-shadow:0 2px 6px #000,0 0 8px #000}.bl-panel-portrait{width:48px;height:48px;border-radius:50%;object-fit:cover}.bl-resident-markers{top:23%;gap:8px}.bl-resident-encounters[data-interacting] .bl-resident-markers{visibility:hidden}
+
+/* Load shared caption rules after local stylesheet via the encounter controller. */
