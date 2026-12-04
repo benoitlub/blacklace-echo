@@ -5,6 +5,8 @@ import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js';
 import { createIslandSession, resolveIslandScene } from './island-session.js';
 
+import { installFaceParallax } from './face-parallax.js';
+
 const frame = document.querySelector('#scene');
 const base = new URL('../', location.href);
 const sound = document.querySelector('#sound');
@@ -12,6 +14,14 @@ const full = document.querySelector('#full');
 const status = document.querySelector('#status');
 const resume = document.querySelector('#resume-external');
 let entered = false;
+const faceButton=document.createElement('button');
+faceButton.className='tool';faceButton.style.top='64px';faceButton.style.fontSize='18px';faceButton.setAttribute('aria-label','Activer ou désactiver le suivi du visage');document.body.append(faceButton);
+const listeners=new Set();let pose=[0,0];
+const face=installFaceParallax({button:faceButton,vendorBase:new URL('vendor/mediapipe/',base).href,onMove(x,y){pose=[x,y];for(const fn of listeners){try{fn(x,y)}catch{}}}});
+const label=()=>{faceButton.textContent=face.active?'◎':'○';};
+const faceObserver=new MutationObserver(label);faceObserver.observe(faceButton,{attributes:true,attributeFilter:['aria-pressed']});label();
+window.blacklaceSharedFace={subscribe(fn){listeners.add(fn);fn(...pose);return ()=>listeners.delete(fn)},toggle(){faceButton.click()},recenter(){face.recenter()},get active(){return face.active}};
+
 function report(message) { status.textContent = message; status.hidden = !message; }
 const session = createIslandSession(createIslandAudio(), createIslandNature(), { onChange(state) {
   sound.textContent = state.playing ? '♪' : '♩';
@@ -106,6 +116,7 @@ function enterIsland() {
   entered = true;
   document.querySelector('#enter').hidden = true;
   if (!document.fullscreenElement) void toggleFullscreen();
+  if(sessionStorage.getItem('blacklace-face-enabled')!=='0')void face.start();
   void session.start().catch(() => report('Touchez le bouton musical pour reprendre le son.'));
 }
 document.querySelector('#enter').onclick = enterIsland;
@@ -113,5 +124,5 @@ full.onclick = () => void toggleFullscreen();
 sound.onclick = () => void session.toggle().catch(() => report('Les ambiances n’ont pas pu démarrer. Réessayez.'));
 resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les ambiances n’ont pas pu reprendre.'));
 document.addEventListener('visibilitychange', session.sync);
-window.addEventListener('pagehide', event => { if (!event.persisted) { session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
+window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();
