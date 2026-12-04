@@ -1,5 +1,12 @@
 // Shared local face tracking. No camera frames leave the browser.
 export function installFaceParallax({button, onMove, vendorBase, reduced=matchMedia('(prefers-reduced-motion: reduce)')}) {
+ let shared;try{if(window.parent!==window)shared=window.parent.blacklaceSharedFace;}catch{}
+ if(shared){
+  const unsubscribe=shared.subscribe(onMove);
+  const toggle=()=>shared.toggle();
+  button.addEventListener('click',toggle);
+  return {stop(){onMove(0,0)},destroy(){unsubscribe();button.removeEventListener('click',toggle)},recenter(){shared.recenter()},get active(){return shared.active}};
+ }
  let generation=0, stream, video, detector, frame=0, neutral, running=false, pending=false, last=0, x=0,y=0;
  const clamp=n=>Math.max(-1,Math.min(1,n));
  function stop(){
@@ -42,10 +49,10 @@ export function installFaceParallax({button, onMove, vendorBase, reduced=matchMe
  button.addEventListener('click',toggle);
  let resume=false;try{resume=sessionStorage.getItem(preference)==='1'}catch{}
  if(resume&&!reduced.matches)queueMicrotask(()=>{if(!running&&!pending&&generation===0)void start()});
- const visibility=()=>{if(document.hidden)stop()};
+ const visibility=()=>{if(document.hidden)stop();else if(sessionStorage.getItem(preference)==='1'&&!running&&!pending&&!reduced.matches)void start()};
  const motion=()=>{if(reduced.matches)stop()};
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',stop);
  reduced.addEventListener('change',motion);
- return {stop,destroy(){stop();button.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running||pending}};
+ return {start(){if(!running&&!pending){remember(true);return start()}},stop,destroy(){stop();button.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running||pending}};
 }
