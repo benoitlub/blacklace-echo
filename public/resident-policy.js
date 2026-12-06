@@ -1,7 +1,7 @@
 // Editable simulation defaults, not a canonical timetable or a movement engine.
 export const RESIDENT_NAMES = {natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',nikolas:'Nikolas',lolo:'Lolo',ludmila:'Ludmila','marie-jeanne':'Marie Jeanne',max:'Max',lili:'Lili'};
 const places = ['port','rotas','max','ludmila','sator','institute','fournaise','reboot','observatoire'];
-const occupations = ['rest','chat','work','broadcast','dj','meditate','deliver','cocktails','gateway'];
+const occupations = ['rest','chat','work','broadcast','dj','meditate','deliver','cocktails','gateway','welcome','harbor-watch','tea-break','exchange-news'];
 export function encounterContext(payload, date = new Date()) {
   const world = payload?.world;
   const hour = Number.isFinite(world?.hour) && world.hour >= 0 && world.hour < 24 ? world.hour : date.getHours();
