@@ -46,11 +46,13 @@ try {
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'running'));
     await page.evaluate(() => window.blacklaceImmersion.navigate('map?place=max'));
     await host.locator('.max-nikolas-marker').waitFor();
-    await page.route('https://open.spotify.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Spotify test</title>' }));
+    await context.route('https://open.spotify.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Spotify test</title>' }));
     await page.screenshot({ path: `artifacts/island-${name}-max.png` });
-    const popupPromise = context.waitForEvent('page');
-    await host.locator('.max-nikolas-marker').click();
-    const popup = await popupPromise;
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      host.locator('.max-nikolas-marker').press('Enter'),
+    ]);
+    await popup.waitForURL('https://open.spotify.com/**');
     await popup.close();
     await page.locator('#resume-external').waitFor();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
