@@ -2,7 +2,7 @@ import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction } from './resident-dialogues.js';
 
 let instance = 0;
-const activities = {broadcast:'Transmission',dj:'DJ set',meditate:'Méditation',deliver:'Livraison',cocktails:'Cocktails',gateway:'Gateway Experience',chat:'Discussion',work:'Travail'};
+const activities = {broadcast:'Transmission',dj:'DJ set',meditate:'Méditation',deliver:'Livraison',cocktails:'Cocktails',gateway:'Gateway Experience',chat:'Discussion',work:'Travail',welcome:'Accueil des voyageurs','harbor-watch':'Observation du port','tea-break':'Pause au salon de thé','exchange-news':'Échange de nouvelles'};
 function element(tag, className, text) {
   const node = document.createElement(tag);
   node.className = className;
