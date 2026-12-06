@@ -116,3 +116,5 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 @keyframes rv-feuline-pour{15%,65%{opacity:.9}100%{opacity:0}}
 @keyframes rv-feuline-marble{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
 @keyframes rv-feuline-steam{25%{opacity:.7}100%{transform:translateY(-8px);opacity:0}}
+/* A doorway remains part of the décor when transient navigation labels fade. */
+.rotas-visit[data-quiet=true] .rv-hotspot.rv-tea-door{pointer-events:auto}

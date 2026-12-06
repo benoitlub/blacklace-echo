@@ -83,7 +83,9 @@ try {
     await parlour.getByRole('status').filter({ hasText: 'les marbrures remontent' }).waitFor();
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 1);
     await page.screenshot({ path: `artifacts/feuline-${name}.png` });
-    await parlour.getByRole('button', { name: 'Retour aux terrasses' }).click();
+    await parlour.evaluate(el => { el.dataset.quiet = 'true'; });
+    const door = parlour.getByRole('button', { name: 'Retour aux terrasses' });
+    if (name === 'mobile') await door.tap(); else await door.click();
     await host.locator('.rotas-visit[data-scene="tea"]').waitFor();
     assert.equal(await page.evaluate(() => window.shellToken), token);
     assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'tea round trip keeps the same running audio contexts');
