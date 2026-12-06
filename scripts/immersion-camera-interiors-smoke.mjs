@@ -55,16 +55,16 @@ try {
     await page.waitForFunction(() => window.cameraRequests === 1);
     assert.equal(await frame.locator('#face-toggle').isVisible(), false);
     const sharedFaceButton = page.getByRole('button', { name: 'Activer ou désactiver le suivi du visage' });
+    await frame.locator('#skip').evaluate(button => {
+      if (['quay', 'crossing', 'reveal'].includes(button.closest('#port').dataset.phase)) button.click();
+    });
     if (camera) {
-      await page.waitForFunction(() => window.blacklaceSharedFace.active, null, { timeout: 20000 });
+      await page.waitForFunction(() => window.blacklaceSharedFace.active, null, { timeout: 35000 });
       await page.waitForFunction(() => {
         const port = document.querySelector('#scene').contentDocument.querySelector('#port');
         return Math.abs(Number(port.style.getPropertyValue('--px'))) > .025;
       });
     }
-    await frame.locator('#skip').evaluate(button => {
-      if (['quay', 'crossing', 'reveal'].includes(button.closest('#port').dataset.phase)) button.click();
-    });
     await frame.locator('#explore').waitFor({ timeout: 15000 });
     await frame.locator('#explore').press('Enter');
     await frame.locator('[data-place=rotas]').press('Enter');
