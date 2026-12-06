@@ -18,11 +18,13 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.clock.install();
     await page.goto(base + 'map?place=rotas');
     const visit = page.locator('.rotas-visit');
     await visit.and(page.locator('[data-lighting="night"]')).waitFor();
-    await page.clock.install();
+    await visit.and(page.locator('[data-quiet="false"]')).waitFor();
     await page.clock.runFor(9500);
+    assert.equal(await visit.getAttribute('data-quiet'), 'true');
     const tap = async item => profile.hasTouch ? item.tap() : item.click();
     await tap(page.getByRole('button', { name: /Rue des boutiques/, exact: false }));
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
@@ -31,6 +33,7 @@ try {
     assert.match(await exterior.evaluate(img => getComputedStyle(img).filter), /brightness\(0\.72\).*saturate\(1\.16\)/);
     if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-rue.png'});
     await page.clock.runFor(9500);
+    assert.equal(await visit.getAttribute('data-quiet'), 'true');
     const door = page.locator('.rv-shop-door');
     assert.ok(await door.isVisible(), 'the real door remains available after inactivity');
     await tap(door);
