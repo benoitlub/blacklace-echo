@@ -33,3 +33,10 @@ span.bl-resident-marker{pointer-events:none;cursor:default}
 .rv-viewport .bl-resident-activity{font-size:11px;text-shadow:0 1px 5px #000}
 @keyframes resident-breathe{from{transform:translateY(0)}to{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){.rv-viewport .bl-resident-marker{animation:none}}
+
+/* Keep resident contacts outside the central interaction field. */
+.rv-viewport .bl-resident-markers{top:auto;bottom:15%;left:3%;right:3%;justify-content:flex-start;gap:6px;flex-wrap:nowrap;align-items:end}
+.rv-viewport .bl-resident-marker{animation:none;max-width:92px;font-size:12px!important;padding:3px!important;gap:2px}
+.rv-viewport .bl-resident-marker img{width:34px;height:34px}
+.rv-viewport .bl-resident-marker small{display:none}
+@media(orientation:portrait){.rv-viewport .bl-resident-markers{bottom:22%;left:2%;right:auto;flex-direction:column;align-items:start}.rv-viewport .bl-resident-marker{max-width:76px}}

@@ -124,3 +124,10 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rv-eye-astrolabe span{font-size:12px;color:#ffe5ac}
 
 .rv-eye-resonance{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:200%;text-align:center;pointer-events:none;text-shadow:0 2px 6px #000;animation:eye-resonance-fade 8s forwards}@keyframes eye-resonance-fade{0%,75%{opacity:1}100%{opacity:0}}
+
+/* Anchor the interactive object over the painted pedestal. */
+.rv-eye-astrolabe{left:42%;top:48%;width:16%;height:24%}
+.rotas-visit--night .rv-scene{filter:brightness(.76) saturate(1.12) contrast(1.02)}
+.rotas-visit--night .rv-lantern-detail{filter:brightness(1.35) saturate(1.2) sepia(.16)}
+@media(prefers-reduced-motion:no-preference){.rotas-visit--night .rv-lantern-bloom{animation:rv-lantern-breathe 3.7s ease-in-out infinite alternate}.rv-lantern-bloom:nth-child(odd){animation-delay:-1.7s!important}}
+@keyframes rv-lantern-breathe{from{filter:brightness(.8);scale:.94}to{filter:brightness(1.35);scale:1.08}}
