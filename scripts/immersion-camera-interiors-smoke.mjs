@@ -101,7 +101,7 @@ try {
     await page.evaluate(() => window.blacklaceImmersion.navigate('map?place=max'));
     await frame.locator('.max-master').evaluate(image => image.decode());
     assert.equal(await frame.locator('.max-plane').count(), 5);
-    assert.equal(await frame.locator('.max-master').evaluate(image => getComputedStyle(image).objectFit), 'contain');
+    assert.equal(await frame.locator('.max-master').evaluate(image => getComputedStyle(image).objectFit), name === 'mobile' ? 'cover' : 'contain');
     if (camera) {
       await page.waitForFunction(() => {
         const world = document.querySelector('#scene').contentDocument.querySelector('.max-world');
