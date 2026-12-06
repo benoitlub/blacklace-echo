@@ -1,3 +1,4 @@
+import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
@@ -287,6 +288,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
+          {sceneId === "eye-interior" && !imageLoading && !imageError && <EyeAstrolabe />}
           {sceneId === "tea-interior" && !imageLoading && !imageError && (
             <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
               aria-label="Tasse : infusion de feuline marbré" aria-pressed={servedTea}
