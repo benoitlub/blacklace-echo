@@ -1,0 +1,39 @@
+name: Dependency security audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-security-audit.yml
+  schedule:
+    - cron: '25 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Audit production and all dependencies
+        run: |
+          set +e
+          npm audit --omit=dev --json > audit-production.json
+          prod=$?
+          npm audit --json > audit-all.json
+          all=$?
+          echo "Production audit exit: $prod; full audit exit: $all"
+          node -e 'for(const p of ["audit-production.json","audit-all.json"]){const a=JSON.parse(require("fs").readFileSync(p));if(!a.metadata?.vulnerabilities)throw Error("Audit unavailable: "+p);console.log(p,JSON.stringify(a.metadata.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities||{}))if(["critical","high"].includes(v.severity))console.log(n,v.severity,JSON.stringify(v.fixAvailable));}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: |
+            audit-production.json
+            audit-all.json
+          retention-days: 14
