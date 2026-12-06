@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: 6cb2486ceebad2f427542367eac6bb9776b98be8
+          ref: 39832763222a2b0ce386492789970113924e9f73
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -62,4 +62,5 @@ jobs:
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/events")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/presence")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/viewer/events")" = 401
+          test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/cata/first-trace")" = 401
           curl --max-time 15 -fsS "$base/" | grep -q "<title>SUB ROSA"
