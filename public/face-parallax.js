@@ -36,8 +36,14 @@ export function installFaceParallax({button, onMove, vendorBase, reduced=matchMe
     if(!running||id!==generation)return;
     try{
      if(now-last>=100&&video.readyState>=2){last=now;const p=detector.detectForVideo(video,now).faceLandmarks?.[0]?.[1];
-      if(p){seen=now;neutral??={x:p.x,y:p.y};x+=(clamp((neutral.x-p.x)*5)-x)*.35;y+=(clamp((neutral.y-p.y)*5)-y)*.35}
-      else{x*=.75;y*=.75}if(p||now-seen<600)onMove(x,y);
+      if(p){
+       seen=performance.now();neutral??={x:p.x,y:p.y};
+       x+=(clamp((neutral.x-p.x)*5)-x)*.35;y+=(clamp((neutral.y-p.y)*5)-y)*.35;
+       onMove(x,y);
+      }else if(seen){
+       if(performance.now()-seen<900){x*=.75;y*=.75;onMove(x,y);}
+       else{seen=0;neutral=undefined;x=y=0;onMove(0,0);}
+      }
      }
      frame=requestAnimationFrame(tick);
     }catch(e){stop();button.title='Détection interrompue ; tactile disponible'}
@@ -62,5 +68,5 @@ export function installFaceParallax({button, onMove, vendorBase, reduced=matchMe
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',stop);
  reduced.addEventListener('change',motion);
- return {start(){if(!running&&!pending){remember(true);return start()}},stop,destroy(){stop();button.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running&&seen>0&&performance.now()-seen<600}};
+ return {start(){if(!running&&!pending){remember(true);return start()}},stop,destroy(){stop();button.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);reduced.removeEventListener('change',motion)},recenter(){neutral=undefined;x=y=0;onMove(0,0)},get active(){return running&&seen>0&&performance.now()-seen<900}};
 }

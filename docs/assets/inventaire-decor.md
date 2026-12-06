@@ -38,3 +38,7 @@ Le dépôt contient les prises de son `ocean.ogg` et `birds.ogg`, ainsi que `spa
 ### Cadrage portrait du Max Liberty
 
 Le master paysage s’affiche en entier, avec des marges sur un téléphone en portrait. Pour une vue enveloppante au même champ, livrer une composition native 1080 × 1920 en reculant du comptoir. Placer l’ouverture sur la mer dans le tiers supérieur, le bar et Nikolas dans le tiers médian et les tables dans le tiers inférieur. Reprendre le style, les accessoires et le mobilier des références actuelles. La version portrait forme un jeu distinct de la version paysage. Les cinq plans du même jeu restent parfaitement alignés.
+
+### Références de conception identifiées dans les aperçus
+
+La planche de contact de `public/assets/img/` montre des pistes utiles à réemployer. `preview (10).webp` et `preview (9).webp` montrent le sol spiralé de Rotas et des motifs ornementaux, `preview (11).webp` et `preview (12).webp` donnent des formes architecturales, et `preview (8).webp` montre un intérieur emblématique doré à œil. Ce dernier reste une référence visuelle sans chemin qui l’attribue formellement au hall visitable. Les PNG anonymes d’édifices à dôme ou d’auvents ont été décodés en RGB. Le fond à damier visible dans certains aperçus est donc déjà incorporé aux pixels.

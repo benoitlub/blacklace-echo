@@ -29,8 +29,10 @@ try {
   assert.equal(await frame.locator('#forward-marker').evaluate(el=>getComputedStyle(el).filter.includes('blacklace-liquid')),false);
   const scale=await frame.locator('feDisplacementMap').last().getAttribute('scale');assert.ok(Number(scale)>10);
   const dx=await frame.locator('feOffset').first().getAttribute('dx');
-  await page.waitForTimeout(300);
-  assert.notEqual(await frame.locator('feOffset').first().getAttribute('dx'),dx,'the displacement field flows with time');
+  await page.waitForFunction(value => {
+    const offset = document.querySelector('#scene').contentDocument.querySelector('feOffset');
+    return offset && offset.getAttribute('dx') !== value;
+  }, dx);
   await page.screenshot({path:`artifacts/liquid-${name}-forest.png`});
   await page.locator('#island-bag').click();
   assert.equal(await page.getByRole('button',{name:'Manger · Champignon du Feuch',exact:true}).count(),0);

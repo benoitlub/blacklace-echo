@@ -8,37 +8,41 @@ const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 const ids=['natasha','marty','slobodane','nikolas'];
 const names=['Natasha','Marty','Slobodane','Nikolas'];
 function feed(hour,feuch,place='rotas') {
-  return {world:{hour,feuch},entries:ids.map(actor=>({id:`presence:1:${actor}`,cycle:1,actor,kind:'waited',place})),residents:ids.map(id=>({id,place,available:true,occupation:null})),dialogues:[],signals:[]};
+  const order=place==='max'?['nikolas',...ids.filter(id=>id!=='nikolas')]:ids;
+  return {world:{hour,feuch},entries:order.map(actor=>({id:`presence:1:${actor}`,cycle:1,actor,kind:'waited',place})),residents:order.map(id=>({id,place,available:true,occupation:null})),dialogues:[],signals:[]};
 }
 try {
   for(const [name,width,height] of [['mobile',393,851],['desktop',1440,900]]) {
     const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});
     let payload=feed(12,0),offline=false;
     payload.residents[0].occupation='broadcast';
-    await context.route('**/api/sherlock/public-feed',route=>offline?route.fulfill({status:503,body:'unavailable'}):route.fulfill({json:payload}));
+    await context.route('**/api/sherlock/public-feed',route=>offline?route.fulfill({status:503,body:'unavailable'}):route.fulfill({json:payload,headers:{'access-control-allow-origin':'*'}}));
     await context.route('**/api/aloisia/ambience',route=>route.fulfill({json:{phase:'phase-signal'}}));
     await context.route('**/assets/rotas/Characters/natasha.webp',route=>route.fulfill({status:404}));
     await context.route('https://open.spotify.com/**',route=>route.fulfill({contentType:'text/html',body:'<title>Spotify test</title>'}));
     const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.goto(base+'map?place=rotas');
     const markers=page.locator('.bl-resident-marker[data-resident]');
-    await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===4);
+    await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===3);
     assert.equal(await page.locator('.rv-resident').count(),0,'no duplicate old presence markers');
-    for(let i=0;i<ids.length;i++) {
+    for(let i=0;i<3;i++) {
       const opener=page.getByRole('button',{name:'Rencontrer '+names[i],exact:true});
-      if(i===0)await opener.locator('.bl-resident-initial').waitFor();
       await opener.click();
       const dialog=page.getByRole('dialog',{name:'Rencontre avec '+names[i],exact:true});
       await dialog.waitFor();
       assert.match(await dialog.innerText(),/Dialogue local scénarisé/);
       await dialog.locator('.bl-resident-topics button').first().click();
       assert.ok((await dialog.locator('.bl-resident-reply').innerText()).length>20);
-      if(i===0)assert.ok((await dialog.getByRole('link',{name:'Ouvrir la transmission de Natasha'}).getAttribute('href')).endsWith('control#liveScreen'));
+      if(i===0){await dialog.locator('.bl-panel-portrait').waitFor({state:'detached'});assert.ok((await dialog.getByRole('link',{name:'Ouvrir la transmission de Natasha'}).getAttribute('href')).endsWith('control#liveScreen'));}
       await page.keyboard.press('Escape');
       assert.equal(await dialog.isVisible(),false);
       assert.equal(await opener.evaluate(e=>e===document.activeElement),true,'focus returns to the opener');
       assert.equal(await page.locator('.rotas-visit').count(),1,'Escape closes only the encounter');
     }
+    await page.getByRole('button',{name:/Habitants ·/}).click();
+    await page.getByRole('button',{name:'Nikolas',exact:true}).click();
+    await page.locator('.rv-note').getByRole('heading',{name:'Nikolas',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Fermer le détail'}).click();
     await page.getByRole('button',{name:/Habitants ·/}).click();
     await page.getByRole('button',{name:'Natasha',exact:true}).click();
     await page.getByRole('dialog',{name:'Rencontre avec Natasha',exact:true}).waitFor();
@@ -54,7 +58,7 @@ try {
     // Stronger feuch opens the configured windows without moving anybody.
     payload=feed(3,3);
     await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
-    await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===4);
+    await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===3);
     await page.getByRole('button',{name:'Rencontrer Natasha',exact:true}).click();
     assert.equal(await page.getByRole('link',{name:'Ouvrir la transmission de Natasha'}).count(),0,'routine never fabricates a broadcast');
     await page.keyboard.press('Escape');
@@ -107,11 +111,11 @@ try {
   }
   const context=await browser.newContext(),page=await context.newPage();
   await page.goto(base+'experiments/encounters/');
-  await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===4);
+  await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===3);
   await page.locator('#hour').evaluate(e=>{e.value='3';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===0);
   await page.locator('#feuch').selectOption('3');
-  await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===4);
+  await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===3);
   assert.match(await page.locator('main').innerText(),/Simulation locale/);
   console.log('PASS local preview: hour and feuch controls change availability without a server write');
   await context.close();
