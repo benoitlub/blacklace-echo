@@ -21,9 +21,13 @@ export type WorldEvent =
   | { id: string; cycle: number; type: "character.waited"; actor: CharacterId; at: PlaceId; occupation?: Occupation }
   | { id: string; cycle: number; type: "characters.met"; actors: readonly [CharacterId, CharacterId]; at: PlaceId };
 
-export type Occupation = "rest" | "chat" | "work" | "broadcast" | "dj" | "meditate" | "deliver" | "cocktails" | "gateway";
+export type Occupation = "rest" | "chat" | "work" | "broadcast" | "dj" | "meditate" | "deliver" | "cocktails" | "gateway" | "welcome" | "harbor-watch" | "tea-break" | "exchange-news";
 export function occupationsFor(id: string, place: PlaceId): Occupation[] {
  const result: Occupation[] = ["rest","chat","work"];
+ if(id==="marie-jeanne"){
+  if(place==="port") result.push("welcome","harbor-watch","exchange-news");
+  if(place==="rotas") result.push("tea-break","exchange-news");
+ }
  if(id==="natasha") result.push("broadcast");
  if(id==="marty") result.push("deliver","gateway");
  if(id==="slobodane") result.push("meditate");
