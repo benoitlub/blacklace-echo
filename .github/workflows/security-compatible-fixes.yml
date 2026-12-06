@@ -1,0 +1,43 @@
+name: Compatible security fixes
+on:
+  pull_request:
+    paths:
+      - .github/workflows/security-compatible-fixes.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply compatible fixes only
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          git diff -- package.json package-lock.json > security-fixes.patch
+          npm ci --no-audit
+      - name: Validate
+        run: |
+          npm test
+          npx tsc --noEmit -p tsconfig.app.json
+          npm run build
+      - name: Report remaining vulnerabilities
+        if: always()
+        run: |
+          npm audit --json > audit-after.json || true
+          npm audit --omit=dev --json > audit-production-after.json || true
+          node -e 'for(const p of ["audit-after.json","audit-production-after.json"]){const a=JSON.parse(require("fs").readFileSync(p));if(!a.metadata?.vulnerabilities)throw Error("Audit unavailable");console.log(p,JSON.stringify(a.metadata.vulnerabilities));}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compatible-security-fixes
+          path: |
+            package.json
+            package-lock.json
+            security-fixes.patch
+            audit-after.json
+            audit-production-after.json
