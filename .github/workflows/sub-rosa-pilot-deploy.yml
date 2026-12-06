@@ -17,12 +17,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: c1e9d347a0a069e23eac322bdf1cf8d5ff2bffc3
+          ref: 39832763222a2b0ce386492789970113924e9f73
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: node --test pilot/pilot.test.mjs
+      - name: Build the read-only SUB ROSA volume on its isolated origin
+        env:
+          VITE_SUB_ROSA_PRIVATE_VIEWER: '1'
+        run: |
+          npm ci
+          npm run build
+          cp pilot/asset-headers.txt dist/_headers
       - name: Deploy only the independent SUB ROSA Worker and database
         working-directory: pilot
         env:
@@ -54,3 +61,6 @@ jobs:
             node -e 'const p=JSON.parse(require("node:fs").readFileSync(0,"utf8"));if(p.service!=="sub-rosa-pilot"||p.ready!==true)throw Error("SUB ROSA not ready");'
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/events")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/presence")" = 401
+          test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/viewer/events")" = 401
+          test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/cata/first-trace")" = 401
+          curl --max-time 15 -fsS "$base/" | grep -q "<title>SUB ROSA"
