@@ -1,6 +1,7 @@
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "@/styles/max-liberty.css";
+import { makeNikolasScreen, type MusicBands } from "./max-liberty/nikolas-screen";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
 type Props = { onBack: () => void };
@@ -37,6 +38,12 @@ export default function MaxLiberty({ onBack }: Props) {
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
   const faceButton = useRef<HTMLButtonElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLCanvasElement>(null);
+  const paintScreen = useRef<ReturnType<typeof makeNikolasScreen>>(null);
+  useEffect(()=>{
+    paintScreen.current=screen.current ? makeNikolasScreen(screen.current) : null;
+    return()=>{paintScreen.current=null;};
+  },[scene,missing]);
   const detectedFace = useRef<ReturnType<typeof installFaceParallax>>();
   const drag = useRef<{ id: number; x: number; y: number }>();
   function move(x: number, y: number) {
@@ -53,7 +60,7 @@ export default function MaxLiberty({ onBack }: Props) {
     }
   }
   useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)encounters=m.mountResidentEncounters(world.current,{place:"max",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
-  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
+  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current,onMusicFrame:(sample:MusicBands|undefined,timestamp:number,reduced:boolean)=>paintScreen.current?.(sample,timestamp,reduced)});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
   useEffect(()=>{
     if(!faceButton.current)return;
     const controller=installFaceParallax({button:faceButton.current,vendorBase:new URL(import.meta.env.BASE_URL+"vendor/mediapipe/",location.origin).href,onMove:move});
@@ -110,6 +117,9 @@ export default function MaxLiberty({ onBack }: Props) {
           <img key={file} className="max-plane" src={asset(file)} alt=""
             style={{ "--max-plane-depth": `${depth}px` } as CSSProperties} />
         ))}
+        {scene === "bar" && <div className="max-screen-registration">
+          <div className="max-screen-frame"><canvas ref={screen} className="max-nikolas-screen" width={240} height={148} /></div>
+        </div>}
       </div>}
       <div className={`max-vision max-vision--${lastVision}`} data-active={showVision} data-intensity={intensity} />
       <div className="max-vignette" />
