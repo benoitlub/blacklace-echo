@@ -31,8 +31,8 @@ export function makeNikolasScreen(canvas: HTMLCanvasElement) {
     ctx.globalCompositeOperation="screen";
     for(let i=0;i<5;i++){
       ctx.beginPath();ctx.strokeStyle=gradient;
-      ctx.globalAlpha=active?.32+i*.065:.12+i*.045;
-      ctx.lineWidth=i===2?2.1:1.15;
+      ctx.globalAlpha=active?.43+i*.06:.12+i*.045;
+      ctx.lineWidth=i===2?3.8:2.1;
       const amplitude=h*(.055+bass*.20);
       for(let x=0;x<=w;x+=4){
         const p=x/w, r=Math.sin(Math.PI*p);
@@ -49,7 +49,7 @@ export function makeNikolasScreen(canvas: HTMLCanvasElement) {
         const phase=time*(.22+i*.035)+i*.381966;
         const x=(phase-Math.floor(phase))*w;
         const y=h*(.45+.32*Math.sin(i*12.7-time*1.6));
-        ctx.beginPath();ctx.arc(x,y,.6+treble*1.05,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(x,y,1.1+treble*1.35,0,Math.PI*2);ctx.fill();
       }
     }
     ctx.globalAlpha=1;

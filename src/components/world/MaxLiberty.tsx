@@ -118,7 +118,7 @@ export default function MaxLiberty({ onBack }: Props) {
             style={{ "--max-plane-depth": `${depth}px` } as CSSProperties} />
         ))}
         {scene === "bar" && <div className="max-screen-registration">
-          <div className="max-screen-frame"><canvas ref={screen} className="max-nikolas-screen" width={240} height={148} /></div>
+          <div className="max-screen-frame"><canvas ref={screen} className="max-nikolas-screen" width={176} height={108} /></div>
         </div>}
       </div>}
       <div className={`max-vision max-vision--${lastVision}`} data-active={showVision} data-intensity={intensity} />
