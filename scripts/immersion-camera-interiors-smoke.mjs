@@ -88,8 +88,15 @@ try {
     await assertImage('tea');
     await frame.locator('.rv-paths summary').click();
     await frame.getByRole('navigation', { name: 'Étapes de la promenade' }).getByRole('button', { name: 'La place', exact: true }).click();
-    await frame.getByRole('button', { name: 'Entrer dans la Maison de l’Œil' }).press('Enter');
+    await frame.locator('.rotas-visit[data-scene="square"]').waitFor();
+    await assertImage('square');
+    await frame.getByRole('button', { name: 'Entrer dans la Maison de l’Œil' }).click();
+    await frame.locator('.rotas-visit[data-scene="eye-interior"]').waitFor();
     await assertImage('eye-interior');
+    const astrolabe = frame.locator('.rv-eye-astrolabe canvas');
+    await astrolabe.waitFor();
+    await astrolabe.evaluate(canvas => { for (let i=0;i<10;i++) canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); for(let i=0;i<5;i++) canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})); });
+    await frame.getByText('Une fréquence inconnue traverse les anneaux…').waitFor();
     await page.screenshot({ path: `artifacts/eye-interior-${name}.png` });
     await frame.getByRole('button', { name: 'Consulter les archives' }).press('Enter');
     await frame.getByRole('button', { name: 'Comparer avec l’artefact' }).click();
