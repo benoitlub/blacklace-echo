@@ -68,9 +68,29 @@ try {
     await host.locator('[data-place="rotas"]').click();
     await host.locator('.rotas-visit').waitFor();
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), false, 'voluntary exit is respected');
+    await host.getByRole('button', { name: 'Salon de thé', exact: true }).click();
+    await host.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).click();
+    const parlour = host.locator('.rotas-visit[data-scene="tea-interior"]');
+    const cup = parlour.getByRole('button', { name: 'Tasse : infusion de feuline marbré' });
+    const offer = parlour.getByRole('status').filter({ hasText: 'Une infusion de feuline marbré' });
+    await offer.waitFor();
+    assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'no service without a tap');
+    assert.equal(await parlour.locator('.rv-feuline-brew').count(), 0, 'no marbling until served');
+    if (name === 'mobile') await cup.tap(); else await cup.press('Enter');
+    assert.equal(await cup.getAttribute('aria-pressed'), 'true');
+    await parlour.getByRole('status').filter({ hasText: 'les marbrures remontent' }).waitFor();
+    assert.equal(await parlour.locator('.rv-feuline-brew').count(), 1);
+    await page.screenshot({ path: `artifacts/feuline-${name}.png` });
+    await parlour.getByRole('button', { name: 'Retour aux terrasses' }).click();
+    await host.locator('.rotas-visit[data-scene="tea"]').waitFor();
+    assert.equal(await page.evaluate(() => window.shellToken), token);
+    assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'tea round trip keeps the same running audio contexts');
+    await host.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).click();
+    await offer.waitFor();
+    assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'new visit resets service');
     assert.deepEqual(missing, [], 'all musical recordings are served');
     assert.deepEqual(errors, [], 'no runtime errors');
-    console.log(`PASS ${name}: port, Max, beach, coast, mute, Spotify, return, Rotas, fullscreen ownership`);
+    console.log(`PASS ${name}: port, Max, beach, coast, mute, Spotify, return, Rotas, feuline tea and uninterrupted audio, fullscreen ownership`);
     await context.close();
   }
 } finally { await browser.close(); }

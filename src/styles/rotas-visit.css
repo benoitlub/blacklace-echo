@@ -96,3 +96,23 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 
 /* Immersive quiet mode */
 .rotas-visit .rv-floating-title{font-size:clamp(18px,3.8vw,48px);bottom:9%;filter:blur(.35px);animation:bl-title-fade 6s forwards}.rotas-visit .rv-hotspot strong{filter:none;font-size:clamp(12px,1.6vw,18px)}.rotas-visit .rv-hotspot>span{background:transparent;border:0;box-shadow:none}.rotas-visit .rv-footer{left:auto;right:60px}.rotas-visit .rv-note{bottom:12%;max-height:55dvh;background:#10282bd9}.rotas-visit:has(.rv-note) :is(.rv-floating-title,.rv-hotspot,.bl-resident-markers,.rv-footer),.rotas-visit:has(.bl-resident-encounters[data-interacting]) :is(.rv-floating-title,.rv-hotspot,.rv-footer,.rv-note){visibility:hidden}.rotas-visit[data-quiet=true] :is(.rv-hotspot,.bl-resident-markers,.rv-footer){opacity:0;pointer-events:none}.rotas-visit[data-quiet=true] :is(.rv-hotspot,.bl-resident-markers,.rv-footer):focus-within{opacity:1;pointer-events:auto}@keyframes bl-title-fade{0%,75%{opacity:1}100%{opacity:0}}
+
+/* The ceramic in the master is the control; only the liquid is composited. */
+.rotas-visit .rv-feuline-cup{position:absolute;z-index:3;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:50%;touch-action:manipulation}
+.rotas-visit .rv-feuline-cup:focus-visible,.rotas-visit .rv-tea-door:focus-visible{outline:2px solid #ffe4a3;outline-offset:1px}
+.rotas-visit .rv-feuline-cup:hover{filter:drop-shadow(0 1px 5px #ffe4a3)}
+.rv-feuline-brew{position:absolute;left:50%;bottom:50%;transform:translate(-50%,31%);width:clamp(23px,3.8vh,42px);height:auto;overflow:visible;pointer-events:none}
+.rv-feuline-pour,.rv-feuline-steam{opacity:0}
+.rotas-visit .rv-tea-door:not(:hover):not(:focus-visible)>*{opacity:0}
+.rotas-visit .rv-tea-door{width:clamp(58px,9vw,140px);height:clamp(72px,17vh,150px)}
+.rv-tea-dialogue{position:absolute;z-index:3;left:50%;bottom:max(83px,15%);translate:-50% 0;width:min(88%,510px);margin:0;text-align:center;pointer-events:none;color:#fff4db;font:clamp(14px,2.1vw,19px)/1.35 Georgia,serif;text-shadow:0 1px 3px #20160a,0 1px 8px #20160a,0 0 12px #20160a}
+.rv-tea-dialogue span{display:block;color:#ffdd9b;font:bold .66em/1.5 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.rotas-visit:has(.rv-note) :is(.rv-tea-dialogue,.rv-feuline-cup),.rotas-visit:has(.bl-resident-encounters[data-interacting]) :is(.rv-tea-dialogue,.rv-feuline-cup){visibility:hidden}
+@media (prefers-reduced-motion:no-preference){
+  .rv-feuline-pour{animation:rv-feuline-pour .62s ease-out}
+  .rv-feuline-marble{stroke-dasharray:30;animation:rv-feuline-marble 1.4s ease-out}
+  .rv-feuline-steam{animation:rv-feuline-steam 2.8s .45s ease-out 2}
+}
+@keyframes rv-feuline-pour{15%,65%{opacity:.9}100%{opacity:0}}
+@keyframes rv-feuline-marble{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes rv-feuline-steam{25%{opacity:.7}100%{transform:translateY(-8px);opacity:0}}
