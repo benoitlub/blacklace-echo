@@ -29,17 +29,19 @@ try {
   assert.equal(await frame.locator('#forward-marker').evaluate(el=>getComputedStyle(el).filter.includes('blacklace-liquid')),false);
   const scale=await frame.locator('feDisplacementMap').last().getAttribute('scale');assert.ok(Number(scale)>10);
   const dx=await frame.locator('feOffset').first().getAttribute('dx');
-  await page.waitForTimeout(300);
-  assert.notEqual(await frame.locator('feOffset').first().getAttribute('dx'),dx,'the displacement field flows with time');
+  await page.waitForFunction(value => {
+    const offset = document.querySelector('#scene').contentDocument.querySelector('feOffset');
+    return offset && offset.getAttribute('dx') !== value;
+  }, dx);
   await page.screenshot({path:`artifacts/liquid-${name}-forest.png`});
   await page.locator('#island-bag').click();
   assert.equal(await page.getByRole('button',{name:'Manger · Champignon du Feuch',exact:true}).count(),0);
   await page.getByRole('button',{name:'Activer · Prisme marin',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.blacklaceCollection.snapshot().profiles),['feuch','sator']);
   await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=max'));
-  await frame.locator('.max-photo').waitFor();
+  await frame.locator('.max-master').waitFor();
   await page.waitForFunction(()=>window.blacklaceCollection.snapshot().amount>.5);
-  assert.match(await frame.locator('.max-photo').evaluate(el=>getComputedStyle(el).filter),/blacklace-liquid/);
+  assert.match(await frame.locator('.max-master').evaluate(el=>getComputedStyle(el).filter),/blacklace-liquid/);
   await page.screenshot({path:`artifacts/liquid-${name}-max.png`});
   await page.evaluate(()=>window.blacklaceImmersion.navigate('rotas/'));
   await frame.locator('img.rv-scene').first().waitFor();

@@ -22,7 +22,8 @@ try {
     await page.goto(origin + 'port/');
     await page.waitForURL('**/island/**');
     const host = page.frameLocator('#scene');
-    await host.locator('#enter').click();
+    await host.locator('#arrival-intro').click();
+    await host.locator('#enter-without-camera').click();
     await page.waitForFunction(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running'));
     const token = await page.evaluate(() => window.shellToken = crypto.randomUUID());
     await host.locator('#explore').click();
@@ -31,7 +32,7 @@ try {
     assert.ok((await page.locator('#scene').getAttribute('src')).includes('map?place=max'));
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true, 'fullscreen survives port → Max Liberty');
     await host.locator('.max-beach-marker').click();
-    await host.locator('.max-photo').evaluate(img => img.decode());
+    await host.locator('.max-master').evaluate(img => img.decode());
     await host.locator('.max-beach-marker').click();
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
@@ -45,11 +46,13 @@ try {
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'running'));
     await page.evaluate(() => window.blacklaceImmersion.navigate('map?place=max'));
     await host.locator('.max-nikolas-marker').waitFor();
-    await page.route('https://open.spotify.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Spotify test</title>' }));
+    await context.route('https://open.spotify.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Spotify test</title>' }));
     await page.screenshot({ path: `artifacts/island-${name}-max.png` });
-    const popupPromise = context.waitForEvent('page');
-    await host.locator('.max-nikolas-marker').click();
-    const popup = await popupPromise;
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      host.locator('.max-nikolas-marker').press('Enter'),
+    ]);
+    await popup.waitForURL('https://open.spotify.com/**');
     await popup.close();
     await page.locator('#resume-external').waitFor();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));

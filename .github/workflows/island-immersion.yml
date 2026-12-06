@@ -4,6 +4,11 @@ on:
     paths:
       - 'public/island/**'
       - 'public/island-*.js'
+      - 'public/face-parallax.js'
+      - 'public/coastal-assets.js'
+      - 'src/styles/max-liberty.css'
+      - 'public/assets/rotas/**'
+      - 'scripts/immersion-camera-interiors-smoke.mjs'
       - 'public/aloisia-stage.js'
       - 'public/resident-*.js'
       - 'public/resident-encounters.css'
@@ -54,6 +59,7 @@ jobs:
           done
           node scripts/island-immersion-smoke.mjs
           node scripts/rotas-night-smoke.mjs
+          node scripts/immersion-camera-interiors-smoke.mjs
           node scripts/resident-encounters-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()

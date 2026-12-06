@@ -1,9 +1,11 @@
-export type RotasSceneId = 'square' | 'tea' | 'market' | 'stairs' | 'coast' | 'shop';
+export type RotasSceneId = 'square' | 'tea' | 'market' | 'stairs' | 'coast' | 'shop' | 'tea-interior' | 'eye-interior';
 // Coordinates refer to the painted lights in each original illustration.
 // Radii describe the illuminated stone/glass around each light, in image percent.
 type Light = { x: number; y: number; rx: number; ry: number };
 const light = (x: number, y: number, rx = 9, ry = 5): Light => ({ x, y, rx, ry });
 export const ROTAS_LIGHTS: Record<RotasSceneId, Light[]> = {
+  "tea-interior": [],
+  "eye-interior": [],
   square: [light(2.5,50.5,5,7), light(7.3,50.8,4,5), light(24,62.3,4,5), light(39.5,73.8,5,7), light(48.8,61.5,5,6), light(58,46.5,5,6), light(64.7,43.5,4,5), light(74,66.4,7,9)],
   tea: [light(4.4,41,16,9), light(10.6,34,10,6), light(27.3,28.8,9,5), light(92.7,27.5,16,9), light(90.6,41.5,14,8), light(40.4,45.4,9,5)],
   market: [light(87.5,85,17,10), light(16.2,79.2,12,7), light(31.5,67.7,8,5), light(16,61.5,8,5), light(8.2,46.8,10,6), light(24.5,41,8,5), light(85,47.8,8,5), light(88.6,50.1,8,5)],

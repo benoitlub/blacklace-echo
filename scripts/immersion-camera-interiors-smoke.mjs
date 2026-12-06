@@ -1,0 +1,149 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+
+const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
+const args = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const camera = process.env.ISLAND_CAMERA_FIXTURE;
+if (camera) args.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${camera}`);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args });
+mkdirSync('artifacts', { recursive: true });
+
+const greeting = [
+  'BLACKLACE ISLAND',
+  'Visitée depuis tous les coins de la galaxie.',
+  'Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.',
+  'Ploustroïdes : gratuit.',
+  "Gérard : gratuit sur présentation d'une pièce d'identité.",
+  "Toucher l'écran pour débarquer.",
+];
+
+try {
+  for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 393, 851]]) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: name === 'mobile', isMobile: name === 'mobile' });
+    await context.addInitScript(realCamera => {
+      window.cameraRequests = 0;
+      const native = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = constraints => {
+        window.cameraRequests++;
+        if (realCamera) return native(constraints);
+        return Promise.reject(new DOMException('Denied in test', 'NotAllowedError'));
+      };
+    }, Boolean(camera));
+    if (camera && process.env.ISLAND_FACE_MODEL) {
+      await context.route('https://storage.googleapis.com/mediapipe-models/**', route =>
+        route.fulfill({ path: process.env.ISLAND_FACE_MODEL, contentType: 'application/octet-stream',
+          headers: { 'Access-Control-Allow-Origin': '*' } }));
+    }
+    await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: false } }));
+    await context.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [], residents: [] } }));
+    const page = await context.newPage();
+    const missing = [], errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      if (response.status() === 404 && response.url().startsWith(base)) missing.push(response.url());
+    });
+    await page.goto(base + 'island/');
+    const frame = page.frameLocator('#scene');
+    const exactGreeting = await frame.locator('#arrival-greeting').innerText();
+    assert.deepEqual(exactGreeting.split('\n').map(line => line.trim()).filter(Boolean), greeting);
+    assert.equal(await page.evaluate(() => window.cameraRequests), 0);
+    await frame.locator('#arrival-intro').click();
+    await frame.getByText('Le décor suit vos mouvements comme une fenêtre ouverte.').waitFor();
+    assert.equal(await page.evaluate(() => window.cameraRequests), 0);
+    await frame.locator('#enter').click();
+    await page.waitForFunction(() => window.cameraRequests === 1);
+    assert.equal(await frame.locator('#face-toggle').isVisible(), false);
+    const sharedFaceButton = page.getByRole('button', { name: 'Activer ou désactiver le suivi du visage' });
+    await frame.locator('#skip').evaluate(button => {
+      if (['quay', 'crossing', 'reveal'].includes(button.closest('#port').dataset.phase)) button.click();
+    });
+    if (camera) {
+      await page.waitForFunction(() => window.blacklaceSharedFace.active, null, { timeout: 35000 });
+      await page.waitForFunction(() => {
+        const port = document.querySelector('#scene').contentDocument.querySelector('#port');
+        return Math.abs(Number(port.style.getPropertyValue('--px'))) > .025;
+      });
+    }
+    await frame.locator('#explore').waitFor({ timeout: 15000 });
+    await frame.locator('#explore').press('Enter');
+    await frame.locator('[data-place=rotas]').press('Enter');
+    await frame.getByRole('button', { name: 'Salon de thé', exact: true }).press('Enter');
+    await frame.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).press('Enter');
+    const assertImage = async name => {
+      await frame.locator(`img.rv-scene[src$="/${name}.webp"]`).evaluate(image => image.decode());
+    };
+    await assertImage('tea-interior');
+    if (camera) {
+      await page.waitForFunction(() => {
+        const view = document.querySelector('#scene').contentDocument.querySelector('.rv-viewport');
+        return Math.abs(Number(view.style.getPropertyValue('--rv-face-x'))) > .025;
+      });
+    }
+    await frame.getByRole('button', { name: 'Rencontrer les habitants' }).press('Enter');
+    await frame.getByRole('complementary', { name: 'Habitants de Rotas' }).waitFor();
+    await frame.getByRole('button', { name: 'Fermer le détail' }).click();
+    await page.screenshot({ path: `artifacts/tea-interior-${name}.png` });
+    await frame.getByRole('button', { name: 'Retour aux terrasses' }).press('Enter');
+    await assertImage('tea');
+    await frame.locator('.rv-paths summary').click();
+    await frame.getByRole('navigation', { name: 'Étapes de la promenade' }).getByRole('button', { name: 'La place', exact: true }).click();
+    await frame.getByRole('button', { name: 'Entrer dans la Maison de l’Œil' }).press('Enter');
+    await assertImage('eye-interior');
+    await page.screenshot({ path: `artifacts/eye-interior-${name}.png` });
+    await frame.getByRole('button', { name: 'Consulter les archives' }).press('Enter');
+    await frame.getByRole('button', { name: 'Comparer avec l’artefact' }).click();
+    await frame.getByRole('button', { name: 'Consigner l’indice' }).click();
+    await frame.getByRole('button', { name: 'Indice consigné ✓' }).waitFor();
+    await frame.getByRole('button', { name: 'Fermer le détail' }).click();
+    await frame.getByRole('button', { name: 'Vers les balcons' }).press('Enter');
+    await assertImage('stairs');
+    await page.evaluate(() => window.blacklaceImmersion.navigate('map?place=max'));
+    await frame.locator('.max-master').evaluate(image => image.decode());
+    assert.equal(await frame.locator('.max-plane').count(), 5);
+    assert.equal(await frame.locator('.max-master').evaluate(image => getComputedStyle(image).objectFit), 'contain');
+    if (camera) {
+      await page.waitForFunction(() => {
+        const world = document.querySelector('#scene').contentDocument.querySelector('.max-world');
+        return Math.abs(Number(world.style.getPropertyValue('--max-look-x'))) > .025;
+      });
+    }
+    if (!camera) {
+      const sessionFrame = page.frames().find(candidate => candidate.url().includes('place=max'));
+      await sessionFrame.locator('.max-world').evaluate(node => {
+        const visit = node.closest('.max-visit');
+        visit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
+      });
+      await page.waitForFunction(() => {
+        const doc = document.querySelector('#scene').contentDocument;
+        return Array.from(doc.querySelectorAll('.max-plane')).some(el => doc.defaultView.getComputedStyle(el).transform !== 'matrix(1, 0, 0, 1, 0, 0)');
+      });
+    }
+    await frame.getByRole('button', { name: 'Cocktails' }).click();
+    await frame.getByRole('button', { name: 'La Violette de Feuch' }).click();
+    await frame.getByRole('button', { name: 'Boire' }).click();
+    const vision = frame.locator('.max-vision');
+    assert.equal(await vision.getAttribute('data-active'), 'true');
+    assert.equal(await vision.evaluate(el => getComputedStyle(el).transitionDuration), '1.15s');
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('#scene');
+      return frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector('.max-vision')).opacity === '1';
+    });
+    await page.screenshot({ path: `artifacts/max-wide-${name}.png` });
+    if (camera) {
+      await sharedFaceButton.click();
+      assert.equal(await sharedFaceButton.getAttribute('aria-pressed'), 'false');
+      assert.equal(await page.evaluate(() => window.blacklaceSharedFace.active), false);
+    }
+    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#observatory'));
+    await frame.locator('#world[data-scene=observatory]').waitFor();
+    await frame.getByText('décor en préparation', { exact: false }).waitFor();
+    assert.equal(await page.evaluate(() => window.cameraRequests), 1, 'one camera request in the host');
+    assert.deepEqual(missing, [], 'no local 404 on tested paths');
+    assert.deepEqual(errors, [], 'no runtime errors');
+    console.log(`PASS ${name}: exact welcome, ${camera ? 'real detector on moving fixture' : 'permission denied once'}, two interiors, artifact, balconies, five layers, cocktail fade, missing décor`);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}

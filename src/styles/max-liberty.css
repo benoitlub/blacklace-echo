@@ -43,3 +43,48 @@
 
 /* Immersive quiet mode */
 .max-clean .max-floating-title{font-size:clamp(18px,3.8vw,44px);filter:blur(.35px);animation:bl-max-title-fade 6s forwards}.max-clean .max-talk-marker{left:30%;top:58%;transform:translateX(-50%)}.max-clean .max-tablet-hotspot{background:transparent;box-shadow:none;border:0;text-shadow:0 2px 6px #000}.max-clean :is(.max-map-marker,.max-coast-marker,.max-beach-marker,.max-talk-marker,.max-nikolas-marker){filter:none;font-size:clamp(14px,1.8vw,20px)}.max-clean:has(.bl-resident-encounters[data-interacting]) :is(.max-floating-title,.max-counter-stage,.max-talk-marker,.max-coast-marker,.max-beach-marker,.max-nikolas-marker),.max-clean.max-panel-open .bl-resident-markers{visibility:hidden}.max-clean[data-quiet=true]:not(.max-panel-open) :is(.max-coast-marker,.max-beach-marker,.max-talk-marker,.max-nikolas-marker,.max-counter-stage,.bl-resident-markers){opacity:0;pointer-events:none}.max-clean[data-quiet=true] :is(.max-coast-marker,.max-beach-marker,.max-talk-marker,.max-nikolas-marker,.max-counter-stage,.bl-resident-markers):focus-within{opacity:1;pointer-events:auto}@keyframes bl-max-title-fade{0%,75%{opacity:1}100%{opacity:0}}
+
+.max-clean { touch-action: pan-y; }
+.max-set {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+}
+.max-set > img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+.max-world--plage .max-master { object-fit: cover; }
+.max-plane {
+  transform: translate(calc(var(--max-look-x, 0) * var(--max-plane-depth)),
+    calc(var(--max-look-y, 0) * var(--max-plane-depth) * .55));
+  transition: transform 160ms ease-out;
+}
+.max-vision {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 68% 42%, var(--vision-glow, #9e4ed843), transparent 70%);
+  backdrop-filter: hue-rotate(var(--vision-hue, 20deg)) saturate(1.5);
+  transition: opacity 1.15s ease;
+}
+.max-vision[data-active="true"] { opacity: 1; }
+.max-vision[data-active="true"][data-intensity="soft"] { opacity: .43; }
+.max-vision--violette { --vision-hue: 30deg; --vision-glow: #c969f253; }
+.max-vision--cosmique { --vision-hue: 70deg; --vision-glow: #6a7df44d; }
+.max-vision--floraison { --vision-hue: -35deg; --vision-glow: #f66fb84d; }
+.max-vision--feuch { --vision-hue: -16deg; --vision-glow: #ed553e53; }
+.max-vision--reboot { --vision-hue: 145deg; --vision-glow: #3ef7da4d; }
+.max-clean .max-vignette { background: linear-gradient(180deg, #071014b0, transparent 26%, transparent 76%, #071014b8); }
+@media (max-width: 700px) {
+  .max-clean .max-nikolas-marker { top: 28%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .max-plane { transform: none; }
+}

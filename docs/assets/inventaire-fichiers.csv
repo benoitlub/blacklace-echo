@@ -1,0 +1,284 @@
+path,source,format,bytes,width,height,mode,alpha,duration_s,detail
+feuch.mov,branche auditée,mov,8410592,1920,1080,yuv420p,non dans le flux décodé,10.04,video:h264
+marty.mov,branche auditée,mov,14637396,1080,1920,yuv420p,non dans le flux décodé,5.04,"audio:aac, video:h264"
+natasha-futur.glb,branche auditée,glb,10650876,,,,,,"1 maillages, 1 squelettes, 0 clips"
+natasha-past.glb,branche auditée,glb,12246804,,,,,,"1 maillages, 1 squelettes, 0 clips"
+natasha-present.glb,branche auditée,glb,10384632,,,,,,"1 maillages, 1 squelettes, 0 clips"
+public/assets/audio/birds.ogg,branche auditée,ogg,156704,,,,,14.65,audio:vorbis
+public/assets/audio/liquid-flame.ogg,branche auditée,ogg,3786198,,,,,220.8,audio:vorbis
+public/assets/audio/ocean.ogg,branche auditée,ogg,1680617,,,,,120.0,audio:vorbis
+public/assets/audio/osmotic-memory.ogg,branche auditée,ogg,3039700,,,,,211.4,audio:vorbis
+public/assets/audio/space-ranger.ogg,branche auditée,ogg,1136214,,,,,72.05,audio:vorbis
+public/assets/audio/trance-adventure.ogg,branche auditée,ogg,2018298,,,,,137.14,audio:vorbis
+public/assets/blacklace/01_ciel.png,branche auditée,png,413534,1188,941,RGBA,"oui, entièrement opaque",,alpha min/max 255/255
+public/assets/blacklace/02_volcan.png,branche auditée,png,138924,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/03_foret.png,branche auditée,png,175746,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/04_feuch_institut.png,branche auditée,png,136093,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/05_sator_clairiere.png,branche auditée,png,40464,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/06_village.png,branche auditée,png,138040,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/07_porsa_rotas.png,branche auditée,png,155665,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/08a_eau_reflets.png,branche auditée,png,102252,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/08b_eau_vagues.png,branche auditée,png,109069,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/08c_eau_ecume.png,branche auditée,png,487961,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/09_quai.png,branche auditée,png,271241,1188,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip,branche auditée,zip,22468661,,,,,,81 entrées
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/day/master.webp,archive ZIP,webp,379456,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/day/far.webp,archive ZIP,webp,381580,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/day/middle.webp,archive ZIP,webp,331732,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/day/near.webp,archive ZIP,webp,89904,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/day/master.webp,archive ZIP,webp,418270,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/day/far.webp,archive ZIP,webp,421934,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/day/middle.webp,archive ZIP,webp,350152,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/day/near.webp,archive ZIP,webp,71592,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/day/master.webp,archive ZIP,webp,424032,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/day/far.webp,archive ZIP,webp,420346,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/day/middle.webp,archive ZIP,webp,355072,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/day/near.webp,archive ZIP,webp,87402,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/day/master.webp,archive ZIP,webp,432420,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/day/far.webp,archive ZIP,webp,437292,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/day/middle.webp,archive ZIP,webp,361478,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/day/near.webp,archive ZIP,webp,60670,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/day/master.webp,archive ZIP,webp,359608,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/day/far.webp,archive ZIP,webp,356982,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/day/middle.webp,archive ZIP,webp,234576,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/day/near.webp,archive ZIP,webp,50770,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/day/master.webp,archive ZIP,webp,432962,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/day/far.webp,archive ZIP,webp,433004,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/day/middle.webp,archive ZIP,webp,345708,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/day/near.webp,archive ZIP,webp,49476,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/day/master.webp,archive ZIP,webp,433516,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/day/far.webp,archive ZIP,webp,430482,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/day/middle.webp,archive ZIP,webp,311118,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/day/near.webp,archive ZIP,webp,87382,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/day/master.webp,archive ZIP,webp,458960,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/day/far.webp,archive ZIP,webp,460418,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/day/middle.webp,archive ZIP,webp,364348,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/day/near.webp,archive ZIP,webp,111478,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/day/master.webp,archive ZIP,webp,454240,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/day/far.webp,archive ZIP,webp,458090,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/day/middle.webp,archive ZIP,webp,367688,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/day/near.webp,archive ZIP,webp,76026,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/day/master.webp,archive ZIP,webp,409372,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/day/far.webp,archive ZIP,webp,408898,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/day/middle.webp,archive ZIP,webp,246876,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/day/near.webp,archive ZIP,webp,71782,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/night/master.webp,archive ZIP,webp,330268,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/night/far.webp,archive ZIP,webp,330356,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/night/middle.webp,archive ZIP,webp,282042,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/furnace/night/near.webp,archive ZIP,webp,84110,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/night/master.webp,archive ZIP,webp,317992,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/night/far.webp,archive ZIP,webp,319890,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/night/middle.webp,archive ZIP,webp,274404,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/mangrove/night/near.webp,archive ZIP,webp,61230,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/night/master.webp,archive ZIP,webp,356902,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/night/far.webp,archive ZIP,webp,355704,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/night/middle.webp,archive ZIP,webp,308194,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/waterfall/night/near.webp,archive ZIP,webp,75524,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/night/master.webp,archive ZIP,webp,329576,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/night/far.webp,archive ZIP,webp,332042,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/night/middle.webp,archive ZIP,webp,280924,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/cave/night/near.webp,archive ZIP,webp,52140,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/night/master.webp,archive ZIP,webp,287314,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/night/far.webp,archive ZIP,webp,284860,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/night/middle.webp,archive ZIP,webp,196346,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/gateway/night/near.webp,archive ZIP,webp,48006,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/night/master.webp,archive ZIP,webp,343372,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/night/far.webp,archive ZIP,webp,345910,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/night/middle.webp,archive ZIP,webp,277262,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/refuge/night/near.webp,archive ZIP,webp,45690,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/night/master.webp,archive ZIP,webp,366522,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/night/far.webp,archive ZIP,webp,364078,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/night/middle.webp,archive ZIP,webp,268540,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/forest/night/near.webp,archive ZIP,webp,83306,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/night/master.webp,archive ZIP,webp,370444,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/night/far.webp,archive ZIP,webp,370568,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/night/middle.webp,archive ZIP,webp,301678,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/sator/night/near.webp,archive ZIP,webp,97502,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/night/master.webp,archive ZIP,webp,375492,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/night/far.webp,archive ZIP,webp,378000,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/night/middle.webp,archive ZIP,webp,306120,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast-forest/night/near.webp,archive ZIP,webp,64900,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/night/master.webp,archive ZIP,webp,298502,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/night/far.webp,archive ZIP,webp,298070,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/night/middle.webp,archive ZIP,webp,183038,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/blacklace/blacklace-parallax-prototype.zip!public/assets/coastal-walk/coast/night/near.webp,archive ZIP,webp,52158,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/cave/day/far.webp,branche auditée,webp,437292,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/cave/day/master.webp,branche auditée,webp,432420,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/cave/day/middle.webp,branche auditée,webp,361478,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/cave/day/near.webp,branche auditée,webp,60670,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/cave/night/far.webp,branche auditée,webp,332042,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/cave/night/master.webp,branche auditée,webp,329576,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/cave/night/middle.webp,branche auditée,webp,280924,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/cave/night/near.webp,branche auditée,webp,52140,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast-forest/day/far.webp,branche auditée,webp,458090,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast-forest/day/master.webp,branche auditée,webp,454240,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast-forest/day/middle.webp,branche auditée,webp,367688,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast-forest/day/near.webp,branche auditée,webp,76026,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast-forest/night/far.webp,branche auditée,webp,378000,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast-forest/night/master.webp,branche auditée,webp,375492,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast-forest/night/middle.webp,branche auditée,webp,306120,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast-forest/night/near.webp,branche auditée,webp,64900,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast/day/far.webp,branche auditée,webp,408898,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast/day/master.webp,branche auditée,webp,409372,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast/day/middle.webp,branche auditée,webp,246876,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast/day/near.webp,branche auditée,webp,71782,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast/night/far.webp,branche auditée,webp,298070,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast/night/master.webp,branche auditée,webp,298502,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/coast/night/middle.webp,branche auditée,webp,183038,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/coast/night/near.webp,branche auditée,webp,52158,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/forest/day/far.webp,branche auditée,webp,430482,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/forest/day/master.webp,branche auditée,webp,433516,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/forest/day/middle.webp,branche auditée,webp,311118,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/forest/day/near.webp,branche auditée,webp,87382,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/forest/night/far.webp,branche auditée,webp,364078,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/forest/night/master.webp,branche auditée,webp,366522,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/forest/night/middle.webp,branche auditée,webp,268540,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/forest/night/near.webp,branche auditée,webp,83306,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/furnace/day/far.webp,branche auditée,webp,381580,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/furnace/day/master.webp,branche auditée,webp,379456,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/furnace/day/middle.webp,branche auditée,webp,331732,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/furnace/day/near.webp,branche auditée,webp,89904,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/furnace/night/far.webp,branche auditée,webp,330356,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/furnace/night/master.webp,branche auditée,webp,330268,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/furnace/night/middle.webp,branche auditée,webp,282042,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/furnace/night/near.webp,branche auditée,webp,84110,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/gateway/day/far.webp,branche auditée,webp,356982,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/gateway/day/master.webp,branche auditée,webp,359608,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/gateway/day/middle.webp,branche auditée,webp,234576,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/gateway/day/near.webp,branche auditée,webp,50770,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/gateway/night/far.webp,branche auditée,webp,284860,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/gateway/night/master.webp,branche auditée,webp,287314,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/gateway/night/middle.webp,branche auditée,webp,196346,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/gateway/night/near.webp,branche auditée,webp,48006,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/mangrove/day/far.webp,branche auditée,webp,421934,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/mangrove/day/master.webp,branche auditée,webp,418270,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/mangrove/day/middle.webp,branche auditée,webp,350152,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/mangrove/day/near.webp,branche auditée,webp,71592,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/mangrove/night/far.webp,branche auditée,webp,319890,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/mangrove/night/master.webp,branche auditée,webp,317992,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/mangrove/night/middle.webp,branche auditée,webp,274404,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/mangrove/night/near.webp,branche auditée,webp,61230,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/refuge/day/far.webp,branche auditée,webp,433004,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/refuge/day/master.webp,branche auditée,webp,432962,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/refuge/day/middle.webp,branche auditée,webp,345708,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/refuge/day/near.webp,branche auditée,webp,49476,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/refuge/night/far.webp,branche auditée,webp,345910,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/refuge/night/master.webp,branche auditée,webp,343372,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/refuge/night/middle.webp,branche auditée,webp,277262,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/refuge/night/near.webp,branche auditée,webp,45690,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/sator/day/far.webp,branche auditée,webp,460418,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/sator/day/master.webp,branche auditée,webp,458960,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/sator/day/middle.webp,branche auditée,webp,364348,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/sator/day/near.webp,branche auditée,webp,111478,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/sator/night/far.webp,branche auditée,webp,370568,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/sator/night/master.webp,branche auditée,webp,370444,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/sator/night/middle.webp,branche auditée,webp,301678,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/sator/night/near.webp,branche auditée,webp,97502,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/waterfall/day/far.webp,branche auditée,webp,420346,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/waterfall/day/master.webp,branche auditée,webp,424032,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/waterfall/day/middle.webp,branche auditée,webp,355072,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/waterfall/day/near.webp,branche auditée,webp,87402,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/waterfall/night/far.webp,branche auditée,webp,355704,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/waterfall/night/master.webp,branche auditée,webp,356902,1536,870,RGB,non,,alpha min/max 255/255
+public/assets/coastal-walk/waterfall/night/middle.webp,branche auditée,webp,308194,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/coastal-walk/waterfall/night/near.webp,branche auditée,webp,75524,1536,870,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/img/file_00000000176c71f48f0d649efd5a3b26.png,branche auditée,png,2588851,1448,1086,RGB,non,,alpha min/max 255/255
+public/assets/img/file_00000000278871f49834d39d1e42d50f.png,branche auditée,png,1740688,1254,1254,RGB,non,,alpha min/max 255/255
+public/assets/img/file_000000002ed471f4872072e0f90a5861.png,branche auditée,png,1675509,1254,1254,RGB,non,,alpha min/max 255/255
+public/assets/img/file_000000006c98720a9bf32582800c86c3.png,branche auditée,png,1744176,1254,1254,RGB,non,,alpha min/max 255/255
+public/assets/img/file_0000000081b0720ab104c27def46b870.png,branche auditée,png,2120099,1254,1254,RGB,non,,alpha min/max 255/255
+public/assets/img/file_00000000b9d071f49659651dc56b7ad9.png,branche auditée,png,1932362,1254,1254,RGB,non,,alpha min/max 255/255
+public/assets/img/file_00000000d6a871f499f027123cd0f875.png,branche auditée,png,2572388,1448,1086,RGB,non,,alpha min/max 255/255
+public/assets/img/island-cutout.png,branche auditée,png,1684663,1264,843,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/img/island-map.png,branche auditée,png,2481861,1536,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/max.webp,branche auditée,webp,130540,832,1248,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (1).webp,branche auditée,webp,66794,768,1376,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (10).webp,branche auditée,webp,334144,1344,896,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (11).webp,branche auditée,webp,77014,1344,896,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (12).webp,branche auditée,webp,170504,1344,896,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (13).webp,branche auditée,webp,54526,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (14).webp,branche auditée,webp,43376,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (15).webp,branche auditée,webp,293662,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (16).webp,branche auditée,webp,140664,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (17).webp,branche auditée,webp,244094,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (18).webp,branche auditée,webp,98262,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (19).webp,branche auditée,webp,160320,1344,896,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (2).webp,branche auditée,webp,55146,688,1568,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (20).webp,branche auditée,webp,111462,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (21).webp,branche auditée,webp,172452,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (22).webp,branche auditée,webp,126470,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (23).webp,branche auditée,webp,152522,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (24).webp,branche auditée,webp,107138,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (3).webp,branche auditée,webp,62986,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (4).webp,branche auditée,webp,130422,640,671,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (5).webp,branche auditée,webp,114088,924,1308,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (6).webp,branche auditée,webp,172022,896,1344,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (7).webp,branche auditée,webp,43298,688,1568,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (8).webp,branche auditée,webp,134806,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview (9).webp,branche auditée,webp,182666,1024,1024,RGB,non,,alpha min/max 255/255
+public/assets/img/preview.webp,branche auditée,webp,160532,924,1308,RGB,non,,alpha min/max 255/255
+public/assets/rotas/Characters/marty.webp,branche auditée,webp,73518,512,512,RGB,non,,alpha min/max 255/255
+public/assets/rotas/Characters/natasha.webp,branche auditée,webp,24040,512,512,RGB,non,,alpha min/max 255/255
+public/assets/rotas/Props/banniere-oeil.svg,branche auditée,svg,343,,,,"vectoriel, aucun canal raster",,viewBox 0 0 180 270
+public/assets/rotas/Props/carnet.svg,branche auditée,svg,367,,,,"vectoriel, aucun canal raster",,viewBox 0 0 190 220
+public/assets/rotas/Props/fragment-mosaique.svg,branche auditée,svg,363,,,,"vectoriel, aucun canal raster",,viewBox 0 0 220 200
+public/assets/rotas/Props/lanterne.svg,branche auditée,svg,372,,,,"vectoriel, aucun canal raster",,viewBox 0 0 160 240
+public/assets/rotas/coast.webp,branche auditée,webp,272844,864,1536,RGB,non,,alpha min/max 255/255
+public/assets/rotas/decor-eye-banner.svg,branche auditée,svg,343,,,,"vectoriel, aucun canal raster",,viewBox 0 0 180 270
+public/assets/rotas/decor-lantern.svg,branche auditée,svg,372,,,,"vectoriel, aucun canal raster",,viewBox 0 0 160 240
+public/assets/rotas/eye-interior.webp,branche auditée,webp,505924,1672,941,RGB,non,,alpha min/max 255/255
+public/assets/rotas/market.webp,branche auditée,webp,286612,864,1536,RGB,non,,alpha min/max 255/255
+public/assets/rotas/max-liberty/00_fond_complet.webp,branche auditée,webp,397432,1672,941,RGB,non,,alpha min/max 255/255
+public/assets/rotas/max-liberty/01_plage_horizon.webp,branche auditée,webp,145794,1672,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/rotas/max-liberty/02_structure_bar.webp,branche auditée,webp,240922,1672,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/rotas/max-liberty/03_comptoir_tabourets.webp,branche auditée,webp,124982,1672,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/rotas/max-liberty/04_table_premier_plan.webp,branche auditée,webp,147920,1672,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/rotas/max-liberty/05_vegetation_avant.webp,branche auditée,webp,80584,1672,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/rotas/max-liberty/06_lumieres_suspensions.webp,branche auditée,webp,65446,1672,941,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/assets/rotas/max-liberty/bar-interieur.webp,branche auditée,webp,78954,955,1536,RGB,non,,alpha min/max 255/255
+public/assets/rotas/max-liberty/bar-plage.webp,branche auditée,webp,75314,948,1536,RGB,non,,alpha min/max 255/255
+public/assets/rotas/max-liberty/marty-au-bar.webp,branche auditée,webp,61504,674,1225,RGB,non,,alpha min/max 255/255
+public/assets/rotas/shop.webp,branche auditée,webp,271450,864,1536,RGB,non,,alpha min/max 255/255
+public/assets/rotas/square-depth.webp,branche auditée,webp,437316,1448,1086,RGB,non,,alpha min/max 255/255
+public/assets/rotas/square.webp,branche auditée,webp,229156,1536,1152,RGB,non,,alpha min/max 255/255
+public/assets/rotas/stairs.webp,branche auditée,webp,282482,864,1536,RGB,non,,alpha min/max 255/255
+public/assets/rotas/tea-interior.webp,branche auditée,webp,558224,1672,941,RGB,non,,alpha min/max 255/255
+public/assets/rotas/tea.webp,branche auditée,webp,241794,864,1536,RGB,non,,alpha min/max 255/255
+public/assets/videos/feuch.mov,branche auditée,mov,8410592,1920,1080,yuv420p,non dans le flux décodé,10.04,video:h264
+public/assets/videos/marty.mov,branche auditée,mov,14637396,1080,1920,yuv420p,non dans le flux décodé,5.04,"audio:aac, video:h264"
+public/assets/videos/nat2.mp4,branche auditée,mp4,3942306,1280,720,yuv420p,non dans le flux décodé,10.43,video:h264
+public/assets/videos/nat3.mp4,branche auditée,mp4,3934225,1280,720,yuv420p,non dans le flux décodé,10.43,video:h264
+public/assets/videos/nat4.mp4,branche auditée,mp4,4166047,1280,720,yuv420p,non dans le flux décodé,10.43,video:h264
+public/assets/videos/nat5.mp4,branche auditée,mp4,1950682,1280,720,yuv420p,non dans le flux décodé,5.1,video:h264
+public/assets/videos/nat6.mp4,branche auditée,mp4,1784891,1280,720,yuv420p,non dans le flux décodé,5.1,video:h264
+public/assets/videos/nat7.mp4,branche auditée,mp4,1833570,1280,720,yuv420p,non dans le flux décodé,5.1,video:h264
+public/assets/videos/natasha-live.mp4,branche auditée,mp4,3942306,1280,720,yuv420p,non dans le flux décodé,10.43,video:h264
+public/avatars/Ludmilla.glb,branche auditée,glb,10328052,,,,,,"2 maillages, 1 squelettes, 0 clips"
+public/avatars/lolo-futur.glb,branche auditée,glb,11467032,,,,,,"2 maillages, 1 squelettes, 0 clips"
+public/avatars/lolo-past.glb,branche auditée,glb,11150896,,,,,,"2 maillages, 1 squelettes, 0 clips"
+public/avatars/lolo.glb,branche auditée,glb,8716876,,,,,,"2 maillages, 1 squelettes, 0 clips"
+public/avatars/martinglb.glb,branche auditée,glb,11392104,,,,,,"2 maillages, 1 squelettes, 0 clips"
+public/avatars/max.glb,branche auditée,glb,9834904,,,,,,"2 maillages, 1 squelettes, 0 clips"
+public/avatars/natasha.glb,branche auditée,glb,10384632,,,,,,"1 maillages, 1 squelettes, 0 clips"
+public/avatars/nikolas-past.glb,branche auditée,glb,10793032,,,,,,"1 maillages, 1 squelettes, 0 clips"
+public/favicon.ico,branche auditée,ico,20373,256,256,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/feuch-institute/assets/bazar.webp,branche auditée,webp,445692,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/feuch-room-jour.webp,branche auditée,webp,442316,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/feuch-room-nuit.webp,branche auditée,webp,398372,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/feuillage-avant-plan.webp,branche auditée,webp,103968,740,740,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/feuch-institute/assets/hall-fond-jour.webp,branche auditée,webp,387244,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/hall-fond-nuit.webp,branche auditée,webp,289602,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/hall-mobilier-jour.webp,branche auditée,webp,347864,1536,864,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/hall-mobilier-nuit.webp,branche auditée,webp,243114,1536,864,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/ia.webp,branche auditée,webp,451702,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/jeux.webp,branche auditée,webp,430098,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/livres.webp,branche auditée,webp,470424,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/spectrl-jour.webp,branche auditée,webp,402420,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/spectrl-nuit.webp,branche auditée,webp,371496,1672,941,RGB,non,,alpha min/max 255/255
+public/feuch-institute/assets/terra.webp,branche auditée,webp,487550,1672,941,RGB,non,,alpha min/max 255/255
+public/placeholder.svg,branche auditée,svg,28625,,,,"vectoriel, aucun canal raster",,viewBox 0 0 150 39
+public/port/marie-jeanne.webp,branche auditée,webp,62576,410,397,RGBA,"oui, zone transparente",,alpha min/max 0/255
+public/port/port-jour.webp,branche auditée,webp,322756,1536,864,RGB,non,,alpha min/max 255/255
+public/port/port-nuit.webp,branche auditée,webp,307010,1536,864,RGB,non,,alpha min/max 255/255
+public/assets/rotas/natasha-loft.webp,origin/feat/max-liberty-foret-suspendue,webp,373984,1448,1086,RGB,non,,alpha min/max 255/255
+public/assets/blacklace/foret-suspendue.webp,origin/feat/max-liberty-foret-suspendue,webp,208372,1448,1086,RGB,non,,alpha min/max 255/255
