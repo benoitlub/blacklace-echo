@@ -31,6 +31,7 @@ on:
       - 'src/sherlock/worker.ts'
       - 'scripts/island-immersion-smoke.mjs'
       - 'scripts/rotas-night-smoke.mjs'
+      - 'scripts/rotas-boutique-smoke.mjs'
       - 'scripts/resident-encounters-smoke.mjs'
       - '.github/workflows/island-immersion.yml'
 permissions:
@@ -62,6 +63,7 @@ jobs:
           node scripts/island-immersion-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs
           node scripts/rotas-night-smoke.mjs
+          node scripts/rotas-boutique-smoke.mjs
           node scripts/immersion-camera-interiors-smoke.mjs
           node scripts/resident-encounters-smoke.mjs
       - uses: actions/upload-artifact@v4

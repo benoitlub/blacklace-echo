@@ -1,0 +1,53 @@
+import { chromium, devices } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+
+const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+mkdirSync('artifacts', { recursive: true });
+try {
+  for (const [name, profile] of [
+    ['portrait', { ...devices['Pixel 7'], viewport: { width: 393, height: 800 } }],
+    ['compact', { ...devices['Pixel 7'], viewport: { width: 320, height: 650 } }],
+    ['landscape', { ...devices['Pixel 7'], viewport: { width: 820, height: 390 } }],
+    ['desktop', { viewport: { width: 1440, height: 900 } }],
+  ]) {
+    const context = await browser.newContext({ ...profile, reducedMotion: name === 'compact' ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
+    await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: true } }));
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + 'map?place=rotas');
+    const visit = page.locator('.rotas-visit');
+    await visit.and(page.locator('[data-lighting="night"]')).waitFor();
+    await page.clock.install();
+    await page.clock.runFor(9500);
+    const tap = async item => profile.hasTouch ? item.tap() : item.click();
+    await tap(page.getByRole('button', { name: /Rue des boutiques/, exact: false }));
+    await visit.and(page.locator('[data-scene="shop"]')).waitFor();
+    const exterior = page.locator('img.rv-scene').first();
+    await exterior.evaluate(img => img.decode());
+    assert.match(await exterior.evaluate(img => getComputedStyle(img).filter), /brightness\(0\.72\).*saturate\(1\.16\)/);
+    if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-rue.png'});
+    await page.clock.runFor(9500);
+    const door = page.locator('.rv-shop-door');
+    assert.ok(await door.isVisible(), 'the real door remains available after inactivity');
+    await tap(door);
+    await visit.and(page.locator('[data-scene="shop-interior"]')).waitFor();
+    await page.locator('img.rv-scene').first().evaluate(img => img.decode());
+    const video = page.getByLabel('Vidéo de Natasha');
+    assert.equal(await video.evaluate(v => v.autoplay), false);
+    await page.waitForFunction(() => {
+      const v = document.querySelector('.rv-shop-broadcast video');
+      return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
+    });
+    if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-interieur.png'});
+    await tap(page.getByRole('button', { name: '← Rue des boutiques', exact: true }));
+    await visit.and(page.locator('[data-scene="shop"]')).waitFor();
+    assert.equal(await video.count(), 0, 'leaving the boutique unmounts the screen');
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${name}: enter in quiet mode, shop scene and real clip, return`);
+    await context.close();
+  }
+} finally { await browser.close(); }
