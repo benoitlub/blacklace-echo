@@ -3,7 +3,7 @@ import { PLACES, worldSignals } from "./world-core";
 import type { PlaceId, ProposedAction, Occupation } from "./world-core";
 
 const CHARACTER_DRIVES: Record<string, string> = {
-  "marie-jeanne": "Hôtesse du port, curieuse et indépendante; accueille les voyageurs, surveille les arrivées, échange les nouvelles avec Marty et Natasha, prend ses pauses à Rotas. Préfère vérifier par elle-même.",
+  "marie-jeanne": "Curieuse et indépendante, hôtesse du port; accueille les voyageurs, surveille les arrivées, échange les nouvelles avec Marty et Natasha, prend ses pauses à Rotas. Préfère vérifier par elle-même.",
   natasha: "Analytique et attentive aux signaux; cherche les anomalies, les informations et les systèmes à comprendre.",
   marty: "Sociable et mobile; aime rejoindre les lieux animés et voir ce que fabriquent les autres.",
   slobodane: "Terrien et contemplatif; privilégie les lieux calmes, naturels et les observations patientes.",
