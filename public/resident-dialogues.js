@@ -1,5 +1,14 @@
 // Local written conversations. No generated reply or live broadcast is invented.
 export const RESIDENT_CONVERSATIONS = {
+  'marie-jeanne': {
+    greeting:'Bienvenue à Porsa Rotas. Tu viens pour découvrir l’île ou pour retrouver quelqu’un ?',
+    topics:[
+      {label:'Les arrivées',reply:()=> 'Je surveille les arrivées et les départs. Les voyageurs ont parfois des histoires plus étranges que leurs bagages.'},
+      {label:'Marty et Natasha',reply:()=> 'Marty transporte les colis, Natasha les nouvelles. Quand je les croise, je prends le temps de discuter.'},
+      {label:'Une pause à Rotas',reply:({hour})=>hour<12?'Je préfère accueillir les premiers voyageurs avant de prendre ma pause.':'Une infusion de feuline marbré au salon de thé me ferait plaisir.'},
+      {label:'Les phénomènes étranges',reply:({feuch})=>feuch>=2?'Le signal est inhabituel. Je préfère observer avant de tirer des conclusions.':'Pour le moment, je garde les yeux ouverts.'},
+    ],
+  },
   natasha: {
     greeting: 'Tu tombes bien. Je ramasse les nouvelles de l’île, y compris celles qui prétendent ne pas en être.',
     portrait:'natasha.webp',
