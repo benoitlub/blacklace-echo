@@ -19,6 +19,8 @@ on:
       - 'src/port/**'
       - 'port/**'
       - 'src/components/world/MaxLiberty.tsx'
+      - 'src/components/world/max-liberty/nikolas-screen*'
+      - 'scripts/nikolas-screen-smoke.mjs'
       - 'src/components/world/RotasPlaza.tsx'
       - 'src/styles/rotas-visit.css'
       - 'src/data/rotasLighting.ts'
@@ -58,6 +60,7 @@ jobs:
             sleep 1
           done
           node scripts/island-immersion-smoke.mjs
+          node scripts/nikolas-screen-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/immersion-camera-interiors-smoke.mjs
           node scripts/resident-encounters-smoke.mjs
