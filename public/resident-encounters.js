@@ -9,7 +9,7 @@ function element(tag, className, text) {
   if (text) node.textContent = text;
   return node;
 }
-export function mountResidentEncounters(root, {place,url,base,read,onResidents} = {}) {
+export function mountResidentEncounters(root, {place,url,base,read,onResidents,showMarkers=true,returnFocus} = {}) {
   if (!url && !read) return {destroy(){},refresh:async()=>{},open(){return false;}};
   base = new URL(base || './', location.href);
   if (!document.querySelector('link[data-resident-styles]')) {
@@ -22,7 +22,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   // belong next to those canvases, not inside their inaccessible subtree.
   const host = root.closest('[aria-hidden="true"]')?.parentElement || root;
   const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';host.append(box);
-  const markers = element('div','bl-resident-markers');
+  const markers = element('div','bl-resident-markers');markers.hidden=!showMarkers;
   const panel = element('section','bl-resident-panel');panel.id=`resident-panel-${++instance}`;panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
   const titlebar=element('div','bl-resident-title'),title=element('strong','');
   const close=element('button','bl-resident-close','×');close.type='button';close.setAttribute('aria-label','Fermer la rencontre');
@@ -40,7 +40,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
   function closePanel(restore=true){
     selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
-    if(restore){render();const button=[...markers.children].find(node=>node.dataset.resident===opener?.dataset.resident);button?.focus();}
+    if(restore){render();const button=[...markers.children].find(node=>node.dataset.resident===opener?.dataset.resident);(showMarkers ? button : returnFocus?.())?.focus();}
   }
   close.onclick=()=>closePanel();
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closePanel();}});

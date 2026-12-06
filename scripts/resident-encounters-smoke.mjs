@@ -25,9 +25,14 @@ try {
     const markers=page.locator('.bl-resident-marker[data-resident]');
     await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===3);
     assert.equal(await page.locator('.rv-resident').count(),0,'no duplicate old presence markers');
+    assert.equal(await markers.first().isVisible(),false,'Rotas portraits never cover the scene');
+    const people=page.getByRole('button',{name:/Habitants ·/});
+    const meet=async name=>{
+      await people.click();
+      await page.getByRole('button',{name,exact:true}).click();
+    };
     for(let i=0;i<3;i++) {
-      const opener=page.getByRole('button',{name:'Rencontrer '+names[i],exact:true});
-      await opener.click();
+      await meet(names[i]);
       const dialog=page.getByRole('dialog',{name:'Rencontre avec '+names[i],exact:true});
       await dialog.waitFor();
       assert.match(await dialog.innerText(),/Dialogue local scénarisé/);
@@ -36,7 +41,7 @@ try {
       if(i===0){await dialog.locator('.bl-panel-portrait').waitFor({state:'detached'});assert.ok((await dialog.getByRole('link',{name:'Ouvrir la transmission de Natasha'}).getAttribute('href')).endsWith('control#liveScreen'));}
       await page.keyboard.press('Escape');
       assert.equal(await dialog.isVisible(),false);
-      assert.equal(await opener.evaluate(e=>e===document.activeElement),true,'focus returns to the opener');
+      assert.equal(await people.evaluate(e=>e===document.activeElement),true,'focus returns to the opener');
       assert.equal(await page.locator('.rotas-visit').count(),1,'Escape closes only the encounter');
     }
     await page.getByRole('button',{name:/Habitants ·/}).click();
@@ -49,7 +54,7 @@ try {
     assert.equal(await page.locator('.rv-note').count(),0,'the habitants list opens the same encounter');
     await page.keyboard.press('Escape');
     // Quiet early morning: no invented encounters, even if positions still exist.
-    await page.getByRole('button',{name:'Rencontrer Natasha',exact:true}).click();
+    await meet('Natasha');
     payload=feed(3,0);
     await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
     await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===0);
@@ -59,7 +64,7 @@ try {
     payload=feed(3,3);
     await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
     await page.waitForFunction(()=>document.querySelectorAll('.bl-resident-marker').length===3);
-    await page.getByRole('button',{name:'Rencontrer Natasha',exact:true}).click();
+    await meet('Natasha');
     assert.equal(await page.getByRole('link',{name:'Ouvrir la transmission de Natasha'}).count(),0,'routine never fabricates a broadcast');
     await page.keyboard.press('Escape');
     // The shared host and Max Liberty expose encounters outside aria-hidden art.

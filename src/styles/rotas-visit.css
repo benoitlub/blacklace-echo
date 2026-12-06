@@ -124,3 +124,40 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rv-eye-astrolabe span{font-size:12px;color:#ffe5ac}
 
 .rv-eye-resonance{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:200%;text-align:center;pointer-events:none;text-shadow:0 2px 6px #000;animation:eye-resonance-fade 8s forwards}@keyframes eye-resonance-fade{0%,75%{opacity:1}100%{opacity:0}}
+
+/* Street grading brings back the colour of the masters instead of veiling them in grey. */
+.rotas-visit:not(.rotas-visit--night) .rv-scene:not(.rv-lantern-detail){filter:saturate(1.13) contrast(1.025)}
+.rotas-visit.rotas-visit--night .rv-scene:not(.rv-lantern-detail){filter:brightness(.72) saturate(1.16) contrast(1.035)}
+.rotas-visit.rotas-visit--night .rv-lantern-detail{filter:brightness(1.29) saturate(1.25) sepia(.12)}
+.rotas-visit.rotas-visit--night .rv-sunlight{background:linear-gradient(150deg,#27306317 12%,transparent 65%)}
+.rotas-visit.rotas-visit--night .rv-lantern-bloom{background:radial-gradient(ellipse,#ffdc9b70 0%,#ffc56836 19%,#e880270e 54%,transparent 72%)}
+@media(prefers-reduced-motion:no-preference){
+ .rotas-visit--night .rv-lantern-bloom{animation:rv-local-glow 4.8s ease-in-out infinite alternate}
+ .rotas-visit--night .rv-lantern-bloom:nth-of-type(even){animation-delay:-2.1s}
+}
+@keyframes rv-local-glow{from{filter:brightness(.8)}to{filter:brightness(1.19)}}
+
+/* Navigation stays readable without leaving a row of portraits over the street. */
+.rotas-visit .rv-footer{right:max(62px,calc(56px + env(safe-area-inset-right)));left:auto;bottom:max(8px,env(safe-area-inset-bottom));gap:5px;padding:0}
+.rotas-visit .rv-footer .rv-stops{left:auto;right:0}
+.rotas-visit .rv-floating-title{font-size:clamp(16px,2.4vw,31px);bottom:76px}
+.rotas-visit .rv-hotspot strong{opacity:0}
+.rotas-visit .rv-hotspot:is(:hover,:focus-visible,.is-selected) strong,
+.rotas-visit .rv-shop-door strong{opacity:1}
+.rotas-visit .rv-observation>span{font-size:21px;text-shadow:0 1px 5px #000}
+.rotas-visit .rv-shop-door>span{background:#193a34a3;border:1px solid #f5ce83ba;color:#ffe9b7}
+.rotas-visit .rv-shop-door strong{top:100%;min-width:110px;max-width:145px;background:#102e2db8;font-size:12px;padding:4px 7px;border-radius:6px}
+.rotas-visit .rv-shop-route{background:#142c2dda;border-color:#e4b5748a;font:600 12px system-ui,sans-serif;padding:7px 10px}
+.rv-shop-broadcast{position:absolute;top:38.9%;left:49.9%;transform:translate(-50%,-50%);width:40.6%;z-index:5;border-radius:2px;background:#120d10}
+.rv-shop-broadcast video{display:block;width:100%;aspect-ratio:16/9;background:#080e11}
+.rv-shop-broadcast p{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin:7px 0 0;padding:4px 8px;white-space:nowrap;border-radius:5px;background:#101b1dd9;color:#ecd1aa;font:11px system-ui,sans-serif}
+/* A visible entrance must still respond after Aloisia fades the other signs. */
+.rotas-visit[data-quiet=true] :is(.rv-footer,.rv-shop-door,.rv-hotspot[data-route="shop"]){
+ opacity:1;pointer-events:auto;
+}
+@media(max-width:360px){.rotas-visit .rv-footer button,.rotas-visit .rv-footer summary{padding-inline:7px}}
+
+.rotas-visit[data-scene="shop-interior"] .rv-scene{scale:1}
+.rotas-visit.rotas-visit--night[data-scene="shop-interior"] .rv-scene{filter:none}
+
+@media(max-width:430px){.rv-people>span{display:none}}

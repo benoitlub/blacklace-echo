@@ -15,7 +15,7 @@ const SCENES: Record<SceneId, Scene> = {
   square: { title: "La place de Rotas", subtitle: "Pierre dorée, dômes turquoise et chemins en spirale", ratio: 4 / 3, stops: [
     { id: "eye", label: "Entrer dans la Maison de l’Œil", x: 57, y: 36, destination: "eye-interior", description: "Entrer sous le grand dôme." },
     { id: "tea", label: "Salon de thé", x: 25, y: 43, destination: "tea", description: "Rejoindre les terrasses du salon de thé." },
-    { id: "shop", label: "Boutique", x: 84, y: 48, destination: "shop", description: "Se rapprocher des vitrines et des étals." },
+    { id: "shop", label: "Rue des boutiques", x: 78, y: 53, destination: "shop", description: "Se rapprocher des vitrines et des étals." },
     { id: "fountain", label: "Fontaine centrale", x: 51, y: 61, description: "L’eau et les mosaïques marquent le cœur de Rotas. Autour du bassin, les spirales relient les chemins et les terrasses." },
     { id: "market", label: "Marché", x: 37, y: 73, destination: "market", description: "Descendre vers les échoppes du marché." },
   ] },
@@ -51,16 +51,17 @@ const SCENES: Record<SceneId, Scene> = {
     { id: "market", label: "Vers le marché", x: 50, y: 74, destination: "market", description: "Retrouver les échoppes." },
   ] },
   shop: { title: "La rue des boutiques", subtitle: "Vitrines, cuivre patiné et portes turquoise", ratio: 9 / 16, stops: [
-    { id: "window", label: "Observer la vitrine", x: 25, y: 48, description: "Objets, étoffes et petits ornements se mêlent au bois et au cuivre. Cette promenade permet d’observer la boutique ; aucun achat n’est déclenché." },
+    { id: "shop-door", label: "Entrer dans la boutique", x: 33.5, y: 51, destination: "shop-interior", description: "Passer sous la grande arche turquoise." },
     { id: "market", label: "Vers le marché", x: 64, y: 62, destination: "market", description: "Suivre les pavés en spirale." },
   ] },
+  "shop-interior": { title: "Boutique Pro.Hibited", subtitle: "Une boutique de curiosités et de jeux, à Rotas", ratio: 9 / 16, stops: [] },
 };
 // Coordinates of the open cup on the table in tea-interior.webp.
 const FEULINE_CUP = { x: "45.4%", y: "68.8%" };
 const SCENE_IDS = Object.keys(SCENES) as SceneId[];
 const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
-  "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques",
+  "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques", "shop-interior": "Boutique Pro.Hibited",
 };
 const portraitFor = (actor: string, name: string) => {
   const identity = `${actor} ${name}`.toLowerCase();
@@ -71,6 +72,7 @@ const portraitFor = (actor: string, name: string) => {
 };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
+const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [sceneId, setSceneId] = useState<SceneId>("square");
@@ -102,7 +104,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     const base = new URL(import.meta.env.BASE_URL, location.origin);
     void import(/* @vite-ignore */ new URL("resident-encounters.js", base).href).then(module => {
       if (alive && viewport.current) encounters = module.mountResidentEncounters(viewport.current, {
-        place: "rotas", url: import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL, base,
+        place: "rotas", showMarkers: false, returnFocus: () => peopleButton.current, url: import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL, base,
         onResidents: (rows) => setEncounterResidents(rows.map(row => ({actor:row.id,name:row.name,color:"#ffe5ae",activity:row.activityLabel}))),
       });
       encounterController.current = encounters ?? null;
@@ -110,7 +112,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     return () => { alive = false; encounters?.destroy(); encounterController.current = null; };
   }, []);
   const ambience = useRef<{ destroy(): void; setSoundScene(id: string): void }>();
-  const soundScene = sceneId.endsWith("-interior") ? sceneId : "rotas";
+  const soundScene = sceneId === "eye-interior" || sceneId === "tea-interior" ? sceneId : "rotas";
   const currentSoundScene = useRef(soundScene);
   currentSoundScene.current = soundScene;
   useEffect(() => {
@@ -132,6 +134,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     };
   }, []);
   useEffect(() => ambience.current?.setSoundScene(soundScene), [soundScene]);
+  const peopleButton = useRef<HTMLButtonElement>(null);
   const faceButton = useRef<HTMLButtonElement>(null);
   const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
   useEffect(() => {
@@ -158,6 +161,9 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const height = baseHeight * camera.zoom;
   const offsetX = clamp(size.width / 2 - camera.x * width, size.width - width, 0);
   const offsetY = clamp(size.height / 2 - camera.y * height, size.height - height, 0);
+  const xOnScreen = (x: number) => x / 100 * width + offsetX;
+  const shopDoorOnScreen = xOnScreen(33.5) >= 30 && xOnScreen(33.5) <= size.width - 30;
+  const shopSignOnScreen = xOnScreen(78) >= 55 && xOnScreen(78) <= size.width - 55;
   const perspective = sceneId === "square" && depth && depthReady && !imageError;
 
   useEffect(() => {
@@ -192,7 +198,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
     setSceneId(id); setServedTea(false); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
-    setCamera({ zoom: 1, x: .5, y: .5 }); setImageError(false); setImageLoading(true);
+    setCamera(initialView(id)); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
     pointers.current.clear(); gesture.current = null; setDragging(false);
@@ -205,7 +211,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     setCamera({ zoom: 1.65, x: stop.x / 100, y: stop.y / 100 });
   }
   function zoom(delta: number) { setCamera(value => ({ ...value, zoom: clamp(value.zoom + delta, 1, 2.5) })); }
-  function reset() { setCamera({ zoom: 1, x: .5, y: .5 }); setSelected(null); setSelectedActor(null); setShowResidents(false); resetLook(); }
+  function reset() { setCamera(initialView(sceneId)); setSelected(null); setSelectedActor(null); setShowResidents(false); resetLook(); }
   function resetLook() {
     face.current?.recenter();
     viewport.current?.style.removeProperty("--rv-look-x");
@@ -219,7 +225,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }
   function startGesture() { const metrics = pointerMetrics(); gesture.current = metrics ? { ...metrics, camera: cameraRef.current } : null; }
   function pointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button") || event.button > 0) return;
+    if ((event.target as HTMLElement).closest("button,video") || event.button > 0) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); startGesture();
   }
@@ -251,7 +257,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       data-lighting={night ? "night" : "day"} data-scene={sceneId}
       className={`rotas-visit ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
-        if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : "square"); else onBack(); }
+        if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
         if (event.key === "Tab") {
           const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), summary, [href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0);
           const first = items[0], last = items[items.length - 1];
@@ -269,7 +275,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           if (moves[event.key]) { event.preventDefault(); const [x,y] = moves[event.key]; setCamera(c => ({ ...c, x: clamp(c.x + x, 0, 1), y: clamp(c.y + y, 0, 1) })); }
           if (["+", "=", "-", "Home"].includes(event.key)) { event.preventDefault(); if (event.key === "Home") reset(); else zoom(event.key === "-" ? -.25 : .25); }
         }}>
-        <div className="rv-floating-title" aria-hidden="true">{scene.title}</div>
+        <div key={sceneId} className="rv-floating-title" aria-hidden="true">{scene.title}</div>
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneId} src={`${import.meta.env.BASE_URL}assets/rotas/${sceneId}.webp`} alt={scene.subtitle} className="rv-scene" draggable={false}
@@ -301,9 +307,14 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
               </svg>}
             </button>
           )}
-          {scene.stops.map((stop) => <button key={stop.id} type="button" className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""}`}
-            style={{ left: clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: clamp(stop.y / 100 * height, -offsetY + 125, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
-            <span>{stop.destination ? "→" : "+"}</span><strong>{stop.label}</strong>
+          {sceneId === "shop-interior" && !imageLoading && !imageError && <div className="rv-shop-broadcast" role="region" aria-label="Écran de la boutique">
+            <video playsInline controls preload="metadata" aria-label="Vidéo de Natasha"
+              src={`${import.meta.env.BASE_URL}assets/videos/natasha-live.mp4`} />
+            <p>Natasha · Enregistrement</p>
+          </div>}
+          {scene.stops.filter(stop => stop.id === "shop-door" ? shopDoorOnScreen : stop.id === "shop" ? shopSignOnScreen : true).map((stop) => <button key={stop.id} type="button" data-route={stop.destination} className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""} ${stop.destination ? "rv-waypoint" : "rv-observation"} ${stop.id === "shop-door" ? "rv-shop-door" : ""}`}
+            style={{ left: stop.id === "shop-door" || stop.id === "shop" ? stop.x / 100 * width : clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: stop.id === "shop-door" || stop.id === "shop" ? stop.y / 100 * height : clamp(stop.y / 100 * height, -offsetY + 82, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
+            <span aria-hidden="true">{stop.destination ? "→" : "·"}</span><strong>{stop.label}</strong>
           </button>)}
 
         </div>}
@@ -333,12 +344,16 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <div className="rv-resident-list">{visibleResidents.map(person => <button key={person.actor} type="button" aria-pressed={person.actor === selectedActor} onClick={() => { if (encounterController.current?.open(person.actor)) { setShowResidents(false); setSelectedActor(null); } else { setSelectedActor(person.actor); setDialogueLine(0); } }}>{person.name}</button>)}</div>
         </>}
       </aside>}
-      <footer className="rv-footer">{(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
+      <footer className="rv-footer">
+        {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
+        {sceneId === "shop" && !shopDoorOnScreen && <button className="rv-shop-route" type="button" aria-label="Entrer dans la boutique" onClick={() => go("shop-interior")}>Entrer →</button>}
+        {sceneId === "shop-interior" && <button className="rv-shop-route" type="button" aria-label="← Rue des boutiques" onClick={() => go("shop")}>← Rue</button>}
+        {(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
         <details className="rv-paths">
           <summary>⌁ Chemins</summary>
           <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}</nav>
         </details>
-        <button className="rv-people" type="button" onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants · {visibleResidents.length}</button>
+        <button ref={peopleButton} className="rv-people" type="button" aria-label={`Habitants · ${visibleResidents.length}`} onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants<span> · {visibleResidents.length}</span></button>
       </footer>
     </section>
   );
