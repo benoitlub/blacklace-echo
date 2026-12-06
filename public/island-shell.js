@@ -20,7 +20,7 @@ const listeners=new Set();let pose=[0,0];
 const face=installFaceParallax({button:faceButton,vendorBase:new URL('vendor/mediapipe/',base).href,onMove(x,y){pose=[x,y];for(const fn of listeners){try{fn(x,y)}catch{}}}});
 const label=()=>{faceButton.textContent=face.active?'◎':'○';};
 const faceObserver=new MutationObserver(label);faceObserver.observe(faceButton,{attributes:true,attributeFilter:['aria-pressed']});label();
-window.blacklaceSharedFace={subscribe(fn){listeners.add(fn);fn(...pose);return ()=>listeners.delete(fn)},toggle(){faceButton.click()},recenter(){face.recenter()},get active(){return face.active}};
+window.blacklaceSharedFace={start(){if(sessionStorage.getItem('blacklace-face-enabled')!=='0')return face.start()},subscribe(fn){listeners.add(fn);fn(...pose);return ()=>listeners.delete(fn)},toggle(){faceButton.click()},recenter(){face.recenter()},get active(){return face.active}};
 
 function report(message) { status.textContent = message; status.hidden = !message; }
 const session = createIslandSession(createIslandAudio(), createIslandNature(), { onChange(state) {

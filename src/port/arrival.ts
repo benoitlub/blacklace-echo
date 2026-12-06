@@ -62,14 +62,20 @@ function animate(now: number) {
   draw();
   if (progress < 1) frame = requestAnimationFrame(animate); else reveal();
 }
+get('arrival-intro').onclick = () => {
+  get('arrival-greeting').hidden = true;
+  get('arrival-camera').hidden = false;
+  get('enter').focus();
+};
 get('enter').onclick = () => {
+  void face.start();
   // Fullscreen requires a user gesture; offer it as part of entering, without blocking arrival.
   if (window.parent === window && !document.fullscreenElement && document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(() => {});
   if (phase !== 'quay') return;
   if (reduced.matches || !ready) { welcome(); return; }
   setPhase('crossing'); start = 0; frame = requestAnimationFrame(animate);
 };
-get('skip').onclick = welcome;
+get('skip').onclick = () => { void face.start(); welcome(); };
 get('next').onclick = () => { if (line < 2) { line++; updateLine(); } else setPhase('explore'); };
 get('explore').onclick = () => setPhase('explore');
 function syncIslandLight() {
@@ -159,7 +165,7 @@ async function init() {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; if (phase === 'crossing') welcome(); else get('fallback-title').hidden = false; });
     window.addEventListener('pagehide', () => { geometry.dispose(); (mesh.material as THREE.Material[]).forEach(m => m.dispose()); dispose(); });
   } catch (error) { console.warn('Mode réduit du Seuil :', error); dispose(); }
-  finally { clearTimeout(fontTimeout); enter.disabled = false; enter.textContent = 'Entrer sur Blacklace Island →'; }
+  finally { clearTimeout(fontTimeout); enter.disabled = false; enter.textContent = 'Activer la caméra et débarquer'; }
 }
 installNavigation(root, reduced, () => phase, setPhase);
 if (window.parent !== window && sessionStorage.getItem('blacklace-port-arrived') === 'yes') setPhase('explore');
