@@ -71,18 +71,27 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents} 
       const name=RESIDENT_NAMES[selected];lostSelection=true;closePanel(false);notice.textContent=`La rencontre avec ${name} n’est plus disponible.`;
     }
     const focused=document.activeElement?.closest?.('[data-resident]')?.dataset.resident;
-    markers.replaceChildren();
+    const previous=new Map([...markers.children].map(node=>[node.dataset.resident,node]));
+    const retained=new Set();
     for(const row of (selected ? present.filter(row=>row.id===selected) : present.slice(0,3))){
       const profile=RESIDENT_CONVERSATIONS[row.id];
-      const button=element(profile?'button':'span','bl-resident-marker');button.dataset.resident=row.id;
+      const button=previous.get(row.id)||element(profile?'button':'span','bl-resident-marker');button.dataset.resident=row.id;retained.add(row.id);
+      if(!button.hasChildNodes()){
+        if(profile?.portrait){const img=element('img','bl-resident-avatar');img.src=new URL('assets/rotas/Characters/'+profile.portrait,base).href;img.alt='';img.onerror=()=>img.remove();button.append(img);}
+        button.append(element('span','bl-resident-name',RESIDENT_NAMES[row.id]));
+        button.append(element('small','bl-resident-activity'));
+      }
+      button.querySelector('.bl-resident-activity').textContent=activities[row.encounter.activity]||'';
+      button.dataset.activity=row.encounter.activity;
       if(profile){
         button.type='button';button.setAttribute('aria-label',`Rencontrer ${RESIDENT_NAMES[row.id]}`);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded',String(row.id===selected));
         button.onclick=()=>show(row,button);
       }
-      button.append(element('span','',RESIDENT_NAMES[row.id]));markers.append(button);
+      if(!button.isConnected)markers.append(button);
       if(row.id===selected){opener=button;renderAction(row);}
       if(row.id===focused)button.focus();
     }
+    for(const [id,node] of previous)if(!retained.has(id))node.remove();
     if(lostSelection){notice.tabIndex=-1;notice.focus({preventScroll:true});}
   }
   async function refresh(){

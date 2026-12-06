@@ -24,3 +24,12 @@ span.bl-resident-marker{pointer-events:none;cursor:default}
 .bl-resident-marker{background:transparent!important;border:0!important;border-radius:0!important;font-size:clamp(14px,1.8vw,20px)!important;text-shadow:0 2px 6px #000,0 0 8px #000}.bl-panel-portrait{width:48px;height:48px;border-radius:50%;object-fit:cover}.bl-resident-markers{top:23%;gap:8px}.bl-resident-encounters[data-interacting] .bl-resident-markers{visibility:hidden}
 
 /* Load shared caption rules after local stylesheet via the encounter controller. */
+
+/* Ambient portrait presence, not a full-body character animation. */
+.rv-viewport .bl-resident-markers{top:48%;left:10%;right:10%;align-items:flex-end}
+.rv-viewport .bl-resident-marker{animation:resident-breathe 5s ease-in-out infinite alternate;transform-origin:bottom center}
+.rv-viewport .bl-resident-marker:nth-child(2){animation-delay:-2s}.rv-viewport .bl-resident-marker:nth-child(3){animation-delay:-4s}
+.rv-viewport .bl-resident-marker img{width:clamp(48px,8vw,84px);height:clamp(48px,8vw,84px);box-shadow:0 6px 18px #0007}
+.rv-viewport .bl-resident-activity{font-size:11px;text-shadow:0 1px 5px #000}
+@keyframes resident-breathe{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.rv-viewport .bl-resident-marker{animation:none}}
