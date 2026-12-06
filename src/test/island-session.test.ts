@@ -3,7 +3,7 @@ import { createIslandSession, resolveIslandScene } from '../../public/island-ses
 
 function fixture(initial = 'on') {
   let visible = true, saved = initial;
-  const music = { start: vi.fn(async () => 'stream'), resume: vi.fn(), pause: vi.fn(), destroy: vi.fn(), setScene: vi.fn(), setArtifact: vi.fn() };
+  const music = { start: vi.fn(async () => 'stream'), resume: vi.fn(), pause: vi.fn(), destroy: vi.fn(), sample: vi.fn(() => ({ bass: .3 })), setScene: vi.fn(), setArtifact: vi.fn() };
   const nature = { start: vi.fn(async () => {}), resume: vi.fn(), pause: vi.fn(), destroy: vi.fn(), setScene: vi.fn(), setBirds: vi.fn(), setPerspective: vi.fn() };
   const session = createIslandSession(music, nature, { storage: { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value; } }, hidden: () => !visible });
   return { session, music, nature, hide: () => { visible = false; session.sync(); }, show: () => { visible = true; session.sync(); } };
@@ -42,6 +42,22 @@ describe('island playback ownership', () => {
     await session.resumeFromExternal();
     expect(music.resume).toHaveBeenCalled();
   });
+  it('does not expose bands while muted, hidden or playing an external source', async () => {
+    const { session, hide, show } = fixture();
+    expect(session.shared.music.sample()).toBeUndefined();
+    await session.start();
+    expect(session.shared.music.sample()?.bass).toBe(.3);
+    hide();
+    expect(session.shared.music.sample()).toBeUndefined();
+    show();
+    session.pauseForExternal();
+    expect(session.shared.music.sample()).toBeUndefined();
+    await session.resumeFromExternal();
+    expect(session.shared.music.sample()?.bass).toBe(.3);
+    await session.toggle();
+    expect(session.shared.music.sample()).toBeUndefined();
+  });
+
   it('retries a failed audio start', async () => {
     const { session, music } = fixture();
     music.start.mockRejectedValueOnce(new Error('gesture required'));

@@ -96,7 +96,8 @@ try {
     assert.equal(await scene.locator('.bl-resident-marker').count(),0,'the visit cannot relocate a resident from SATOR into the forest');
     payload=feed(12,0,'port');
     await page.evaluate(()=>window.blacklaceImmersion.navigate('port/'));
-    await scene.locator('#enter').click();
+    await scene.locator('#arrival-intro').click();
+    await scene.locator('#enter-without-camera').click();
     await scene.locator('#explore').click();
     await scene.getByRole('button',{name:'Rencontrer Marty',exact:true}).click();
     await scene.getByRole('dialog',{name:'Rencontre avec Marty',exact:true}).waitFor();

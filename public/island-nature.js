@@ -1,15 +1,69 @@
-// Independent anchored environmental sources. Original synthesis, not recordings.
-const habitats={'brumeux-library':[['fire',-.6,1.2],['wind',.6,2.5]],'underwater-cave':[['rumble',0,1.3],['water',-.7,1.8],['drip',.6,1.2]],'sator-hidden':[['wind',-.5,1.3],['rumble',.4,2],['bird',.7,1.8]],'volcanic-descent':[['rumble',-.6,1.8],['wind',.5,.9]],'celestial-plateau':[['wind',-.5,1.3],['surf',.7,2]],observatory:[['wind',.2,1.8]],'mushroom-garden':[['bird',-.6,.9],['water',.5,1.5]],'lantern-path':[['surf',-.6,1.5],['wind',.4,1.2]],port:[['surf',-.7,.8],['bird',.55,1.4],['wind',0,1.5]],rotas:[['water',.05,.65],['bird',-.65,1.2],['wind',.5,1.8]],max:[['surf',.7,.7],['wind',-.5,1.1],['bird',.2,1.8]],institute:[['wind',-.6,1.6],['surf',.6,2]],coast:[['surf',-.8,1],['wind',.4,1.2],['bird',.6,1.5]],'coast-forest':[['wind',-.3,1],['bird',.6,.8]],forest:[['wind',-.5,1],['bird',.6,.8]],sator:[['wind',0,1.4],['bird',.6,.8]],refuge:[['wind',-.6,1],['fire',.4,.65],['bird',.7,1.5]],gateway:[['wind',0,2]],cave:[['drip',.5,.7],['wind',-.4,2]],waterfall:[['water',0,.35],['surf',-.5,1.2],['bird',.7,1.5]],mangrove:[['water',.5,.9],['bird',-.6,.7],['wind',0,1.8]],furnace:[['rumble',0,.7],['fire',.6,.8],['wind',-.5,1.3]]};
-const textures={surf:[380,.6,.18],water:[1250,.55,.13],wind:[650,.45,.065],fire:[2200,1.2,.045],rumble:[95,.8,.2]};
-export function createIslandNature(){
- try{if(window.parent!==window&&window.parent.blacklaceSharedAudio?.nature)return window.parent.blacklaceSharedAudio.nature;}catch{}
- let ctx,bus,buffer,timer,place='coast',night=false,look=0,proximity=1,voices=[],closed=false;
- const recordings={surf:'ocean',bird:'birds'};const cache=new Map();
- function recorded(v){const name=recordings[v.kind];if(!cache.has(name)){const p=fetch(new URL('assets/audio/'+name+'.ogg',import.meta.url)).then(r=>{if(!r.ok)throw Error('Missing recording '+name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b));cache.set(name,p);p.catch(()=>cache.delete(name));}cache.get(name).then(b=>{if(closed||!voices.includes(v))return;const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(v.gain);s.start(0,Math.random()*b.duration);v.source=s;}).catch(console.warn);}
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- function spatial(v){const t=ctx.currentTime,dx=v.x-look*.65,dist=Math.hypot(v.depth/Math.max(.2,proximity),dx*.55);v.pan.pan.setTargetAtTime(v.kind==='wind'?dx*.3:clamp(dx,-1,1),t,.18);v.gain.gain.setTargetAtTime(v.level/(1+dist*dist),t,.3);}
- function rebuild(){if(!ctx||closed)return;const t=ctx.currentTime;for(const v of voices){v.gain.gain.setTargetAtTime(0,t,.15);if(v.source){try{v.source.stop(t+.8)}catch{}}setTimeout(()=>{v.gain.disconnect();v.pan.disconnect();v.filter?.disconnect();},900);}voices=[];
- for(const [original,x,depth] of habitats[place]||habitats.coast){const kind=night&&original==='bird'?'cricket':original;const gain=ctx.createGain(),pan=ctx.createStereoPanner();gain.gain.value=0;gain.connect(pan).connect(bus);const spec=textures[kind],v={kind,x,depth,gain,pan,level:spec?.[2]||(kind==='surf'?.38:.22)};if(recordings[kind]){recorded(v);}else if(spec){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=buffer;source.loop=true;filter.type='bandpass';filter.frequency.value=spec[0];filter.Q.value=spec[1];source.connect(filter).connect(gain);source.start(0,Math.random()*3);v.source=source;v.filter=filter;}voices.push(v);spatial(v);}}
- function events(){if(!ctx||ctx.state!=='running')return;for(const v of voices){if(v.kind!=='drip'&&v.kind!=='cricket')continue;if(Math.random()>(v.kind==='drip'?.65:.45))continue;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),f=v.kind==='drip'?650+Math.random()*400:night?2800+Math.random()*1400:900+Math.random()*1800,d=v.kind==='drip'?.12:night?.075:.23;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(night?1.04:1.45),t+d*.4);o.frequency.exponentialRampToValueAtTime(f*.8,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v.kind==='cricket'?.025:.045,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(v.gain);o.start(t);o.stop(t+d+.01);}}
- return {setBirds(birds){if(!birds.length)return;const emitters=voices.filter(v=>v.kind==='bird');emitters.forEach((v,i)=>{const b=birds[i%birds.length];v.x=b.x;v.depth=b.depth;if(ctx&&!closed)spatial(v);});},setPerspective(x=0,distance=1){look=clamp(x,-1,1);proximity=clamp(distance,.2,2);if(ctx&&!closed)voices.forEach(spatial)},setScene(id,dark){const changed=id!==place||dark!==night;place=id;night=dark;if(changed)rebuild()},async start({paused=false}={}){if(closed)return;if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=.65;bus.connect(ctx.destination);buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);const a=buffer.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;rebuild();timer=setInterval(events,650);}if(paused)await ctx.suspend();else await ctx.resume()},pause(){ctx?.suspend().catch(()=>{})},resume(){ctx?.resume().catch(()=>{})},destroy(){closed=true;clearInterval(timer);ctx?.close().catch(()=>{});voices=[]}};
+import { createIslandBands } from './island-bands.js';
+
+// These are the only two environmental recordings shipped with the island.
+export const naturalSoundscapes = {
+  port: { ocean: .29, birds: .10 }, coast: { ocean: .29, birds: .08 },
+  'coast-forest': { ocean: .09, birds: .20 }, forest: { birds: .22 },
+  'hanging-forest': { birds: .18 }, 'mushroom-garden': { birds: .14 },
+  'lantern-path': { ocean: .11, birds: .07 }, rotas: { birds: .09 },
+  'tea-interior': { birds: .035 }, max: { ocean: .11 }, sator: { birds: .12 },
+  'sator-hidden': { birds: .09 }, institute: { ocean: .08 },
+  refuge: { birds: .13 }, mangrove: { birds: .15, ocean: .06 },
+};
+
+export function createIslandNature() {
+  try {
+    if (window.parent !== window && window.parent.blacklaceSharedAudio?.nature) return window.parent.blacklaceSharedAudio.nature;
+  } catch { /* use standalone playback */ }
+
+  let context, bus, bands, initializing, closed = false, scene = 'port', night = false;
+  let look = 0, birdX = .4, lastPan = Infinity;
+  const voices = new Map();
+  function update(levelsChanged = true) {
+    if (!context || closed) return;
+    const levels = naturalSoundscapes[scene] ?? {};
+    for (const [name, { gain, pan }] of voices) {
+      const level = night && name === 'birds' ? 0 : levels[name] ?? 0;
+      if (levelsChanged) gain.gain.setTargetAtTime(level, context.currentTime, .55);
+      const x = name === 'birds' ? birdX : -.4;
+      pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x - look * .45)), context.currentTime, .24);
+    }
+  }
+
+  async function load(name) {
+    const response = await fetch(new URL("assets/audio/" + name + ".ogg", import.meta.url));
+    if (!response.ok) throw new Error(`Enregistrement indisponible : ${name}`);
+    const buffer = await context.decodeAudioData(await response.arrayBuffer());
+    if (closed) return;
+    const source = context.createBufferSource(), gain = context.createGain(), pan = context.createStereoPanner();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.value = 0;
+    source.connect(gain).connect(pan).connect(bus);
+    voices.set(name, { gain, pan });
+    source.start();
+    update();
+  }
+
+  return {
+    setScene(id, dark = false) { scene = id; night = dark; update(); },
+    setBirds(birds) { if (birds.length) birdX = birds[0].x; },
+    setPerspective(x = 0) { look = x; const next = x + birdX; if (Math.abs(next - lastPan) > .035) { lastPan = next; update(false); } },
+    sample() { return bands?.(); },
+    async start({ paused = false } = {}) {
+      if (closed) return;
+      if (!context) {
+        context = new AudioContext();
+        bus = context.createGain();
+        bus.connect(context.destination);
+        bands = createIslandBands(context, bus);
+        initializing = Promise.allSettled(['ocean', 'birds'].map(load));
+      }
+      if (paused) await context.suspend(); else await context.resume();
+      await initializing;
+    },
+    pause() { context?.suspend().catch(() => {}); },
+    resume() { context?.resume().catch(() => {}); },
+    destroy() { closed = true; context?.close().catch(() => {}); voices.clear(); },
+  };
 }

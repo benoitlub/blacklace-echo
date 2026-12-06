@@ -18,7 +18,7 @@ const faceButton=document.createElement('button');
 faceButton.className='tool';faceButton.style.top='64px';faceButton.style.fontSize='18px';faceButton.setAttribute('aria-label','Activer ou désactiver le suivi du visage');document.body.append(faceButton);
 const listeners=new Set();let pose=[0,0];
 const face=installFaceParallax({button:faceButton,vendorBase:new URL('vendor/mediapipe/',base).href,onMove(x,y){pose=[x,y];for(const fn of listeners){try{fn(x,y)}catch{}}}});
-const label=()=>{faceButton.textContent=face.active?'◎':'○';};
+const label=()=>{faceButton.textContent=faceButton.getAttribute('aria-pressed')==='true'?'◎':'○';};
 const faceObserver=new MutationObserver(label);faceObserver.observe(faceButton,{attributes:true,attributeFilter:['aria-pressed']});label();
 window.blacklaceSharedFace={subscribe(fn){listeners.add(fn);fn(...pose);return ()=>listeners.delete(fn)},toggle(){faceButton.click()},recenter(){face.recenter()},get active(){return face.active}};
 
@@ -81,7 +81,10 @@ frame.addEventListener('load', () => {
   style.textContent = '.max-full-icon,.rv-full,#fullscreen-toggle,#fi-full,[data-island-audio-control]{display:none!important}';
   doc.head.append(style);
   doc.addEventListener('click', event => {
-    if (atPort && event.target.closest?.('#enter')) enterIsland();
+    if (atPort && event.target.closest?.('#enter, #enter-without-camera, #skip')) {
+      if (event.target.closest?.('[data-face-consent]')) void face.start();
+      enterIsland();
+    }
     const link = event.target.closest?.('a[href]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download')) return;
     const next = new URL(link.href, doc.baseURI);
@@ -116,7 +119,6 @@ function enterIsland() {
   entered = true;
   document.querySelector('#enter').hidden = true;
   if (!document.fullscreenElement) void toggleFullscreen();
-  if(sessionStorage.getItem('blacklace-face-enabled')!=='0')void face.start();
   void session.start().catch(() => report('Touchez le bouton musical pour reprendre le son.'));
 }
 document.querySelector('#enter').onclick = enterIsland;

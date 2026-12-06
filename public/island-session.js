@@ -20,8 +20,8 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     sync();
   }
   const shared = {
-    music: { setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
-    nature: { setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), start: startNature, pause() {}, resume() {}, destroy() {} },
+    music: { sample: () => playing() ? music.sample?.() : undefined, setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
+    nature: { sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), start: startNature, pause() {}, resume() {}, destroy() {} },
   };
   async function start() {
     started = true;

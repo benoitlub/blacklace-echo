@@ -223,8 +223,20 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     </div></details>
   </header>
   <section class="start glass" aria-label="Entrée sur l'île">
-    <div id="arrival-greeting"><p><strong>Visitée depuis tous les coins de la galaxie.</strong></p><p>Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.</p><p>Ploustroïdes : gratuit.<br>Gérard : gratuit sur présentation d'une pièce d'identité.</p><button id="arrival-intro" type="button">Toucher l’écran pour débarquer</button></div>
-    <div id="arrival-camera" hidden><p><strong>Votre regard est votre fenêtre sur l’île.</strong></p><p>Autorisez la caméra et bougez légèrement la tête pour explorer les décors en profondeur. Le suivi est local ; le tactile reste disponible.</p><button id="enter" type="button">Activer la caméra et débarquer</button></div>
+    <div id="arrival-greeting">
+      <h2>BLACKLACE ISLAND</h2>
+      <p>Visitée depuis tous les coins de la galaxie.</p>
+      <p>Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.</p>
+      <p>Ploustroïdes : gratuit.</p>
+      <p>Gérard : gratuit sur présentation d'une pièce d'identité.</p>
+      <button id="arrival-intro" type="button">Toucher l'écran pour débarquer.</button>
+    </div>
+    <div id="arrival-camera" hidden>
+      <p><strong>Le décor suit vos mouvements comme une fenêtre ouverte.</strong></p>
+      <p>Autorisez la caméra si vous le souhaitez. Le visage est analysé sur cet appareil. Vous pouvez aussi déplacer la vue au toucher.</p>
+      <button id="enter" type="button" data-face-consent>Autoriser la caméra</button>
+      <button id="enter-without-camera" type="button">Continuer sans caméra</button>
+    </div>
   </section>
   <section id="welcome" class="welcome glass" role="region" aria-label="Accueil de Marie Jeanne" aria-live="polite">
     <img class="portrait" src="../public/port/marie-jeanne.webp" alt="Marie Jeanne, habitante accueillante du port de Porsa Rotas">

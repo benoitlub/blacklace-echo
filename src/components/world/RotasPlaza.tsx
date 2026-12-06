@@ -12,15 +12,28 @@ type Stop = { id: string; label: string; x: number; y: number; destination?: Sce
 type Scene = { title: string; subtitle: string; ratio: number; stops: Stop[] };
 const SCENES: Record<SceneId, Scene> = {
   square: { title: "La place de Rotas", subtitle: "Pierre dorée, dômes turquoise et chemins en spirale", ratio: 4 / 3, stops: [
-    { id: "eye", label: "Maison de l’Œil", x: 57, y: 36, description: "Le grand dôme et son œil sculpté veillent sur la place. Observez les volumes de pierre claire, le cuivre et la végétation qui gagne les toitures." },
+    { id: "eye", label: "Entrer dans la Maison de l’Œil", x: 57, y: 36, destination: "eye-interior", description: "Entrer sous le grand dôme." },
     { id: "tea", label: "Salon de thé", x: 25, y: 43, destination: "tea", description: "Rejoindre les terrasses du salon de thé." },
     { id: "shop", label: "Boutique", x: 84, y: 48, destination: "shop", description: "Se rapprocher des vitrines et des étals." },
     { id: "fountain", label: "Fontaine centrale", x: 51, y: 61, description: "L’eau et les mosaïques marquent le cœur de Rotas. Autour du bassin, les spirales relient les chemins et les terrasses." },
     { id: "market", label: "Marché", x: 37, y: 73, destination: "market", description: "Descendre vers les échoppes du marché." },
   ] },
   tea: { title: "Les terrasses du thé", subtitle: "Auvents turquoise et petits passages fleuris", ratio: 9 / 16, stops: [
+    { id: "tea-door", label: "Entrer dans le salon de thé", x: 52, y: 48, destination: "tea-interior", description: "Passer des terrasses au salon." },
     { id: "tables", label: "Observer la terrasse", x: 61, y: 45, description: "Des tables se nichent sous les auvents. Les lanternes, les poteries et les plantes prolongent le salon jusque dans la rue." },
     { id: "stairs", label: "Vers les escaliers", x: 30, y: 39, destination: "stairs", description: "Monter entre les terrasses." },
+  ] },
+  "tea-interior": { title: "Salon de thé", subtitle: "Bois sculpté, céramiques et lanternes en cuivre", ratio: 1672 / 941, stops: [
+    { id: "tea-service", label: "Regarder le service", x: 62, y: 64, description: "Les céramiques tournées à la main portent des spirales proches de celles du bassin de Rotas. Sous les lanternes en cuivre, les tissus prennent des reflets safran." },
+    { id: "tea-residents", label: "Rencontrer les habitants", x: 44, y: 51, description: "Voir les habitants présents à Rotas." },
+    { id: "tea-exit", label: "Retour aux terrasses", x: 48, y: 76, destination: "tea", description: "Retrouver les auvents fleuris." },
+  ] },
+  "eye-interior": { title: "Maison de l’Œil", subtitle: "Hall circulaire, mosaïques et archives sous le grand dôme", ratio: 1672 / 941, stops: [
+    { id: "eye-mosaic", label: "Examiner la mosaïque", x: 49, y: 67, description: "La spirale des pavés de Rotas se poursuit sous le dôme. Observe où ses branches s’interrompent." },
+    { id: "eye-archive", label: "Consulter les archives", x: 38, y: 48, description: "Les relevés rassemblent des motifs observés sur la place. Les interprétations restent ouvertes." },
+    { id: "eye-artifact", label: "Examiner l’artefact", x: 53, y: 48, description: "Le motif gravé sur l’artefact rappelle celui du bassin. Le rapprochement peut être consigné dans le carnet." },
+    { id: "eye-balcony", label: "Vers les balcons", x: 64, y: 32, destination: "stairs", description: "Retrouver les passerelles hautes de Rotas." },
+    { id: "eye-exit", label: "Retour à la place", x: 56, y: 83, destination: "square", description: "Revenir à la fontaine centrale." },
   ] },
   market: { title: "La rue du marché", subtitle: "Échoppes, fontaine et lumière de la côte", ratio: 9 / 16, stops: [
     { id: "stalls", label: "Observer les étals", x: 18, y: 56, description: "Bois sculpté, auvents rayés, fruits et céramiques : le marché reprend les couleurs et les matières de la place." },
@@ -43,6 +56,10 @@ const SCENES: Record<SceneId, Scene> = {
   ] },
 };
 const SCENE_IDS = Object.keys(SCENES) as SceneId[];
+const PATH_LABELS: Record<SceneId, string> = {
+  square: "La place", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
+  "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques",
+};
 const portraitFor = (actor: string, name: string) => {
   const identity = `${actor} ${name}`.toLowerCase();
   if (identity.includes("natasha")) return "natasha.webp";
@@ -65,12 +82,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const [showResidents, setShowResidents] = useState(false);
   const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
-  const [sound, setSound] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
   const [depth, setDepth] = useState(true);
   const [depthReady, setDepthReady] = useState(false);
   const [foundMosaic, setFoundMosaic] = useState(false);
+  const [journalClue, setJournalClue] = useState(false);
   const [marketInspected, setMarketInspected] = useState(false);
   const [dialogueLine, setDialogueLine] = useState(0);
   const [portraitError, setPortraitError] = useState(false);
@@ -89,18 +106,29 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     }).catch(console.warn);
     return () => { alive = false; encounters?.destroy(); encounterController.current = null; };
   }, []);
+  const ambience = useRef<{ destroy(): void; setSoundScene(id: string): void }>();
+  const soundScene = sceneId.endsWith("-interior") ? sceneId : "rotas";
+  const currentSoundScene = useRef(soundScene);
+  currentSoundScene.current = soundScene;
   useEffect(() => {
     let alive = true;
-    let stage: { destroy(): void } | undefined;
     const element = viewport.current;
     const syncLight = (event: Event) => setNight((event as CustomEvent<{ night: boolean }>).detail.night);
     element?.addEventListener("blacklace:ambience", syncLight);
     const url = import.meta.env.BASE_URL + "aloisia-stage.js";
     void import(/* @vite-ignore */ url).then(module => {
-      if (alive && element) stage = module.mountAloisiaStage(element, "rotas", { gestureRoot: element.parentElement || element });
+      if (!alive || !element) return;
+      ambience.current = module.mountAloisiaStage(element, "rotas", { gestureRoot: element.parentElement || element });
+      ambience.current?.setSoundScene(currentSoundScene.current);
     }).catch(console.warn);
-    return () => { alive = false; element?.removeEventListener("blacklace:ambience", syncLight); stage?.destroy(); };
+    return () => {
+      alive = false;
+      element?.removeEventListener("blacklace:ambience", syncLight);
+      ambience.current?.destroy();
+      ambience.current = undefined;
+    };
   }, []);
+  useEffect(() => ambience.current?.setSoundScene(soundScene), [soundScene]);
   const faceButton = useRef<HTMLButtonElement>(null);
   const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
   useEffect(() => {
@@ -118,7 +146,6 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const back = useRef<HTMLAnchorElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ camera: Camera; x: number; y: number; distance: number } | null>(null);
-  const audio = useRef<AudioContext | null>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
   const resident = visibleResidents.find(item => item.actor === selectedActor);
@@ -159,21 +186,6 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     };
   }, []);
 
-  // Optional generated water/wind texture. Audio starts only after a button press.
-  useEffect(() => {
-    if (!sound || !audio.current) return;
-    const context = audio.current;
-    const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * .18;
-    const source = context.createBufferSource(); source.buffer = buffer; source.loop = true;
-    const filter = context.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = sceneId === "coast" ? 650 : 1100;
-    const gain = context.createGain(); gain.gain.setValueAtTime(0, context.currentTime); gain.gain.linearRampToValueAtTime(.13, context.currentTime + .7);
-    source.connect(filter).connect(gain).connect(context.destination); source.start();
-    return () => { source.stop(); source.disconnect(); filter.disconnect(); gain.disconnect(); };
-  }, [sound, sceneId]);
-  useEffect(() => () => { void audio.current?.close(); }, []);
-
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
     setSceneId(id); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
@@ -185,6 +197,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }
   function observe(stop: Stop) {
     if (stop.destination) { go(stop.destination); return; }
+    if (stop.id === "tea-residents") { setSelected(null); setSelectedActor(null); setShowResidents(true); return; }
     setSelected(stop); setSelectedActor(null); setShowResidents(false);
     setCamera({ zoom: 1.65, x: stop.x / 100, y: stop.y / 100 });
   }
@@ -229,20 +242,13 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     setCamera({ zoom: nextZoom, x: (size.width / 2 - clamp(nextX, size.width - w, 0)) / w, y: (size.height / 2 - clamp(nextY, size.height - h, 0)) / h });
   }
   function pointerEnd(event: ReactPointerEvent<HTMLDivElement>) { pointers.current.delete(event.pointerId); setDragging(pointers.current.size > 0); if (!pointers.current.size && !face.current?.active) resetLook(); startGesture(); }
-  async function toggleSound() {
-    if (sound) { setSound(false); return; }
-    try {
-      if (!audio.current) audio.current = new AudioContext();
-      await audio.current.resume(); setSound(true);
-    } catch { setSound(false); }
-  }
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
       data-lighting={night ? "night" : "day"} data-scene={sceneId}
       className={`rotas-visit ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
-        if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go("square"); else onBack(); }
+        if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : "square"); else onBack(); }
         if (event.key === "Tab") {
           const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), summary, [href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0);
           const first = items[0], last = items[items.length - 1];
@@ -293,23 +299,22 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
           <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
           {sceneId === "square" && depthReady && <button type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
-          <button hidden type="button" aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? "Son activé" : "Activer le son"}</button>
         </div></details>
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
       <div className="rv-camera" style={{display:"none"}} aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
       {(selected || showResidents) && <aside className="rv-note" aria-label={selected ? "Détail du lieu" : "Habitants de Rotas"}>
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={() => { setSelected(null); setSelectedActor(null); setShowResidents(false); }}>×</button>
-        {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
+        {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
           <div className="rv-character-heading">{resident && (portraitFor(resident.actor, resident.name) && !portraitError ? <img className="rv-character-portrait" src={`${import.meta.env.BASE_URL}${portraitFor(resident.actor, resident.name) === "marie-jeanne.webp" ? "port/marie-jeanne.webp" : `assets/rotas/Characters/${portraitFor(resident.actor, resident.name)}`}`} alt={`Portrait de ${resident.name}`} onError={() => setPortraitError(true)} /> : <div className="rv-character-portrait rv-character-placeholder" role="img" aria-label={`Portrait de ${resident.name} non disponible`}>{resident.name.slice(0, 1).toUpperCase()}</div>)}<div><span className="rv-eyebrow">PRÉSENCES SHERLOCK · PLACE DE ROTAS</span><h2>{resident?.name ?? "Les habitants"}</h2></div></div>
           {resident ? <><p className="rv-dialogue">{dialogueLine === 0 ? `Vous approchez de ${resident.name}. ${resident.activity ? `Cette personne semble occupée : ${resident.activity}.` : "Elle observe les alentours."}` : dialogueLine === 1 ? `« Bonjour. Je suis ${resident.name}. »` : resident.intention ? `« Pour le moment, je pense à ceci : ${resident.intention}. »` : "« Rotas change selon les gens qui la traversent. »"}</p><div className="rv-interaction"><button type="button" onClick={() => setDialogueLine(value => (value + 1) % 3)}>{dialogueLine === 0 ? "Saluer" : dialogueLine === 1 ? "Demander des nouvelles" : "Recommencer la conversation"}</button></div><p className="rv-dialogue-disclaimer">Dialogue local scénarisé ; les activités et intentions proviennent du signal Sherlock lorsqu’il est disponible.</p>{resident.lastEvent && <p>{resident.lastEvent}</p>}</> : <p>{visibleResidents.length ? "Choisissez un habitant pour lire son activité reçue de Sherlock." : "Aucune présence reçue pour Rotas actuellement."}</p>}
           <div className="rv-resident-list">{visibleResidents.map(person => <button key={person.actor} type="button" aria-pressed={person.actor === selectedActor} onClick={() => { if (encounterController.current?.open(person.actor)) { setShowResidents(false); setSelectedActor(null); } else { setSelectedActor(person.actor); setDialogueLine(0); } }}>{person.name}</button>)}</div>
         </>}
       </aside>}
-      <footer className="rv-footer">{(foundMosaic || marketInspected) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}</span>}
+      <footer className="rv-footer">{(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
         <details className="rv-paths">
           <summary>⌁ Chemins</summary>
-          <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{id === "square" ? "La place" : id === "tea" ? "Salon de thé" : id === "market" ? "Marché" : id === "stairs" ? "Escaliers" : id === "coast" ? "La côte" : "Boutiques"}</button>)}</nav>
+          <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}</nav>
         </details>
         <button className="rv-people" type="button" onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants · {visibleResidents.length}</button>
       </footer>

@@ -6,7 +6,7 @@ mkdirSync('artifacts', { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true });
 const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 const scenes = [
-  ['Salon de thé', 'tea'], ['Marché', 'market'], ['Escaliers', 'stairs'],
+  ['Terrasses du thé', 'tea'], ['Marché', 'market'], ['Escaliers et balcons', 'stairs'],
   ['La côte', 'coast'], ['Boutiques', 'shop'], ['La place', 'square'],
 ];
 try {
@@ -43,7 +43,7 @@ try {
     assert.equal(await page.locator('.rv-viewport').getAttribute('data-aloisia-night'), 'false');
     assert.equal(await page.locator('img.rv-scene').first().getAttribute('src'), originalSources.get('square'));
     await page.clock.runFor(1600);
-    assert.equal(await page.locator('.rv-lantern-detail').evaluate(e => getComputedStyle(e).opacity), '0');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.rv-lantern-detail')).opacity === '0');
     await page.screenshot({ path: `artifacts/rotas-square-day-${name}.png` });
     // A lost service or an unknown phase falls back to the current local hour.
     payload = { phase: 'unknown', night: true };

@@ -37,9 +37,9 @@ try {
   await page.getByRole('button',{name:'Activer · Prisme marin',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.blacklaceCollection.snapshot().profiles),['feuch','sator']);
   await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=max'));
-  await frame.locator('.max-photo').waitFor();
+  await frame.locator('.max-master').waitFor();
   await page.waitForFunction(()=>window.blacklaceCollection.snapshot().amount>.5);
-  assert.match(await frame.locator('.max-photo').evaluate(el=>getComputedStyle(el).filter),/blacklace-liquid/);
+  assert.match(await frame.locator('.max-master').evaluate(el=>getComputedStyle(el).filter),/blacklace-liquid/);
   await page.screenshot({path:`artifacts/liquid-${name}-max.png`});
   await page.evaluate(()=>window.blacklaceImmersion.navigate('rotas/'));
   await frame.locator('img.rv-scene').first().waitFor();

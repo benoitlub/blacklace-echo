@@ -48,7 +48,7 @@ try {
       const transform = await page.locator('.rv-canvas').evaluate(el=>getComputedStyle(el).transform);
       await page.keyboard.press('ArrowLeft');
       if(device.name==='mobile') assert.notEqual(await page.locator('.rv-canvas').evaluate(el=>getComputedStyle(el).transform),transform,'Keyboard pan must move the camera');
-      for (const [label,file,title] of [['Salon de thé','tea','Les terrasses du thé'],['Marché','market','La rue du marché'],['Escaliers','stairs','Les escaliers fleuris'],['La côte','coast','Le passage de la côte'],['Boutiques','shop','La rue des boutiques'],['La place','square','La place de Rotas']]) {
+      for (const [label,file,title] of [['Terrasses du thé','tea','Les terrasses du thé'],['Marché','market','La rue du marché'],['Escaliers et balcons','stairs','Les escaliers fleuris'],['La côte','coast','Le passage de la côte'],['Boutiques','shop','La rue des boutiques'],['La place','square','La place de Rotas']]) {
         await page.locator('.rv-paths summary').click();
         await page.getByRole('navigation',{name:'Étapes de la promenade'}).getByRole('button',{name:label,exact:true}).click();
         assert.equal(await page.locator('.rv-floating-title').textContent(),title);
