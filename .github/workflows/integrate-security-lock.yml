@@ -1,0 +1,43 @@
+name: Integrate security lock
+on:
+  pull_request:
+    paths:
+      - .github/workflows/integrate-security-lock.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  integrate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/security-lock-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/security-lock-integration
+      - uses: actions/download-artifact@v4
+        with:
+          name: compatible-security-fixes
+          run-id: 47678015184
+          github-token: ${{ github.token }}
+          path: /tmp/security-fixes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Integrate tested lockfile
+        run: |
+          cmp package.json /tmp/security-fixes/package.json
+          cp /tmp/security-fixes/package-lock.json package-lock.json
+          npm ci --no-audit
+          npm test
+          npx tsc --noEmit -p tsconfig.app.json
+          npm run build
+          npm audit --omit=dev --audit-level=critical
+      - name: Commit validated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Integrate validated compatible security lockfile"
+            git push origin HEAD:feat/security-lock-integration
+          fi
