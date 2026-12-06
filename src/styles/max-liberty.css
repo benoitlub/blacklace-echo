@@ -103,3 +103,9 @@
 }
 .max-nikolas-screen { width:100%;height:100%;display:block;opacity:.93 }
 @media(prefers-reduced-motion:reduce){.max-screen-registration{transform:none}}
+
+/* Portrait: all five planes and the screen use the same cover registration. */
+@media (orientation:portrait){
+ .max-world--bar .max-set > img{object-fit:cover;object-position:50% 50%}
+ .max-world--bar .max-screen-registration{width:max(100cqw,calc(100cqh * 1672 / 941));max-width:none;justify-self:center;align-self:center}
+}
