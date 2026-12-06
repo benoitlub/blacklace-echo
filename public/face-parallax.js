@@ -5,7 +5,7 @@ export function installFaceParallax({button, onMove, vendorBase, reduced=matchMe
   const unsubscribe=shared.subscribe(onMove);
   const toggle=()=>shared.toggle();
   button.addEventListener('click',toggle);
-  return {stop(){onMove(0,0)},destroy(){unsubscribe();button.removeEventListener('click',toggle)},recenter(){shared.recenter()},get active(){return shared.active}};
+  return {start(){return shared.start()},stop(){onMove(0,0)},destroy(){unsubscribe();button.removeEventListener('click',toggle)},recenter(){shared.recenter()},get active(){return shared.active}};
  }
  let generation=0, stream, video, detector, frame=0, neutral, running=false, pending=false, last=0, x=0,y=0;
  const clamp=n=>Math.max(-1,Math.min(1,n));
