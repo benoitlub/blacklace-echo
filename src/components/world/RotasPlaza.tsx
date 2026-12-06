@@ -24,9 +24,8 @@ const SCENES: Record<SceneId, Scene> = {
     { id: "stairs", label: "Vers les escaliers", x: 30, y: 39, destination: "stairs", description: "Monter entre les terrasses." },
   ] },
   "tea-interior": { title: "Salon de thé", subtitle: "Bois sculpté, céramiques et lanternes en cuivre", ratio: 1672 / 941, stops: [
-    { id: "tea-service", label: "Regarder le service", x: 62, y: 64, description: "Les céramiques tournées à la main portent des spirales proches de celles du bassin de Rotas. Sous les lanternes en cuivre, les tissus prennent des reflets safran." },
     { id: "tea-residents", label: "Rencontrer les habitants", x: 44, y: 51, description: "Voir les habitants présents à Rotas." },
-    { id: "tea-exit", label: "Retour aux terrasses", x: 48, y: 76, destination: "tea", description: "Retrouver les auvents fleuris." },
+    { id: "tea-exit", label: "Retour aux terrasses", x: 54, y: 50, destination: "tea", description: "Retrouver les auvents fleuris." },
   ] },
   "eye-interior": { title: "Maison de l’Œil", subtitle: "Hall circulaire, mosaïques et archives sous le grand dôme", ratio: 1672 / 941, stops: [
     { id: "eye-mosaic", label: "Examiner la mosaïque", x: 49, y: 67, description: "La spirale des pavés de Rotas se poursuit sous le dôme. Observe où ses branches s’interrompent." },
@@ -55,6 +54,8 @@ const SCENES: Record<SceneId, Scene> = {
     { id: "market", label: "Vers le marché", x: 64, y: 62, destination: "market", description: "Suivre les pavés en spirale." },
   ] },
 };
+// Coordinates of the open cup on the table in tea-interior.webp.
+const FEULINE_CUP = { x: "45.4%", y: "68.8%" };
 const SCENE_IDS = Object.keys(SCENES) as SceneId[];
 const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
@@ -90,6 +91,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [journalClue, setJournalClue] = useState(false);
   const [marketInspected, setMarketInspected] = useState(false);
   const [dialogueLine, setDialogueLine] = useState(0);
+  const [servedTea, setServedTea] = useState(false);
   const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const encounterController = useRef<{ destroy(): void; open(id: string): boolean } | null>(null);
@@ -188,7 +190,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
-    setSceneId(id); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
+    setSceneId(id); setServedTea(false); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
     setCamera({ zoom: 1, x: .5, y: .5 }); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
@@ -285,7 +287,19 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
-          {scene.stops.map((stop) => <button key={stop.id} type="button" className={`rv-hotspot ${selected?.id === stop.id ? "is-selected" : ""}`}
+          {sceneId === "tea-interior" && !imageLoading && !imageError && (
+            <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
+              aria-label="Tasse : infusion de feuline marbré" aria-pressed={servedTea}
+              onClick={() => setServedTea(true)}>
+              {servedTea && <svg className="rv-feuline-brew" viewBox="0 0 42 48" aria-hidden="true">
+                <path className="rv-feuline-pour" d="M22 6c-4 9 2 15-2 26" fill="none" stroke="#ffce7e" strokeWidth="1.8" />
+                <ellipse cx="20" cy="33" rx="12" ry="3.1" fill="#61374d" />
+                <path className="rv-feuline-marble" d="M10 33c3-2 5 1 9 0s6-2 11 0m-15 1.1c4-.5 7 .9 11-.1" fill="none" stroke="#ffdb9c" strokeWidth="1.15" />
+                <path className="rv-feuline-steam" d="M17 29c4-5-3-7 1-13m6 13c4-6-2-8 3-13" fill="none" stroke="#fff3d4" strokeWidth=".8" strokeLinecap="round" />
+              </svg>}
+            </button>
+          )}
+          {scene.stops.map((stop) => <button key={stop.id} type="button" className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""}`}
             style={{ left: clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: clamp(stop.y / 100 * height, -offsetY + 125, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
             <span>{stop.destination ? "→" : "+"}</span><strong>{stop.label}</strong>
           </button>)}
@@ -293,6 +307,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         </div>}
       </div>
       <div className="rv-vignette" aria-hidden="true" />
+      {sceneId === "tea-interior" && !imageLoading && !imageError && <p className="rv-tea-dialogue" role="status">
+        <span>La serveuse</span>
+        {!servedTea
+          ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
+          : "« Voilà. Regarde, les marbrures remontent déjà. Et tu n’as encore rien dit. »"}
+      </p>}
       <header className="rv-header"><button className="rv-full" aria-label="Plein écran" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void viewport.current?.parentElement?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
         <a ref={back} href={`${import.meta.env.BASE_URL}port/`} className="rv-back" aria-label="← Port de Porsa Rotas">← Port de Porsa Rotas</a>
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
