@@ -16,7 +16,7 @@ describe('coastal scene resources', () => {
 
   it('does not request unproduced scenes', () => {
     for (const missing of ['observatory', 'celestial-plateau', 'brumeux-library', 'underwater-cave']) {
-      expect(Object.hasOwn(coastalAssets, missing)).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(coastalAssets, missing)).toBe(false);
     }
   });
 });
