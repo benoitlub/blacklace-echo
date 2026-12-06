@@ -1,0 +1,56 @@
+name: Deploy private SUB ROSA pilot
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sub-rosa-pilot-deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sub-rosa-pilot-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: benoitlub/sub-rosa
+          ref: f7e066b60dc30b2525beb49351a88361ba73da72
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test pilot/pilot.test.mjs
+      - name: Deploy only the independent SUB ROSA Worker and database
+        working-directory: pilot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          read_db() {
+            npx --yes wrangler@4 d1 list --json | node -e 'const fs=require("node:fs");const rows=JSON.parse(fs.readFileSync(0,"utf8")).filter(r=>r.name==="sub-rosa-ea");if(rows.length>1)throw Error("Ambiguous SUB ROSA database");console.log(rows[0]?.uuid??"");'
+          }
+          id="$(read_db)"
+          if [ -z "$id" ]; then
+            npx --yes wrangler@4 d1 create sub-rosa-ea --jurisdiction eu --binding DB --config wrangler.toml
+            # Re-read by exact name, never bind a Blacklace database.
+            id="$(read_db)"
+          fi
+          [[ "$id" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]
+          # The CLI may offer to add a binding in the create step; reset only the temporary config to the pinned source.
+          git show HEAD:pilot/wrangler.toml > wrangler.toml
+          printf '\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "sub-rosa-ea"\ndatabase_id = "%s"\n' "$id" >> wrangler.toml
+          npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file schema.sql --config wrangler.toml
+          npx --yes wrangler@4 deploy --config wrangler.toml
+      - name: Verify the service without exposing the private journal
+        run: |
+          set -euo pipefail
+          base=https://sub-rosa-ea.benoitlubert.workers.dev
+          curl --retry 5 --retry-all-errors --max-time 12 --fail --silent --show-error "$base/health" |
+            node -e 'const p=JSON.parse(require("node:fs").readFileSync(0,"utf8"));if(p.service!=="sub-rosa-pilot"||p.ready!==true)throw Error("SUB ROSA not ready");'
+          test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/events")" = 401
+          test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/presence")" = 401
