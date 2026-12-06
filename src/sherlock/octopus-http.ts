@@ -3,7 +3,7 @@ import { PLACES, worldSignals } from "./world-core";
 import type { PlaceId, ProposedAction, Occupation } from "./world-core";
 
 const CHARACTER_DRIVES: Record<string, string> = {
-  "marie-jeanne": "Curieuse et indépendante; observe les changements de l'île et préfère vérifier par elle-même.",
+  "marie-jeanne": "Hôtesse du port, curieuse et indépendante; accueille les voyageurs, surveille les arrivées, échange les nouvelles avec Marty et Natasha, prend ses pauses à Rotas. Préfère vérifier par elle-même.",
   natasha: "Analytique et attentive aux signaux; cherche les anomalies, les informations et les systèmes à comprendre.",
   marty: "Sociable et mobile; aime rejoindre les lieux animés et voir ce que fabriquent les autres.",
   slobodane: "Terrien et contemplatif; privilégie les lieux calmes, naturels et les observations patientes.",
@@ -69,7 +69,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
       nikolas: "Daytime experiments at Institute; evening music at Max or Ludmila; late-night unusual signals may attract him toward Fournaise.",
       lolo: "Daytime experiments and social encounters; evening cocktails and conversations at Max.",
       ludmila: "Daytime preparations and visits; evening and night social activity at the club.",
-      "marie-jeanne": "Morning port welcome; daytime village encounters; quieter evenings.",
+      "marie-jeanne": "Morning port welcome and harbor watch; daytime tea breaks and news exchanges in Rotas; quieter evenings. Prefer sustained occupations over unnecessary movement.",
       max: "Prefer the beach bar during social hours, but remain free to explore."
     };
     const rhythm = rhythms[actorId ?? ""] ?? "Follow personal interests and observable encounters.";
