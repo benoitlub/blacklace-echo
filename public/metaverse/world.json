@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "world": "blacklace-island",
+  "entry": "port",
+  "runtime": "legacy",
+  "scenes": [
+    {
+      "id": "port",
+      "route": "port/"
+    },
+    {
+      "id": "rotas",
+      "route": "rotas/"
+    },
+    {
+      "id": "institute",
+      "route": "feuch-institute/"
+    },
+    {
+      "id": "coast",
+      "route": "coastal-walk/#coast"
+    },
+    {
+      "id": "sator",
+      "route": "coastal-walk/#sator"
+    },
+    {
+      "id": "reboot",
+      "route": "coastal-walk/#waterfall"
+    },
+    {
+      "id": "fournaise",
+      "route": "coastal-walk/#furnace"
+    }
+  ],
+  "hybridScenes": [],
+  "notes": "Existing route inventory only; no generated assets or verified portal topology."
+}
