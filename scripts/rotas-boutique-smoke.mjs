@@ -45,7 +45,16 @@ try {
       const v = document.querySelector('.rv-shop-broadcast video');
       return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
     });
+    const signal = page.locator('.rv-shop-signal');
+    assert.equal(await signal.getAttribute('data-playing'), 'false');
+    assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
+    await video.evaluate(async element => { element.muted = true; await element.play(); });
+    await page.locator('.rv-shop-signal[data-playing="true"]').waitFor();
+    assert.equal(await page.locator('.rv-shop-nodes').evaluate(el => getComputedStyle(el).animationName),
+      name === 'compact' ? 'none' : 'rv-shop-current');
     if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-interieur.png'});
+    await video.evaluate(element => element.pause());
+    await page.locator('.rv-shop-signal[data-playing="false"]').waitFor();
     await tap(page.getByRole('button', { name: '← Rue des boutiques', exact: true }));
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
     assert.equal(await video.count(), 0, 'leaving the boutique unmounts the screen');

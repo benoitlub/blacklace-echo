@@ -161,3 +161,22 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rotas-visit.rotas-visit--night[data-scene="shop-interior"] .rv-scene{filter:none}
 
 @media(max-width:430px){.rv-people>span{display:none}}
+
+/* Natasha's screen sends light through the brass frame and into the cabinetry. */
+.rv-shop-signal{position:absolute;inset:0;pointer-events:none;z-index:4;--rv-signal-glow:.72}
+.rv-shop-signal[data-playing=true]{--rv-signal-glow:1}
+.rv-shop-signal::before{content:"";position:absolute;inset:0;opacity:var(--rv-signal-glow);mix-blend-mode:screen;transition:opacity 1s ease;
+ background:radial-gradient(ellipse 32% 14% at 45% 39%,#00d9d935,transparent 95%),radial-gradient(ellipse 24% 18% at 80% 47%,#bd258f29,transparent),radial-gradient(ellipse 24% 7% at 50% 65%,#06e7dc24,transparent)}
+.rv-shop-circuit{position:absolute;inset:0;width:100%;height:100%;opacity:var(--rv-signal-glow);transition:opacity 1s ease}
+.rv-shop-traces{fill:none;stroke:#8cfaf0;stroke-width:1.75;filter:drop-shadow(0 0 3px #23ffda) drop-shadow(0 0 7px #00d9fa)}
+.rv-shop-nodes{fill:#fcc6ef;filter:drop-shadow(0 0 4px #ff58db)}
+.rv-shop-broadcast{pointer-events:auto;box-shadow:0 0 0 1px #a5f8eab0,0 0 15px #00f1d54d,0 0 34px #00b3bc47;transition:box-shadow 1s ease}
+.rv-shop-signal[data-playing=true] .rv-shop-broadcast{box-shadow:0 0 0 1px #9effeb,0 0 18px #00ffdeb3,0 0 38px #00e3f085}
+.rv-shop-broadcast:focus-within{outline:2px solid #afffef;outline-offset:3px}
+.rv-shop-broadcast p{display:flex;align-items:center;gap:6px;border:1px solid #64dfd861;background:#071e23e8;color:#adf6eb;font:600 clamp(9px,1vw,12px)/1.3 ui-monospace,monospace;letter-spacing:.035em;pointer-events:none}
+.rv-shop-broadcast p i{width:5px;height:5px;flex:none;border-radius:50%;background:#79cbc6}
+.rv-shop-signal[data-playing=true] .rv-shop-broadcast p i{background:#aaffeb;box-shadow:0 0 7px #26ffca}
+@media (prefers-reduced-motion:no-preference){
+ .rv-shop-signal[data-playing=true] .rv-shop-nodes{animation:rv-shop-current 4.5s ease-in-out infinite alternate}
+}
+@keyframes rv-shop-current{from{opacity:.55}to{opacity:1}}

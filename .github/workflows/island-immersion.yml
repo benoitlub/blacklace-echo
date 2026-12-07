@@ -22,6 +22,7 @@ on:
       - 'src/components/world/max-liberty/nikolas-screen*'
       - 'scripts/nikolas-screen-smoke.mjs'
       - 'src/components/world/RotasPlaza.tsx'
+      - 'src/components/world/RotasShopSignal.tsx'
       - 'src/styles/rotas-visit.css'
       - 'src/data/rotasLighting.ts'
       - 'src/test/island-session.test.ts'
