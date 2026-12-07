@@ -1,3 +1,4 @@
+import RotasShopSignal from "./RotasShopSignal";
 import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
@@ -307,11 +308,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
               </svg>}
             </button>
           )}
-          {sceneId === "shop-interior" && !imageLoading && !imageError && <div className="rv-shop-broadcast" role="region" aria-label="Écran de la boutique">
-            <video playsInline controls preload="metadata" aria-label="Vidéo de Natasha"
-              src={`${import.meta.env.BASE_URL}assets/videos/natasha-live.mp4`} />
-            <p>Natasha · Enregistrement</p>
-          </div>}
+          {sceneId === "shop-interior" && !imageLoading && !imageError && <RotasShopSignal />}
           {scene.stops.filter(stop => stop.id === "shop-door" ? shopDoorOnScreen : stop.id === "shop" ? shopSignOnScreen : true).map((stop) => <button key={stop.id} type="button" data-route={stop.destination} className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""} ${stop.destination ? "rv-waypoint" : "rv-observation"} ${stop.id === "shop-door" ? "rv-shop-door" : ""}`}
             style={{ left: stop.id === "shop-door" || stop.id === "shop" ? stop.x / 100 * width : clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: stop.id === "shop-door" || stop.id === "shop" ? stop.y / 100 * height : clamp(stop.y / 100 * height, -offsetY + 82, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
             <span aria-hidden="true">{stop.destination ? "→" : "·"}</span><strong>{stop.label}</strong>
