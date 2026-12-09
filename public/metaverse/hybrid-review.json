@@ -1,0 +1,106 @@
+{
+  "status": "review_only",
+  "runtime": "legacy",
+  "assetsPresent": [
+    "assets/rotas/max-liberty/01_plage_horizon.webp",
+    "assets/rotas/max-liberty/02_structure_bar.webp",
+    "assets/rotas/max-liberty/03_comptoir_tabourets.webp",
+    "assets/rotas/max-liberty/04_table_premier_plan.webp",
+    "assets/rotas/max-liberty/05_vegetation_avant.webp"
+  ],
+  "missing": [
+    "max-liberty-front:south",
+    "max-liberty-front:east",
+    "max-liberty-front:west",
+    "max-liberty-front:ceiling",
+    "max-liberty-front:floor"
+  ],
+  "manifest": {
+    "version": 1,
+    "world": "blacklace-island",
+    "entry": "port",
+    "runtime": "legacy",
+    "scenes": [
+      {
+        "id": "port",
+        "route": "port/"
+      },
+      {
+        "id": "rotas",
+        "route": "rotas/"
+      },
+      {
+        "id": "institute",
+        "route": "feuch-institute/"
+      },
+      {
+        "id": "coast",
+        "route": "coastal-walk/#coast"
+      },
+      {
+        "id": "sator",
+        "route": "coastal-walk/#sator"
+      },
+      {
+        "id": "reboot",
+        "route": "coastal-walk/#waterfall"
+      },
+      {
+        "id": "fournaise",
+        "route": "coastal-walk/#furnace"
+      },
+      {
+        "id": "max-liberty-front",
+        "route": "map/?place=max"
+      }
+    ],
+    "hybridScenes": [
+      {
+        "id": "max-liberty-front",
+        "faces": {
+          "north": [
+            {
+              "depth": -5,
+              "media": {
+                "kind": "image",
+                "uri": "assets/rotas/max-liberty/01_plage_horizon.webp"
+              }
+            },
+            {
+              "depth": -2,
+              "media": {
+                "kind": "image",
+                "uri": "assets/rotas/max-liberty/02_structure_bar.webp"
+              }
+            },
+            {
+              "depth": 2,
+              "media": {
+                "kind": "image",
+                "uri": "assets/rotas/max-liberty/03_comptoir_tabourets.webp"
+              }
+            },
+            {
+              "depth": 6,
+              "media": {
+                "kind": "image",
+                "uri": "assets/rotas/max-liberty/04_table_premier_plan.webp"
+              }
+            },
+            {
+              "depth": 9,
+              "media": {
+                "kind": "image",
+                "uri": "assets/rotas/max-liberty/05_vegetation_avant.webp"
+              }
+            }
+          ]
+        },
+        "objects": [],
+        "portals": []
+      }
+    ],
+    "notes": "Existing frontal pilot only; no generated assets."
+  },
+  "limitations": "Existing repository paths; media decoding, geometry and rights not verified."
+}
