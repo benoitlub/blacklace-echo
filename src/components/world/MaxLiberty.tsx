@@ -1,3 +1,4 @@
+import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
@@ -19,6 +20,8 @@ const BAR_PLANES = maxLibertyFront.layers.map(({file,depth}) => [file,depth] as 
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
 
 export default function MaxLiberty({ onBack }: Props) {
+  const [planes,setPlanes]=useState<readonly (readonly [string,number])[]>(BAR_PLANES);
+  useEffect(()=>{const controller=new AbortController();void fetch(import.meta.env.BASE_URL+"metaverse/hybrid-review.json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(value=>{const next=reviewedLayers(value);if(next&&!controller.signal.aborted)setPlanes(next);}).catch(()=>{});return()=>controller.abort();},[]);
   const [tablet, setTablet] = useState(false);
   const [talk, setTalk] = useState(false);
   const [full, setFull] = useState(false);
@@ -108,8 +111,8 @@ export default function MaxLiberty({ onBack }: Props) {
       {!missing && <div className="max-set">
         <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
           alt="" onError={() => setMissing(true)} />
-        {scene === "bar" && BAR_PLANES.map(([file, depth]) => (
-          <img key={file} className="max-plane" src={asset(file)} alt=""
+        {scene === "bar" && planes.map(([file, depth]) => (
+          <img key={file} className="max-plane" src={asset(file)} alt="" onError={()=>setPlanes(BAR_PLANES)}
             style={{ "--max-plane-depth": `${depth}px` } as CSSProperties} />
         ))}
         {scene === "bar" && <div className="max-screen-registration">
