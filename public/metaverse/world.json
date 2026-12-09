@@ -31,6 +31,10 @@
     {
       "id": "fournaise",
       "route": "coastal-walk/#furnace"
+    },
+    {
+      "id": "max-liberty-front",
+      "route": "map/?place=max"
     }
   ],
   "hybridScenes": [],
