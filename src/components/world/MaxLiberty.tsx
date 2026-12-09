@@ -1,3 +1,4 @@
+import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "@/styles/max-liberty.css";
@@ -14,13 +15,7 @@ const drinks: Cocktail[] = [
   { name: "Le Reboot", note: "Recette fictionnelle du Max Liberty", story: "Une préparation mystérieuse du roman, sans dosage réel.", vision: "reboot", clue: "SATOR · AREPO · TENET · OPERA · ROTAS" },
 ];
 const DURATION = 25000;
-const BAR_PLANES = [
-  ["01_plage_horizon.webp", -5],
-  ["02_structure_bar.webp", -2],
-  ["03_comptoir_tabourets.webp", 2],
-  ["04_table_premier_plan.webp", 6],
-  ["05_vegetation_avant.webp", 9],
-] as const;
+const BAR_PLANES = maxLibertyFront.layers.map(({file,depth}) => [file,depth] as const);
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
 
 export default function MaxLiberty({ onBack }: Props) {
@@ -111,7 +106,7 @@ export default function MaxLiberty({ onBack }: Props) {
     <div ref={world} className={`max-world max-world--${scene}`} aria-hidden="true">
       <div className="max-backdrop" />
       {!missing && <div className="max-set">
-        <img key={scene} className="max-master" src={asset(scene === "bar" ? "00_fond_complet.webp" : "bar-plage.webp")}
+        <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
           alt="" onError={() => setMissing(true)} />
         {scene === "bar" && BAR_PLANES.map(([file, depth]) => (
           <img key={file} className="max-plane" src={asset(file)} alt=""
