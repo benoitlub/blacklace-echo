@@ -1,7 +1,7 @@
 import {mountRegisteredUV} from './registered-uv.js';
 // Coherent noise is advected rather than regenerated: pixels flow, UI never moves.
 // A single filter per depth plane keeps parallax, night grading and image decoding native.
-export function mountLiquidScenery(doc, session) {
+export function mountLiquidScenery(doc, session, {sampleMusic} = {}) {
   const uv=mountRegisteredUV(doc);
   const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
   const svg = doc.createElementNS(ns, 'svg');
@@ -40,7 +40,7 @@ export function mountLiquidScenery(doc, session) {
   let visualRoot=null;
   function updateVisions(amount,level){const next=doc.querySelector('#world,#port,.max-world,.rv-world,.rv-stage');if(next!==visualRoot){visualRoot=next;if(next)next.append(visions);else visions.remove();}visions.style.display=amount>.001&&next?'block':'none';if(!next||amount<=.001)return;const css=win.getComputedStyle(next);const pose=(axis)=>{for(const prefix of ['--max-look-','--rv-look-','--','--p']){const v=parseFloat(css.getPropertyValue(prefix+axis));if(Number.isFinite(v))return Math.max(-1,Math.min(1,v));}return 0;};const x=pose('x'),y=pose('y');sheets.forEach((layer,i)=>{layer.style.opacity=String(i<level?amount*(.32+i*.08):0);layer.style.transform='translate3d('+x*(12+i*24)+'px,'+y*(8+i*16)+'px,0)';});}
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
-  let raf = 0, last = 0, alive = true, wasActive = true;
+  let raf = 0, last = 0, alive = true, wasActive = true, bass = 0;
   const compact = win.matchMedia('(pointer:coarse), (max-width: 720px), (max-height: 500px)');
   function tick(time) {
     if (!alive) return;
@@ -55,7 +55,10 @@ export function mountLiquidScenery(doc, session) {
     const hue=({violette:48,cosmique:95,floraison:-30,feuch:25,reboot:140})[state.palette]??(state.profiles.includes('sator')?65:24);
     if(amount>.001){root.dataset.tripActive=String(level);root.style.setProperty('--trip-hue',String(hue*amount*(.6+level*.2))+'deg');root.style.setProperty('--trip-sat',String(1+amount*level*.22));}else{delete root.dataset.tripActive;root.style.removeProperty('--trip-hue');root.style.removeProperty('--trip-sat');}
     updateVisions(amount,level);
-    uv.update(visualRoot,{amount,level});
+    let measured=0;
+    if(amount>.001){try{measured=Number(sampleMusic?.()?.bass)||0;}catch{}}
+    bass=amount>.001?bass*.65+Math.max(0,Math.min(1,measured))*.35:0;
+    uv.update(visualRoot,{amount,level,bass});
     const t = time / 1000;
     const slow = state.profiles.includes('belette'), geometric = state.profiles.includes('sator');
     planes.forEach(({ id, flow, warp, depth }) => {
