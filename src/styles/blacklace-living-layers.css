@@ -45,3 +45,10 @@
   opacity: 1;
   pointer-events: auto;
 }
+
+/* An overlay follows its painted plane, but is not one of the five scenery plates. */
+.bl-overlay-plane {
+  transform: translate(calc(var(--max-look-x, 0) * var(--max-plane-depth)),
+    calc(var(--max-look-y, 0) * var(--max-plane-depth) * .55));
+}
+@media (prefers-reduced-motion: reduce) { .bl-overlay-plane { transform: none; } }

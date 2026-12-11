@@ -130,7 +130,7 @@ export default function MaxLiberty({ onBack }: Props) {
             file === "04_table_premier_plan.webp" ? "bar-wood" : null;
           return [
             <img key={file} className="max-plane" src={asset(file)} alt="" onError={()=>setPlanes(BAR_PLANES)} style={motion}/>,
-            ...(name && intensity !== "off" ? [<img key={name} className={`max-plane ${name === "bar-horizon" ? "bl-sea-life" : "bl-wood-life"}`}
+            ...(name && intensity !== "off" ? [<img key={name} className={`bl-overlay-plane ${name === "bar-horizon" ? "bl-sea-life" : "bl-wood-life"}`}
               src={layer(name)} data-perception={perception} alt="" draggable={false} style={motion}/>] : []),
           ];
         })}
