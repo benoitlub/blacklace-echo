@@ -9,12 +9,14 @@
 @media(max-height:500px){#title{bottom:60px;font-size:17px}#back-marker{top:68%}}
 @media(prefers-reduced-motion:reduce){#title{animation:none;transform:none}}
 
-/* Stable navigation lanes: no pose-dependent movement on text or hit targets. */
-#stage .destination{font:600 clamp(13px,2.1vmin,19px)/1.2 Georgia,serif;filter:none;transform:none;max-width:42%;width:max-content;min-height:44px;padding:8px 10px;box-sizing:border-box;text-shadow:0 2px 4px #000,0 0 8px #000;background:linear-gradient(90deg,transparent,#10282b66,transparent);}
+/* Stable navigation lanes with subtle progressive optical blur, without moving hit targets. */
+#stage .destination{font:600 clamp(13px,2.1vmin,19px)/1.2 Georgia,serif;filter:blur(calc(max(var(--x,0),calc(-1 * var(--x,0)),var(--y,0),calc(-1 * var(--y,0)))*.85px));transform:none;max-width:42%;width:max-content;min-height:44px;padding:8px 10px;box-sizing:border-box;text-shadow:0 2px 4px #000,0 0 8px #000;background:linear-gradient(90deg,transparent,#10282b66,transparent);}
 #stage #forward-marker{left:auto!important;right:9%;top:30%!important;text-align:right}
 #stage #back-marker{left:5%!important;right:auto;top:auto!important;bottom:15%;text-align:left}
 #stage #branch-marker{left:auto!important;right:9%;top:55%!important;text-align:right}
-#stage #title{font-size:clamp(16px,2.5vmin,28px);filter:none;transform:none;bottom:64px;width:42%;max-height:2.5em;overflow:hidden}
+#stage #title{font-size:clamp(16px,2.5vmin,28px);filter:blur(calc(max(var(--x,0),calc(-1 * var(--x,0)),var(--y,0),calc(-1 * var(--y,0)))*1.5px));transform:none;bottom:64px;width:42%;max-height:2.5em;overflow:hidden}
+#stage .destination:focus-visible,#stage .destination:hover{filter:none}
+@media(prefers-reduced-motion:reduce){#stage .destination,#stage #title{filter:none}}
 #stage .destination small{display:inline;margin:0 4px}
 #stage .resonance-marker{left:46%!important;top:66%!important;transform:translate(-50%,-50%);border:0;border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;background:#173c4044!important;color:#c8fff4;font-size:23px;box-shadow:none!important;text-shadow:0 0 9px #79c9bd}
 @media(max-height:500px){#stage #title{bottom:8px}#stage #back-marker{bottom:17%}#stage #forward-marker{right:12%}#stage #branch-marker{right:12%}}
