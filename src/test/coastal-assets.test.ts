@@ -14,6 +14,13 @@ describe('coastal scene resources', () => {
     }
   });
 
+  it('registers the reviewed masters without inventing depth or a lantern night variant', () => {
+    expect(coastalAssets['mushroom-garden']).toEqual({
+      day: { master: 'master.webp' }, night: { master: 'master.webp' },
+    });
+    expect(coastalAssets['lantern-path']).toEqual({ day: { master: 'master.webp' } });
+  });
+
   it('does not request unproduced scenes', () => {
     for (const missing of ['observatory', 'celestial-plateau', 'brumeux-library', 'underwater-cave']) {
       expect(Object.prototype.hasOwnProperty.call(coastalAssets, missing)).toBe(false);

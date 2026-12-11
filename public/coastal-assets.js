@@ -84,6 +84,11 @@ export const coastalAssets = {
       "near": "near.webp"
     }
   },
+  "lantern-path": {
+    "day": {
+      "master": "master.webp"
+    }
+  },
   "mangrove": {
     "day": {
       "far": "far.webp",
@@ -96,6 +101,14 @@ export const coastalAssets = {
       "master": "master.webp",
       "middle": "middle.webp",
       "near": "near.webp"
+    }
+  },
+  "mushroom-garden": {
+    "day": {
+      "master": "master.webp"
+    },
+    "night": {
+      "master": "master.webp"
     }
   },
   "refuge": {
