@@ -77,6 +77,8 @@ frame.addEventListener('load', () => {
   scenery = mountLiquidScenery(doc, collection);
   const atPort = url.pathname === new URL('port/', base).pathname;
   document.querySelector('#enter').hidden = entered || atPort;
+  if(atPort) session.shared.music.setScene('port',new Date().getHours()<7||new Date().getHours()>=19);
+  else if(url.pathname===new URL('feuch-institute/',base).pathname) session.shared.music.setScene('feuch-institute',new Date().getHours()<7||new Date().getHours()>=19);
   const style = doc.createElement('style');
   style.textContent = '.max-full-icon,.rv-full,#fullscreen-toggle,#fi-full,[data-island-audio-control]{display:none!important}';
   doc.head.append(style);
