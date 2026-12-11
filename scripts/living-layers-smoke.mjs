@@ -12,12 +12,23 @@ try {
     // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
     // Expiration boundaries remain covered by cocktail-perception.test.ts.
     await page.clock.setFixedTime(new Date('2026-12-11T21:00:00Z'));
+    await page.addInitScript(() => {
+      window.localCameraRequests = 0;
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.localCameraRequests++;
+        throw new DOMException('Refused for test', 'NotAllowedError');
+      };
+    });
     const svgErrors = [];
     page.on('response', r=>{if(r.url().includes('/living-layers/') && r.status() >= 400) svgErrors.push(`${r.status()} ${r.url()}`);});
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
     await goto('map/?place=max');
+    const face = page.getByRole('button', { name: '◎ Visage', exact: true });
+    await face.click();
+    await page.getByRole('button',{name:'◎ Réessayer visage'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.localCameraRequests),1);
     const horizon = page.locator('.bl-sea-life');
     const wood = page.locator('.bl-wood-life');
     await horizon.waitFor();

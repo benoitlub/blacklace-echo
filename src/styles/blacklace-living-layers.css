@@ -85,3 +85,21 @@
   }
 }
 @media (prefers-reduced-motion: reduce) { .max-world > .max-set { transition: none; } }
+
+/* Direct Max Liberty links do not have the island shell’s shared camera control. */
+.max-face-local {
+  position: absolute;
+  z-index: 13;
+  right: max(59px, calc(env(safe-area-inset-right, 0px) + 52px));
+  top: max(8px, env(safe-area-inset-top, 0px));
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #ffe9b770;
+  border-radius: 999px;
+  background: #101e26cc;
+  color: #ffe9b7;
+  font-size: .79rem;
+  cursor: pointer;
+}
+.max-face-local[aria-pressed="true"] { border-color: #9af9f0; color: #b7ffea; }
+.max-face-local:focus-visible { outline: 2px solid #9af9f0; outline-offset: 3px; }
