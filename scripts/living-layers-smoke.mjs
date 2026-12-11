@@ -26,6 +26,12 @@ try {
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-wood-life')).opacity)>.41);
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
+    // One tap on the décor wakes the controls if contemplative mode has hidden them.
+    const visit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
+    if (await visit.getAttribute('data-quiet') === 'true') {
+      await page.mouse.click(width-5, Math.round(height*.46));
+      assert.equal(await visit.getAttribute('data-quiet'),'false');
+    }
     await page.locator('.max-beach-marker').click();
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
