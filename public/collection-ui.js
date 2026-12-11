@@ -3,14 +3,14 @@ import { PROFILES, profileFor } from './collection-session.js';
 export function mountCollectionUI(doc, session) {
   const style = doc.createElement('style');
   style.textContent = `
-  #island-bag{position:fixed;z-index:15;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 130px);background:#10282bee;color:#ffe9b7;border:1px solid #ffe9b777;border-radius:20px;padding:10px 14px;min-height:44px;font:15px system-ui}
-  #island-calm{position:fixed;z-index:15;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#10282bee;color:#ffe9b7;border:1px solid #ffe9b777;border-radius:20px;padding:10px 14px;min-height:44px}
+  #island-bag{position:fixed;z-index:15;bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:44px;height:44px;box-sizing:border-box;background:#10282b99;color:#ffe9b7;border:1px solid #ffe9b777;border-radius:50%;padding:0;min-height:44px;font:15px system-ui}
+  #island-calm{position:fixed;z-index:15;bottom:max(12px,env(safe-area-inset-bottom));left:calc(max(12px,env(safe-area-inset-left)) + 52px);width:44px;height:44px;box-sizing:border-box;background:#10282b99;color:#ffe9b7;border:1px solid #ffe9b777;border-radius:50%;padding:0;min-height:44px}
   #bag-dialog{box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:80dvh;overflow:auto;background:#10282b;color:#ffe9b7;border:1px solid #d9c39b;border-radius:18px;padding:20px;font:16px/1.45 system-ui}
   #bag-dialog::backdrop{background:#03101199}#bag-dialog h2{margin:0 0 12px;font:26px Georgia}#bag-dialog button{min-height:44px;padding:10px 14px;background:#264b48;color:#fff4d8;border:1px solid #d9c39b77;border-radius:12px;font:inherit;cursor:pointer}#bag-dialog article{border-top:1px solid #ffe9b733;padding:14px 0}#bag-dialog article p{margin:4px 0 10px}#bag-dialog input{width:100%;min-height:44px}#bag-dialog .bag-close{float:right}#bag-live{min-height:1.5em}#island-calm[hidden]{display:none}
   `;
   doc.head.append(style);
   const button = doc.createElement('button'); button.id = 'island-bag'; button.type = 'button'; button.setAttribute('aria-haspopup','dialog');
-  const calm = doc.createElement('button'); calm.id = 'island-calm'; calm.type = 'button'; calm.textContent = 'Retour au calme'; calm.hidden = true;
+  const calm = doc.createElement('button'); calm.id = 'island-calm'; calm.type = 'button'; calm.textContent = '↺'; calm.setAttribute('aria-label','Retour au calme'); calm.title='Retour au calme'; calm.hidden = true;
   const dialog = doc.createElement('dialog'); dialog.id = 'bag-dialog'; dialog.setAttribute('aria-labelledby','bag-title');
   const toast = doc.createElement('p'); toast.setAttribute('role','status'); toast.hidden=true;
   Object.assign(toast.style,{position:'fixed',zIndex:'16',bottom:'76px',left:'12px',maxWidth:'calc(100% - 80px)',padding:'10px',background:'#10282bee',color:'#ffe9b7',borderRadius:'12px',pointerEvents:'none'});
@@ -20,10 +20,10 @@ export function mountCollectionUI(doc, session) {
   function status() {
     const bag=session.bag(), state=session.snapshot();
     const count=Object.values(bag).filter(item=>item.consumedAt == null).length;
-    button.textContent='Sac · '+count;
+    button.textContent='♧ '+count; button.setAttribute('aria-label','Sac · '+count); button.title='Sac du voyageur';
     calm.hidden=!state.profiles.length;
     // External playback's resume control shares this corner: lift the calm control.
-    calm.style.bottom=doc.querySelector('#resume-external:not([hidden])')?'76px':'';
+    
     const active=dialog.querySelector('#bag-active');
     if(active) active.textContent=state.profiles.length ? state.profiles.map(p=>PROFILES[p].label).join(' + ')+' · '+Math.ceil(state.remaining/1000)+' s' : 'Aucun effet actif.';
   }
