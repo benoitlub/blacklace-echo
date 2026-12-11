@@ -74,7 +74,7 @@ frame.addEventListener('load', () => {
   if (!url) return;
   remember(url);
   scenery?.destroy();
-  scenery = mountLiquidScenery(doc, collection);
+  scenery = mountLiquidScenery(doc, collection, {sampleMusic:()=>session.shared.music.sample()});
   const atPort = url.pathname === new URL('port/', base).pathname;
   document.querySelector('#enter').hidden = entered || atPort;
   const style = doc.createElement('style');
