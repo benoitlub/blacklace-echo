@@ -180,3 +180,12 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
  .rv-shop-signal[data-playing=true] .rv-shop-nodes{animation:rv-shop-current 4.5s ease-in-out infinite alternate}
 }
 @keyframes rv-shop-current{from{opacity:.55}to{opacity:1}}
+
+/* HUD #75: keep the tools outside the shared shell's reserved corner slots. */
+.rotas-visit .rv-header{padding:0;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto}
+.rotas-visit .rv-header .rv-tools{top:0;right:52px}
+.rotas-visit .rv-camera{right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px)}
+.rotas-visit .rv-footer{right:calc(max(12px,env(safe-area-inset-right)) + 52px);bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 176px)}
+.rotas-visit .rv-footer>button,.rotas-visit .rv-footer summary{min-width:44px;min-height:44px;padding-inline:6px;white-space:nowrap}
+.rotas-visit .rv-floating-title{left:16px!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px);width:calc(100% - 32px);transform:translate(calc(var(--rv-face-x,0)*5px),calc(var(--rv-face-y,0)*4px))!important}
+@media(max-width:430px){.rotas-visit .rv-footer{gap:4px}.rotas-visit .rv-footer summary,.rotas-visit .rv-footer>button{font-size:11px!important}.rotas-visit .rv-camera output{display:none}}

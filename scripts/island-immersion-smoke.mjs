@@ -6,8 +6,8 @@ mkdirSync('artifacts', { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const origin = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 try {
-  for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 393, 851]]) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name === 'mobile' });
+  for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 393, 851], ['mobile-small', 360, 800], ['mobile-landscape', 800, 360]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name.startsWith('mobile') });
     await context.addInitScript(() => {
       window.audioContexts = [];
       const Native = window.AudioContext;
@@ -17,7 +17,7 @@ try {
       if (location.pathname.includes('/coastal-walk/')) {
         Date.prototype.getHours = () => coastalHour;
       }
-    }, name === 'mobile' ? 23 : 12);
+    }, name.startsWith('mobile') ? 23 : 12);
     await context.route('**/api/sherlock/public-feed',route=>route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
     const page = await context.newPage();
     const errors = [], missing = [];
@@ -83,14 +83,14 @@ try {
     await offer.waitFor();
     assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'no service without a tap');
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 0, 'no marbling until served');
-    if (name === 'mobile') await cup.tap(); else await cup.press('Enter');
+    if (name.startsWith('mobile')) await cup.tap(); else await cup.press('Enter');
     assert.equal(await cup.getAttribute('aria-pressed'), 'true');
     await parlour.getByRole('status').filter({ hasText: 'les marbrures remontent' }).waitFor();
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 1);
     await page.screenshot({ path: `artifacts/feuline-${name}.png` });
     await parlour.evaluate(el => { el.dataset.quiet = 'true'; });
     const door = parlour.getByRole('button', { name: 'Retour aux terrasses' });
-    if (name === 'mobile') await door.tap(); else await door.click();
+    if (name.startsWith('mobile')) await door.tap(); else await door.click();
     await host.locator('.rotas-visit[data-scene="tea"]').waitFor();
     assert.equal(await page.evaluate(() => window.shellToken), token);
     assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'tea round trip keeps the same running audio contexts');
@@ -98,9 +98,18 @@ try {
     await offer.waitFor();
     assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'new visit resets service');
     // Follow the existing route into the two reviewed staging masters.
-    const expectedPhase = name === 'mobile' ? 'night' : 'day';
+    const expectedPhase = name.startsWith('mobile') ? 'night' : 'day';
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#celestial-plateau'));
     await host.locator('#enter').click();
+    // Assert the shell controls have distinct hit areas and fit the viewport.
+    const hud = await page.evaluate(() => {
+      const nodes = [...document.querySelectorAll('#full,#sound,#face-tool,#island-bag,#island-calm,#resume-external')].filter(el=>!el.hidden&&el.getClientRects().length);
+      return nodes.map(el=>{const r=el.getBoundingClientRect();return {id:el.id,l:r.left,t:r.top,r:r.right,b:r.bottom}});
+    });
+    for(const a of hud){
+      assert.ok(a.l>=0&&a.t>=0&&a.r<=width+1&&a.b<=height+1,'HUD fits: '+a.id);
+      for(const b of hud)if(a.id!==b.id)assert.ok(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t,'HUD overlap: '+a.id+' / '+b.id);
+    }
     await host.locator('#forward-marker').click();
     const garden = host.locator(`[data-layer="far"][src$="/mushroom-garden/${expectedPhase}/master.webp"]`);
     await garden.waitFor();

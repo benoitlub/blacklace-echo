@@ -11,6 +11,11 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #resume-external{position:fixed;z-index:11;left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 80px);padding:12px;background:#10282bee;color:#ffe9b7;border:1px solid #ffe9b777;border-radius:12px;min-height:44px}
 #status{position:fixed;z-index:12;bottom:70px;left:12px;max-width:calc(100% - 80px);padding:8px;background:#10282bee;border-radius:8px;font-size:13px}
 [hidden]{display:none!important}button:focus-visible{outline:3px solid #ffe9b7;outline-offset:2px}
+/* Reserve distinct safe-area slots for shell controls. */
+.tool{background:#10282b88;border-color:#ffe9b744}
+#face-tool{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}
+#resume-external{left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px);width:max-content;max-width:calc(100% - 112px)}
+#status{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px);left:56px;right:56px;max-width:none}
 </style></head><body>
 <iframe id="scene" title="Blacklace Island" allow="camera; fullscreen; autoplay"></iframe>
 <button id="full" class="tool" aria-label="Activer le plein écran" aria-pressed="false">⛶</button>
