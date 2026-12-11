@@ -1,0 +1,30 @@
+/* Each local drawing inherits its parent plane's crop or camera transform. */
+.max-set > img.bl-beach-life { object-fit: cover; }
+.max-set > img.bl-sea-life, .max-set > img.bl-wood-life, .max-set > img.bl-beach-life,
+.rv-canvas > img.bl-rotas-life {
+  pointer-events: none;
+  user-select: none;
+  mix-blend-mode: screen;
+  transition: opacity 1.65s ease;
+}
+.bl-sea-life, .bl-beach-life { opacity: calc(.18 + var(--bl-bass, 0) * .10); }
+.bl-wood-life, .bl-rotas-life { opacity: 0; }
+.max-set > img.bl-sea-life[data-perception="soft"],
+.max-set > img.bl-beach-life[data-perception="soft"] { opacity: calc(.35 + var(--bl-bass, 0) * .12); }
+.max-set > img.bl-sea-life[data-perception="normal"],
+.max-set > img.bl-beach-life[data-perception="normal"] { opacity: calc(.57 + var(--bl-bass, 0) * .19); }
+.max-set > img.bl-wood-life[data-perception="soft"] { opacity: calc(.32 + var(--bl-bass, 0) * .10); }
+.max-set > img.bl-wood-life[data-perception="normal"] { opacity: calc(.50 + var(--bl-bass, 0) * .16); }
+.rv-canvas > img.bl-rotas-life { filter: none; }
+.rv-canvas > img.bl-rotas-life[data-perception="soft"] { opacity: .40; }
+.rv-canvas > img.bl-rotas-life[data-perception="normal"] { opacity: .67; }
+.rotas-visit--night .rv-canvas > img.bl-rotas-life[data-perception="normal"] { opacity: .82; }
+@media (prefers-reduced-motion: reduce) {
+  .max-set > img.bl-sea-life, .max-set > img.bl-wood-life, .max-set > img.bl-beach-life,
+  .rv-canvas > img.bl-rotas-life { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bl-sea-life, .bl-beach-life { animation: bl-water-drift 7s ease-in-out infinite alternate; }
+  .bl-sea-life[data-perception="normal"], .bl-beach-life[data-perception="normal"] { animation-duration: 5.5s; }
+  @keyframes bl-water-drift { from { translate: 0 -.3px; } to { translate: 1.3px .65px; } }
+}

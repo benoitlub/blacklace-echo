@@ -1,0 +1,54 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+
+const base = process.env.SMOKE_BASE ?? 'http://127.0.0.1:4217/blacklace-echo/';
+const launch = process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM,args:['--no-sandbox']} : {};
+const browser = await chromium.launch(launch);
+try {
+  for (const [width,height] of [[393, 800], [1240, 780]]) {
+    const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
+    const svgErrors = [];
+    page.on('response', r=>{if(r.url().includes('/living-layers/') && !r.ok()) svgErrors.push(r.url());});
+    const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
+    const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
+    const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+    await goto('map/?place=max');
+    const horizon = page.locator('.bl-sea-life');
+    const wood = page.locator('.bl-wood-life');
+    await horizon.waitFor();
+    await page.waitForFunction(()=>document.querySelector('.bl-sea-life')?.naturalWidth>0);
+    assert.ok(await opacity(horizon)<.32 && await opacity(wood)===0);
+    await page.locator('.max-tablet-hotspot').click();
+    await page.getByRole('button',{name:'🍸 Boire'}).click();
+    await horizon.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-wood-life')).opacity)>.41);
+    assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    if(process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`/tmp/blacklace-max-${width}.png`});
+    await page.locator('.max-beach-marker').click();
+    const beach = page.locator('.bl-beach-life');
+    await beach.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.bl-beach-life')?.naturalWidth>0);
+    assert.ok(await loaded(beach));
+    if(process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`/tmp/blacklace-beach-${width}.png`});
+
+    await goto('map/?place=rotas');
+    const mural = page.locator('.bl-rotas-life');
+    await mural.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.bl-rotas-life')?.naturalWidth>0);
+    assert.ok(await loaded(mural));
+    assert.equal(await mural.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    if(process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`/tmp/blacklace-rotas-${width}.png`});
+    await goto('map/?place=max');
+    await page.locator('.max-tablet-hotspot').click();
+    await page.getByRole('button',{name:'🍸 Boire'}).click();
+    await page.getByRole('button',{name:'Stop effet'}).click();
+    await goto('map/?place=rotas');
+    await mural.and(page.locator('[data-perception=off]')).waitFor();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await mural.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+    assert.equal(await opacity(mural),0);
+    assert.deepEqual(svgErrors,[]);
+    console.log(`PASS ${width}×${height}: bar, plage, Rotas, arrêt et confort visuel`);
+    await page.close();
+  }
+} finally { await browser.close(); }
