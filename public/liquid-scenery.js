@@ -32,7 +32,8 @@ export function mountLiquidScenery(doc, session, {sampleMusic} = {}) {
     html[data-trip-active] .rotas-visit img.rv-scene:not(.rv-lantern-detail) {filter:var(--liquid-middle,blur(0px)) saturate(var(--trip-sat,1)) hue-rotate(var(--trip-hue,0deg))!important}
     html[data-trip-active] .rotas-visit.rotas-visit--night img.rv-scene:not(.rv-lantern-detail) {filter:var(--liquid-middle,blur(0px)) brightness(.72) saturate(var(--trip-sat,1)) hue-rotate(calc(9deg + var(--trip-hue,0deg)))!important}
     html[data-trip-active] :is(.max-master,.max-photo) {filter:var(--liquid-middle,blur(0px)) saturate(var(--trip-sat,1)) hue-rotate(var(--trip-hue,0deg))!important}
-    html[data-trip-active] .max-plane {filter:saturate(var(--trip-sat,1)) hue-rotate(var(--trip-hue,0deg))!important}
+    html[data-trip-active] .max-plane {filter:var(--liquid-middle,blur(0px)) saturate(var(--trip-sat,1)) hue-rotate(var(--trip-hue,0deg))!important}
+    @media(pointer:coarse),(max-width:720px),(max-height:500px){html[data-trip-active] .max-world:has(.max-plane) .max-master,html[data-trip-active] .max-plane{filter:saturate(var(--trip-sat,1)) hue-rotate(var(--trip-hue,0deg))!important}html[data-trip-active] .max-world--bar .max-plane:nth-of-type(4){filter:var(--liquid-middle,blur(0px)) saturate(var(--trip-sat,1)) hue-rotate(var(--trip-hue,0deg))!important}}
   `;
   doc.head.append(style);
   const visions=doc.createElement('div');visions.setAttribute('aria-hidden','true');Object.assign(visions.style,{position:'absolute',inset:'0',pointerEvents:'none',overflow:'hidden',zIndex:'3',display:'none'});
