@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: ebe1a115817577653d8abae950fe729ac6de8a73
+          ref: 242b0b2504eeeab2aea69d2fc9e8fe53335034de
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -53,6 +53,7 @@ jobs:
           printf '\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "sub-rosa-ea"\ndatabase_id = "%s"\n' "$id" >> wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file schema.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0001_refuges.sql --config wrangler.toml
+          npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0002_refuge_models.sql --config wrangler.toml
           npx --yes wrangler@4 deploy --config wrangler.toml
       - name: Verify the service without exposing the private journal
         run: |
@@ -65,4 +66,6 @@ jobs:
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/viewer/events")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/cata/first-trace")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke")" = 401
+          test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models")" = 401
+          test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models/smoke")" = 401
           curl --max-time 15 -fsS "$base/" | grep -q "<title>SUB ROSA"
