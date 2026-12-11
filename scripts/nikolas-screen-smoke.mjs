@@ -21,9 +21,9 @@ try{
   await host.locator("#arrival-intro").click();
   await host.locator("#enter-without-camera").click();
   await page.waitForFunction(()=>window.audioContexts.length===2&&window.audioContexts.every(c=>c.state==="running"));
-  const track=page.waitForResponse(r=>r.url().includes("/assets/audio/liquid-flame.ogg")&&r.ok());
+  const unwanted=[];
+  page.on("request",r=>{if(r.url().includes("/assets/audio/liquid-flame.ogg"))unwanted.push(r.url());});
   await page.evaluate(()=>window.blacklaceImmersion.navigate("map?place=max"));
-  await track;
   const screen=host.locator(".max-nikolas-screen");
   await screen.waitFor();
   const frame=page.frames().find(f=>f.url().includes("place=max"));
@@ -47,6 +47,7 @@ try{
   await screen.waitFor({state:"detached"});
   await host.locator(".max-beach-marker").press("Enter");
   await screen.waitFor();
+  assert.deepEqual(unwanted,[],"no rejected recording plays at Max Liberty");
   assert.deepEqual(errors,[]);
   console.log(`PASS Nikolas: ${reduced?"reduced-motion still image":"audio-reactive pixels and silence on mute"}, no extra audio context, screen removed on beach`);
   await context.close();

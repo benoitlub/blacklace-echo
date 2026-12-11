@@ -7,17 +7,28 @@ mkdirSync('artifacts', { recursive: true });
 const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
 const browser = await chromium.launch(launch);
 try {
-  for (const [width,height] of [[393, 800], [1240, 780]]) {
+  for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
     // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
     // Expiration boundaries remain covered by cocktail-perception.test.ts.
     await page.clock.setFixedTime(new Date('2026-12-11T21:00:00Z'));
+    await page.addInitScript(() => {
+      window.localCameraRequests = 0;
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.localCameraRequests++;
+        throw new DOMException('Refused for test', 'NotAllowedError');
+      };
+    });
     const svgErrors = [];
     page.on('response', r=>{if(r.url().includes('/living-layers/') && r.status() >= 400) svgErrors.push(`${r.status()} ${r.url()}`);});
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
     await goto('map/?place=max');
+    const face = page.getByRole('button', { name: '◎ Visage', exact: true });
+    await face.click();
+    await page.getByRole('button',{name:'◎ Réessayer visage'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.localCameraRequests),1);
     const horizon = page.locator('.bl-sea-life');
     const wood = page.locator('.bl-wood-life');
     await horizon.waitFor();
@@ -28,6 +39,9 @@ try {
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-wood-life')).opacity)>.41);
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.max-set')).filter.includes('max-cocktail-flow'));
+    assert.equal(await page.locator('#max-cocktail-flow feDisplacementMap').getAttribute('scale'),'13');
+    assert.equal(await page.locator('.max-tablet-hotspot').evaluate(el=>getComputedStyle(el).filter),'none');
     if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
     // One tap on the décor wakes the controls if contemplative mode has hidden them.
     const visit = page.getByRole('dialog',{name:'Visite du Max Liberty'});

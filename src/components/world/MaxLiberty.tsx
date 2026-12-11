@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import "@/styles/max-liberty.css";
 import "@/styles/blacklace-living-layers.css";
 import { setCocktailPerception } from "./cocktail-perception";
+import { CocktailFlow } from "./CocktailFlow";
 import { makeNikolasScreen, type MusicBands } from "./max-liberty/nikolas-screen";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
@@ -118,7 +119,8 @@ export default function MaxLiberty({ onBack }: Props) {
     }}
     onPointerLeave={() => { if (!detectedFace.current?.active && !drag.current) move(0, 0); }}>
     <SherlockCaption place="max" />
-    <div ref={world} className={`max-world max-world--${scene}`} aria-hidden="true">
+    <div ref={world} className={`max-world max-world--${scene}`} data-cocktail-flow={perception} aria-hidden="true">
+      <CocktailFlow id="max-cocktail-flow" normal={perception === "normal"} active={perception !== "off"}/>
       <div className="max-backdrop" />
       {!missing && <div className="max-set">
         <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
@@ -144,8 +146,8 @@ export default function MaxLiberty({ onBack }: Props) {
     <header className="max-header" hidden>
       <button onClick={onBack}>← HoloMap</button><a href={`${import.meta.env.BASE_URL}port/`}>← Port</a>
       <div><small>BLACKLACE ISLAND · BAR DE PLAGE</small><h2>MAX LIBERTY</h2></div>
-      <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
     </header>
+    <button ref={faceButton} className="max-face-local" type="button" aria-pressed="false" title="Activer le suivi du visage">◎ Visage</button>
     <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement){sessionStorage.setItem("blacklace-fullscreen","off");void document.exitFullscreen().catch(()=>{});}else{sessionStorage.setItem("blacklace-fullscreen","on");void document.documentElement.requestFullscreen?.().catch(()=>{});}}}>⛶</button>
     <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>

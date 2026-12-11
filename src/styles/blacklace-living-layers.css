@@ -52,3 +52,54 @@
     calc(var(--max-look-y, 0) * var(--max-plane-depth) * .55));
 }
 @media (prefers-reduced-motion: reduce) { .bl-overlay-plane { transform: none; } }
+
+/* The effect is visible even on mobile with audio disabled. It never warps controls. */
+.bl-cocktail-defs { position:absolute; width:0; height:0; pointer-events:none; }
+.max-world { --bl-saturation: 1; --bl-hue: 0deg; }
+.max-world[data-cocktail-flow="normal"] { --bl-saturation: 1.33; --bl-hue: -23deg; }
+.max-world[data-cocktail-flow="soft"] { --bl-saturation: 1.17; --bl-hue: -11deg; }
+.max-world > .max-set {
+  filter: saturate(var(--bl-saturation)) hue-rotate(var(--bl-hue));
+  transition: filter .85s ease;
+}
+.max-world[data-cocktail-flow="normal"] .bl-wood-life,
+.max-world[data-cocktail-flow="normal"] .bl-sea-life,
+.max-world[data-cocktail-flow="normal"] .bl-beach-life { opacity: .83; }
+.rotas-visit[data-cocktail-flow="normal"] { --bl-rv-saturation: 1.29; --bl-rv-hue: -18deg; }
+.rotas-visit[data-cocktail-flow="soft"] { --bl-rv-saturation: 1.15; --bl-rv-hue: -8deg; }
+.rotas-visit:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
+  filter: saturate(var(--bl-rv-saturation)) hue-rotate(var(--bl-rv-hue));
+}
+.rotas-visit--night:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
+  filter: brightness(.48) contrast(1.04) saturate(calc(.66 * var(--bl-rv-saturation))) hue-rotate(calc(9deg + var(--bl-rv-hue)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .max-world:not([data-cocktail-flow="off"]) > .max-set {
+    filter: url(#max-cocktail-flow) saturate(var(--bl-saturation)) hue-rotate(var(--bl-hue));
+  }
+  .rotas-visit:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
+    filter: url(#rotas-cocktail-flow) saturate(var(--bl-rv-saturation)) hue-rotate(var(--bl-rv-hue));
+  }
+  .rotas-visit--night:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
+    filter: url(#rotas-cocktail-flow) brightness(.48) contrast(1.04) saturate(calc(.66 * var(--bl-rv-saturation))) hue-rotate(calc(9deg + var(--bl-rv-hue)));
+  }
+}
+@media (prefers-reduced-motion: reduce) { .max-world > .max-set { transition: none; } }
+
+/* Direct Max Liberty links do not have the island shell’s shared camera control. */
+.max-face-local {
+  position: absolute;
+  z-index: 13;
+  right: max(59px, calc(env(safe-area-inset-right, 0px) + 52px));
+  top: max(8px, env(safe-area-inset-top, 0px));
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #ffe9b770;
+  border-radius: 999px;
+  background: #101e26cc;
+  color: #ffe9b7;
+  font-size: .79rem;
+  cursor: pointer;
+}
+.max-face-local[aria-pressed="true"] { border-color: #9af9f0; color: #b7ffea; }
+.max-face-local:focus-visible { outline: 2px solid #9af9f0; outline-offset: 3px; }
