@@ -1,6 +1,8 @@
+import {mountRegisteredUV} from './registered-uv.js';
 // Coherent noise is advected rather than regenerated: pixels flow, UI never moves.
 // A single filter per depth plane keeps parallax, night grading and image decoding native.
 export function mountLiquidScenery(doc, session) {
+  const uv=mountRegisteredUV(doc);
   const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
   const svg = doc.createElementNS(ns, 'svg');
   svg.setAttribute('aria-hidden', 'true');
@@ -53,6 +55,7 @@ export function mountLiquidScenery(doc, session) {
     const hue=({violette:48,cosmique:95,floraison:-30,feuch:25,reboot:140})[state.palette]??(state.profiles.includes('sator')?65:24);
     if(amount>.001){root.dataset.tripActive=String(level);root.style.setProperty('--trip-hue',String(hue*amount*(.6+level*.2))+'deg');root.style.setProperty('--trip-sat',String(1+amount*level*.22));}else{delete root.dataset.tripActive;root.style.removeProperty('--trip-hue');root.style.removeProperty('--trip-sat');}
     updateVisions(amount,level);
+    uv.update(visualRoot,{amount,level});
     const t = time / 1000;
     const slow = state.profiles.includes('belette'), geometric = state.profiles.includes('sator');
     planes.forEach(({ id, flow, warp, depth }) => {
@@ -67,5 +70,5 @@ export function mountLiquidScenery(doc, session) {
     });
   }
   raf = win.requestAnimationFrame(tick);
-  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); visions.remove(); delete doc.documentElement.dataset.tripActive; doc.documentElement.style.removeProperty('--trip-hue'); doc.documentElement.style.removeProperty('--trip-sat'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
+  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); visions.remove(); uv.destroy(); delete doc.documentElement.dataset.tripActive; doc.documentElement.style.removeProperty('--trip-hue'); doc.documentElement.style.removeProperty('--trip-sat'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
 }
