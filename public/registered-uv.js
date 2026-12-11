@@ -14,6 +14,7 @@ export function validateUVManifest(value){
 export function mountRegisteredUV(doc){
  const win=doc.defaultView,abort=new AbortController(),nodes=new Map();
  let entries=[],alive=true;
+ const sourceParents=new WeakMap();
  const base=new URL('.',import.meta.url);
  const mobile=win.matchMedia('(pointer:coarse),(max-width:720px),(max-height:500px)');
  fetch(new URL('uv-manifest.json',base),{signal:abort.signal}).then(r=>r.ok?r.json():null).then(v=>{if(alive)entries=validateUVManifest(v)}).catch(()=>{});
@@ -30,12 +31,12 @@ export function mountRegisteredUV(doc){
    if(!parent||!parent.complete||!parent.naturalWidth)continue;
    const key=entry.file+'|'+entry.parent;wanted.add(key);
    let img=nodes.get(key);
-   if(!img||img.previousElementSibling!==parent&&img.parentNode!==parent.parentNode){
+   if(!img||sourceParents.get(img)!==parent||img.parentNode!==parent.parentNode){
     img?.remove();img=doc.createElement('img');img.dataset.registeredUv='';img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';img.src=new URL(entry.file,base).href;
-    img.onerror=()=>{img.style.visibility='hidden';};parent.after(img);nodes.set(key,img);
+    img.onerror=()=>{img.style.visibility='hidden';};parent.after(img);sourceParents.set(img,parent);nodes.set(key,img);
    }
    const p=win.getComputedStyle(parent);
-   Object.assign(img.style,{position:p.position,gridArea:p.gridArea,inset:p.inset,width:p.width,height:p.height,maxWidth:p.maxWidth,objectFit:p.objectFit,objectPosition:p.objectPosition,transform:p.transform,transformOrigin:p.transformOrigin,margin:p.margin,alignSelf:p.alignSelf,justifySelf:p.justifySelf,pointerEvents:'none',mixBlendMode:'screen',zIndex:p.zIndex,opacity:String(uvOpacity({...state,x:pose('x'),y:pose('y'),bass:parseFloat(css.getPropertyValue('--island-music-bass'))||0},entry))});
+   Object.assign(img.style,{position:p.position,gridArea:p.gridArea,inset:p.inset,width:p.width,height:p.height,maxWidth:p.maxWidth,objectFit:p.objectFit,objectPosition:p.objectPosition,transform:p.transform,transformOrigin:p.transformOrigin,margin:p.margin,alignSelf:p.alignSelf,justifySelf:p.justifySelf,filter:p.filter,pointerEvents:'none',mixBlendMode:'screen',zIndex:p.zIndex,opacity:String(uvOpacity({...state,x:pose('x'),y:pose('y'),bass:state.bass??0},entry))});
    if(img.complete&&img.naturalWidth&&(img.naturalWidth!==parent.naturalWidth||img.naturalHeight!==parent.naturalHeight))img.style.visibility='hidden';
   }
   for(const [key,img] of nodes)if(!wanted.has(key)){img.remove();nodes.delete(key);}
