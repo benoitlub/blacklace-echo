@@ -131,3 +131,5 @@ try {
     await context.close();
   }
 } finally { await browser.close(); }
+
+await import('./living-layers-smoke.mjs');

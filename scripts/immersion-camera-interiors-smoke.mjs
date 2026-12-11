@@ -129,12 +129,18 @@ try {
     await frame.getByRole('button', { name: 'Cocktails' }).click();
     await frame.getByRole('button', { name: 'La Violette de Feuch' }).click();
     await frame.getByRole('button', { name: 'Boire' }).click();
-    const vision = frame.locator('.max-vision');
-    assert.equal(await vision.getAttribute('data-active'), 'true');
-    assert.equal(await vision.evaluate(el => getComputedStyle(el).transitionDuration), '1.15s');
+    // The full-screen tint is replaced by local scene artwork that fades in.
+    const vision = frame.locator('.bl-wood-life[data-perception="normal"]');
+    await vision.waitFor();
+    await vision.evaluate(img => img.decode());
+    assert.ok(await vision.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration)) > 0);
     await page.waitForFunction(() => {
-      const frame = document.querySelector('#scene');
-      return frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector('.max-vision')).opacity === '1';
+      const doc = document.querySelector('#scene').contentDocument;
+      const wood = doc.querySelector('.bl-wood-life[data-perception="normal"]');
+      const sea = doc.querySelector('.bl-sea-life[data-perception="normal"]');
+      return Boolean(wood?.naturalWidth && sea?.naturalWidth &&
+        Number(doc.defaultView.getComputedStyle(wood).opacity) > .42 &&
+        Number(doc.defaultView.getComputedStyle(sea).opacity) > .47);
     });
     await page.screenshot({ path: `artifacts/max-wide-${name}.png` });
     if (camera) {

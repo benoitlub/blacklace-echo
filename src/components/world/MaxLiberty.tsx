@@ -3,6 +3,8 @@ import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "@/styles/max-liberty.css";
+import "@/styles/blacklace-living-layers.css";
+import { setCocktailPerception } from "./cocktail-perception";
 import { makeNikolasScreen, type MusicBands } from "./max-liberty/nikolas-screen";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
@@ -29,14 +31,15 @@ export default function MaxLiberty({ onBack }: Props) {
   useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));const restore=()=>{if(window.parent===window&&sessionStorage.getItem('blacklace-fullscreen')==='on'&&!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener('pointerdown',restore,{once:true});document.addEventListener("fullscreenchange",sync);sync();return ()=>{document.removeEventListener("fullscreenchange",sync);document.removeEventListener("pointerdown",restore);};},[]);
   const [dialogueLine, setDialogueLine] = useState(0);
   const [selected, setSelected] = useState(1);
-  const [lastVision, setLastVision] = useState(drinks[1].vision);
   const [active, setActive] = useState<number | null>(null);
+  const [visionUntil, setVisionUntil] = useState(0);
   const [scene, setScene] = useState<"bar" | "plage">("bar");
   const [missing, setMissing] = useState(false);
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
   const faceButton = useRef<HTMLButtonElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
+  const lastMusicWrite = useRef(-Infinity);
   const paintScreen = useRef<ReturnType<typeof makeNikolasScreen>>(null);
   useEffect(()=>{
     paintScreen.current=screen.current ? makeNikolasScreen(screen.current) : null;
@@ -58,24 +61,32 @@ export default function MaxLiberty({ onBack }: Props) {
     }
   }
   useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)encounters=m.mountResidentEncounters(world.current,{place:"max",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
-  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current,onMusicFrame:(sample:MusicBands|undefined,timestamp:number,reduced:boolean)=>paintScreen.current?.(sample,timestamp,reduced)});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
+  useEffect(()=>{let alive=true;let stage:{destroy():void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current,onMusicFrame:(sample:MusicBands|undefined,timestamp:number,reduced:boolean)=>{
+    paintScreen.current?.(sample,timestamp,reduced);
+    if (timestamp-lastMusicWrite.current < 80) return;
+    lastMusicWrite.current = timestamp;
+    const bass = !reduced && Number.isFinite(sample?.bass) ? Math.min(1, Math.max(0, sample!.bass)) : 0;
+    world.current?.style.setProperty("--bl-bass", String(Math.sqrt(bass)));
+  }});}).catch(console.warn);return()=>{alive=false;stage?.destroy();};},[]);
   useEffect(()=>{
     if(!faceButton.current)return;
     const controller=installFaceParallax({button:faceButton.current,vendorBase:new URL(import.meta.env.BASE_URL+"vendor/mediapipe/",location.origin).href,onMove:move});
     detectedFace.current = controller;
     return ()=>{detectedFace.current=undefined;controller.destroy();};
   },[]);
-  const stopEffect = () => setActive(null);
+  const stopEffect = () => { setActive(null); setCocktailPerception("off"); };
 
   useEffect(() => {
     if (active === null) return;
-    const timer = window.setTimeout(stopEffect, DURATION);
+    const timer = window.setTimeout(() => setActive(null), Math.max(0, visionUntil - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [active]);
+  }, [active, visionUntil]);
 
   function sip(index: number) {
     setSelected(index);
-    setLastVision(drinks[index].vision);
+    const until = Date.now() + DURATION;
+    setVisionUntil(until);
+    setCocktailPerception(intensity, until);
     setActive(index);
     setDialogueLine(2);
     setTablet(false);
@@ -91,7 +102,8 @@ export default function MaxLiberty({ onBack }: Props) {
     return () => { document.body.style.overflow = old; };
   }, []);
 
-  const showVision = active !== null && intensity !== "off";
+  const perception = active === null ? "off" : intensity;
+  const layer = (file: string) => `${import.meta.env.BASE_URL}assets/living-layers/${file}.svg`;
   return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty"
     onPointerDown={(event) => {
       if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, [data-interacting]")) return;
@@ -111,15 +123,21 @@ export default function MaxLiberty({ onBack }: Props) {
       {!missing && <div className="max-set">
         <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
           alt="" onError={() => setMissing(true)} />
-        {scene === "bar" && planes.map(([file, depth]) => (
-          <img key={file} className="max-plane" src={asset(file)} alt="" onError={()=>setPlanes(BAR_PLANES)}
-            style={{ "--max-plane-depth": `${depth}px` } as CSSProperties} />
-        ))}
+        {scene === "plage" && intensity !== "off" && <img className="bl-beach-life" src={layer("beach-life")} data-perception={perception} alt="" draggable={false}/>}
+        {scene === "bar" && planes.flatMap(([file, depth]) => {
+          const motion = { "--max-plane-depth": `${depth}px` } as CSSProperties;
+          const name = file === "01_plage_horizon.webp" ? "bar-horizon" :
+            file === "04_table_premier_plan.webp" ? "bar-wood" : null;
+          return [
+            <img key={file} className="max-plane" src={asset(file)} alt="" onError={()=>setPlanes(BAR_PLANES)} style={motion}/>,
+            ...(name && intensity !== "off" ? [<img key={name} className={`bl-overlay-plane ${name === "bar-horizon" ? "bl-sea-life" : "bl-wood-life"}`}
+              src={layer(name)} data-perception={perception} alt="" draggable={false} style={motion}/>] : []),
+          ];
+        })}
         {scene === "bar" && <div className="max-screen-registration">
           <div className="max-screen-frame"><canvas ref={screen} className="max-nikolas-screen" width={176} height={108} /></div>
         </div>}
       </div>}
-      <div className={`max-vision max-vision--${lastVision}`} data-active={showVision} data-intensity={intensity} />
       <div className="max-vignette" />
       <div className="max-floating-title">MAX LIBERTY</div>
     </div>
@@ -139,6 +157,7 @@ export default function MaxLiberty({ onBack }: Props) {
       <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setTalk(false); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
       </button>
+      {active !== null && !tablet && <button type="button" className="bl-stop-cocktail" onClick={stopEffect}>Stop effet</button>}
       {tablet && <div className="max-hologram" aria-label="Cocktails holographiques">
         <div className="max-holo-track">
           {drinks.map((drink,i) => <button key={drink.name} className={selected === i ? "max-holo-glass chosen" : "max-holo-glass"} aria-pressed={selected === i} onClick={() => setSelected(i)}>
@@ -165,11 +184,11 @@ export default function MaxLiberty({ onBack }: Props) {
       <div className="max-compact-tools" hidden>
         <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
         <button onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>↔ {scene === "bar" ? "Plage" : "Comptoir"}</button>
-        {active !== null && <button onClick={stopEffect}>✕ Stop effet</button>}
-        <label>Effets <select value={intensity} onChange={e => setIntensity(e.target.value as "normal" | "soft" | "off")}>
+        <label>Effets <select value={intensity} onChange={e => { const next = e.target.value as typeof intensity; setIntensity(next); if (active !== null) setCocktailPerception(next, visionUntil); }}>
           <option value="normal">Normaux</option><option value="soft">Doux</option><option value="off">Sans effets</option>
         </select></label>
       </div>
     </div>
   </section>;
 }
+

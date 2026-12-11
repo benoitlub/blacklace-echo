@@ -1,0 +1,68 @@
+import { chromium } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const base = process.env.SMOKE_BASE || process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
+mkdirSync('artifacts', { recursive: true });
+const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
+const browser = await chromium.launch(launch);
+try {
+  for (const [width,height] of [[393, 800], [1240, 780]]) {
+    const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
+    // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
+    // Expiration boundaries remain covered by cocktail-perception.test.ts.
+    await page.clock.setFixedTime(new Date('2026-12-11T21:00:00Z'));
+    const svgErrors = [];
+    page.on('response', r=>{if(r.url().includes('/living-layers/') && r.status() >= 400) svgErrors.push(`${r.status()} ${r.url()}`);});
+    const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
+    const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
+    const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+    await goto('map/?place=max');
+    const horizon = page.locator('.bl-sea-life');
+    const wood = page.locator('.bl-wood-life');
+    await horizon.waitFor();
+    await page.waitForFunction(()=>document.querySelector('.bl-sea-life')?.naturalWidth>0);
+    assert.ok(await opacity(horizon)<.32 && await opacity(wood)===0);
+    await page.locator('.max-tablet-hotspot').click();
+    await page.getByRole('button',{name:'🍸 Boire'}).click();
+    await horizon.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-wood-life')).opacity)>.41);
+    assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
+    // One tap on the décor wakes the controls if contemplative mode has hidden them.
+    const visit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
+    if (await visit.getAttribute('data-quiet') === 'true') {
+      await page.mouse.click(width-5, Math.round(height*.46));
+      assert.equal(await visit.getAttribute('data-quiet'),'false');
+    }
+    await page.locator('.max-beach-marker').click();
+    const beach = page.locator('.bl-beach-life');
+    await beach.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.bl-beach-life')?.naturalWidth>0);
+    assert.ok(await loaded(beach));
+    if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-beach-${width}.png`});
+
+    await goto('map/?place=rotas');
+    const mural = page.locator('.bl-rotas-life');
+    await mural.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.bl-rotas-life')?.naturalWidth>0);
+    assert.ok(await loaded(mural));
+    assert.equal(await mural.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-rotas-${width}.png`});
+    await goto('map/?place=max');
+    await page.locator('.max-tablet-hotspot').click();
+    await page.getByRole('button',{name:'🍸 Boire'}).click();
+    await page.getByRole('button',{name:'Stop effet'}).click();
+    await goto('map/?place=rotas');
+    await mural.and(page.locator('[data-perception=off]')).waitFor();
+    // Rotas can revalidate the cached SVG (304) on the return visit; still require a decoded image.
+    await mural.evaluate(img => img.decode());
+    assert.ok(await loaded(mural));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await mural.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+    assert.equal(await opacity(mural),0);
+    assert.deepEqual(svgErrors,[]);
+    console.log(`PASS ${width}×${height}: bar, plage, Rotas, arrêt et confort visuel`);
+    await page.close();
+  }
+} finally { await browser.close(); }

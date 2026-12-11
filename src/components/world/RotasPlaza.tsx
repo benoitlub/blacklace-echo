@@ -2,6 +2,8 @@ import RotasShopSignal from "./RotasShopSignal";
 import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
+import "@/styles/blacklace-living-layers.css";
+import { useCocktailPerception } from "./cocktail-perception";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
 import { ROTAS_LIGHTS, lanternMask, type RotasSceneId } from "@/data/rotasLighting";
@@ -77,6 +79,7 @@ const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [sceneId, setSceneId] = useState<SceneId>("square");
+  const perception = useCocktailPerception();
   const scene = SCENES[sceneId];
   const [encounterResidents, setEncounterResidents] = useState<RotasResident[] | null>(null);
   const visibleResidents = encounterResidents ?? residents;
@@ -286,6 +289,9 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
               className="rv-scene rv-depth-plate" hidden={!perspective} onLoad={() => setDepthReady(true)} onError={() => setDepthReady(false)} />
             {perspective && <img src={`${import.meta.env.BASE_URL}assets/rotas/square.webp`} alt="" draggable={false} className="rv-scene rv-near" />}
           </>}
+          {!imageError && !imageLoading && (sceneId === "square" || sceneId === "market" || sceneId === "coast") &&
+            <img className="rv-scene bl-rotas-life" src={`${import.meta.env.BASE_URL}assets/living-layers/rotas-${sceneId}.svg`}
+              data-perception={perception} alt="" aria-hidden="true" draggable={false}/>}
           <div className="rv-sunlight" aria-hidden="true" />
           {(sceneId === "square" || sceneId === "market") && <img className="rv-decor rv-decor-banner" src={`${import.meta.env.BASE_URL}assets/rotas/Props/banniere-oeil.svg`} alt="" aria-hidden="true" draggable={false} />}
           <div className="rv-scene rv-lantern-detail" aria-hidden="true" style={{
@@ -355,3 +361,4 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     </section>
   );
 }
+
