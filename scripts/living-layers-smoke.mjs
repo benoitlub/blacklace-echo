@@ -9,6 +9,9 @@ const browser = await chromium.launch(launch);
 try {
   for (const [width,height] of [[393, 800], [1240, 780]]) {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
+    // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
+    // Expiration boundaries remain covered by cocktail-perception.test.ts.
+    await page.clock.setFixedTime(new Date('2026-12-11T21:00:00Z'));
     const svgErrors = [];
     page.on('response', r=>{if(r.url().includes('/living-layers/') && r.status() >= 400) svgErrors.push(`${r.status()} ${r.url()}`);});
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
@@ -25,7 +28,7 @@ try {
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-wood-life')).opacity)>.41);
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-    await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
+    if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
     // One tap on the décor wakes the controls if contemplative mode has hidden them.
     const visit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
     if (await visit.getAttribute('data-quiet') === 'true') {
@@ -37,7 +40,7 @@ try {
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.waitForFunction(()=>document.querySelector('.bl-beach-life')?.naturalWidth>0);
     assert.ok(await loaded(beach));
-    await page.screenshot({path:`artifacts/blacklace-beach-${width}.png`});
+    if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-beach-${width}.png`});
 
     await goto('map/?place=rotas');
     const mural = page.locator('.bl-rotas-life');
@@ -45,7 +48,7 @@ try {
     await page.waitForFunction(()=>document.querySelector('.bl-rotas-life')?.naturalWidth>0);
     assert.ok(await loaded(mural));
     assert.equal(await mural.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-    await page.screenshot({path:`artifacts/blacklace-rotas-${width}.png`});
+    if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-rotas-${width}.png`});
     await goto('map/?place=max');
     await page.locator('.max-tablet-hotspot').click();
     await page.getByRole('button',{name:'🍸 Boire'}).click();
