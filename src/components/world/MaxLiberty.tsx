@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import "@/styles/max-liberty.css";
 import "@/styles/blacklace-living-layers.css";
 import { setCocktailPerception } from "./cocktail-perception";
+import { CocktailFlow } from "./CocktailFlow";
 import { makeNikolasScreen, type MusicBands } from "./max-liberty/nikolas-screen";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
@@ -118,7 +119,8 @@ export default function MaxLiberty({ onBack }: Props) {
     }}
     onPointerLeave={() => { if (!detectedFace.current?.active && !drag.current) move(0, 0); }}>
     <SherlockCaption place="max" />
-    <div ref={world} className={`max-world max-world--${scene}`} aria-hidden="true">
+    <div ref={world} className={`max-world max-world--${scene}`} data-cocktail-flow={perception} aria-hidden="true">
+      <CocktailFlow id="max-cocktail-flow" normal={perception === "normal"} active={perception !== "off"}/>
       <div className="max-backdrop" />
       {!missing && <div className="max-set">
         <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}

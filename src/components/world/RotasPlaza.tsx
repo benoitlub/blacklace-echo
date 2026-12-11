@@ -4,6 +4,7 @@ import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import "@/styles/blacklace-living-layers.css";
 import { useCocktailPerception } from "./cocktail-perception";
+import { CocktailFlow } from "./CocktailFlow";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
 import { ROTAS_LIGHTS, lanternMask, type RotasSceneId } from "@/data/rotasLighting";
@@ -258,7 +259,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
-      data-lighting={night ? "night" : "day"} data-scene={sceneId}
+      data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception}
       className={`rotas-visit ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
         if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
@@ -270,6 +271,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         }
       }}>
       <SherlockCaption place="rotas" />
+      <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} active={perception !== "off"}/>
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
         onPointerLeave={() => { if (!pointers.current.size && !face.current?.active) resetLook(); }}
