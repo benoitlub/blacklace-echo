@@ -15,7 +15,7 @@ const status = document.querySelector('#status');
 const resume = document.querySelector('#resume-external');
 let entered = false;
 const faceButton=document.createElement('button');
-faceButton.className='tool';faceButton.style.top='64px';faceButton.style.fontSize='18px';faceButton.setAttribute('aria-label','Activer ou désactiver le suivi du visage');document.body.append(faceButton);
+faceButton.className='tool';faceButton.id='face-tool';faceButton.style.fontSize='18px';faceButton.setAttribute('aria-label','Activer ou désactiver le suivi du visage');document.body.append(faceButton);
 const listeners=new Set();let pose=[0,0];
 const face=installFaceParallax({button:faceButton,vendorBase:new URL('vendor/mediapipe/',base).href,onMove(x,y){pose=[x,y];for(const fn of listeners){try{fn(x,y)}catch{}}}});
 const label=()=>{faceButton.textContent=faceButton.getAttribute('aria-pressed')==='true'?'◎':'○';};
@@ -80,6 +80,7 @@ frame.addEventListener('load', () => {
   const style = doc.createElement('style');
   style.textContent = '.max-full-icon,.rv-full,#fullscreen-toggle,#fi-full,[data-island-audio-control]{display:none!important}';
   doc.head.append(style);
+  doc.documentElement.dataset.islandEmbedded = 'true';
   doc.addEventListener('click', event => {
     if (atPort && event.target.closest?.('#enter, #enter-without-camera, #skip')) {
       if (event.target.closest?.('[data-face-consent]')) void face.start();
