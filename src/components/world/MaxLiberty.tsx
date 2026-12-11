@@ -65,11 +65,12 @@ export default function MaxLiberty({ onBack }: Props) {
     detectedFace.current = controller;
     return ()=>{detectedFace.current=undefined;controller.destroy();};
   },[]);
-  const stopEffect = () => setActive(null);
+  const sharedEffects = () => { try { return (window.parent as Window & {blacklaceCollection?: {sip:(vision:string)=>boolean;stop:()=>void}}).blacklaceCollection; } catch { return undefined; } };
+  const stopEffect = () => { setActive(null); sharedEffects()?.stop(); };
 
   useEffect(() => {
     if (active === null) return;
-    const timer = window.setTimeout(stopEffect, DURATION);
+    const timer = window.setTimeout(() => setActive(null), DURATION);
     return () => window.clearTimeout(timer);
   }, [active]);
 
@@ -77,6 +78,7 @@ export default function MaxLiberty({ onBack }: Props) {
     setSelected(index);
     setLastVision(drinks[index].vision);
     setActive(index);
+    sharedEffects()?.sip(drinks[index].vision);
     setDialogueLine(2);
     setTablet(false);
   }
@@ -91,7 +93,7 @@ export default function MaxLiberty({ onBack }: Props) {
     return () => { document.body.style.overflow = old; };
   }, []);
 
-  const showVision = active !== null && intensity !== "off";
+  const showVision = active !== null && intensity !== "off" && !sharedEffects();
   return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty"
     onPointerDown={(event) => {
       if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, [data-interacting]")) return;

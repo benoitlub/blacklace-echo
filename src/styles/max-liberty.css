@@ -109,3 +109,7 @@
  .max-world--bar .max-set > img{object-fit:cover;object-position:50% 50%}
  .max-world--bar .max-screen-registration{width:max(100cqw,calc(100cqh * 1672 / 941));max-width:none;justify-self:center;align-self:center}
 }
+
+/* Immersion also in portrait; all registered layers use the same crop. */
+.max-world--bar .max-set > img{object-fit:cover;object-position:50% 50%}
+.max-world--bar .max-screen-registration{width:max(100cqw,calc(100cqh * 1672 / 941));max-width:none;justify-self:center;align-self:center}
