@@ -9,6 +9,6 @@ describe('coastal micro-interactions',()=>{
  });
  it('defines three distinct served coastal scenes',()=>{
  expect(Object.keys(points)).toEqual(['sator','forest','waterfall']);
- for(const p of Object.values(points)){expect(p.steps).toHaveLength(3);expect(p.reveal).toBeTruthy();}
+ for(const p of Object.values(points as Record<string,{steps:string[];reveal:string}>)){expect(p.steps).toHaveLength(3);expect(p.reveal).toBeTruthy();}
  });
 });
