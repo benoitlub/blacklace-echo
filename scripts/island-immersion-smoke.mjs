@@ -13,6 +13,11 @@ try {
       const Native = window.AudioContext;
       window.AudioContext = class extends Native { constructor(...args) { super(...args); window.audioContexts.push(this); } };
     });
+    await context.addInitScript(coastalHour => {
+      if (location.pathname.includes('/coastal-walk/')) {
+        Date.prototype.getHours = () => coastalHour;
+      }
+    }, name === 'mobile' ? 23 : 12);
     await context.route('**/api/sherlock/public-feed',route=>route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
     const page = await context.newPage();
     const errors = [], missing = [];
@@ -92,6 +97,25 @@ try {
     await host.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).click();
     await offer.waitFor();
     assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'new visit resets service');
+    // Follow the existing route into the two reviewed staging masters.
+    const expectedPhase = name === 'mobile' ? 'night' : 'day';
+    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#celestial-plateau'));
+    await host.locator('#enter').click();
+    await host.locator('#forward-marker').click();
+    const garden = host.locator(`[data-layer="far"][src$="/mushroom-garden/${expectedPhase}/master.webp"]`);
+    await garden.waitFor();
+    await garden.evaluate(img => img.decode());
+    assert.equal(await host.locator('#notice').isHidden(), true, 'garden uses a decoded scene, not its placeholder');
+    await page.screenshot({path: `artifacts/mushroom-garden-${name}.png`});
+    await host.locator('#forward-marker').click();
+    const lantern = host.locator('[data-layer="far"][src$="/lantern-path/day/master.webp"]');
+    await lantern.waitFor();
+    await lantern.evaluate(img => img.decode());
+    assert.equal(await host.locator('#notice').isHidden(), true);
+    await host.locator('#back-marker').click();
+    await garden.waitFor();
+    assert.equal(await page.evaluate(() => window.shellToken), token, 'new scenes remain in the same island shell');
+    assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'new scenes keep island sound');
     assert.deepEqual(missing, [], 'all musical recordings are served');
     assert.deepEqual(errors, [], 'no runtime errors');
     console.log(`PASS ${name}: port, Max, beach, coast, mute, Spotify, return, Rotas, feuline tea and uninterrupted audio, fullscreen ownership`);

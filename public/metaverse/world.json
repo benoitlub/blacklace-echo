@@ -35,6 +35,14 @@
     {
       "id": "max-liberty-front",
       "route": "map/?place=max"
+    },
+    {
+      "id": "mushroom-garden",
+      "route": "coastal-walk/#mushroom-garden"
+    },
+    {
+      "id": "lantern-path",
+      "route": "coastal-walk/#lantern-path"
     }
   ],
   "hybridScenes": [],
