@@ -1,0 +1,40 @@
+name: Deploy Metaverse Creator procedural service
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/metaverse-procedural-deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: metaverse-creator-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: benoitlub/metaverse-creator
+          ref: ff53e5dd272cc1047b298f80ebcb91e3367069d7
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Deploy existing Metaverse Creator Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy --config wrangler.toml --keep-vars
+      - name: Verify deterministic free generation
+        run: |
+          set -euo pipefail
+          base=https://blacklace-metaverse.benoitlubert.workers.dev
+          curl --retry 5 --retry-all-errors --max-time 15 -fsS "$base/health" >/dev/null
+          id="$(curl -fsS --max-time 15 -H 'content-type: application/json' -d '{"intent":"robot bleu"}' "$base/procedural/generate" | node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8"));if(p.provider!=="procedural"||!p.job?.id)throw Error("Not procedural");console.log(p.job.id);')"
+          curl -fsS --max-time 15 "$base/jobs/$id/model.glb" -o /tmp/procedural.glb
+          node -e 'const b=require("fs").readFileSync("/tmp/procedural.glb");if(b.readUInt32LE(0)!==0x46546c67||b.readUInt32LE(8)!==b.length)throw Error("Invalid GLB");'
