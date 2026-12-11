@@ -14,3 +14,6 @@
 .rotas-visit:has(.rv-note) [data-live-dialogue-box],.max-clean.max-panel-open [data-live-dialogue-box],body:has(.bl-resident-encounters[data-interacting]) [data-live-dialogue-box]{visibility:hidden!important}
 .max-clean .max-bottom--immersive{position:absolute!important;inset:0!important;width:100%!important;margin:0!important;padding:0!important;pointer-events:none;background:none!important}.max-clean .max-dialogue>div:last-child{width:100%}
 @media(max-height:450px){:is(.rotas-visit .rv-note,.bl-resident-encounters .bl-resident-panel,.max-clean .max-dialogue){max-height:58dvh!important;bottom:4%!important;padding:6px 28px!important}}
+
+/* Keep captions above the bottom toolbar, including in landscape. */
+[data-live-dialogue-box],:is(.rotas-visit .rv-note,.bl-resident-encounters .bl-resident-panel,.max-clean .max-dialogue){bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px)!important;max-height:min(42dvh,calc(100dvh - 144px))!important;overflow:auto}
