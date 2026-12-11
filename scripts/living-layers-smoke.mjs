@@ -10,7 +10,7 @@ try {
   for (const [width,height] of [[393, 800], [1240, 780]]) {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
     const svgErrors = [];
-    page.on('response', r=>{if(r.url().includes('/living-layers/') && !r.ok()) svgErrors.push(r.url());});
+    page.on('response', r=>{if(r.url().includes('/living-layers/') && r.status() >= 400) svgErrors.push(`${r.status()} ${r.url()}`);});
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
@@ -46,6 +46,9 @@ try {
     await page.getByRole('button',{name:'Stop effet'}).click();
     await goto('map/?place=rotas');
     await mural.and(page.locator('[data-perception=off]')).waitFor();
+    // Rotas can revalidate the cached SVG (304) on the return visit; still require a decoded image.
+    await mural.evaluate(img => img.decode());
+    assert.ok(await loaded(mural));
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await mural.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
     assert.equal(await opacity(mural),0);
