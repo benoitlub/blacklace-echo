@@ -28,6 +28,10 @@ export default function MaxLiberty({ onBack }: Props) {
   const visit = useRef<HTMLElement>(null);
   useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));const restore=()=>{if(window.parent===window&&sessionStorage.getItem('blacklace-fullscreen')==='on'&&!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener('pointerdown',restore,{once:true});document.addEventListener("fullscreenchange",sync);sync();return ()=>{document.removeEventListener("fullscreenchange",sync);document.removeEventListener("pointerdown",restore);};},[]);
   const [dialogueLine, setDialogueLine] = useState(0);
+  const [message,setMessage]=useState("");
+  const [chat,setChat]=useState<{speaker:string;text:string}[]>([]);
+  const chatLog=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(chatLog.current)chatLog.current.scrollTop=chatLog.current.scrollHeight;},[chat,talk]);
   const [selected, setSelected] = useState(1);
   const [lastVision, setLastVision] = useState(drinks[1].vision);
   const [active, setActive] = useState<number | null>(null);
@@ -94,7 +98,7 @@ export default function MaxLiberty({ onBack }: Props) {
   const showVision = active !== null && intensity !== "off";
   return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty"
     onPointerDown={(event) => {
-      if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, [data-interacting]")) return;
+      if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, input, textarea, [data-interacting]")) return;
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
       event.currentTarget.setPointerCapture(event.pointerId);
     }}
@@ -152,7 +156,18 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>
       </div>}
     </div>
-    <div className="max-bottom max-bottom--immersive" hidden={!talk}>
+    <div className="max-chat-strip" data-vision={showVision?lastVision:"off"} data-intensity={intensity} data-interacting hidden={!talk}>
+      <div className="max-chat-log" ref={chatLog} role="log" aria-live="polite" aria-label="Conversation avec Max">
+        <p><b>Max · PNJ</b> {dialogue[dialogueLine]}</p>
+        {chat.map((line,i)=><p key={i}><b>{line.speaker}</b> {line.text}</p>)}
+      </div>
+      <form className="max-chat-form" onSubmit={event=>{event.preventDefault();const value=message.trim();if(!value)return;setChat(previous=>[...previous,{speaker:"Vous · local",text:value},{speaker:"Système",text:"Dialogue libre non connecté. Ce message reste sur cet appareil."}].slice(-20));setMessage("");}}>
+        <input aria-label="Votre message" placeholder="Écrire un message…" maxLength={400} value={message} onChange={event=>setMessage(event.target.value)} />
+        <button type="submit" disabled={!message.trim()} aria-label="Envoyer localement">➤</button><button type="button" onClick={()=>setTalk(false)} aria-label="Fermer la conversation">×</button>
+      </form>
+      <div className="max-chat-actions"><span>Dialogue local · IA non connectée</span>{dialogueLine<2&&<button onClick={()=>setDialogueLine(v=>v+1)}>Continuer</button>}<button onClick={()=>{setTablet(true);setTalk(false);setDialogueLine(1);}}>Cocktails</button></div>
+    </div>
+    <div className="max-bottom max-bottom--immersive" hidden>
       <div className="max-host max-dialogue" aria-live="polite">
         <div className="max-dialogue-portrait" aria-hidden="true">🍹</div>
         <div><button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button><strong>MAX · Barman du Max Liberty</strong><p>{dialogue[dialogueLine]}</p>
