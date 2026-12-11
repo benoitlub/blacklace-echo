@@ -157,6 +157,7 @@ export default function MaxLiberty({ onBack }: Props) {
       <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setTalk(false); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
       </button>
+      {active !== null && !tablet && <button type="button" className="bl-stop-cocktail" onClick={stopEffect}>Stop effet</button>}
       {tablet && <div className="max-hologram" aria-label="Cocktails holographiques">
         <div className="max-holo-track">
           {drinks.map((drink,i) => <button key={drink.name} className={selected === i ? "max-holo-glass chosen" : "max-holo-glass"} aria-pressed={selected === i} onClick={() => setSelected(i)}>
@@ -183,7 +184,6 @@ export default function MaxLiberty({ onBack }: Props) {
       <div className="max-compact-tools" hidden>
         <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
         <button onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>↔ {scene === "bar" ? "Plage" : "Comptoir"}</button>
-        {active !== null && <button onClick={stopEffect}>✕ Stop effet</button>}
         <label>Effets <select value={intensity} onChange={e => { const next = e.target.value as typeof intensity; setIntensity(next); if (active !== null) setCocktailPerception(next, visionUntil); }}>
           <option value="normal">Normaux</option><option value="soft">Doux</option><option value="off">Sans effets</option>
         </select></label>
