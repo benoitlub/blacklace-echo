@@ -152,7 +152,7 @@ export default function MaxLiberty({ onBack }: Props) {
     <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
-    <button type="button" className="max-scene-switch" hidden={tablet || talk}
+    <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet || talk}
       onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
