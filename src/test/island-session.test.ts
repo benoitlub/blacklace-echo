@@ -58,6 +58,26 @@ describe('island playback ownership', () => {
     expect(session.shared.music.sample()).toBeUndefined();
   });
 
+  it('temporarily holds ambience without changing the user sound preference', async () => {
+    const { session, music, nature } = fixture();
+    await session.start();
+    const close = session.shared.holdAmbience();
+    expect(music.pause).toHaveBeenCalled();
+    expect(nature.pause).toHaveBeenCalled();
+    expect(session.shared.music.sample()).toBeUndefined();
+    close();
+    expect(session.shared.music.sample()?.bass).toBe(.3);
+    const leaving = session.shared.holdAmbience();
+    session.leaveScene();
+    leaving();
+    expect(session.shared.music.sample()?.bass).toBe(.3);
+    await session.toggle();
+    music.resume.mockClear();
+    const closeMuted = session.shared.holdAmbience();
+    closeMuted();
+    expect(music.resume).not.toHaveBeenCalled();
+  });
+
   it('retries a failed audio start', async () => {
     const { session, music } = fixture();
     music.start.mockRejectedValueOnce(new Error('gesture required'));
