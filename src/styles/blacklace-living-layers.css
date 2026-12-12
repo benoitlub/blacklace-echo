@@ -12,9 +12,9 @@
 .max-set > img.bl-sea-life[data-perception="soft"],
 .max-set > img.bl-beach-life[data-perception="soft"] { opacity: calc(.35 + var(--bl-bass, 0) * .12); }
 .max-set > img.bl-sea-life[data-perception="normal"],
-.max-set > img.bl-beach-life[data-perception="normal"] { opacity: calc(.88 + var(--bl-bass, 0) * .12); }
+.max-set > img.bl-beach-life[data-perception="normal"] { opacity: .92; }
 .max-set > img.bl-wood-life[data-perception="soft"] { opacity: calc(.32 + var(--bl-bass, 0) * .10); }
-.max-set > img.bl-wood-life[data-perception="normal"] { opacity: calc(.90 + var(--bl-bass, 0) * .10); }
+.max-set > img.bl-wood-life[data-perception="normal"] { opacity: .92; }
 .rv-canvas > img.bl-rotas-life { filter: none; }
 .rv-canvas > img.bl-rotas-life[data-perception="soft"] { opacity: .40; }
 .rv-canvas > img.bl-rotas-life[data-perception="normal"] { opacity: .67; }
