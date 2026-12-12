@@ -2,7 +2,8 @@
 export function createIslandSession(music, nature, { storage = sessionStorage, hidden = () => document.hidden, onChange = () => {} } = {}) {
   let enabled = storage.getItem('blacklace-audio') !== 'off';
   let started = false, external = false, musicStart, natureStart;
-  const playing = () => started && enabled && !external && !hidden();
+  const holds = new Set();
+  const playing = () => started && enabled && !external && holds.size === 0 && !hidden();
   function sync() {
     if (playing()) { music.resume(); nature.resume(); }
     else { music.pause(); nature.pause(); }
@@ -20,6 +21,12 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     sync();
   }
   const shared = {
+    holdAmbience() {
+      const token = Symbol('scene-audio-hold');
+      holds.add(token);
+      sync();
+      return () => { if (holds.delete(token)) sync(); };
+    },
     music: { sample: () => playing() ? music.sample?.() : undefined, setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
     nature: { sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), start: startNature, pause() {}, resume() {}, destroy() {} },
   };
@@ -34,7 +41,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     async toggle() { enabled = external || !enabled; external = false; storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); await start(); },
     pauseForExternal() { external = true; sync(); },
     async resumeFromExternal() { external = false; await start(); },
-    leaveScene() { music.setArtifact(null); },
+    leaveScene() { music.setArtifact(null); if (holds.size) { holds.clear(); sync(); } },
     destroy() { music.destroy(); nature.destroy(); },
   };
 }
