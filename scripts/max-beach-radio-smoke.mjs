@@ -46,7 +46,7 @@ try {
     assert.equal(await iframe.getAttribute('src'), embed);
     assert.doesNotMatch(await iframe.getAttribute('allow'), /autoplay/);
     assert.equal(await panel.getByRole('link', { name: /Ouvrir ATY/ }).getAttribute('href'), artist);
-    await page.waitForEvent('framenavigated', { predicate: frame => frame.url() === embed, timeout: 5000 }).catch(() => {});
+    await page.frameLocator('iframe[title="Lecteur Spotify · ATY"]').getByText('Spotify fixture').waitFor();
     assert.deepEqual(spotifyRequests, [embed]);
     if (!muted) await page.waitForFunction(() => window.contextsForRadio.every(ctx => ctx.state === 'suspended'));
     else assert.equal(await page.evaluate(() => window.contextsForRadio.length), 0);
