@@ -1,8 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 480 270">
-  <defs><linearGradient id="t" x1="0" x2="1"><stop stop-color="#65bfff" stop-opacity="0"/><stop offset=".47" stop-color="#72ffe1"/><stop offset="1" stop-color="#c1edff" stop-opacity="0"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="30" x2="186" y1="139" y2="139">
+      <stop stop-color="#55bfff" stop-opacity="0"/><stop offset=".35" stop-color="#67e4ff"/>
+      <stop offset=".77" stop-color="#98ffda"/><stop offset="1" stop-color="#7fffea" stop-opacity=".18"/>
+    </linearGradient>
+    <filter id="halo" x="-14%" y="-85%" width="128%" height="270%"><feGaussianBlur stdDeviation="1.8"/></filter>
+    <path id="sea" d="M37 140q18-1.6 39 0t39-.2 39 0 28 .5m-111 3.2q14-1.2 29 0t25 .2m6 2.8q9-.8 16 0t20-.3 12 0m-30 3.5q10-.9 18 .05m-111-1.4q11-.4 19 0"/>
+  </defs>
   <g fill="none" stroke="url(#t)" stroke-linecap="round">
-    <path d="M37 140q18-1.6 39 0t39-.2 39 0 31 .3m-115 3.5q14-1.2 29 0t27 0m16 .8q11-.8 27 0" opacity=".8" stroke-width="1.25"/>
-    <path d="M48 146q11-.4 19 0m30 3q18-1.5 31 0m23 2q11-1 22-.3" opacity=".48"/>
+    <use href="#sea" stroke-width="5" filter="url(#halo)" opacity=".8"/>
+    <use href="#sea" stroke-width="1.7" opacity=".96"/>
   </g>
-  <g fill="#91ffe2"><circle cx="87" cy="145" r=".7"/><circle cx="113" cy="142.5" r=".55"/><circle cx="154" cy="147" r=".7"/><circle cx="176" cy="142" r=".6"/></g>
+  <g fill="#e1fff4"><circle cx="87" cy="145" r=".7"/><circle cx="146" cy="146.5" r=".9"/><circle cx="154" cy="147" r="1.05"/><circle cx="164" cy="150" r=".8"/><circle cx="176" cy="142" r="1"/></g>
 </svg>

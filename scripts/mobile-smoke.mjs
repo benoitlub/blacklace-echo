@@ -25,6 +25,10 @@ try {
       const visit = page.getByRole('dialog',{name:'La place de Rotas'});
       await visit.waitFor();
       await page.waitForFunction(()=>document.querySelector('.rv-scene')?.complete && document.querySelector('.rv-scene')?.naturalWidth > 0);
+      const glow = page.locator('.bl-rotas-life');
+      await glow.waitFor({state:'attached'});
+      assert.equal(await glow.evaluate(el=>getComputedStyle(el).opacity),'0','No psychedelic drawing without a cocktail');
+      assert.equal(await glow.evaluate(el=>getComputedStyle(el).pointerEvents),'none','Glow never blocks touch');
       // Depth map must never be painted over the real plaza image.
       await page.locator('.rv-depth-plate').waitFor({state:'attached'});
       assert.equal(await page.locator('.rv-depth-plate').evaluate(el=>getComputedStyle(el).display),'none','Auxiliary depth map must not cover Rotas');

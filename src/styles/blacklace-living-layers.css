@@ -12,9 +12,9 @@
 .max-set > img.bl-sea-life[data-perception="soft"],
 .max-set > img.bl-beach-life[data-perception="soft"] { opacity: calc(.35 + var(--bl-bass, 0) * .12); }
 .max-set > img.bl-sea-life[data-perception="normal"],
-.max-set > img.bl-beach-life[data-perception="normal"] { opacity: calc(.57 + var(--bl-bass, 0) * .19); }
+.max-set > img.bl-beach-life[data-perception="normal"] { opacity: .92; }
 .max-set > img.bl-wood-life[data-perception="soft"] { opacity: calc(.32 + var(--bl-bass, 0) * .10); }
-.max-set > img.bl-wood-life[data-perception="normal"] { opacity: calc(.50 + var(--bl-bass, 0) * .16); }
+.max-set > img.bl-wood-life[data-perception="normal"] { opacity: .92; }
 .rv-canvas > img.bl-rotas-life { filter: none; }
 .rv-canvas > img.bl-rotas-life[data-perception="soft"] { opacity: .40; }
 .rv-canvas > img.bl-rotas-life[data-perception="normal"] { opacity: .67; }
@@ -62,9 +62,6 @@
   filter: saturate(var(--bl-saturation)) hue-rotate(var(--bl-hue));
   transition: filter .85s ease;
 }
-.max-world[data-cocktail-flow="normal"] .bl-wood-life,
-.max-world[data-cocktail-flow="normal"] .bl-sea-life,
-.max-world[data-cocktail-flow="normal"] .bl-beach-life { opacity: .83; }
 .rotas-visit[data-cocktail-flow="normal"] { --bl-rv-saturation: 1.29; --bl-rv-hue: -18deg; }
 .rotas-visit[data-cocktail-flow="soft"] { --bl-rv-saturation: 1.15; --bl-rv-hue: -8deg; }
 .rotas-visit:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
