@@ -152,7 +152,10 @@ export default function MaxLiberty({ onBack }: Props) {
     <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
-    <button className="max-beach-marker" onClick={()=>{setScene(v=>v==="bar"?"plage":"bar");setMissing(false);}}>{scene==="bar"?"Plage":"Comptoir"} ↔</button>
+    <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet || talk}
+      onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
+      {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
+    </button>
     {!tablet && !talk && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
     <button className="max-talk-marker" onClick={()=>{setTalk(v=>!v);setTablet(false);}}>Max</button>
     <div className="max-counter-stage">
@@ -185,7 +188,6 @@ export default function MaxLiberty({ onBack }: Props) {
       </div>
       <div className="max-compact-tools" hidden>
         <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
-        <button onClick={() => { setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>↔ {scene === "bar" ? "Plage" : "Comptoir"}</button>
         <label>Effets <select value={intensity} onChange={e => { const next = e.target.value as typeof intensity; setIntensity(next); if (active !== null) setCocktailPerception(next, visionUntil); }}>
           <option value="normal">Normaux</option><option value="soft">Doux</option><option value="off">Sans effets</option>
         </select></label>
