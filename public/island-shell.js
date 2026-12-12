@@ -89,7 +89,7 @@ frame.addEventListener('load', () => {
     const link = event.target.closest?.('a[href]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download')) return;
     const next = new URL(link.href, doc.baseURI);
-    if (next.hostname === 'open.spotify.com') { session.pauseForExternal(); return; }
+    if (next.hostname === 'open.spotify.com') { if (!link.hasAttribute('data-radio-fallback')) session.pauseForExternal(); return; }
     if (link.target && link.target !== '_self') return;
     if (resolveIslandScene(next.href, base)) { event.preventDefault(); navigate(next.href); }
   }, true);
