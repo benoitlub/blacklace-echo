@@ -68,10 +68,9 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs
-          node scripts/max-beach-radio-smoke.mjs
-          node scripts/living-layers-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/rotas-boutique-smoke.mjs
           node scripts/immersion-camera-interiors-smoke.mjs

@@ -38,8 +38,9 @@ export default function MaxLiberty({ onBack }: Props) {
   const activeDrink = drinks.find(drink => drink.vision === effect?.vision);
   const [scene, setScene] = useState<"bar" | "plage">("bar");
   const [radioOpen, setRadioOpen] = useState(false);
+  const [radioPower, setRadioPower] = useState(false);
   const [audioStage, setAudioStage] = useState<{ holdAmbience(): () => void } | null>(null);
-  useEffect(() => radioOpen ? audioStage?.holdAmbience() : undefined, [radioOpen, audioStage]);
+  useEffect(() => radioPower ? audioStage?.holdAmbience() : undefined, [radioPower, audioStage]);
   const [missing, setMissing] = useState(false);
   const [intensity, setIntensity] = useState<"normal" | "soft" | "off">(effect?.intensity ?? "normal");
   const faceButton = useRef<HTMLButtonElement>(null);
@@ -151,10 +152,12 @@ export default function MaxLiberty({ onBack }: Props) {
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet || talk}
-      onClick={() => { setRadioOpen(false); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
+      onClick={() => { setRadioOpen(false); setRadioPower(false); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
-    {scene === "plage" && !tablet && !talk && <BeachRadio open={radioOpen} onOpen={() => setRadioOpen(true)} onClose={() => setRadioOpen(false)} />}
+    {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet || talk}
+      onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
+      onPower={() => { setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
     {scene === "bar" && !tablet && !talk && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
     <button className="max-talk-marker" onClick={()=>{setTalk(v=>!v);setTablet(false);}}>Max</button>
     <div className="max-counter-stage">
