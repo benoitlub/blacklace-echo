@@ -25,11 +25,11 @@ try {
     await page.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [], residents: [] } }));
     await page.goto(base + 'map?place=max');
     await page.getByRole('link', { name: /Nikolas/ }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Allumer la radio ATY' }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Afficher le lecteur ATY' }).count(), 0);
     await page.locator('[data-island-audio-control]').waitFor();
     await page.getByRole('button', { name: 'Bar côté plage →' }).tap();
     await page.locator('.max-world--plage img.max-master[src$="/bar-plage.webp"]').evaluate(image => image.decode());
-    const radio = page.getByRole('button', { name: 'Allumer la radio ATY' });
+    const radio = page.getByRole('button', { name: 'Afficher le lecteur ATY' });
     await radio.waitFor();
     const hit = await radio.boundingBox();
     assert.ok(hit && hit.height >= 44 && hit.x >= 0 && hit.y >= 0 &&
@@ -38,9 +38,23 @@ try {
     assert.equal(await page.getByRole('link', { name: /Nikolas/ }).count(), 0);
     assert.deepEqual(spotifyRequests, [], 'no Spotify request before a deliberate radio gesture');
     if (!muted) await page.waitForFunction(() => window.contextsForRadio.length === 2 && window.contextsForRadio.every(ctx => ctx.state === 'running'));
-    if (mode === 'portrait') await radio.tap();
+    const x0 = (await radio.boundingBox()).x;
+    if (mode === 'portrait') {
+      const area = await radio.boundingBox();
+      await page.mouse.move(area.x + 14, area.y + area.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(area.x - 26, area.y + area.height / 2, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForFunction(x => document.querySelector('.max-beach-radio-control').getBoundingClientRect().x < x - 10, x0);
+      assert.deepEqual(spotifyRequests, [], 'drag must not turn on the radio');
+    } else {
+      await radio.press('ArrowLeft');
+      await page.waitForFunction(x => document.querySelector('.max-beach-radio-control').getBoundingClientRect().x < x - 10, x0);
+    }
+    const before = await radio.boundingBox();
+    if (mode === 'portrait') await radio.tap({position:{x: Math.min(24,before.width / 2),y:10}});
     else await radio.press('Enter');
-    const panel = page.getByRole('dialog', { name: 'Radio · ATY', exact: true });
+    const panel = page.getByRole('region', { name: 'Radio · ATY', exact: true });
     await panel.waitFor();
     const iframe = panel.locator('iframe');
     assert.equal(await iframe.getAttribute('src'), embed);
@@ -50,17 +64,27 @@ try {
     assert.deepEqual(spotifyRequests, [embed]);
     if (!muted) await page.waitForFunction(() => window.contextsForRadio.every(ctx => ctx.state === 'suspended'));
     else assert.equal(await page.evaluate(() => window.contextsForRadio.length), 0);
-    const close = panel.getByRole('button', { name: 'Fermer la radio' });
+    const close = panel.getByRole('button', { name: 'Ranger le lecteur sans couper la musique' });
+    const keptFrame = await iframe.elementHandle();
     if (mode === 'portrait') await close.tap();
     else { await close.focus(); await page.keyboard.press('Escape'); }
-    await panel.waitFor({ state: 'detached' });
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(await keptFrame.evaluate(node => node.isConnected), true, 'hidden player must still be mounted');
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('max-beach-radio-control')), true);
+    if (!muted) assert.equal(await page.evaluate(() => window.contextsForRadio.every(ctx => ctx.state === 'suspended')), true);
+    await radio.press('Enter');
+    await panel.waitFor();
+    assert.equal(await keptFrame.evaluate(node => node === document.querySelector('iframe[title="Lecteur Spotify · ATY"]')), true);
+    assert.deepEqual(spotifyRequests, [embed], 'reopen must preserve the Spotify session');
+    await page.getByRole('button', { name: 'Éteindre la radio ATY' }).press('Enter');
+    await page.locator('iframe[title="Lecteur Spotify · ATY"]').waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Allumer la radio ATY' }).waitFor();
     if (!muted) await page.waitForFunction(() => window.contextsForRadio.every(ctx => ctx.state === 'running'));
     else assert.equal(await page.evaluate(() => window.contextsForRadio.length), 0);
     await page.getByRole('button', { name: '← Retour au comptoir' }).tap();
     assert.equal(await radio.count(), 0);
     await page.getByRole('link', { name: /Nikolas/ }).waitFor();
-    console.log(`PASS ${mode}: Méta GLB, ATY opt-in, HTML dialog and ${muted ? 'silent return' : 'temporary wave mute'}`);
+    console.log(`PASS ${mode}: Méta GLB, ATY opt-in, persistent hologram, power switch and ${muted ? 'silent return' : 'temporary wave mute'}`);
     await phone.close();
   }
 } finally { await browser.close(); }
