@@ -104,7 +104,7 @@ export default function MaxLiberty({ onBack }: Props) {
   }, []);
 
   const perception = active === null ? "off" : intensity;
-  const layer = (file: string) => `${import.meta.env.BASE_URL}assets/living-layers/${file}.svg`;
+  const layer = (file: string) => `${import.meta.env.BASE_URL}assets/living-layers/${file}.svg?v=glow-2`;
   return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty"
     onPointerDown={(event) => {
       if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, [data-interacting]")) return;

@@ -1,8 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 480 270">
-  <defs><linearGradient id="t"><stop stop-color="#c450ff" stop-opacity="0"/><stop offset=".43" stop-color="#ff8bc6"/><stop offset=".72" stop-color="#ffce87"/><stop offset="1" stop-color="#ffce87" stop-opacity="0"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="176" x2="386" y1="220" y2="246">
+      <stop stop-color="#4dd5ee" stop-opacity="0"/><stop offset=".24" stop-color="#6ff6f1"/>
+      <stop offset=".54" stop-color="#a8fff4"/><stop offset=".73" stop-color="#ad8fff"/><stop offset="1" stop-color="#c866fa" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="halo" x="-15%" y="-55%" width="130%" height="210%"><feGaussianBlur stdDeviation="2.7"/></filter>
+    <path id="wood" d="M180 217q34 2 72 9t98 20m-146-22q18 .4 48 8t61 12m-64-4q21 4 41 9m-80-32q16 0 35 4m34 7q24 2 54 11"/>
+  </defs>
   <g fill="none" stroke="url(#t)" stroke-linecap="round">
-    <path d="M182 216q37 1 85 11t89 14m-146-12q29 1 63 9t53 11m-100-14q34 4 55 10t49 11" stroke-width="1.3" opacity=".76"/>
-    <path d="M198 213q36 2 72 8t62 5m-119-3q44 6 68 13" stroke-width="2.8" opacity=".27"/>
+    <use href="#wood" stroke-width="6.4" filter="url(#halo)" opacity=".83"/>
+    <use href="#wood" stroke-width="1.9" opacity=".96"/>
   </g>
-  <g fill="#ffd7a3"><circle cx="244" cy="226" r=".7"/><circle cx="278" cy="232" r=".6"/><circle cx="284" cy="243" r=".8"/><circle cx="308" cy="247" r=".55"/></g>
+  <g fill="#ddfff8">
+    <path d="M252 227l1.2-3.1.9 3.4 3.4 1.1-3.5.75-1.2 2.8-.9-3.2-3.1-1z" opacity=".91"/>
+    <circle cx="229" cy="222" r=".9"/><circle cx="282" cy="237" r="1.15"/><circle cx="303" cy="244" r=".78"/>
+  </g>
 </svg>

@@ -37,7 +37,8 @@ try {
     await page.locator('.max-tablet-hotspot').click();
     await page.getByRole('button',{name:'🍸 Boire'}).click();
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
-    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-wood-life')).opacity)>.41);
+    await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
+      selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84));
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.max-set')).filter.includes('max-cocktail-flow'));
     assert.equal(await page.locator('#max-cocktail-flow feDisplacementMap').getAttribute('scale'),'13');
@@ -54,6 +55,7 @@ try {
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.waitForFunction(()=>document.querySelector('.bl-beach-life')?.naturalWidth>0);
     assert.ok(await loaded(beach));
+    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-beach-life')).opacity)>.84);
     if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-beach-${width}.png`});
 
     await goto('map/?place=rotas');

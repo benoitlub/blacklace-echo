@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="948" height="1536" viewBox="0 0 164 265">
   <defs><linearGradient id="s"><stop stop-color="#65efff" stop-opacity="0"/><stop offset=".48" stop-color="#84ffdf"/><stop offset="1" stop-color="#98d4ff" stop-opacity="0"/></linearGradient></defs>
   <g fill="none" stroke="url(#s)" stroke-linecap="round">
-    <path d="M16 130q7-.9 14 0t12-.25 11 .2 8-.4m-33 3.6q6-.5 11 0t14 0m-20 1.4q8-.4 16 .3" stroke-width=".92"/>
-    <path d="M24 128q8-.8 15 0t13 0m-18 8q5-.2 12 .2" opacity=".5" stroke-width="1.25"/>
+    <path d="M16 130q7-.9 14 0t12-.25 11 .2 8-.4m-33 3.6q6-.5 11 0t14 0m-20 1.4q8-.4 16 .3" stroke-width="1.55"/>
+    <path d="M24 128q8-.8 15 0t13 0m-18 8q5-.2 12 .2" opacity=".74" stroke-width="2.3"/>
   </g>
   <g fill="#8effe0"><circle cx="32" cy="131" r=".6"/><circle cx="41" cy="134" r=".45"/><circle cx="47" cy="129" r=".5"/><circle cx="54" cy="132" r=".45"/></g>
 </svg>
