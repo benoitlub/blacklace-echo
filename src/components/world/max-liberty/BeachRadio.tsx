@@ -102,7 +102,7 @@ export default function BeachRadio({ powered, open, controlsHidden, onOpen, onHi
     {powered && <section id={panelId} className="max-beach-radio-panel" data-visible={shown}
       aria-label="Radio · ATY" aria-hidden={!shown}>
       <div className="max-beach-radio-heading">
-        <a href={artistURL} data-radio-fallback target="_blank" rel="noopener noreferrer">ATY sur Spotify ↗</a>
+        <a href={artistURL} data-radio-fallback target="_blank" rel="noopener noreferrer">Ouvrir ATY sur Spotify ↗</a>
         <button type="button" aria-label="Ranger le lecteur sans couper la musique" onClick={hide}>⌄</button>
       </div>
       {/* Hidden with CSS, not unmounted: the same Spotify session keeps playing. */}
