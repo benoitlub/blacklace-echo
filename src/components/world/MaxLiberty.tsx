@@ -5,13 +5,15 @@ import BeachRadio from "./max-liberty/BeachRadio";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "@/styles/max-liberty.css";
 import "@/styles/blacklace-living-layers.css";
-import { setCocktailPerception } from "./cocktail-perception";
+import { setCocktailPerception, useCocktailPerception } from "./cocktail-perception";
+import { CocktailMotif } from "./CocktailMotif";
+import { cocktailStyle, type CocktailVision } from "./cocktail-visions";
 import { CocktailFlow } from "./CocktailFlow";
 import { makeNikolasScreen, type MusicBands } from "./max-liberty/nikolas-screen";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
 type Props = { onBack: () => void };
-type Cocktail = { name: string; note: string; story: string; vision: string; clue: string };
+type Cocktail = { name: string; note: string; story: string; vision: CocktailVision; clue: string };
 const drinks: Cocktail[] = [
   { name: "La Violette de Feuch", note: "Gin, fraise, citron, Curaçao bleu et Ginger Beer", story: "Le cocktail de la Fée Belette.", vision: "violette", clue: "Une lueur de la Belette traverse les fleurs." },
   { name: "Le Moscomiul", note: "Vermouth blanc, fruit du dragon, citron vert et kombucha", story: "L'élixir cosmique servi dans une tasse de cuivre.", vision: "cosmique", clue: "Une transmission brouillée de Marty murmure : « Mes petites boules à facettes ! »" },
@@ -19,7 +21,6 @@ const drinks: Cocktail[] = [
   { name: "Le Strawberry Feuch", note: "Gin fraise, jus de fraise, Monster Fraise et kombucha citron", story: "Une recette historiquement dégustée, aux proportions non documentées.", vision: "feuch", clue: "Les néons composent un rythme qui n'existait pas." },
   { name: "Le Reboot", note: "Recette fictionnelle du Max Liberty", story: "Une préparation mystérieuse du roman, sans dosage réel.", vision: "reboot", clue: "SATOR · AREPO · TENET · OPERA · ROTAS" },
 ];
-const DURATION = 25000;
 const BAR_PLANES = maxLibertyFront.layers.map(({file,depth}) => [file,depth] as const);
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
 
@@ -33,14 +34,14 @@ export default function MaxLiberty({ onBack }: Props) {
   useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));const restore=()=>{if(window.parent===window&&sessionStorage.getItem('blacklace-fullscreen')==='on'&&!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener('pointerdown',restore,{once:true});document.addEventListener("fullscreenchange",sync);sync();return ()=>{document.removeEventListener("fullscreenchange",sync);document.removeEventListener("pointerdown",restore);};},[]);
   const [dialogueLine, setDialogueLine] = useState(0);
   const [selected, setSelected] = useState(1);
-  const [active, setActive] = useState<number | null>(null);
-  const [visionUntil, setVisionUntil] = useState(0);
+  const effect = useCocktailPerception();
+  const activeDrink = drinks.find(drink => drink.vision === effect?.vision);
   const [scene, setScene] = useState<"bar" | "plage">("bar");
   const [radioOpen, setRadioOpen] = useState(false);
   const [audioStage, setAudioStage] = useState<{ holdAmbience(): () => void } | null>(null);
   useEffect(() => radioOpen ? audioStage?.holdAmbience() : undefined, [radioOpen, audioStage]);
   const [missing, setMissing] = useState(false);
-  const [intensity, setIntensity] = useState<"normal" | "soft" | "off">("normal");
+  const [intensity, setIntensity] = useState<"normal" | "soft" | "off">(effect?.intensity ?? "normal");
   const faceButton = useRef<HTMLButtonElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
@@ -79,27 +80,18 @@ export default function MaxLiberty({ onBack }: Props) {
     detectedFace.current = controller;
     return ()=>{detectedFace.current=undefined;controller.destroy();};
   },[]);
-  const stopEffect = () => { setActive(null); setCocktailPerception("off"); };
-
-  useEffect(() => {
-    if (active === null) return;
-    const timer = window.setTimeout(() => setActive(null), Math.max(0, visionUntil - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [active, visionUntil]);
+  const stopEffect = () => setCocktailPerception("off");
 
   function sip(index: number) {
     setSelected(index);
-    const until = Date.now() + DURATION;
-    setVisionUntil(until);
-    setCocktailPerception(intensity, until);
-    setActive(index);
+    setCocktailPerception(intensity, undefined, drinks[index].vision);
     setDialogueLine(2);
     setTablet(false);
   }
   const dialogue = [
     "Bienvenue au Max Liberty ! Installe-toi, la mer est à toi.",
     "Touche la tablette. Les verres vont apparaître sur le comptoir.",
-    active === null ? "Choisis ton verre. Certaines recettes sont plus anciennes que les souvenirs." : drinks[active].clue,
+    activeDrink?.clue ?? "Choisis ton verre. Certaines recettes sont plus anciennes que les souvenirs.",
   ];
   useEffect(() => {
     const old = document.body.style.overflow;
@@ -107,7 +99,7 @@ export default function MaxLiberty({ onBack }: Props) {
     return () => { document.body.style.overflow = old; };
   }, []);
 
-  const perception = active === null ? "off" : intensity;
+  const perception = effect?.intensity ?? "off";
   const layer = (file: string) => `${import.meta.env.BASE_URL}assets/living-layers/${file}.svg?v=glow-2`;
   return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty"
     onPointerDown={(event) => {
@@ -123,8 +115,9 @@ export default function MaxLiberty({ onBack }: Props) {
     }}
     onPointerLeave={() => { if (!detectedFace.current?.active && !drag.current) move(0, 0); }}>
     <SherlockCaption place="max" />
-    <div ref={world} className={`max-world max-world--${scene}`} data-cocktail-flow={perception} aria-hidden="true">
-      <CocktailFlow id="max-cocktail-flow" normal={perception === "normal"} active={perception !== "off"}/>
+    <div ref={world} className={`max-world max-world--${scene}`} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
+      style={cocktailStyle(effect?.vision, perception)} aria-hidden="true">
+      <CocktailFlow id="max-cocktail-flow" normal={perception === "normal"} vision={effect?.vision}/>
       <div className="max-backdrop" />
       {!missing && <div className="max-set">
         <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
@@ -145,6 +138,7 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>}
       </div>}
       <div className="max-vignette" />
+      {!missing && <CocktailMotif vision={effect?.vision} />}
       <div className="max-floating-title">MAX LIBERTY</div>
     </div>
     <header className="max-header" hidden>
@@ -167,7 +161,7 @@ export default function MaxLiberty({ onBack }: Props) {
       <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setTalk(false); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
       </button>
-      {active !== null && !tablet && <button type="button" className="bl-stop-cocktail" onClick={stopEffect}>Stop effet</button>}
+      {effect && !tablet && <button type="button" className="bl-stop-cocktail" onClick={stopEffect}>Stop effet</button>}
       {tablet && <div className="max-hologram" aria-label="Cocktails holographiques">
         <div className="max-holo-track">
           {drinks.map((drink,i) => <button key={drink.name} className={selected === i ? "max-holo-glass chosen" : "max-holo-glass"} aria-pressed={selected === i} onClick={() => setSelected(i)}>
@@ -193,7 +187,7 @@ export default function MaxLiberty({ onBack }: Props) {
       </div>
       <div className="max-compact-tools" hidden>
         <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
-        <label>Effets <select value={intensity} onChange={e => { const next = e.target.value as typeof intensity; setIntensity(next); if (active !== null) setCocktailPerception(next, visionUntil); }}>
+        <label>Effets <select value={intensity} onChange={e => { const next = e.target.value as typeof intensity; setIntensity(next); if (effect) setCocktailPerception(next, effect.until, effect.vision); }}>
           <option value="normal">Normaux</option><option value="soft">Doux</option><option value="off">Sans effets</option>
         </select></label>
       </div>

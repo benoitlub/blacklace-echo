@@ -23,6 +23,11 @@ on:
       - 'scripts/nikolas-screen-smoke.mjs'
       - 'src/components/world/max-liberty/BeachRadio*'
       - 'scripts/max-beach-radio-smoke.mjs'
+      - 'scripts/living-layers-smoke.mjs'
+      - 'src/components/world/cocktail-*'
+      - 'src/components/world/CocktailFlow.tsx'
+      - 'src/components/world/CocktailMotif.tsx'
+      - 'src/styles/blacklace-living-layers.css'
       - 'src/components/world/RotasPlaza.tsx'
       - 'src/components/world/RotasShopSignal.tsx'
       - 'src/styles/rotas-visit.css'
@@ -66,6 +71,7 @@ jobs:
           node scripts/island-immersion-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
+          node scripts/living-layers-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/rotas-boutique-smoke.mjs
           node scripts/immersion-camera-interiors-smoke.mjs

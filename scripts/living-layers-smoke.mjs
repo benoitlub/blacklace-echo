@@ -24,6 +24,16 @@ try {
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+    const choose = async (label, vision) => {
+      await page.locator('.max-tablet-hotspot').click();
+      await page.getByRole('button', { name: label, exact: true }).click();
+      await page.getByRole('button', { name: '🍸 Boire' }).click();
+      const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
+      const motif = effect.locator('[data-vision-motif="' + vision + '"]');
+      await motif.waitFor();
+      return {color: await motif.evaluate(el=>getComputedStyle(el).color),
+              hue: await effect.evaluate(el=>el.style.getPropertyValue('--bl-hue'))};
+    };
     await goto('map/?place=max');
     const face = page.getByRole('button', { name: '◎ Visage', exact: true });
     await face.click();
@@ -34,8 +44,14 @@ try {
     await horizon.waitFor();
     await page.waitForFunction(()=>document.querySelector('.bl-sea-life')?.naturalWidth>0);
     assert.ok(await opacity(horizon)<.32 && await opacity(wood)===0);
-    await page.locator('.max-tablet-hotspot').click();
-    await page.getByRole('button',{name:'🍸 Boire'}).click();
+    const visions = [
+      ['La Violette de Feuch', 'violette'], ['La Fée Belette Kombuchée', 'floraison'],
+      ['Le Strawberry Feuch', 'feuch'], ['Le Reboot', 'reboot'], ['Le Moscomiul', 'cosmique'],
+    ];
+    const palettes = [];
+    for (const [label, vision] of visions) palettes.push(await choose(label, vision));
+    assert.equal(new Set(palettes.map(p=>p.color)).size, 5);
+    assert.equal(new Set(palettes.map(p=>p.hue)).size, 5);
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
     await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
       selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84));
@@ -53,6 +69,7 @@ try {
     await page.locator('.max-beach-marker').click();
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
+    await page.locator('.max-world--plage [data-vision-motif="cosmique"]').waitFor();
     await page.waitForFunction(()=>document.querySelector('.bl-beach-life')?.naturalWidth>0);
     assert.ok(await loaded(beach));
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.bl-beach-life')).opacity)>.84);
@@ -61,16 +78,22 @@ try {
     await goto('map/?place=rotas');
     const mural = page.locator('.bl-rotas-life');
     await mural.and(page.locator('[data-perception=normal]')).waitFor();
+    const rotasVision = page.locator('.rotas-visit[data-cocktail-vision="cosmique"]');
+    await rotasVision.locator('[data-vision-motif="cosmique"]').waitFor();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await rotasVision.locator('.bl-motif-art').evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.ok(!(await rotasVision.locator('.rv-scene:not(.bl-rotas-life)').first().evaluate(el=>getComputedStyle(el).filter)).includes('rotas-cocktail-flow'));
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await page.waitForFunction(()=>document.querySelector('.bl-rotas-life')?.naturalWidth>0);
     assert.ok(await loaded(mural));
     assert.equal(await mural.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-rotas-${width}.png`});
     await goto('map/?place=max');
-    await page.locator('.max-tablet-hotspot').click();
-    await page.getByRole('button',{name:'🍸 Boire'}).click();
+    await page.locator('.max-world [data-vision-motif="cosmique"]').waitFor();
     await page.getByRole('button',{name:'Stop effet'}).click();
     await goto('map/?place=rotas');
     await mural.and(page.locator('[data-perception=off]')).waitFor();
+    assert.equal(await page.locator('[data-vision-motif]').count(),0);
     // Rotas can revalidate the cached SVG (304) on the return visit; still require a decoded image.
     await mural.evaluate(img => img.decode());
     assert.ok(await loaded(mural));

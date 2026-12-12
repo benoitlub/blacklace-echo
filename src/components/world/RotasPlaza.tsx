@@ -5,6 +5,8 @@ import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
 import "@/styles/blacklace-living-layers.css";
 import { useCocktailPerception } from "./cocktail-perception";
+import { CocktailMotif } from "./CocktailMotif";
+import { cocktailStyle } from "./cocktail-visions";
 import { CocktailFlow } from "./CocktailFlow";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
@@ -83,7 +85,8 @@ const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [sceneId, setSceneId] = useState<SceneId>(() => new URLSearchParams(location.search).get("room") === "librairie" ? "bookshop" : "square");
-  const perception = useCocktailPerception();
+  const effect = useCocktailPerception();
+  const perception = effect?.intensity ?? "off";
   const scene = SCENES[sceneId];
   const sceneArt = `${import.meta.env.BASE_URL}${sceneId === "bookshop" ? "feuch-institute/assets/livres.webp" : `assets/rotas/${sceneId}.webp`}`;
   const [encounterResidents, setEncounterResidents] = useState<RotasResident[] | null>(null);
@@ -270,7 +273,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
-      data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception}
+      data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
+      style={cocktailStyle(effect?.vision, perception)}
       className={`rotas-visit ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
         if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
@@ -282,7 +286,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         }
       }}>
       <SherlockCaption place="rotas" />
-      <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} active={perception !== "off"}/>
+      <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} vision={effect?.vision}/>
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
         onPointerLeave={() => { if (!pointers.current.size && !face.current?.active) resetLook(); }}
@@ -293,6 +297,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           if (["+", "=", "-", "Home"].includes(event.key)) { event.preventDefault(); if (event.key === "Home") reset(); else zoom(event.key === "-" ? -.25 : .25); }
         }}>
         <div key={sceneId} className="rv-floating-title" aria-hidden="true">{scene.title}</div>
+        {!imageError && !imageLoading && (sceneId === "square" || sceneId === "market" || sceneId === "coast") &&
+          <CocktailMotif vision={effect?.vision}/>}
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneId} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
