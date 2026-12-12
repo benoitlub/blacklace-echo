@@ -26,6 +26,20 @@ try {
     await page.clock.runFor(9500);
     assert.equal(await visit.getAttribute('data-quiet'), 'true');
     const tap = async item => profile.hasTouch ? item.tap() : item.click();
+    await tap(page.getByRole('button', { name: 'Librairie de Rotas', exact: true }));
+    const bookshop = page.getByRole('region', {name:'La librairie'});
+    await bookshop.waitFor();
+    await page.locator('img.rv-scene').first().evaluate(img => img.decode());
+    for (const [title, asin] of [['Chroniques du Feuch', 'B0HVQ38HNN'], ['La Grammaire du réel', 'B0HVQ7Z5BB']]) {
+      const book = bookshop.getByRole('link', {name:new RegExp(title)});
+      assert.equal(await book.getAttribute('href'), 'https://www.amazon.fr/dp/'+asin);
+      assert.equal(await book.getAttribute('target'), '_blank');
+    }
+    assert.equal(new URL(page.url()).searchParams.get('room'),'librairie');
+    await tap(bookshop.getByRole('button', {name:'← La place'}));
+    await visit.and(page.locator('[data-scene="square"]')).waitFor();
+    assert.equal(new URL(page.url()).searchParams.has('room'),false);
+    await page.clock.runFor(9500);
     await tap(page.getByRole('button', { name: /Rue des boutiques/, exact: false }));
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
     const exterior = page.locator('img.rv-scene').first();
@@ -59,7 +73,7 @@ try {
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
     assert.equal(await video.count(), 0, 'leaving the boutique unmounts the screen');
     assert.deepEqual(errors, []);
-    console.log(`PASS ${name}: enter in quiet mode, shop scene and real clip, return`);
+    console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop and return`);
     await context.close();
   }
 } finally { await browser.close(); }

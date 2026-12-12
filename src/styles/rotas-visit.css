@@ -189,3 +189,32 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rotas-visit .rv-footer>button,.rotas-visit .rv-footer summary{min-width:44px;min-height:44px;padding-inline:6px;white-space:nowrap}
 .rotas-visit .rv-floating-title{left:16px!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px);width:calc(100% - 32px);transform:translate(calc(var(--rv-face-x,0)*5px),calc(var(--rv-face-y,0)*4px))!important}
 @media(max-width:430px){.rotas-visit .rv-footer{gap:4px}.rotas-visit .rv-footer summary,.rotas-visit .rv-footer>button{font-size:11px!important}.rotas-visit .rv-camera output{display:none}}
+
+/* In-world entrance and a readable shelf, separate from the Pro.Hibited shop. */
+.rotas-visit[data-quiet=true] .rv-hotspot.rv-bookshop-door,
+.rotas-visit .rv-hotspot.rv-bookshop-door { opacity:1; pointer-events:auto; }
+.rotas-visit .rv-hotspot.rv-bookshop-door strong {
+  opacity:1; color:#ffeec5; background:#123331e8; border:1px solid #dfc18c77;
+  border-radius:999px; padding:4px 8px; white-space:nowrap; text-shadow:none;
+}
+.rotas-visit[data-scene="bookshop"] :is(.bl-resident-markers,.rv-floating-title) { display:none; }
+.rotas-visit[data-scene="bookshop"] .rv-footer[hidden] { display:none; }
+.rv-bookshop {
+  position:absolute; z-index:20; inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;
+  width:min(660px, calc(100% - 24px)); max-height:72dvh; margin-inline:auto; overflow:auto;
+  padding:clamp(12px,2.1vw,22px); border:1px solid #e8c99470; border-radius:16px;
+  background:linear-gradient(145deg,#102825f5,#20201cf5); color:#fff1d2;
+  box-shadow:0 12px 40px #190e08b3; overscroll-behavior:contain;
+}
+.rv-bookshop-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.rv-bookshop-heading h2 { margin:2px 0 8px; font-size:clamp(19px,4.7vw,32px); line-height:1.04; }
+.rv-bookshop-heading p { margin:0; color:#f2d89e; font-size:.72rem; letter-spacing:.13em; }
+.rv-bookshop-heading button { padding:5px 9px; font-size:.83rem; white-space:nowrap; }
+.rv-book-shelf { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.rv-book-shelf a { display:flex; align-items:center; gap:9px; min-height:64px; padding:6px; border:1px solid #e4c99265;
+  border-radius:9px; background:#f7ecd5; color:#251f18; text-decoration:none; line-height:1.1; }
+.rv-book-shelf a:hover,.rv-book-shelf a:focus-visible { outline:2px solid #ffdc93; outline-offset:2px; background:#fff6e2; }
+.rv-book-shelf strong { display:block; font-size:clamp(.77rem,2.8vw,1.04rem); overflow-wrap:anywhere; }
+.rv-book-shelf small { display:block; margin-top:4px; font: .67rem system-ui,sans-serif; color:#594636; }
+.rv-book-spine { display:grid; place-items:center; flex:0 0 22px; align-self:stretch; color:#fff5df;
+  border-radius:3px 1px 1px 3px; background:var(--book-ink); font-size:.82rem; }
