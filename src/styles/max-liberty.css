@@ -27,7 +27,8 @@
 .max-dialogue p{margin:8px 0}
 .max-compact-tools{justify-self:end;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#0c171bd9;border-radius:12px;padding:10px}
 .max-compact-tools select{background:#173949;color:white;border:1px solid #9ddfff;border-radius:7px;padding:6px}
-@keyframes max-holo-rise{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Fade the artwork without moving drink controls while the menu opens. */
+@keyframes max-holo-rise{from{opacity:0}to{opacity:1}}
 @media(max-width:700px){.max-bottom--immersive{position:absolute;display:flex;flex-direction:column-reverse;align-items:stretch;bottom:0;margin:0 8px 8px;padding:0;gap:6px}.max-dialogue{padding:8px;font-size:.83rem}.max-dialogue-portrait{width:42px;min-width:42px;height:54px;font-size:1.4rem}.max-compact-tools{align-self:flex-end;font-size:.8rem;padding:6px}.max-counter-stage{bottom:35%;width:96vw}.max-holo-glass{flex-basis:92px;padding:7px 3px}.max-glass{width:32px;height:43px}.max-hologram{padding:6px}.max-header{position:relative}.max-header button{padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){.max-hologram{animation:none}}
 
