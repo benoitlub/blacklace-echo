@@ -56,14 +56,10 @@
 /* The effect is visible even on mobile with audio disabled. It never warps controls. */
 .bl-cocktail-defs { position:absolute; width:0; height:0; pointer-events:none; }
 .max-world { --bl-saturation: 1; --bl-hue: 0deg; }
-.max-world[data-cocktail-flow="normal"] { --bl-saturation: 1.33; --bl-hue: -23deg; }
-.max-world[data-cocktail-flow="soft"] { --bl-saturation: 1.17; --bl-hue: -11deg; }
 .max-world > .max-set {
   filter: saturate(var(--bl-saturation)) hue-rotate(var(--bl-hue));
   transition: filter .85s ease;
 }
-.rotas-visit[data-cocktail-flow="normal"] { --bl-rv-saturation: 1.29; --bl-rv-hue: -18deg; }
-.rotas-visit[data-cocktail-flow="soft"] { --bl-rv-saturation: 1.15; --bl-rv-hue: -8deg; }
 .rotas-visit:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
   filter: saturate(var(--bl-rv-saturation)) hue-rotate(var(--bl-rv-hue));
 }
@@ -100,3 +96,28 @@
 }
 .max-face-local[aria-pressed="true"] { border-color: #9af9f0; color: #b7ffea; }
 .max-face-local:focus-visible { outline: 2px solid #9af9f0; outline-offset: 3px; }
+
+/* Profile drawings frame the central scene on both phone crops, but never cover its controls. */
+.bl-cocktail-motif {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: min(76vw, 560px);
+  height: min(96%, 690px);
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+  opacity: .85;
+  color: var(--bl-vision-ink);
+}
+.rv-viewport > .bl-cocktail-motif { z-index: 1; opacity: .65; }
+[data-cocktail-flow="soft"] .bl-cocktail-motif { opacity: .35; }
+.bl-motif-art { stroke: currentColor; filter: drop-shadow(0 0 3px currentColor); }
+.bl-motif-accent { stroke: var(--bl-vision-accent); }
+.bl-motif-lettering { fill: currentColor; stroke: none; font: 10px Georgia, serif; letter-spacing: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .bl-motif-art { animation: bl-motif-drift var(--bl-vision-beat, 8s) ease-in-out infinite alternate; }
+  [data-vision-motif="floraison"] .bl-motif-art { animation-direction: alternate-reverse; }
+  @keyframes bl-motif-drift { from { transform: translate(0, -2px); } to { transform: translate(0, 3px); } }
+}
