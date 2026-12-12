@@ -19,6 +19,30 @@ const greeting = [
 ];
 
 try {
+  // Direct Max Liberty deep link, matching Android browser entry. A real tap
+  // must still work when the automatic quiet mode hides floating hotspots.
+  for (const [orientation, width, height] of [['portrait', 393, 851], ['paysage', 851, 393]]) {
+    const phone = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const direct = await phone.newPage();
+    await direct.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: false } }));
+    await direct.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [], residents: [] } }));
+    await direct.goto(base + 'map?place=max');
+    await direct.locator('.max-world--bar .max-master').evaluate(image => image.decode());
+    const visit = direct.locator('.max-visit');
+    await visit.evaluate(node => { node.dataset.quiet = 'true'; });
+    const toBeach = direct.getByRole('button', { name: 'Bar côté plage →', exact: true });
+    const hit = await toBeach.boundingBox();
+    assert.ok(hit && hit.height >= 44 && hit.x >= 0 && hit.y >= 0 &&
+      hit.x + hit.width <= width && hit.y + hit.height <= height, 'beach button in viewport with 44 px tap target');
+    assert.equal(await toBeach.evaluate(node => getComputedStyle(node).opacity), '1');
+    await toBeach.tap();
+    await direct.locator('.max-world--plage img.max-master[src$="/bar-plage.webp"]').evaluate(image => image.decode());
+    const toCounter = direct.getByRole('button', { name: '← Retour au comptoir', exact: true });
+    await toCounter.tap();
+    await direct.locator('.max-world--bar .max-master').evaluate(image => image.decode());
+    await phone.close();
+    console.log(`PASS ${orientation}: direct Max Liberty → plage → comptoir, même en mode calme`);
+  }
   for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 393, 851]]) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: name === 'mobile', isMobile: name === 'mobile' });
     await context.addInitScript(realCamera => {
