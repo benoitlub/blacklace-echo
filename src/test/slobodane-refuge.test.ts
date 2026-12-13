@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 // Pure local state: the tasting menu never writes to the collection.
-// @ts-expect-error Public scene scripts are loaded directly in the browser.
 import { createTasting, MIXTURES } from '../../public/slobodane-refuge.js';
 
 describe('Slobodane tasting', () => {
