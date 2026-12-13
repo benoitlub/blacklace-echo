@@ -8,6 +8,7 @@ import { loadDialogues, appendDialogue } from "./dialogue-persistence";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
 import { decideAloisiaAmbience } from "./aloisia-decision";
+import { visitorDialogue } from "./visitor-dialogue";
 import { publicResidentProjection } from "./resident-projection";
 
 export interface SherlockBindings {
@@ -17,6 +18,8 @@ export interface SherlockBindings {
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
   SHERLOCK_WORLD_TIMEZONE?: string;
+  VISITOR_DIALOGUE_ENABLED?: string;
+  VISITOR_DIALOGUE_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
 }
 
 function json(value: unknown, status = 200): Response {
@@ -43,6 +46,22 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "sherlock", status: env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? "configured" : "unavailable" },
         env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? 200 : 503);
+    }
+    if (url.pathname === "/api/sherlock/visitor-dialogue") {
+      const origin=request.headers.get("origin");
+      if(!origin || origin!==env.SHERLOCK_PUBLIC_ORIGIN)return json({error:"Forbidden"},403);
+      const headers={"access-control-allow-origin":origin,"vary":"Origin","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type","cache-control":"no-store"};
+      if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+      const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{...headers,"content-type":"application/json"}});
+      if(request.method!=="POST")return reply({error:"Method not allowed"},405);
+      if(env.VISITOR_DIALOGUE_ENABLED!=="true"||!env.OCTOPUS||!env.VISITOR_DIALOGUE_LIMIT)return reply({error:"Dialogue unavailable"},503);
+      try {
+        const ip=request.headers.get("cf-connecting-ip");
+        if(!ip||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:ip})).success||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:"global"})).success)return reply({error:"Rate limited"},429);
+        if(Number(request.headers.get("content-length")||0)>4096)return reply({error:"Too large"},413);
+        const raw=await request.text();if(raw.length>4096)return reply({error:"Too large"},413);
+        return reply(await visitorDialogue(env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,JSON.parse(raw)));
+      }catch{return reply({error:"Dialogue unavailable"},503);}
     }
     // Authenticated, server-side decision using Sherlock's persisted world state.
     if (request.method === "POST" && url.pathname === "/api/aloisia/decide") {
