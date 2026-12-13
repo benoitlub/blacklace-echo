@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: 52d74ce088de7e8f50cc91c1f3dd48a9b9c5e6df
+          ref: 5ee6110fe4b224f2882b06b1804f84be4d58402c
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -81,3 +81,4 @@ jobs:
           grep -q "Tester le rythme" /tmp/subrosa-shipped.js
           grep -q "Activer le dépôt" /tmp/subrosa-shipped.js
           grep -q "Recomposer l" /tmp/subrosa-shipped.js
+          grep -q "Résonance Photism" /tmp/subrosa-shipped.js
