@@ -1,3 +1,4 @@
+import { mountVisitorDialogue } from './visitor-dialogue.js';
 import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction } from './resident-dialogues.js';
 
@@ -35,17 +36,18 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   box.append(markers,panel,notice);
   let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
   const answers=new Map();
+  const chat=mountVisitorDialogue(panel,{character:()=>selected,place:currentPlace,onReply:text=>{reply.textContent=text;answers.set(selected,text);},endpoint:url?new URL('visitor-dialogue',url).href:undefined});
   function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
   function currentPlace(){return typeof place==='function'?place():place;}
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
   function closePanel(restore=true){
-    selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
+    chat.reset();selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
     if(restore){render();const button=[...markers.children].find(node=>node.dataset.resident===opener?.dataset.resident);(showMarkers ? button : returnFocus?.())?.focus();}
   }
   close.onclick=()=>closePanel();
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closePanel();}});
   function show(row,button){
-    selected=row.id;opener=button;notice.textContent='';
+    chat.reset();selected=row.id;opener=button;notice.textContent='';
     markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded',String(node===button)));
     const profile=RESIDENT_CONVERSATIONS[row.id];
     title.textContent=RESIDENT_NAMES[row.id];panel.querySelector('.bl-panel-portrait')?.remove();if(profile.portrait){const img=element('img','bl-panel-portrait');img.src=new URL('assets/rotas/Characters/'+profile.portrait,base).href;img.alt='';img.onerror=()=>img.remove();titlebar.prepend(img);}panel.setAttribute('aria-label',`Rencontre avec ${title.textContent}`);
@@ -115,5 +117,5 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   void refresh();const timer=setInterval(refresh,15000);
   window.addEventListener('hashchange',changed);document.addEventListener('visibilitychange',refresh);
   function open(id){const row=here().find(row=>row.id===id);const button=[...markers.children].find(node=>node.dataset.resident===id);if(!row||!button||!RESIDENT_CONVERSATIONS[id])return false;show(row,button);return true;}
-  return {refresh,open,destroy(){alive=false;request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();}};
+  return {refresh,open,destroy(){alive=false;chat.destroy();request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();}};
 }
