@@ -4,7 +4,7 @@ const personas: Record<string,string> = {
 export async function visitorDialogue(send: typeof fetch, input: unknown) {
  if(!input || typeof input!=="object")throw Error("Invalid input");
  const v=input as Record<string,unknown>;
- if(typeof v.character!=="string"||!Object.hasOwn(personas,v.character)||typeof v.message!=="string"||!v.message.trim()||v.message.length>600)throw Error("Invalid input");
+ if(typeof v.character!=="string"||!Object.prototype.hasOwnProperty.call(personas,v.character)||typeof v.message!=="string"||!v.message.trim()||v.message.length>600)throw Error("Invalid input");
  const registry=await send("https://octopus.internal/adapters");
  if(!registry.ok)throw Error("Registry unavailable");
  const catalog=await registry.json() as {adapters?:{id:string;capabilities:string[]}[]};
