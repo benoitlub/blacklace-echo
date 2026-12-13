@@ -16,15 +16,15 @@ export function profileFor(item) {
   return /belette|ludmila|turquoise/i.test(item.name) ? 'belette' : item.kind === 'mushroom' ? 'feuch' : 'sator';
 }
 export function createCollectionSession({ storage, now = Date.now, onChange = () => {} }) {
-  let profiles = [], started = 0, until = 0, intensity = .7, generation = 0, rampFrom = 0;
-  function stop() { profiles = []; started = until = rampFrom = 0; generation++; onChange(); }
+  let profiles = [], started = 0, until = 0, intensity = .7, generation = 0, rampFrom = 0, mushrooms = 0;
+  function stop() { profiles = []; started = until = rampFrom = 0; mushrooms = 0; generation++; onChange(); }
   function snapshot() {
     const time = now();
     if (until && time >= until) stop();
     const remaining = Math.max(0, until - time);
     const rise = Math.min(1, Math.max(0, (time - started) / 2800));
     const fall = Math.min(1, remaining / 12000);
-    return { profiles: [...profiles], remaining, intensity, generation,
+    return { profiles: [...profiles], remaining, intensity, generation, mushrooms, trance: mushrooms >= 3,
       amount: profiles.length ? intensity * (rampFrom + (1 - rampFrom) * rise * rise * (3 - 2 * rise)) * fall * fall * (3 - 2 * fall) : 0 };
   }
   return {
@@ -40,6 +40,7 @@ export function createCollectionSession({ storage, now = Date.now, onChange = ()
       }
       // Expired profiles must not combine with a new object.
       const previous = snapshot();
+      if (item.kind === 'mushroom') mushrooms++;
       rampFrom = intensity ? previous.amount / intensity : 0;
       const profile = profileFor(item);
       if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile];
