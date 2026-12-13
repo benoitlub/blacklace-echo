@@ -41,7 +41,7 @@ let artifact=null,artifactUntil=0,activeProfiles=new Set();const secrets={forest
 const collection=sharedCollection||createCollectionSession({storage:localStorage});
 const slobodane=mountSlobodane(stage,{scene:()=>world.dataset.scene,witnessedTrance:()=>collection.snapshot().trance});
 const standaloneBag=sharedCollection?null:mountCollectionUI(document,collection);
-const standaloneLiquid=sharedCollection?null:mountLiquidScenery(document,collection);
+const standaloneLiquid=sharedCollection?null:mountLiquidScenery(document,collection,()=>music.sample());
 document.querySelector('#collection').hidden=true;document.querySelector('#collection-panel').remove();
 function stopArtifact(){collection.stop();artifact=null;activeProfiles.clear();artifactUntil=0;secret.hidden=true;revelation.hidden=true;music.setArtifact?.(null)}
 

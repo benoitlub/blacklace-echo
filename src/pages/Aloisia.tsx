@@ -50,12 +50,6 @@ function factualWorldAnswer(question: string, entries: PublicWorldEntry[]): stri
   return null;
 }
 
-const fallbackReplies = [
-  "Je garde ce fragment. Il rejoindra la brume avant la prochaine marée.",
-  "Reçu. La clairière SATOR s'en souvient déjà.",
-  "Je laisse le signal mariner. Aloisia ne répond jamais frontalement.",
-  "Ton idée est notée dans la mémoire locale. Elle remontera plus tard.",
-];
 
 const Aloisia = () => {
   const [history, setHistory] = useState<Msg[]>(() => {
@@ -104,24 +98,18 @@ const Aloisia = () => {
     const factual = factualWorldAnswer(content, worldEntries);
     if (factual) return factual;
     try {
-      const ctx = history.slice(-10).map((m) => `${m.role}: ${m.content}`).join("\n");
-      const world = worldEntries.slice(-20).map(entry => describeWorldEntry(entry).text).join("\\n");
-      const r = await fetch("/.netlify/functions/aloisia-chat", {
+      const r = await fetch("https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: content, context: ctx, worldContext: world }),
+        body: JSON.stringify({ character: "aloisia", place: "institute", message: content }),
+        signal: AbortSignal.timeout(15000),
       });
       if (!r.ok) throw new Error("offline");
       const data = await r.json();
-      return data.reply || "Le signal est revenu vide.";
+      if(data.source !== "octopus" || data.model !== "qwen" || typeof data.reply !== "string") throw new Error("unverified");
+      return data.reply;
     } catch {
-      if (worldEntries.length) {
-        const q = content.toLowerCase();
-        const moved = worldEntries.filter(entry => entry.kind === "moved");
-        const relevant = q.includes("déplac") || q.includes("boug") || q.includes("qui") ? moved : worldEntries;
-        if (relevant.length) return relevant.slice(-6).map(entry => describeWorldEntry(entry).text).join(" ");
-      }
-      return fallbackReplies[Math.floor(Math.random() * fallbackReplies.length)];
+      return "Le dialogue libre est indisponible. Je peux encore répondre aux questions sur les événements enregistrés de l’île.";
     }
   }
 
@@ -179,13 +167,13 @@ const Aloisia = () => {
               </div>
             </div>
             <div className="aloisia-note">
-              Clé Mistral protégée côté Netlify Function : ne jamais la mettre dans le code en clair. Si la fonction n'est pas branchée, Aloisia répond depuis sa mémoire locale.
+              Dialogue libre via Sherlock et Octopus, avec contrôle de Qwen. Les événements enregistrés restent consultables sans modèle.
             </div>
           </aside>
 
           <section className="aloisia-chat-panel">
             <div className="aloisia-chat-header">
-              <span><span className="live-dot" />CANAL PRIVÉ // SHERLOCK {worldEntries.length ? "CONNECTÉ" : "EN ATTENTE"} // MÉMOIRE LOCALE ACTIVE</span>
+              <span><span className="live-dot" />ALOISIA // SHERLOCK {worldEntries.length ? "CONNECTÉ" : "EN ATTENTE"} // MÉMOIRE LOCALE ACTIVE</span>
               <button type="button" onClick={clearAll}>Effacer</button>
             </div>
             <div className="aloisia-messages" ref={listRef}>

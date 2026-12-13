@@ -4,12 +4,13 @@ import { createTasting, MIXTURES } from '../../public/slobodane-refuge.js';
 
 describe('Slobodane tasting', () => {
   it('only serves a selected mixture after an explicit taste', () => {
-    const t = createTasting(() => 4200);
+    let now = 4200;
+    const t = createTasting(() => now);
     expect(t.active()).toBeNull();
     expect(t.taste('invalid')).toBeNull();
     expect(t.active()).toBeNull();
-    for (const id of ['roots', 'echo', 'mirror']) expect(t.taste(id).item.id).toBe(id);
-    expect(new Set(MIXTURES.map((m: {id:string}) => m.id)).size).toBe(3);
+    for (const id of ['roots', 'echo', 'mirror', 'photism']) { expect(t.taste(id).item.id).toBe(id); now += 45000; }
+    expect(new Set(MIXTURES.map((m: {id:string}) => m.id)).size).toBe(4);
   });
   it('clears immediately or expires after 25 seconds', () => {
     let time = 0;
@@ -19,7 +20,12 @@ describe('Slobodane tasting', () => {
     expect(t.active()?.item.id).toBe('roots');
     time++;
     expect(t.active()).toBeNull();
+    expect(t.phase()).toBe('rest');
+    expect(t.taste('echo')).toBeNull();
+    time = 45000;
     t.taste('echo'); t.stop();
     expect(t.active()).toBeNull();
+    expect(t.phase()).toBe('rest');
+    expect(t.taste('photism')).toBeNull();
   });
 });

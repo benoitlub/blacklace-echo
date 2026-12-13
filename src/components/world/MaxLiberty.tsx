@@ -1,3 +1,4 @@
+import VisitorDialogue from "./VisitorDialogue";
 import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
@@ -181,7 +182,7 @@ export default function MaxLiberty({ onBack }: Props) {
     <div className="max-bottom max-bottom--immersive" hidden={!talk}>
       <div className="max-host max-dialogue" aria-live="polite">
         <div className="max-dialogue-portrait" aria-hidden="true">🍹</div>
-        <div><button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button><strong>MAX · Barman du Max Liberty</strong><p>{dialogue[dialogueLine]}</p>
+        <div><button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button><strong>MAX · Barman du Max Liberty</strong><p>{dialogue[dialogueLine]}</p>{talk&&<VisitorDialogue character="max" place="max"/>}
           <div className="max-dialogue-actions">
             {dialogueLine < 2 && <button onClick={() => setDialogueLine(value => value + 1)}>Continuer →</button>}
             <button onClick={() => { setTablet(true); setTalk(false); setDialogueLine(1); }}>Voir les cocktails</button>

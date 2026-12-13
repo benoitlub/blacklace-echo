@@ -17,3 +17,7 @@
 
 /* Keep captions above the bottom toolbar, including in landscape. */
 [data-live-dialogue-box],:is(.rotas-visit .rv-note,.bl-resident-encounters .bl-resident-panel,.max-clean .max-dialogue){bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px)!important;max-height:min(42dvh,calc(100dvh - 144px))!important;overflow:auto}
+
+/* Shared visitor conversation strip, including the refuge. */
+.sl-menu[open]{position:fixed;inset:auto 0 calc(max(12px,env(safe-area-inset-bottom)) + 58px);margin:0 auto;width:min(760px,88vw);max-height:42dvh;overflow:auto;background:linear-gradient(90deg,transparent,#081c23eb 10%,#081c23eb 90%,transparent);border:0;border-radius:0;box-shadow:none;text-align:center;padding:10px 24px;color:#fff0d0}
+.sl-menu::backdrop{background:transparent}.sl-menu h2{font:700 13px system-ui;letter-spacing:.08em}.sl-menu .sl-cards,.sl-menu .sl-actions{justify-content:center}.sl-menu button{min-height:44px;background:transparent;color:#ffe9b7;border:0;border-bottom:1px solid #e8c68a66;border-radius:0}.sl-menu button:disabled{opacity:.45}.bl-dialogue-input{display:flex;gap:6px;align-items:center;margin:8px 0}.bl-dialogue-input input{flex:1;min-width:0;background:#081c23;color:#fff0d0;border:1px solid #e8c68a66;border-radius:8px;padding:10px;font:16px system-ui}.bl-dialogue-input button{flex-shrink:0}
