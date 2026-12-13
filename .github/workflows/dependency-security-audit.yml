@@ -29,6 +29,8 @@ jobs:
           all=$?
           echo "Production audit exit: $prod; full audit exit: $all"
           node -e 'for(const p of ["audit-production.json","audit-all.json"]){const a=JSON.parse(require("fs").readFileSync(p));if(!a.metadata?.vulnerabilities)throw Error("Audit unavailable: "+p);console.log(p,JSON.stringify(a.metadata.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities||{}))if(["critical","high"].includes(v.severity))console.log(n,v.severity,JSON.stringify(v.fixAvailable));}'
+      - name: Reject critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=critical
       - uses: actions/upload-artifact@v4
         if: always()
         with:
