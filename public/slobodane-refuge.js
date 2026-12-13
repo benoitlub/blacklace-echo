@@ -2,6 +2,7 @@ const LENGTH = 25000;
 export const MIXTURES = Object.freeze([
   { id: 'roots', name: 'Sève des racines', note: 'Des lumières sous les pas.', reply: 'Ne regarde pas les arbres. Regarde ce qui les relie.' },
   { id: 'echo', name: 'Brume à rebours', note: 'Le refuge prend du retard sur toi.', reply: 'Bouge un peu. Puis attends que le refuge te rattrape.' },
+  { id: 'photism', name: 'La spéciale Slobodane', note: 'La cabane se liquéfie au rythme de sa musique.', reply: 'Écoute les murs. Ils ont trouvé leur propre rythme.' },
   { id: 'mirror', name: 'L’Œil de la flaque', note: 'Un reflet qui n’obéit plus.', reply: 'La flaque te regarde aussi. Essaie de ne pas cligner le premier.' },
 ]);
 
@@ -22,6 +23,7 @@ export function createTasting(now = Date.now) {
 const VISIONS = {
   roots: '<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMax slice"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M518 287Q500 352 460 385T360 439Q291 472 245 526T46 635M511 307Q547 376 588 410T716 462Q827 494 957 591M465 382Q436 426 432 470T470 562L480 650M357 443Q312 440 252 462T107 477M246 524Q193 542 159 585M587 411Q595 445 566 473T558 551L620 643M716 461Q727 519 711 555L717 649M812 508Q878 516 905 502" stroke-width="3"/><path d="M425 451L367 496L346 559M564 485L513 503L497 551M709 552L656 590M830 531L831 576L892 627M200 560L94 580" stroke-width="1.25"/></g></svg>',
   echo: '',
+  photism: '',
   mirror: '<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="sl-iris"><stop stop-color="#f8ffe3"/><stop offset=".46" stop-color="#85d8d1"/><stop offset=".72" stop-color="#785597"/><stop offset="1" stop-color="#1b153b"/></radialGradient></defs><g transform="translate(507 490)"><ellipse rx="199" ry="76" fill="#141b36" fill-opacity=".72" stroke="#9bdde0" stroke-width="2"/><ellipse rx="174" ry="58" fill="none" stroke="#9bdde0" stroke-opacity=".6"/><path d="M-131 2Q0-89 131 2Q0 77-131 2Z" fill="url(#sl-iris)"/><g class="sl-gaze"><ellipse cy="0" rx="31" ry="32" fill="#12122a"/><circle cx="-10" cy="-12" r="8" fill="#f3fff2"/></g><path d="M-184 16Q0 42 184 16M-149 37Q0 52 149 37" fill="none" stroke="#c4f9ef" stroke-opacity=".55"/></g></svg>',
 };
 
@@ -71,6 +73,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   function clearVision() {
     win.clearTimeout(expiry); tasting.stop();
     delete world.dataset.slobodaneVision;
+    delete world.dataset.slobodaneStarted;
     aside.replaceChildren();
     stop.hidden = true;
   }
@@ -86,7 +89,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   host.onclick = () => {
     if (scene() !== 'refuge') return;
     dialogue.textContent = witnessedTrance()
-      ? 'Tu as déjà vu la forêt changer. Assieds-toi : j’ai trois façons de lui faire perdre ses bonnes manières.'
+      ? 'Tu as déjà vu la forêt changer. Assieds-toi : j’ai plusieurs façons de lui faire perdre ses bonnes manières.'
       : served ? 'Tu reviens ? Goûte autre chose. La cabane ne réagit jamais deux fois de la même façon.'
       : 'Assieds-toi. Je peux te servir quelque chose, si tu veux. Ce n’est pas toi que mes mixtures changent : c’est la cabane.';
     select(); dialog.showModal();
@@ -100,6 +103,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     if (!effect) return;
     served = true;
     world.dataset.slobodaneVision = effect.item.id;
+    world.dataset.slobodaneStarted = String(clock());
     aside.innerHTML = VISIONS[effect.item.id];
     if (effect.item.id === 'echo') {
       const src = world.querySelector('[data-layer="far"]')?.getAttribute('src');
