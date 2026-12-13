@@ -1,0 +1,121 @@
+const LENGTH = 25000;
+export const MIXTURES = Object.freeze([
+  { id: 'roots', name: 'Sève des racines', note: 'Des lumières sous les pas.', reply: 'Ne regarde pas les arbres. Regarde ce qui les relie.' },
+  { id: 'echo', name: 'Brume à rebours', note: 'Le refuge prend du retard sur toi.', reply: 'Bouge un peu. Puis attends que le refuge te rattrape.' },
+  { id: 'mirror', name: 'L’Œil de la flaque', note: 'Un reflet qui n’obéit plus.', reply: 'La flaque te regarde aussi. Essaie de ne pas cligner le premier.' },
+]);
+
+export function createTasting(now = Date.now) {
+  let active = null;
+  return {
+    active() { if (active && now() >= active.until) active = null; return active; },
+    taste(id) {
+      const item = MIXTURES.find(m => m.id === id);
+      if (!item) return null;
+      active = { item, until: now() + LENGTH };
+      return active;
+    },
+    stop() { active = null; },
+  };
+}
+
+const VISIONS = {
+  roots: '<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMax slice"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M518 287Q500 352 460 385T360 439Q291 472 245 526T46 635M511 307Q547 376 588 410T716 462Q827 494 957 591M465 382Q436 426 432 470T470 562L480 650M357 443Q312 440 252 462T107 477M246 524Q193 542 159 585M587 411Q595 445 566 473T558 551L620 643M716 461Q727 519 711 555L717 649M812 508Q878 516 905 502" stroke-width="3"/><path d="M425 451L367 496L346 559M564 485L513 503L497 551M709 552L656 590M830 531L831 576L892 627M200 560L94 580" stroke-width="1.25"/></g></svg>',
+  echo: '',
+  mirror: '<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="sl-iris"><stop stop-color="#f8ffe3"/><stop offset=".46" stop-color="#85d8d1"/><stop offset=".72" stop-color="#785597"/><stop offset="1" stop-color="#1b153b"/></radialGradient></defs><g transform="translate(507 490)"><ellipse rx="199" ry="76" fill="#141b36" fill-opacity=".72" stroke="#9bdde0" stroke-width="2"/><ellipse rx="174" ry="58" fill="none" stroke="#9bdde0" stroke-opacity=".6"/><path d="M-131 2Q0-89 131 2Q0 77-131 2Z" fill="url(#sl-iris)"/><g class="sl-gaze"><ellipse cy="0" rx="31" ry="32" fill="#12122a"/><circle cx="-10" cy="-12" r="8" fill="#f3fff2"/></g><path d="M-184 16Q0 42 184 16M-149 37Q0 52 149 37" fill="none" stroke="#c4f9ef" stroke-opacity=".55"/></g></svg>',
+};
+
+export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now } = {}) {
+  const doc = stage.ownerDocument, win = doc.defaultView, world = stage.querySelector('#world');
+  const tasting = createTasting(clock);
+  let expiry = 0, selection = MIXTURES[0], served = false;
+  const make = (tag, cls, label) => {
+    const node = doc.createElement(tag); node.className = cls;
+    if (tag === 'button') node.type = 'button';
+    if (label) node.textContent = label;
+    return node;
+  };
+  const host = make('button', 'sl-host', 'Parler à Slobodane');
+  host.hidden = true;
+  host.innerHTML = '<svg aria-hidden="true" focusable="false" viewBox="0 0 84 100"><path d="M7 95Q9 73 21 66L30 59Q24 47 27 32Q30 13 43 7Q63 16 65 34Q66 46 58 56L64 64Q78 69 80 95Z" fill="#132521" fill-opacity=".92" stroke="#ccad6c" stroke-opacity=".65"/><path d="M29 36Q30 21 43 14Q54 20 60 36Q51 31 44 31Q35 31 29 36Z" fill="#45604b"/><path d="M31 53Q37 74 43 86Q51 72 56 53M18 86Q30 82 40 84M51 83Q59 78 70 84" fill="none" stroke="#ead59c" stroke-opacity=".62" stroke-width="1.5"/><path d="M38 43L41 42M48 42L51 43" stroke="#f8dfa2" stroke-width="1.5" stroke-linecap="round"/></svg><span>Parler à Slobodane</span>';
+  const stop = make('button', 'sl-stop', 'Arrêter la vision');
+  stop.hidden = true;
+  const aside = make('div', 'sl-vision');
+  aside.setAttribute('aria-hidden', 'true');
+  const status = make('div', 'sl-status');
+  status.setAttribute('role','status');
+  stage.append(host, stop, status);
+  world.append(aside);
+  const dialog = make('dialog', 'sl-menu');
+  dialog.setAttribute('aria-labelledby', 'sl-title');
+  const title = make('h2', '', 'Slobodane'); title.id = 'sl-title';
+  const dialogue = make('p', 'sl-line'); dialogue.setAttribute('aria-live','polite');
+  const list = make('div','sl-cards'); list.setAttribute('role','group'); list.setAttribute('aria-label','Mixtures');
+  const detail = make('p','sl-note'); detail.setAttribute('aria-live','polite');
+  const actions = make('div','sl-actions');
+  const drink = make('button','sl-taste','Goûter');
+  const close = make('button','sl-close','Pas maintenant');
+  actions.append(drink, close);
+  dialog.append(title, dialogue, list, detail, actions);
+  doc.body.append(dialog);
+  const choices = MIXTURES.map(item => {
+    const button = make('button','sl-choice',item.name);
+    button.addEventListener('click', () => { selection = item; select(); });
+    list.append(button); return button;
+  });
+  function select() {
+    choices.forEach((b, i) => b.setAttribute('aria-pressed', String(MIXTURES[i] === selection)));
+    detail.textContent = selection.note;
+    drink.setAttribute('aria-label', 'Goûter : ' + selection.name);
+  }
+  function clearVision() {
+    win.clearTimeout(expiry); tasting.stop();
+    delete world.dataset.slobodaneVision;
+    aside.replaceChildren();
+    stop.hidden = true;
+  }
+  function returnCalm() { clearVision(); status.textContent = 'La cabane reprend sa forme.'; host.focus(); }
+  function refresh() {
+    const here = scene() === 'refuge';
+    host.hidden = !here;
+    if (!here) {
+      if (dialog.open) dialog.close();
+      clearVision(); status.textContent = '';
+    }
+  }
+  host.onclick = () => {
+    if (scene() !== 'refuge') return;
+    dialogue.textContent = witnessedTrance()
+      ? 'Tu as déjà vu la forêt changer. Assieds-toi : j’ai trois façons de lui faire perdre ses bonnes manières.'
+      : served ? 'Tu reviens ? Goûte autre chose. La cabane ne réagit jamais deux fois de la même façon.'
+      : 'Assieds-toi. Je peux te servir quelque chose, si tu veux. Ce n’est pas toi que mes mixtures changent : c’est la cabane.';
+    select(); dialog.showModal();
+  };
+  close.onclick = () => dialog.close();
+  dialog.addEventListener('keydown', e => e.stopPropagation());
+  drink.onclick = () => {
+    if (scene() !== 'refuge') return;
+    clearVision();
+    const effect = tasting.taste(selection.id);
+    if (!effect) return;
+    served = true;
+    world.dataset.slobodaneVision = effect.item.id;
+    aside.innerHTML = VISIONS[effect.item.id];
+    if (effect.item.id === 'echo') {
+      const src = world.querySelector('[data-layer="far"]')?.getAttribute('src');
+      if (src) {
+        const image = make('img', 'sl-double'); image.src = src; image.alt = '';
+        aside.append(image);
+      }
+    }
+    status.textContent = 'Slobodane : ' + effect.item.reply;
+    stop.hidden = false;
+    dialog.close();
+    expiry = win.setTimeout(() => { clearVision(); status.textContent = ''; }, effect.until - clock());
+  };
+  stop.onclick = returnCalm;
+  const watch = new win.MutationObserver(refresh);
+  watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
+  refresh();
+  return { destroy() { clearVision(); watch.disconnect(); for (const n of [host,stop,status,aside,dialog]) n.remove(); } };
+}
