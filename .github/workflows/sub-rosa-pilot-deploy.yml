@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: f5b1925843d70e9a81e562795ee7661b8e889f02
+          ref: 6faf0ebbf989c2802dfac8733d07e639584e88f9
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -66,6 +66,7 @@ jobs:
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/viewer/events")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/cata/first-trace")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/owner/first-trace")" = 401
+          test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/owner/access")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models/smoke")" = 401
@@ -76,3 +77,5 @@ jobs:
           curl --max-time 25 -fsS "$base$js" -o /tmp/subrosa-shipped.js
           grep -q "Musique du volume" /tmp/subrosa-shipped.js
           grep -q "Importer ma citation" /tmp/subrosa-shipped.js
+          grep -q "Tester le rythme" /tmp/subrosa-shipped.js
+          grep -q "Activer le dépôt" /tmp/subrosa-shipped.js
