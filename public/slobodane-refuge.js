@@ -1,3 +1,4 @@
+import { mountVisitorDialogue } from './visitor-dialogue.js';
 const LENGTH = 25000;
 const REST = 20000; // Fictional scene pacing, not a real-world dosing interval.
 export const GUIDANCE = Object.freeze({
@@ -69,6 +70,8 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   actions.append(drink, close);
   dialog.append(title, dialogue, list, detail, actions);
   doc.body.append(dialog);
+  const chat=mountVisitorDialogue(dialog,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
+  dialog.addEventListener('close',()=>chat.reset());
   const choices = MIXTURES.map(item => {
     const button = make('button','sl-choice',item.name);
     button.addEventListener('click', () => { selection = item; select(); });
@@ -133,5 +136,5 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const watch = new win.MutationObserver(refresh);
   watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
   refresh();
-  return { destroy() { clearVision(); watch.disconnect(); for (const n of [host,stop,status,aside,dialog]) n.remove(); } };
+  return { destroy() { chat.destroy(); clearVision(); watch.disconnect(); for (const n of [host,stop,status,aside,dialog]) n.remove(); } };
 }
