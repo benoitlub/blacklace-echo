@@ -57,11 +57,11 @@ export default {
       if(env.VISITOR_DIALOGUE_ENABLED!=="true"||!env.OCTOPUS||!env.VISITOR_DIALOGUE_LIMIT)return reply({error:"Dialogue unavailable"},503);
       try {
         const ip=request.headers.get("cf-connecting-ip");
-        if(!ip||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:ip})).success||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:"global"})).success)return reply({error:"Rate limited"},429);
+        if(!ip||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:ip})).success||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:"global"})).success)return reply({error:"Rate limited",code:"RATE_LIMIT"},429);
         if(Number(request.headers.get("content-length")||0)>4096)return reply({error:"Too large"},413);
         const raw=await request.text();if(raw.length>4096)return reply({error:"Too large"},413);
         return reply(await visitorDialogue(env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,JSON.parse(raw)));
-      }catch{return reply({error:"Dialogue unavailable"},503);}
+      }catch(error){const code=error instanceof Error && error.message==="Qwen unavailable"?"QWEN_UNAVAILABLE":"DIALOGUE_UNAVAILABLE";return reply({error:"Dialogue unavailable",code},503);}
     }
     // Authenticated, server-side decision using Sherlock's persisted world state.
     if (request.method === "POST" && url.pathname === "/api/aloisia/decide") {
