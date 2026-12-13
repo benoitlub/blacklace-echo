@@ -68,10 +68,13 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const drink = make('button','sl-taste','Goûter');
   const close = make('button','sl-close','Poursuivre le voyage');
   actions.append(drink, close);
-  dialog.append(title, dialogue, list, detail, actions);
-  doc.body.append(dialog);
-  const chat=mountVisitorDialogue(dialog,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
-  dialog.addEventListener('close',()=>chat.reset());
+  const menu=make('details','sl-mixtures');const summary=make('summary','','Les mixtures de Slobodane');menu.append(summary,list,detail,drink);
+  const dismiss=make('button','sl-dismiss','×');dismiss.setAttribute('aria-label','Fermer le dialogue');dismiss.onclick=()=>dialog.close();
+  dialog.append(title,dismiss,dialogue,menu,close);
+  stage.append(dialog);
+  const composer=make('div','sl-composer');dialog.insertBefore(composer,menu);
+  const chat=mountVisitorDialogue(composer,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
+  dialog.addEventListener('close',()=>{chat.reset();menu.open=false;});
   const choices = MIXTURES.map(item => {
     const button = make('button','sl-choice',item.name);
     button.addEventListener('click', () => { selection = item; select(); });
@@ -106,7 +109,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
       ? 'Tu as déjà vu la forêt changer. Assieds-toi : j’ai plusieurs façons de lui faire perdre ses bonnes manières.'
       : served ? 'Te revoilà. Qu’as-tu remarqué en chemin ? Tu peux aussi continuer sans rien goûter.'
       : 'Assieds-toi. Je peux te servir quelque chose, si tu veux. Ce n’est pas toi que mes mixtures changent : c’est la cabane.';
-    select(); dialog.showModal();
+    select(); if(!dialog.open)dialog.show();
   };
   close.onclick = () => { dialog.close(); status.textContent = 'Slobodane : ' + say('farewell'); };
   dialog.addEventListener('keydown', e => e.stopPropagation());
