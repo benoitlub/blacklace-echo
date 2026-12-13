@@ -1,4 +1,10 @@
 const LENGTH = 25000;
+const REST = 20000; // Fictional scene pacing, not a real-world dosing interval.
+export const GUIDANCE = Object.freeze({
+ active: ['Le Feuch ne compte pas les coupes, il écoute les silences. Laisse cette vision finir sa phrase.', 'Le mycélium ne tire pas sur ses propres racines pour les faire pousser. Observe ce qui se transforme.', 'Tu veux déjà une autre porte ? Regarde d’abord le paysage derrière celle-ci.'],
+ rest: ['La vision est partie, mais son écho est encore là. Qu’est-ce que tu en gardes ?', 'Le Feuch aime la fête, pas la précipitation. Même le tambour a besoin de silence.', 'Ce n’est pas la quantité de visions qui fait la profondeur du voyage.'],
+ farewell: ['Va, voyageur. La forêt a encore mille choses à te raconter, même sans mes mixtures.', 'Garde les pieds sur le sentier et laisse ton imagination prendre le vent.', 'Que le Feuch accompagne ta curiosité, et la Belette ton calme.']
+});
 export const MIXTURES = Object.freeze([
   { id: 'roots', name: 'Sève des racines', note: 'Des lumières sous les pas.', reply: 'Ne regarde pas les arbres. Regarde ce qui les relie.' },
   { id: 'echo', name: 'Brume à rebours', note: 'Le refuge prend du retard sur toi.', reply: 'Bouge un peu. Puis attends que le refuge te rattrape.' },
@@ -7,13 +13,15 @@ export const MIXTURES = Object.freeze([
 ]);
 
 export function createTasting(now = Date.now) {
-  let active = null;
+  let active = null, availableAt = 0;
   return {
+    phase() { if (active && now() < active.until) return 'active'; return now() < availableAt ? 'rest' : 'ready'; },
     active() { if (active && now() >= active.until) active = null; return active; },
     taste(id) {
       const item = MIXTURES.find(m => m.id === id);
-      if (!item) return null;
+      if (!item || now() < availableAt) return null;
       active = { item, until: now() + LENGTH };
+      availableAt = active.until + REST;
       return active;
     },
     stop() { active = null; },
@@ -30,7 +38,8 @@ const VISIONS = {
 export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now } = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView, world = stage.querySelector('#world');
   const tasting = createTasting(clock);
-  let expiry = 0, selection = MIXTURES[0], served = false;
+  let expiry = 0, selection = MIXTURES[0], served = false, lines = 0;
+  const say = kind => GUIDANCE[kind][lines++ % GUIDANCE[kind].length];
   const make = (tag, cls, label) => {
     const node = doc.createElement(tag); node.className = cls;
     if (tag === 'button') node.type = 'button';
@@ -56,7 +65,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const detail = make('p','sl-note'); detail.setAttribute('aria-live','polite');
   const actions = make('div','sl-actions');
   const drink = make('button','sl-taste','Goûter');
-  const close = make('button','sl-close','Pas maintenant');
+  const close = make('button','sl-close','Poursuivre le voyage');
   actions.append(drink, close);
   dialog.append(title, dialogue, list, detail, actions);
   doc.body.append(dialog);
@@ -69,6 +78,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     choices.forEach((b, i) => b.setAttribute('aria-pressed', String(MIXTURES[i] === selection)));
     detail.textContent = selection.note;
     drink.setAttribute('aria-label', 'Goûter : ' + selection.name);
+    drink.disabled = tasting.phase() !== 'ready';
   }
   function clearVision() {
     win.clearTimeout(expiry); tasting.stop();
@@ -88,16 +98,18 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   }
   host.onclick = () => {
     if (scene() !== 'refuge') return;
-    dialogue.textContent = witnessedTrance()
+    const phase = tasting.phase();
+    dialogue.textContent = phase !== 'ready' ? say(phase) : witnessedTrance()
       ? 'Tu as déjà vu la forêt changer. Assieds-toi : j’ai plusieurs façons de lui faire perdre ses bonnes manières.'
-      : served ? 'Tu reviens ? Goûte autre chose. La cabane ne réagit jamais deux fois de la même façon.'
+      : served ? 'Te revoilà. Qu’as-tu remarqué en chemin ? Tu peux aussi continuer sans rien goûter.'
       : 'Assieds-toi. Je peux te servir quelque chose, si tu veux. Ce n’est pas toi que mes mixtures changent : c’est la cabane.';
     select(); dialog.showModal();
   };
-  close.onclick = () => dialog.close();
+  close.onclick = () => { dialog.close(); status.textContent = 'Slobodane : ' + say('farewell'); };
   dialog.addEventListener('keydown', e => e.stopPropagation());
   drink.onclick = () => {
     if (scene() !== 'refuge') return;
+    if (tasting.phase() !== 'ready') { dialogue.textContent = say(tasting.phase()); select(); return; }
     clearVision();
     const effect = tasting.taste(selection.id);
     if (!effect) return;
@@ -115,7 +127,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     status.textContent = 'Slobodane : ' + effect.item.reply;
     stop.hidden = false;
     dialog.close();
-    expiry = win.setTimeout(() => { clearVision(); status.textContent = ''; }, effect.until - clock());
+    expiry = win.setTimeout(() => { clearVision(); status.textContent = 'Slobodane : ' + say('rest'); }, effect.until - clock());
   };
   stop.onclick = returnCalm;
   const watch = new win.MutationObserver(refresh);
