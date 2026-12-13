@@ -11,9 +11,9 @@ export function mountVisitorDialogue(container,{character,place,onReply,endpoint
  const controller=new AbortController();pending=controller;button.disabled=true;note.textContent='Le personnage écoute…';
  const timer=setTimeout(()=>controller.abort(),15000);
  try{const response=await fetcher(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({character:character(),place:place(),message}),signal:controller.signal});
- if(!response.ok)throw Error('offline');const data=await response.json();if(data.source!=='octopus'||typeof data.reply!=='string')throw Error('unverified');
- if(alive&&!controller.signal.aborted){onReply(data.reply);input.value='';note.textContent='Réponse Octopus';}
- }catch{if(alive&&!controller.signal.aborted)note.textContent='Dialogue libre indisponible.';else if(alive)note.textContent='Le signal ne répond pas.';}
+ if(!response.ok)throw Error('offline');const data=await response.json();if(data.source!=='octopus'||data.model!=='qwen'||typeof data.reply!=='string')throw Error('unverified');
+ if(alive&&!controller.signal.aborted){onReply(data.reply);input.value='';note.textContent='Réponse Qwen · Octopus';}
+ }catch{if(alive&&pending===controller)note.textContent=controller.signal.aborted?'Le signal ne répond pas.':'Dialogue libre indisponible.';}
  finally{clearTimeout(timer);if(pending===controller){pending=null;button.disabled=false;}}};
  return {reset(){pending?.abort();pending=null;button.disabled=false;input.value='';note.textContent='';},destroy(){alive=false;pending?.abort();form.remove();note.remove();}};
 }
