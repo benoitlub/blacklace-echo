@@ -8,8 +8,8 @@ describe('Slobodane tasting', () => {
     expect(t.active()).toBeNull();
     expect(t.taste('invalid')).toBeNull();
     expect(t.active()).toBeNull();
-    for (const id of ['roots', 'echo', 'mirror']) expect(t.taste(id).item.id).toBe(id);
-    expect(new Set(MIXTURES.map((m: {id:string}) => m.id)).size).toBe(3);
+    for (const id of ['roots', 'echo', 'mirror', 'photism']) expect(t.taste(id).item.id).toBe(id);
+    expect(new Set(MIXTURES.map((m: {id:string}) => m.id)).size).toBe(4);
   });
   it('clears immediately or expires after 25 seconds', () => {
     let time = 0;
