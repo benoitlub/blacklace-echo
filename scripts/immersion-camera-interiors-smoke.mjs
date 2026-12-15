@@ -174,11 +174,17 @@ try {
     }
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#observatory'));
     await frame.locator('#world[data-scene=observatory]').waitFor();
-    await frame.getByText('décor en préparation', { exact: false }).waitFor();
+    const observatoryImage = frame.locator('#world[data-scene=observatory] img[data-layer=far]');
+    await observatoryImage.waitFor({state:'visible'});
+    assert.ok(await observatoryImage.evaluate(img => img.complete && img.naturalWidth > 0), 'observatory artwork loaded');
+    await frame.getByRole('button', {name:'Écouter l’île'}).click();
+    await frame.getByRole('button', {name:'Conversations',exact:true}).waitFor();
+    await frame.getByRole('button', {name:'BNN24',exact:true}).waitFor();
+    await frame.getByRole('button', {name:'Écouter l’île'}).click();
     assert.equal(await page.evaluate(() => window.cameraRequests), 1, 'one camera request in the host');
     assert.deepEqual(missing, [], 'no local 404 on tested paths');
     assert.deepEqual(errors, [], 'no runtime errors');
-    console.log(`PASS ${name}: exact welcome, ${camera ? 'real detector on moving fixture' : 'permission denied once'}, two interiors, artifact, balconies, five layers, cocktail fade, missing décor`);
+    console.log(`PASS ${name}: exact welcome, ${camera ? 'real detector on moving fixture' : 'permission denied once'}, two interiors, artifact, balconies, five layers, cocktail fade, observatory artwork and console`);
     await context.close();
   }
 } finally {
