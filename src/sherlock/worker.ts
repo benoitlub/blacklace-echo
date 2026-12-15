@@ -270,7 +270,7 @@ const worker = {
                 fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
               });
               const encounter = pending[0];
-              const generated = await generate(encounter, encounterMemories(updated.events));
+              const generated = await generate(encounter, encounterMemories(updated.events), Object.values(updated.state.narrative ?? {}).filter(t => t.place === encounter.place && t.opened <= encounter.cycle && (t.resolved === undefined || t.resolved >= encounter.cycle)).slice(-5));
               await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
               dialogueStatus = "saved";
             }
