@@ -191,6 +191,8 @@ const worker = {
           });
         }
         const publicEntries = entries.slice(-20);
+        const stories = Object.values(session.state.narrative ?? {}).slice(-20);
+        const bulletin = stories.map(t => ({id:t.id,cycle:t.resolved ?? t.opened,place:t.place,topic:t.topic,participants:t.participants,status:t.resolved === undefined ? "open" : "resolved"}));
         const signals = worldSignals(session.state).map(signal => signal.observable
           ? signal
           : { place: signal.place, observable: false, intensity: signal.intensity, trace: signal.trace });
@@ -206,7 +208,7 @@ const worker = {
             .map((turn, i) => ({ id: item.encounterId + ":" + i, cycle: item.cycle,
               place: encounter.place, speaker: turn.speaker, text: turn.text }));
         }).slice(-24);
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, stories, bulletin, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);
