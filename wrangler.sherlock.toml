@@ -17,7 +17,11 @@ database_id = "d8a9b5e5-23ce-4544-9013-a0c35f67b7bd"
 migrations_dir = "src/sherlock/migrations"
 
 # Visitor requests are bounded and fail closed if Qwen is not selected.
+[triggers]
+crons = ["0 * * * *"]
+
 [vars]
+SHERLOCK_AUTONOMY_ENABLED = "true"
 VISITOR_DIALOGUE_ENABLED = "true"
 
 [[ratelimits]]
