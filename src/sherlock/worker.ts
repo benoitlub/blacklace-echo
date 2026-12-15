@@ -18,6 +18,7 @@ export interface SherlockBindings {
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
   SHERLOCK_WORLD_TIMEZONE?: string;
+  SHERLOCK_AUTONOMY_ENABLED?: string;
   VISITOR_DIALOGUE_ENABLED?: string;
   VISITOR_DIALOGUE_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
 }
@@ -40,7 +41,15 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
-export default {
+const worker = {
+  async scheduled(_event: unknown, env: SherlockBindings): Promise<void> {
+    if (env.SHERLOCK_AUTONOMY_ENABLED !== "true") return;
+    if (!env.SHERLOCK_PUBLIC_SESSION_ID || !validId(env.SHERLOCK_PUBLIC_SESSION_ID) || !env.SHERLOCK_API_TOKEN) throw new Error("Sherlock autonomy configuration missing");
+    const response = await worker.fetch(new Request(`https://sherlock.internal/api/sherlock/sessions/${env.SHERLOCK_PUBLIC_SESSION_ID}/cycles`, {method:"POST", headers:{authorization:`Bearer ${env.SHERLOCK_API_TOKEN}`}}), env);
+    if (!response.ok) throw new Error(`Scheduled Sherlock cycle failed: ${response.status}`);
+    const result = await response.json() as {state?: {cycle?:number}; dialogueStatus?:string};
+    console.log("Sherlock scheduled cycle committed", result.state?.cycle, result.dialogueStatus);
+  },
   async fetch(request: Request, env: SherlockBindings): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
@@ -275,3 +284,5 @@ export default {
     return json({ error: "Method not allowed" }, 405);
   },
 };
+
+export default worker;
