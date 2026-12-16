@@ -18,6 +18,7 @@ export interface SherlockBindings {
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
   SHERLOCK_WORLD_TIMEZONE?: string;
+  SHERLOCK_AUTONOMY_ENABLED?: string;
   VISITOR_DIALOGUE_ENABLED?: string;
   VISITOR_DIALOGUE_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
 }
@@ -40,7 +41,15 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
-export default {
+const worker = {
+  async scheduled(_event: unknown, env: SherlockBindings): Promise<void> {
+    if (env.SHERLOCK_AUTONOMY_ENABLED !== "true") return;
+    if (!env.SHERLOCK_PUBLIC_SESSION_ID || !validId(env.SHERLOCK_PUBLIC_SESSION_ID) || !env.SHERLOCK_API_TOKEN) throw new Error("Sherlock autonomy configuration missing");
+    const response = await worker.fetch(new Request(`https://sherlock.internal/api/sherlock/sessions/${env.SHERLOCK_PUBLIC_SESSION_ID}/cycles`, {method:"POST", headers:{authorization:`Bearer ${env.SHERLOCK_API_TOKEN}`}}), env);
+    if (!response.ok) throw new Error(`Scheduled Sherlock cycle failed: ${response.status}`);
+    const result = await response.json() as {state?: {cycle?:number}; dialogueStatus?:string};
+    console.log("Sherlock scheduled cycle committed", result.state?.cycle, result.dialogueStatus);
+  },
   async fetch(request: Request, env: SherlockBindings): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
@@ -182,6 +191,8 @@ export default {
           });
         }
         const publicEntries = entries.slice(-20);
+        const stories = Object.values(session.state.narrative ?? {}).slice(-20);
+        const bulletin = stories.map(t => ({id:t.id,cycle:t.resolved ?? t.opened,place:t.place,topic:t.topic,participants:t.participants,status:t.resolved === undefined ? "open" : "resolved"}));
         const signals = worldSignals(session.state).map(signal => signal.observable
           ? signal
           : { place: signal.place, observable: false, intensity: signal.intensity, trace: signal.trace });
@@ -197,7 +208,7 @@ export default {
             .map((turn, i) => ({ id: item.encounterId + ":" + i, cycle: item.cycle,
               place: encounter.place, speaker: turn.speaker, text: turn.text }));
         }).slice(-24);
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, stories, bulletin, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);
@@ -259,7 +270,7 @@ export default {
                 fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
               });
               const encounter = pending[0];
-              const generated = await generate(encounter, encounterMemories(updated.events));
+              const generated = await generate(encounter, encounterMemories(updated.events), Object.values(updated.state.narrative ?? {}).filter(t => t.place === encounter.place && t.opened <= encounter.cycle && (t.resolved === undefined || t.resolved >= encounter.cycle)).slice(-5));
               await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
               dialogueStatus = "saved";
             }
@@ -275,3 +286,5 @@ export default {
     return json({ error: "Method not allowed" }, 405);
   },
 };
+
+export default worker;

@@ -14,7 +14,7 @@ export function createOctopusDialogueExecutor(config: { endpoint: string; fetche
       (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))))
     throw new Error("Invalid Octopus mission endpoint");
   const send = config.fetcher ?? fetch;
-  return async (encounter: EncounterMemory, history: readonly EncounterMemory[]): Promise<{ proposal: DialogueProposal; operationId: string; source: "octopus" }> => {
+  return async (encounter: EncounterMemory, history: readonly EncounterMemory[], stories: readonly unknown[] = []): Promise<{ proposal: DialogueProposal; operationId: string; source: "octopus" }> => {
     const context = dialogueContext(encounter, history);
     const operationId = crypto.randomUUID();
     const response = await send(url.toString(), {
@@ -25,8 +25,8 @@ export function createOctopusDialogueExecutor(config: { endpoint: string; fetche
         title: "Sherlock encounter dialogue",
         objective: "Generate a short, grounded French conversation for this verified encounter, without inventing memories.",
         requiredCapabilities: ["copy.generate"],
-        context: { id: `sherlock:dialogue:${encounter.id}`, label: "Blacklace encounter", metadata: context },
-        prompt: `${context.instruction} Context: ${JSON.stringify(context)}. Return ONLY JSON with encounterId, participants, turns (speaker, text), followUps (actor, intention). Each participant must speak. Do not add other speakers.`,
+        context: { id: `sherlock:dialogue:${encounter.id}`, label: "Blacklace encounter", metadata: {...context, stories} },
+        prompt: `${context.instruction} Context: ${JSON.stringify(context)}. Return ONLY JSON with encounterId, participants, turns (speaker, text), followUps (actor, intention). Each participant must speak. Do not add other speakers. Avoid repetitive atmospheric observations. Discuss personal goals, disagreements, humor or an actual local initiative when relevant. Do not invent a completed event or claim an unrecorded discovery. Known local initiatives: ${JSON.stringify(stories)}.`,
       }),
     });
     if (!response.ok) throw new Error(`Octopus dialogue HTTP ${response.status}`);

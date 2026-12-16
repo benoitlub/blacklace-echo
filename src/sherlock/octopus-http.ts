@@ -1,6 +1,6 @@
 import type { DecisionExecutor, DecisionResult } from "./octopus-cycle";
-import { PLACES, worldSignals } from "./world-core";
-import type { PlaceId, ProposedAction, Occupation } from "./world-core";
+import { PLACES, worldSignals, NARRATIVE_TOPICS } from "./world-core";
+import type { PlaceId, ProposedAction, Occupation, NarrativeTopic } from "./world-core";
 
 const CHARACTER_DRIVES: Record<string, string> = {
   "marie-jeanne": "Curieuse et indépendante, hôtesse du port; accueille les voyageurs, surveille les arrivées, échange les nouvelles avec Marty et Natasha, prend ses pauses à Rotas. Préfère vérifier par elle-même.",
@@ -30,6 +30,8 @@ function parseDecision(value: unknown): ProposedAction {
   if (value.kind === "move" && typeof value.to === "string" && PLACES.includes(value.to as PlaceId) &&
       Object.keys(value).every(k => k === "actor" || k === "kind" || k === "to"))
     return { actor: value.actor, kind: "move", to: value.to as PlaceId };
+  if(value.kind==="initiate" && typeof value.topic==="string" && NARRATIVE_TOPICS.includes(value.topic as NarrativeTopic) && Object.keys(value).every(k=>["actor","kind","topic"].includes(k))) return {actor:value.actor,kind:"initiate",topic:value.topic as NarrativeTopic};
+  if((value.kind==="join" || value.kind==="resolve") && typeof value.thread==="string" && Object.keys(value).every(k=>["actor","kind","thread"].includes(k))) return {actor:value.actor,kind:value.kind,thread:value.thread};
   throw new Error("Invalid Octopus action shape");
 }
 function decodeOutput(output: unknown): ProposedAction {
@@ -54,7 +56,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
     const operationId = crypto.randomUUID();
     const actorId = request.allowedActions[0]?.actor;
     const actorPlace = actorId ? request.state.characters[actorId]?.place : undefined;
-    const publicState = { cycle: request.state.cycle, characters: request.state.characters };
+    const publicState = { cycle: request.state.cycle, characters: request.state.characters, narrative: request.state.narrative ?? {} };
     const localSignals = worldSignals(request.state)
       .filter(signal => actorPlace && (signal.place === actorPlace || request.state.hidden[signal.source]?.influence?.includes(actorPlace)))
       .map(signal => signal.observable
@@ -83,7 +85,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
         requiredCapabilities: ["copy.generate"],
         context: { id: `sherlock:${request.sessionId}:${request.cycle}`, label: "Blacklace world cycle",
           metadata: { sessionId: request.sessionId, cycle: request.cycle, state: publicState, allowedActions: request.allowedActions, localSignals, hour, period, rhythm } },
-        prompt: `You are deciding only for ${request.allowedActions[0]?.actor}. Character drive: ${CHARACTER_DRIVES[request.allowedActions[0]?.actor] ?? "Explore Blacklace according to the current situation."} Choose exactly one action from this JSON array. The drive influences the choice but never overrides allowedActions. Island local hour: ${hour}, period: ${period}. Personal rhythm: ${rhythm}. These are soft preferences, not schedules. Consider nearby companions, observable signal intensity and the possibility of staying. If a desired place is not directly reachable, choose only a permitted adjacent step or wait. Choose a permitted wait action with occupation to start or continue an activity. Plain wait retains current occupation; moving ends it. Copy occupation exactly when present. Do not claim to be broadcasting or performing merely because of a movement. Staying in the current place requires kind wait, never a move to the same place. Return ONLY JSON {"action":<chosen action>}: ${JSON.stringify(request.allowedActions)}. Locally observable signals: ${JSON.stringify(localSignals)}. You may react to these observations, but never infer or name a hidden cause that is not present in the signal trace. Current observable world state: ${JSON.stringify(publicState)}`,
+        prompt: `You are deciding only for ${request.allowedActions[0]?.actor}. Character drive: ${CHARACTER_DRIVES[request.allowedActions[0]?.actor] ?? "Explore Blacklace according to the current situation."} Choose exactly one action from this JSON array. The drive influences the choice but never overrides allowedActions. Island local hour: ${hour}, period: ${period}. Personal rhythm: ${rhythm}. These are soft preferences, not schedules. Consider nearby companions, observable signal intensity and the possibility of staying. If a desired place is not directly reachable, choose only a permitted adjacent step or wait. Prefer meaningful collective initiatives when appropriate: initiate opens a thread, join commits to an existing local thread, resolve closes a shared thread. Remember existing threads and avoid repeating topics. Choose a permitted wait action with occupation to start or continue an activity. Plain wait retains current occupation; moving ends it. Copy occupation exactly when present. Do not claim to be broadcasting or performing merely because of a movement. Staying in the current place requires kind wait, never a move to the same place. Return ONLY JSON {"action":<chosen action>}: ${JSON.stringify(request.allowedActions)}. Locally observable signals: ${JSON.stringify(localSignals)}. You may react to these observations, but never infer or name a hidden cause that is not present in the signal trace. Current observable world state: ${JSON.stringify(publicState)}`,
       }),
     });
     if (!response.ok) {

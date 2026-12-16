@@ -19,6 +19,7 @@ export type WorldEvent =
   | { id: string; cycle: number; type: "cycle.started" }
   | { id: string; cycle: number; type: "character.moved"; actor: CharacterId; from: PlaceId; to: PlaceId }
   | { id: string; cycle: number; type: "character.waited"; actor: CharacterId; at: PlaceId; occupation?: Occupation }
+  | { id: string; cycle: number; type: "story.action"; action: StoryAction; at: PlaceId }
   | { id: string; cycle: number; type: "characters.met"; actors: readonly [CharacterId, CharacterId]; at: PlaceId };
 
 export type Occupation = "rest" | "chat" | "work" | "broadcast" | "dj" | "meditate" | "deliver" | "cocktails" | "gateway" | "welcome" | "harbor-watch" | "tea-break" | "exchange-news";
@@ -45,9 +46,13 @@ export type CharacterState = {
   occupationSince?: number;
   lastAction?: "wait" | "move";
 };
-export type WorldState = { cycle: number; characters: Record<CharacterId, CharacterState>; hidden: Record<HiddenEntityId, HiddenEntityState> };
+export type WorldState = { narrative?: Record<string, NarrativeThread>; cycle: number; characters: Record<CharacterId, CharacterState>; hidden: Record<HiddenEntityId, HiddenEntityState> };
 export type WorldLog = { initial: WorldState; events: WorldEvent[] };
-export type ProposedAction = { actor: CharacterId; kind: "move"; to: PlaceId } | { actor: CharacterId; kind: "wait"; occupation?: Occupation };
+export type NarrativeThread = { id: string; topic: NarrativeTopic; place: PlaceId; initiator: CharacterId; participants: CharacterId[]; opened: number; resolved?: number };
+export type NarrativeTopic = "discovery" | "party" | "investigation" | "experiment" | "disagreement";
+export const NARRATIVE_TOPICS: readonly NarrativeTopic[] = ["discovery", "party", "investigation", "experiment", "disagreement"];
+export type StoryAction = { actor: CharacterId; kind: "initiate"; topic: NarrativeTopic } | { actor: CharacterId; kind: "join" | "resolve"; thread: string };
+export type ProposedAction = StoryAction | { actor: CharacterId; kind: "move"; to: PlaceId } | { actor: CharacterId; kind: "wait"; occupation?: Occupation };
 
 export const BLACKLACE_HIDDEN: readonly HiddenEntityState[] = [
   { id: "aloisia", kind: "consciousness", observable: false, state: "active", mood: "curious", influence: ["port", "rotas", "max", "ludmila", "sator", "institute", "fournaise", "reboot", "observatoire"], description: "Conscience diffuse de Blacklace Island. Aloisia est l'île; elle n'est pas localisable." },
@@ -78,6 +83,24 @@ export function initialWorld(characters: readonly CharacterState[]): WorldState 
   return { cycle: 0, characters: byId, hidden };
 }
 
+export function storyActionsFor(state: WorldState, actorId: CharacterId): StoryAction[] {
+  const actor = state.characters[actorId];
+  if (!actor) return [];
+  const threads = Object.values(state.narrative ?? {});
+  const open = threads.filter(t => t.resolved === undefined);
+  const local = open.filter(t => t.place === actor.place);
+  const actions: StoryAction[] = [];
+  if (open.length < 3 && !local.length && !threads.some(t => t.initiator === actorId && state.cycle - t.opened < 16)) {
+    const topics: NarrativeTopic[] = actorId === "natasha" || actorId === "marty" ? ["investigation","discovery"] : actorId === "nikolas" || actorId === "ludmila" || actorId === "max" ? ["party","disagreement"] : ["experiment","discovery"];
+    for (const topic of topics) actions.push({actor:actorId,kind:"initiate",topic});
+  }
+  for (const t of local) {
+    if (!t.participants.includes(actorId)) actions.push({actor:actorId,kind:"join",thread:t.id});
+    if (t.initiator === actorId && t.participants.length > 1 && state.cycle - t.opened >= 3) actions.push({actor:actorId,kind:"resolve",thread:t.id});
+  }
+  return actions;
+}
+
 export function applyEvent(state: WorldState, event: WorldEvent): WorldState {
   if (event.cycle !== state.cycle + (event.type === "cycle.started" ? 1 : 0)) throw new Error("Invalid event cycle");
   if (event.type === "cycle.started") return { ...state, cycle: event.cycle };
@@ -92,6 +115,17 @@ export function applyEvent(state: WorldState, event: WorldEvent): WorldState {
       [a]: { ...first, activity: "socializing", intention: `Rencontrer ${b}` },
       [b]: { ...second, activity: "socializing", intention: `Rencontrer ${a}` },
     } };
+  }
+  if (event.type === "story.action") {
+    const a = event.action;
+    if (state.characters[a.actor]?.place !== event.at || !storyActionsFor(state, a.actor).some(x => JSON.stringify(x) === JSON.stringify(a))) throw new Error("Invalid narrative action");
+    const narrative = {...state.narrative};
+    if (a.kind === "initiate") narrative[event.id] = {id:event.id,topic:a.topic,place:event.at,initiator:a.actor,participants:[a.actor],opened:event.cycle};
+    else {
+      const t = narrative[a.thread];
+      narrative[a.thread] = a.kind === "join" ? {...t,participants:[...t.participants,a.actor]} : {...t,resolved:event.cycle};
+    }
+    return {...state,narrative};
   }
   const actor = state.characters[event.actor];
   if (!actor) throw new Error("Unknown character");
@@ -122,7 +156,8 @@ export function runCycle(state: WorldState, actions: readonly ProposedAction[]):
     if (!actor) throw new Error("Unknown character");
     const event: WorldEvent = action.kind === "wait"
       ? { id: `${cycle}:${events.length}`, cycle, type: "character.waited", actor: action.actor, at: actor.place, ...(action.occupation ? {occupation:action.occupation}: {}) }
-      : { id: `${cycle}:${events.length}`, cycle, type: "character.moved", actor: action.actor, from: actor.place, to: action.to };
+      : action.kind === "move" ? { id: `${cycle}:${events.length}`, cycle, type: "character.moved", actor: action.actor, from: actor.place, to: action.to }
+      : {id:`${cycle}:${events.length}`,cycle,type:"story.action",action,at:actor.place};
     next = applyEvent(next, event);
     events.push(event);
   }
