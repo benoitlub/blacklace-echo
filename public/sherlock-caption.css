@@ -99,7 +99,7 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 .bl-inline-actions a{display:inline-flex;align-items:center}
 .bl-inline-tea span{color:#e8c68a;font-weight:700}
 @media(min-width:480px){.bl-inline-conversation{padding-inline:max(60px,env(safe-area-inset-left),env(safe-area-inset-right))}}
-@media(max-width:480px){
+@media(max-width:559px){
  .bl-inline-conversation{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
  .bl-inline-layout{padding-bottom:var(--bl-inline-shell-clearance,0px)}
 }
@@ -112,3 +112,13 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 
 .bl-inline-layout>.bl-inline-tea{z-index:auto;left:auto;bottom:auto;translate:none;width:auto;color:#fff4db;text-shadow:none}
 @media(max-width:559px){.bl-inline-layout[data-island-embedded=true]:has(>.bl-inline-conversation:not([hidden])){--bl-inline-shell-clearance:56px}}
+
+.bl-inline-static-page{height:100dvh}
+.bl-inline-static-page>:is(#stage,#port){height:auto;min-height:0}
+.bl-inline-static-page:has(#stage #enter:not([hidden])) > .bl-inline-conversation,
+.bl-inline-static-page:has(#port:not([data-phase=explore])) > .bl-inline-conversation,
+.bl-inline-actions:empty{display:none!important}
+@media(max-width:559px){
+ .bl-inline-static-page[data-island-embedded=true]:has(#enter:not([hidden])),
+ .bl-inline-static-page[data-island-embedded=true]:has(#port:not([data-phase=explore])){--bl-inline-shell-clearance:0px}
+}

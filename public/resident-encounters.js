@@ -22,7 +22,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   // Some scene canvases are intentionally aria-hidden. Interactive encounters
   // belong next to those canvases, not inside their inaccessible subtree.
   const host = root.closest('[aria-hidden="true"]')?.parentElement || root;
-  const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';if(!listOnly)host.append(box);
+  const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';if(!listOnly&&!inlineHost)host.append(box);
   const markers = element('div','bl-resident-markers');markers.hidden=!showMarkers;
   const panel = element('section','bl-resident-panel bl-dialogue-dock');panel.id=`resident-panel-${++instance}`;panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
   const titlebar=element('div','bl-resident-title bl-dialogue-heading'),title=element('strong','');
@@ -33,11 +33,21 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   const caption=element('p','bl-resident-caption','Dialogue local scénarisé. La présence provient du signal de l’île.');
   const body=element('div','bl-dialogue-body'), composer=element('div','bl-dialogue-composer');
   body.append(greeting,topics,reply,actionBox,caption);panel.append(titlebar,body,composer);
+  const inlineSelect=inlineHost?element('select','bl-inline-resident'):null;
+  const inlineTopics=inlineHost?element('select','bl-inline-topic'):null;
+  if(inlineHost){
+    panel.className='bl-inline-conversation bl-inline-static';panel.removeAttribute('role');panel.removeAttribute('aria-modal');panel.setAttribute('aria-label','Dialogue du lieu');
+    const controls=element('div','bl-inline-controls');composer.className='bl-inline-composer';
+    inlineSelect.setAttribute('aria-label','Avec qui parler');inlineTopics.setAttribute('aria-label','Sujet proposé');
+    controls.append(inlineSelect,composer,inlineTopics);
+    reply.className='bl-inline-line';actionBox.className='bl-inline-actions';
+    panel.replaceChildren(reply,controls,actionBox);inlineHost.append(panel);
+  }
   const notice=element('p','bl-resident-notice');notice.setAttribute('role','status');
-  box.append(markers,panel,notice);
+  if(!inlineHost)box.append(markers,panel,notice);
   let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
   const answers=new Map();
-  const chat=mountVisitorDialogue(composer,{character:()=>selected,place:currentPlace,onReply:text=>{reply.textContent=text;answers.set(selected,text);reply.scrollIntoView({block:'nearest'});},endpoint:url?new URL('visitor-dialogue',url).href:undefined});
+  const chat=mountVisitorDialogue(composer,{character:()=>selected,place:currentPlace,onReply:text=>{reply.textContent=text;answers.set(selected,text);if(!inlineHost)reply.scrollIntoView({block:'nearest'});},endpoint:url?new URL('visitor-dialogue',url).href:undefined});
   function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
   function currentPlace(){return typeof place==='function'?place():place;}
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
@@ -67,10 +77,45 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
     if(action.url){link.target='_blank';link.rel='noopener noreferrer';}
     actionBox.append(link);
   }
+  function updateOptions(control,options){
+    const signature=JSON.stringify(options);
+    if(control.dataset.options===signature)return;
+    control.dataset.options=signature;
+    control.replaceChildren(...options.map(([value,label])=>{const option=element('option','',label);option.value=value;return option;}));
+  }
+  let inlinePlace='';
+  function renderInline(present){
+    const place=currentPlace();
+    if(inlinePlace!==place){inlinePlace=place;selected=null;answers.clear();chat.reset();}
+    const row=present.find(m=>m.id===selected)||present[0];
+    panel.hidden=!row;
+    if(!row){if(selected){selected=null;chat.reset();reply.textContent='';}return;}
+    const profile=RESIDENT_CONVERSATIONS[row.id];
+    updateOptions(inlineSelect,present.map(m=>[m.id,RESIDENT_NAMES[m.id]]));
+    const previous=selected;
+    inlineSelect.value=row.id;
+    if(previous!==row.id){selected=row.id;chat.reset();reply.textContent=answers.get(row.id)||profile?.greeting||'Vous pouvez parler à '+RESIDENT_NAMES[row.id]+'.';inlineTopics.value='';}
+    updateOptions(inlineTopics,[['','Sujets'],...(profile?.topics||[]).map((topic,i)=>[String(i),topic.label])]);
+    inlineTopics.hidden=!profile;
+    renderAction(row);
+  }
+  if(inlineHost){
+    inlineSelect.onchange=()=>{
+      const next=here().find(row=>row.id===inlineSelect.value);
+      if(!next)return;
+      selected=null;renderInline([next,...here().filter(row=>row.id!==next.id)]);
+    };
+    inlineTopics.onchange=()=>{
+      const topic=inlineTopics.value===''?null:RESIDENT_CONVERSATIONS[selected]?.topics[Number(inlineTopics.value)];
+      inlineTopics.value='';
+      if(topic){reply.textContent=topic.reply(last.context);answers.set(selected,reply.textContent);}
+    };
+  }
   function render(){
     const present=here();
     onResidents?.(present.map(row=>({...row,name:RESIDENT_NAMES[row.id],activityLabel:activities[row.encounter.activity]||''})),last?.context);
     if(listOnly)return;
+    if(inlineHost){renderInline(present);return;}
     let lostSelection=false;
     if(selected&&!present.some(row=>row.id===selected)){
       const name=RESIDENT_NAMES[selected];lostSelection=true;closePanel(false);notice.textContent=`La rencontre avec ${name} n’est plus disponible.`;
@@ -120,5 +165,5 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   void refresh();const timer=setInterval(refresh,15000);
   window.addEventListener('hashchange',changed);document.addEventListener('visibilitychange',refresh);
   function open(id){const row=here().find(row=>row.id===id);const button=[...markers.children].find(node=>node.dataset.resident===id);if(!row||!button||!RESIDENT_CONVERSATIONS[id])return false;show(row,button);return true;}
-  return {refresh,open,destroy(){alive=false;chat.destroy();request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();}};
+  return {refresh,open,destroy(){alive=false;chat.destroy();request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();if(inlineHost)panel.remove();}};
 }
