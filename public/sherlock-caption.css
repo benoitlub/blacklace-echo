@@ -67,3 +67,8 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 .sl-menu .sl-mixtures{margin:4px 0;font:13px system-ui}
 .sl-menu .sl-mixtures summary{cursor:pointer;color:#e8c68a;padding:6px;list-style-position:inside}
 .sl-menu button:disabled{opacity:.45}
+
+@media (orientation:landscape) and (max-height:520px) and (min-width:560px){
+ .bl-dialogue-line{display:flex;align-items:center;justify-content:center;gap:12px}
+ .bl-dialogue-dock .bl-dialogue-line .rv-interaction{flex:none;margin:0}
+}
