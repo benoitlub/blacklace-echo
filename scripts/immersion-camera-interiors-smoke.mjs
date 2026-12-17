@@ -105,8 +105,10 @@ try {
       });
     }
     await frame.getByRole('button', { name: 'Rencontrer les habitants' }).press('Enter');
-    await frame.getByRole('complementary', { name: 'Habitants de Rotas' }).waitFor();
-    await frame.getByRole('button', { name: 'Fermer le détail' }).click();
+    const hostess = frame.locator('.rv-tea-dialogue[role=status]');
+    await hostess.waitFor();
+    assert.equal(await hostess.evaluate(node=>node.ownerDocument.activeElement===node),true,'resident landmark focuses the inline hostess');
+    assert.equal(await frame.getByRole('complementary', { name: 'Habitants de Rotas' }).count(),0,'no resident overlay in the tea room');
     await page.screenshot({ path: `artifacts/tea-interior-${name}.png` });
     await frame.getByRole('button', { name: 'Retour aux terrasses' }).press('Enter');
     await assertImage('tea');
