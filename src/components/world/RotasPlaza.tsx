@@ -219,7 +219,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     pointers.current.clear(); gesture.current = null; setDragging(false);
     requestAnimationFrame(() => viewport.current?.focus());
   }
-  function focusConversation(){root.current?.querySelector<HTMLElement>(".bl-inline-controls select, .bl-inline-controls input, .bl-inline-line")?.focus();}
+  function focusConversation(){(root.current?.querySelector<HTMLElement>(".bl-inline-controls select, .bl-inline-controls input") ?? root.current?.querySelector<HTMLElement>(".bl-inline-line"))?.focus();}
   function observe(stop: Stop) {
     if (stop.destination) { go(stop.destination); return; }
     if (stop.id === "tea-residents") { setSelected(null); focusConversation(); return; }
