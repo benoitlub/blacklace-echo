@@ -1,7 +1,7 @@
 // Add the five-plane delivery only when every file is decoded.
 const DELIVERED = new URL('./assets/coastal-walk/lantern-path/day/lantern-v1/',import.meta.url);
 const PLANES = ['far','back','middle','front','near'];
-const SPEEDS = [-5,-2,0,3,7];
+const SPEEDS = [-3,-1.5,0,2,4.5];
 export function createLanternParallax(world, stage) {
   const box=document.createElement('div');
   box.hidden=true;
@@ -20,7 +20,7 @@ export function createLanternParallax(world, stage) {
     // Same centered object-fit geometry as the five art layers. Position the glow at the lantern on the lower stair.
     Object.assign(glow.style,{width:`${88*scale}px`,height:`${106*scale}px`,
       left:`calc(50% + ${(851-768-44)*scale}px)`,top:`calc(50% + ${(524-435.5-53)*scale}px)`,
-      translate:motion.matches?'none':'calc(var(--x,0) * var(--lantern-scale) * 3px) calc(var(--y,0) * var(--lantern-scale) * 1.65px)'});
+      translate:motion.matches?'none':'calc(var(--x,0) * var(--lantern-scale) * 2px) calc(var(--y,0) * var(--lantern-scale) * 1.1px)'});
   }
   const layout=new ResizeObserver(fit);layout.observe(world);
   motion.addEventListener('change',fit);
@@ -58,7 +58,7 @@ export function createLanternParallax(world, stage) {
           image.alt='';
           image.className='layer lantern-depth';
           image.dataset.layer=plane;
-          // Limit the full foreground/background displacement to the reviewed 12 source pixels.
+          // Keep the full foreground/background displacement below the 12-pixel padding.
           image.style.setProperty('--dx',`calc(var(--lantern-scale) * ${SPEEDS[index]}px)`);
           image.style.setProperty('--dy',`calc(var(--lantern-scale) * ${SPEEDS[index]*.55}px)`);
           image.src=new URL(`0${index+1}-layer.webp`,DELIVERED).href;
