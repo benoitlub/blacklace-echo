@@ -29,6 +29,10 @@ jobs:
           mkdir -p public/vendor/mediapipe/wasm
           cp node_modules/@mediapipe/tasks-vision/vision_bundle.mjs public/vendor/mediapipe/
           cp node_modules/@mediapipe/tasks-vision/wasm/* public/vendor/mediapipe/wasm/
+      - name: Verify allowlisted Rotas delivery
+        run: |
+          node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
+          node scripts/receive-rotas.mjs --check
       - name: Build Blacklace Echo with optional public Sherlock feed
         run: npm run build
         env:
