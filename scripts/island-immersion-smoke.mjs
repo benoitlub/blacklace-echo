@@ -65,7 +65,7 @@ try {
     assert.ok(await page.evaluate(() => window.audioContexts.every(c => c.state === 'suspended')), 'Spotify pause survives return');
     await page.locator('#resume-external').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'running'));
-    await host.locator('.max-visit > a[href$="port/"]').click();
+    await host.getByRole('link', {name:'↙ Port de Porsa Rotas', exact:true}).click();
     await host.locator('#port').waitFor();
     assert.equal(await page.evaluate(() => window.shellToken), token);
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true);
