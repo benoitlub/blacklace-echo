@@ -1,5 +1,5 @@
 import { readRotasReceipt, ROTAS_VISIT } from "@/metaverse/rotas-delivery.mjs";
-import VisitorDialogue from "./VisitorDialogue";
+import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import RotasShopSignal from "./RotasShopSignal";
 import RotasBookshop from "./RotasBookshop";
 import EyeAstrolabe from "./EyeAstrolabe";
@@ -74,13 +74,6 @@ const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", bookshop: "Librairie", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
   "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques", "shop-interior": "Boutique Pro.Hibited",
 };
-const portraitFor = (actor: string, name: string) => {
-  const identity = `${actor} ${name}`.toLowerCase();
-  if (identity.includes("natasha")) return "natasha.webp";
-  if (identity.includes("marty")) return "marty.webp";
-  if (identity.includes("marie-jeanne") || identity.includes("marie jeanne")) return "marie-jeanne.webp";
-  return null;
-};
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
 const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
@@ -97,39 +90,36 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const perception = effect?.intensity ?? "off";
   const scene = SCENES[sceneId];
   const sceneArt = `${import.meta.env.BASE_URL}${sceneId === "bookshop" ? "feuch-institute/assets/livres.webp" : `assets/rotas/${sceneId}.webp`}`;
-  const [encounterResidents, setEncounterResidents] = useState<RotasResident[] | null>(null);
+  const [encounterResidents, setEncounterResidents] = useState<SceneResident[] | null>(null);
   const visibleResidents = encounterResidents ?? residents;
+  const [dialogueContext,setDialogueContext]=useState<{hour:number;feuch:number}>();
+  const hasConversation = !["bookshop","eye-interior","tea-interior","shop-interior"].includes(sceneId);
   const [dragging, setDragging] = useState(false);
   const [camera, setCamera] = useState<Camera>({ zoom: 1, x: .5, y: .5 });
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [selected, setSelected] = useState<Stop | null>(null);
-  const [selectedActor, setSelectedActor] = useState<string | null>(null);
-  const [showResidents, setShowResidents] = useState(false);
   const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
+  const teaCaption = sceneId === "tea-interior" && !imageLoading && !imageError;
   const [depth, setDepth] = useState(true);
   const [depthReady, setDepthReady] = useState(false);
   const [foundMosaic, setFoundMosaic] = useState(false);
   const [journalClue, setJournalClue] = useState(false);
   const [marketInspected, setMarketInspected] = useState(false);
-  const [dialogueLine, setDialogueLine] = useState(0);
   const [servedTea, setServedTea] = useState(false);
-  const [portraitError, setPortraitError] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
-  const encounterController = useRef<{ destroy(): void; open(id: string): boolean } | null>(null);
   useEffect(() => {
     let alive = true;
     let encounters: { destroy(): void; open(id: string): boolean } | undefined;
     const base = new URL(import.meta.env.BASE_URL, location.origin);
-    void import(/* @vite-ignore */ new URL("resident-encounters.js", base).href).then(module => {
+    void import(/* @vite-ignore */ new URL("resident-encounters.js?v=inline-npc-1", base).href).then(module => {
       if (alive && viewport.current) encounters = module.mountResidentEncounters(viewport.current, {
-        place: "rotas", showMarkers: false, returnFocus: () => peopleButton.current, url: import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL, base,
-        onResidents: (rows) => setEncounterResidents(rows.map(row => ({actor:row.id,name:row.name,color:"#ffe5ae",activity:row.activityLabel}))),
+        place: "rotas", showMarkers: false, listOnly:true, url: import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL, base,
+        onResidents: (rows,context) => {setDialogueContext(context);setEncounterResidents(rows.map(row => ({actor:row.id,name:row.name,activity:row.activityLabel,occupation:row.occupation,encounter:row.encounter})));},
       });
-      encounterController.current = encounters ?? null;
     }).catch(console.warn);
-    return () => { alive = false; encounters?.destroy(); encounterController.current = null; };
+    return () => { alive = false; encounters?.destroy(); };
   }, []);
   const ambience = useRef<{ destroy(): void; setSoundScene(id: string): void }>();
   const soundScene = sceneId === "eye-interior" || sceneId === "tea-interior" ? sceneId : "rotas";
@@ -154,7 +144,6 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     };
   }, []);
   useEffect(() => ambience.current?.setSoundScene(soundScene), [soundScene]);
-  const peopleButton = useRef<HTMLButtonElement>(null);
   const faceButton = useRef<HTMLButtonElement>(null);
   const face = useRef<ReturnType<typeof installFaceParallax> | null>(null);
   useEffect(() => {
@@ -174,7 +163,6 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const gesture = useRef<{ camera: Camera; x: number; y: number; distance: number } | null>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
-  const resident = visibleResidents.find(item => item.actor === selectedActor);
   const baseHeight = Math.max(size.height, size.width / scene.ratio);
   const baseWidth = baseHeight * scene.ratio;
   const width = baseWidth * camera.zoom;
@@ -224,21 +212,22 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
-    setSceneId(id); setServedTea(false); setSelected(null); setSelectedActor(null); setShowResidents(false); setDialogueLine(0); setPortraitError(false);
+    setSceneId(id); setServedTea(false); setSelected(null);
     setCamera(initialView(id)); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
     pointers.current.clear(); gesture.current = null; setDragging(false);
     requestAnimationFrame(() => viewport.current?.focus());
   }
+  function focusConversation(){(root.current?.querySelector<HTMLElement>(".bl-inline-controls select, .bl-inline-controls input") ?? root.current?.querySelector<HTMLElement>(".bl-inline-line"))?.focus();}
   function observe(stop: Stop) {
     if (stop.destination) { go(stop.destination); return; }
-    if (stop.id === "tea-residents") { setSelected(null); setSelectedActor(null); setShowResidents(true); return; }
-    setSelected(stop); setSelectedActor(null); setShowResidents(false);
+    if (stop.id === "tea-residents") { setSelected(null); focusConversation(); return; }
+    setSelected(stop);
     setCamera({ zoom: 1.65, x: stop.x / 100, y: stop.y / 100 });
   }
   function zoom(delta: number) { setCamera(value => ({ ...value, zoom: clamp(value.zoom + delta, 1, 2.5) })); }
-  function reset() { setCamera(initialView(sceneId)); setSelected(null); setSelectedActor(null); setShowResidents(false); resetLook(); }
+  function reset() { setCamera(initialView(sceneId)); setSelected(null); resetLook(); }
   function resetLook() {
     face.current?.recenter();
     viewport.current?.style.removeProperty("--rv-look-x");
@@ -281,18 +270,19 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
-      data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
+      data-island-embedded={window.parent!==window?"true":undefined} data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
       style={cocktailStyle(effect?.vision, perception)}
-      className={`rotas-visit ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
+      className={`rotas-visit bl-inline-layout ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
-        if (event.key === "Escape") { event.stopPropagation(); if (selected || selectedActor || showResidents) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
+        if (event.key === "Escape") { event.stopPropagation(); if (selected) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
         if (event.key === "Tab") {
-          const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), summary, [href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0);
+          const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0);
           const first = items[0], last = items[items.length - 1];
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         }
       }}>
+      <div className="bl-inline-scene">
       <SherlockCaption place="rotas" />
       <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} vision={effect?.vision}/>
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
@@ -351,13 +341,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </div>
       <div className="rv-vignette" aria-hidden="true" />
       {sceneId === "bookshop" && <RotasBookshop onExit={() => go("square")}/> }
-      {sceneId === "tea-interior" && !imageLoading && !imageError && <p className="rv-tea-dialogue bl-dialogue-dock bl-dialogue-caption" role="status">
-        <span>La serveuse</span>
-        {!servedTea
-          ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
-          : "« Voilà. Regarde, les marbrures remontent déjà. Et tu n’as encore rien dit. »"}
-      </p>}
-      <header className="rv-header"><button className="rv-full" aria-label="Plein écran" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void viewport.current?.parentElement?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
+      <header className="rv-header"><button className="rv-full" aria-label="Plein écran" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void root.current?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
         <a ref={back} href={`${import.meta.env.BASE_URL}port/`} className="rv-back" aria-label="← Port de Porsa Rotas">← Port de Porsa Rotas</a>
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
@@ -367,16 +351,9 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
       <div className="rv-camera" style={{display:"none"}} aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
-      {(selected || showResidents) && <aside className={selected ? "rv-note" : "rv-note bl-dialogue-dock"} aria-label={selected ? "Détail du lieu" : "Habitants de Rotas"}>
-        <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={() => { setSelected(null); setSelectedActor(null); setShowResidents(false); }}>×</button>
-        {selected ? <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</> : <>
-          <div className="rv-character-heading bl-dialogue-heading">{resident && (portraitFor(resident.actor, resident.name) && !portraitError ? <img className="rv-character-portrait" src={`${import.meta.env.BASE_URL}${portraitFor(resident.actor, resident.name) === "marie-jeanne.webp" ? "port/marie-jeanne.webp" : `assets/rotas/Characters/${portraitFor(resident.actor, resident.name)}`}`} alt={`Portrait de ${resident.name}`} onError={() => setPortraitError(true)} /> : <div className="rv-character-portrait rv-character-placeholder" role="img" aria-label={`Portrait de ${resident.name} non disponible`}>{resident.name.slice(0, 1).toUpperCase()}</div>)}<div><h2>{resident?.name ?? "Les habitants"}</h2></div></div>
-          <div className="bl-dialogue-body">
-          {resident ? <><div className="bl-dialogue-line"><p className="rv-dialogue">{dialogueLine === 0 ? `Vous approchez de ${resident.name}. ${resident.activity ? `Cette personne semble occupée : ${resident.activity}.` : "Elle observe les alentours."}` : dialogueLine === 1 ? `« Bonjour. Je suis ${resident.name}. »` : resident.intention ? `« Pour le moment, je pense à ceci : ${resident.intention}. »` : "« Rotas change selon les gens qui la traversent. »"}</p><div className="rv-interaction"><button type="button" onClick={() => setDialogueLine(value => (value + 1) % 3)}>{dialogueLine === 0 ? "Saluer" : dialogueLine === 1 ? "Demander des nouvelles" : "Recommencer la conversation"}</button></div></div><p className="rv-dialogue-disclaimer">Dialogue local scénarisé ; les activités et intentions proviennent du signal Sherlock lorsqu’il est disponible.</p>{resident.lastEvent && <p>{resident.lastEvent}</p>}</> : <p>{visibleResidents.length ? "Choisissez un habitant pour lire son activité reçue de Sherlock." : "Aucune présence reçue pour Rotas actuellement."}</p>}
-          <div className="rv-resident-list">{visibleResidents.map(person => <button key={person.actor} type="button" aria-pressed={person.actor === selectedActor} onClick={() => { if (encounterController.current?.open(person.actor)) { setShowResidents(false); setSelectedActor(null); } else { setSelectedActor(person.actor); setDialogueLine(0); } }}>{person.name}</button>)}</div>
-          </div>
-          {resident&&<VisitorDialogue character={resident.actor} place="rotas"/>}
-        </>}
+      {selected && <aside className="rv-note" aria-label="Détail du lieu">
+        <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={()=>setSelected(null)}>×</button>
+        <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</>
       </aside>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
         {sceneId === "square" && !bookshopSignOnScreen && <button className="rv-shop-route rv-bookshop-route" type="button" onClick={() => go("bookshop")}>Librairie de Rotas</button>}
@@ -388,8 +365,15 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <summary>⌁ Chemins</summary>
           <nav className="rv-stops" aria-label="Étapes de la promenade">{sceneId === "square" && hasRotas3d && <a className="rv-shop-route" style={{minHeight:44,display:"inline-flex",alignItems:"center"}} href={`${import.meta.env.BASE_URL}${ROTAS_VISIT}`}>Rotas en 3D →</a>}{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}</nav>
         </details>
-        <button ref={peopleButton} className="rv-people" type="button" aria-label={`Habitants · ${visibleResidents.length}`} onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants<span> · {visibleResidents.length}</span></button>
       </footer>
+      </div>
+      {hasConversation&&<SceneDialogue place="rotas" residents={visibleResidents} context={dialogueContext}/>}
+      {teaCaption&&<p className="rv-tea-dialogue bl-inline-conversation bl-inline-tea" role="status">
+        <span>La serveuse</span>
+        {!servedTea
+          ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
+          : "« Voilà. Regarde, les marbrures remontent déjà. Et tu n’as encore rien dit. »"}
+      </p>}
     </section>
   );
 }

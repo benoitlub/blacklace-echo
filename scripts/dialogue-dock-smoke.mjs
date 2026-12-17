@@ -6,57 +6,67 @@ const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH|
 const names = ['max', 'marty', 'ludmila', 'marie-jeanne'];
 try {
   for (const [width, height] of [[820,360], [393,851]]) {
-    const landscape = width > height;
     const context = await browser.newContext({viewport:{width,height}, reducedMotion:'reduce',isMobile:true,hasTouch:true,deviceScaleFactor:2});
+    const cors={'access-control-allow-origin':'*'};
     await context.route('**/api/sherlock/public-feed', route=>route.fulfill({
       json:{world:{hour:16,feuch:0},entries:names.map(actor=>({id:'dock:'+actor,cycle:1,actor,kind:'waited',place:'rotas'})),residents:names.map(id=>({id,place:'rotas',available:true,occupation:null})),dialogues:[],signals:[]},
-      headers:{'access-control-allow-origin':'*'}
+      headers:cors
     }));
+    let slowMarty, releaseMarty;
+    await context.route('**/api/sherlock/visitor-dialogue',async route=>{
+      const headers={...cors,'access-control-allow-headers':'content-type','access-control-allow-methods':'POST, OPTIONS'};
+      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+      const {character}=route.request().postDataJSON();
+      if(character==='marty'){slowMarty=true;await new Promise(resolve=>{releaseMarty=resolve;});}
+      try{await route.fulfill({headers,json:{reply:'Réponse de '+character,source:'scripted'}});}catch(error){if(character!=='marty')throw error;}
+    });
     const page = await context.newPage();
-    const check = async(panel,{dialogue=true}={}) => {
+    const check = async(panel) => {
       await panel.waitFor();
       const bounds = await panel.boundingBox();
-      assert.ok(bounds.y >= height * (landscape ? .59 : .57), JSON.stringify(bounds));
-      assert.ok(bounds.height <= height * (landscape ? .37 : .34), JSON.stringify(bounds));
-      assert.ok(height-bounds.y-bounds.height <= (landscape?12:70), JSON.stringify(bounds));
-      if(dialogue){
-        const input = panel.getByRole('textbox',{name:'Votre message'});
-        await input.waitFor();
-        const field = await input.boundingBox();
-        assert.ok(field.y >= bounds.y && field.y+field.height <= bounds.y+bounds.height, 'composer stays in view');
-        await input.fill('Bonjour');
-        assert.equal(await input.inputValue(),'Bonjour');
-      }
+      const scene = await panel.locator('xpath=preceding-sibling::*[contains(concat(" ", normalize-space(@class), " "), " bl-inline-scene ")][1]').boundingBox();
+      assert.ok(scene && scene.y+scene.height <= bounds.y+1,'scene and dialogue must not overlap');
+      assert.ok(bounds.y >= height * .53, JSON.stringify(bounds));
+      assert.ok(height-bounds.y-bounds.height <= 3, JSON.stringify(bounds));
+      assert.equal(await panel.evaluate(e=>['absolute','fixed'].includes(getComputedStyle(e).position)),false,'dialogue is an ordinary layout row');
+      const input = panel.getByRole('textbox',{name:'Votre message'});
+      await input.waitFor();
+      const field = await input.boundingBox();
+      assert.ok(field.y >= bounds.y && field.y+field.height <= bounds.y+bounds.height, 'composer stays in view');
     };
     await page.goto(base+'map?place=rotas');
-    await page.getByRole('button',{name:/Habitants · [1-9]/}).click();
-    await page.locator('.rv-resident-list').getByRole('button',{name:'Max',exact:true}).click();
-    await check(page.locator('.rv-note'));
-    await page.locator('.rv-note').getByRole('button',{name:'Saluer',exact:true}).click();
-    await page.locator('.rv-note').getByText(/Bonjour. Je suis Max/).waitFor();
-    await page.getByRole('button',{name:'Fermer le détail'}).click();
-    await page.locator('.rv-note').waitFor({state:'hidden'});
-    await page.getByRole('button',{name:/Habitants · [1-9]/}).click();
-    await page.locator('.rv-resident-list').getByRole('button',{name:'Marty',exact:true}).click();
-    await check(page.getByRole('dialog',{name:'Rencontre avec Marty',exact:true}));
-    await page.keyboard.press('Escape');
-    await page.getByRole('dialog',{name:'Rencontre avec Marty',exact:true}).waitFor({state:'hidden'});
+    const rotas=page.getByRole('region',{name:'Dialogue du lieu'});
+    await check(rotas);
+    assert.equal(await page.locator('.rv-note').count(),0,'no dialogue overlay is open');
+    const choice=rotas.getByRole('combobox',{name:'Avec qui parler'});
+    await choice.selectOption('marty');
+    await rotas.getByRole('textbox',{name:'Votre message'}).fill('Bonjour');
+    await rotas.getByRole('button',{name:'Envoyer le message'}).click();
+    await expectSlow();
+    async function expectSlow(){for(let i=0;i<30&&!slowMarty;i++)await new Promise(r=>setTimeout(r,25));assert.ok(slowMarty,'Marty request reached the mock');}
+    await choice.selectOption('ludmila');
+    await rotas.getByRole('textbox',{name:'Votre message'}).fill('Comment vas-tu ?');
+    releaseMarty();
+    await rotas.getByRole('button',{name:'Envoyer le message'}).click();
+    await rotas.getByText('Réponse de ludmila',{exact:true}).waitFor();
+    assert.equal(await rotas.getByText('Réponse de marty',{exact:true}).count(),0,'wrong character must never be shown');
+    assert.match(await rotas.innerText(),/Réplique écrite/i);
     await page.goto(base+'map?place=max');
-    await page.locator('.max-talk-marker').click();
-    await check(page.locator('.max-dialogue'));
-    await page.locator('.max-dialogue').getByRole('button',{name:'Voir les cocktails'}).click();
-    await page.locator('.max-dialogue').waitFor({state:'hidden'});
+    const max=page.getByRole('region',{name:'Dialogue du lieu'});
+    await check(max);
+    assert.equal(await max.getByRole('textbox').count(),1);
+    await max.getByRole('button',{name:'Voir les cocktails'}).click();
     await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
     await page.goto(base+'coastal-walk/#refuge');
     await page.locator('#enter').click();
-    await page.getByRole('button',{name:'Parler à Slobodane',exact:true}).click();
-    await check(page.locator('.sl-menu'));
-    await page.locator('.sl-menu').getByText('Les mixtures de Slobodane',{exact:true}).click();
-    await page.locator('.sl-menu .sl-choice').first().click();
-    await page.locator('.sl-menu .sl-taste:enabled').waitFor();
-    await page.locator('.sl-menu').getByRole('button',{name:'Fermer le dialogue',exact:true}).click();
-    await page.locator('.sl-menu').waitFor({state:'hidden'});
-    console.log(`PASS ${width}×${height}: Rotas, rencontres, Max et le refuge, bandeau bas et commandes utilisables`);
+    const refuge=page.locator('.bl-inline-refuge');
+    await check(refuge);
+    await refuge.getByRole('combobox',{name:'Les mixtures de Slobodane'}).selectOption('echo');
+    await refuge.getByRole('button',{name:'Goûter : Brume à rebours',exact:true}).click();
+    await page.locator('#world[data-slobodane-vision="echo"]').waitFor();
+    await page.getByRole('button',{name:'Arrêter la vision'}).click();
+    await page.locator('#world:not([data-slobodane-vision])').waitFor();
+    console.log(`PASS ${width}×${height}: Rotas, Max et refuge hors décor, destination correcte et réponses isolées`);
     await context.close();
   }
 } finally { await browser.close(); }
