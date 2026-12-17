@@ -1,4 +1,4 @@
-import { mountVisitorDialogue } from './visitor-dialogue.js';
+import { mountVisitorDialogue } from './visitor-dialogue.js?v=inline-npc-1';
 import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction } from './resident-dialogues.js';
 
@@ -16,8 +16,8 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   if (!document.querySelector('link[data-resident-styles]')) {
     const link = document.createElement('link');link.rel='stylesheet';link.href=new URL('resident-encounters.css',base).href;link.dataset.residentStyles='';document.head.append(link);
   }
-  if (!Array.from(document.querySelectorAll('link[rel=stylesheet]')).some(link=>link.href.endsWith('/sherlock-caption.css'))) {
-    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('sherlock-caption.css',base).href;document.head.append(link);
+  if (!Array.from(document.querySelectorAll('link[rel=stylesheet]')).some(link=>new URL(link.href).pathname.endsWith('/sherlock-caption.css'))) {
+    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('sherlock-caption.css?v=inline-npc-1',base).href;document.head.append(link);
   }
   // Some scene canvases are intentionally aria-hidden. Interactive encounters
   // belong next to those canvases, not inside their inaccessible subtree.

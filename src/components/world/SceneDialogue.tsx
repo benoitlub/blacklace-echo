@@ -29,7 +29,7 @@ export default function SceneDialogue({place,residents,context=defaults,preferre
   const identity=actor.actor,node=host.current;
   let alive=true;
   let control:{destroy():void}|undefined;
-  const url=localAsset("visitor-dialogue.js");
+  const url=localAsset("visitor-dialogue.js?v=inline-npc-1");
   void import(/* @vite-ignore */ url).then(module=>{
    if(alive)control=module.mountVisitorDialogue(node,{character:()=>identity,place:()=>place,onReply:(text:string)=>setLine({key,text}),endpoint:"https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue"});
   }).catch(()=>{if(alive)setLine({key,text:"Le dialogue libre est indisponible."});});

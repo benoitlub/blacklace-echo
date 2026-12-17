@@ -1,4 +1,4 @@
-import { mountVisitorDialogue } from './visitor-dialogue.js';
+import { mountVisitorDialogue } from './visitor-dialogue.js?v=inline-npc-1';
 const LENGTH = 25000;
 const REST = 20000; // Fictional scene pacing, not a real-world dosing interval.
 export const GUIDANCE = Object.freeze({

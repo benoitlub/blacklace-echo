@@ -113,7 +113,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     let alive = true;
     let encounters: { destroy(): void; open(id: string): boolean } | undefined;
     const base = new URL(import.meta.env.BASE_URL, location.origin);
-    void import(/* @vite-ignore */ new URL("resident-encounters.js", base).href).then(module => {
+    void import(/* @vite-ignore */ new URL("resident-encounters.js?v=inline-npc-1", base).href).then(module => {
       if (alive && viewport.current) encounters = module.mountResidentEncounters(viewport.current, {
         place: "rotas", showMarkers: false, listOnly:true, url: import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL, base,
         onResidents: (rows,context) => {setDialogueContext(context);setEncounterResidents(rows.map(row => ({actor:row.id,name:row.name,activity:row.activityLabel,occupation:row.occupation,encounter:row.encounter})));},
