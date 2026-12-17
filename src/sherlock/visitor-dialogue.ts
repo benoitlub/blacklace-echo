@@ -90,7 +90,16 @@ function scripted(persona: Persona, message: string): string | undefined {
 }
 
 async function liveQwen(send: typeof fetch, actor: string, persona: Persona, place: string | null, message: string) {
-  const signal = AbortSignal.timeout(9000);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    return await executeQwen(send, actor, persona, place, message, controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function executeQwen(send: typeof fetch, actor: string, persona: Persona, place: string | null, message: string, signal: AbortSignal) {
   const registry = await send("https://octopus.internal/adapters", {signal});
   if (!registry.ok) throw Error("Qwen unavailable");
   const catalog = await registry.json() as {adapters?:{id:string;capabilities:string[]}[]};
