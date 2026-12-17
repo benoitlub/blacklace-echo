@@ -1,0 +1,37 @@
+{
+  "scene": "lantern-path",
+  "contract": "parallax-five-plane-v1",
+  "operationId": "mvc_1accbb20b82ec183f9bd742c2179c2b9",
+  "width": 1536,
+  "height": 871,
+  "sourceSha256": "e0cc1d75f37d74d319bdb05c75526aa85e35a9da9aa85ae27bd3d07a8568aed5",
+  "visualReview": true,
+  "neutralRecompositionExact": true,
+  "files": [
+    {
+      "file": "01-layer.webp",
+      "depth": 0,
+      "sha256": "a8d53cafa32bafae33c18c90f2a7f19de201b6c0ba401f49e2a9e618d10536fe"
+    },
+    {
+      "file": "02-layer.webp",
+      "depth": 1,
+      "sha256": "18e3bed9f68e126b967ff085937fe451ba0f2a1a1eb6212a67174ead92f17556"
+    },
+    {
+      "file": "03-layer.webp",
+      "depth": 2,
+      "sha256": "b748a613070779e9f7401d433b96543faa8e8e812d4b9f2c66be9f3e1a97d68b"
+    },
+    {
+      "file": "04-layer.webp",
+      "depth": 3,
+      "sha256": "b8a9f0bb838646207fdf1059963e02248514eb960dbf229375fba89099409da6"
+    },
+    {
+      "file": "05-layer.webp",
+      "depth": 4,
+      "sha256": "c550e1b6e219d09bf52acaecf550f81fa71323e7dc7b630967f66bdd3ef3471a"
+    }
+  ]
+}
