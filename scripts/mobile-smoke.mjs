@@ -78,7 +78,10 @@ try {
       // Lighting follows the island clock; no manual night switch is exposed here.
       await page.getByRole('button',{name:/Habitants ·/}).click();
       await page.locator('.rv-note').waitFor();
-      assert.match(await page.locator('.rv-note').innerText(),/SHERLOCK/);
+      await page.locator('.rv-note').getByRole('heading',{name:'Les habitants',exact:true}).waitFor();
+      const dock = await page.locator('.rv-note').boundingBox();
+      assert.ok(dock && dock.y > device.height * .55 && dock.y + dock.height > device.height - 72,
+        'The residents panel stays at the bottom of the viewport');
       assert.match(await page.locator('.rv-journal').innerText(),/1 motif relevé/);
       await page.keyboard.press('Escape');
       await page.screenshot({path:`qa-output/rotas-residents-${device.name}.png`});
