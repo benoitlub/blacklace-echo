@@ -24,19 +24,20 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   const host = root.closest('[aria-hidden="true"]')?.parentElement || root;
   const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';host.append(box);
   const markers = element('div','bl-resident-markers');markers.hidden=!showMarkers;
-  const panel = element('section','bl-resident-panel');panel.id=`resident-panel-${++instance}`;panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
-  const titlebar=element('div','bl-resident-title'),title=element('strong','');
+  const panel = element('section','bl-resident-panel bl-dialogue-dock');panel.id=`resident-panel-${++instance}`;panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
+  const titlebar=element('div','bl-resident-title bl-dialogue-heading'),title=element('strong','');
   const close=element('button','bl-resident-close','×');close.type='button';close.setAttribute('aria-label','Fermer la rencontre');
   titlebar.append(title,close);
   const greeting=element('p','bl-resident-greeting'),topics=element('div','bl-resident-topics'),reply=element('p','bl-resident-reply');reply.setAttribute('aria-live','polite');
   const actionBox=element('div','bl-resident-action');
   const caption=element('p','bl-resident-caption','Dialogue local scénarisé. La présence provient du signal de l’île.');
-  panel.append(titlebar,greeting,topics,reply,actionBox,caption);
+  const body=element('div','bl-dialogue-body'), composer=element('div','bl-dialogue-composer');
+  body.append(greeting,topics,reply,actionBox,caption);panel.append(titlebar,body,composer);
   const notice=element('p','bl-resident-notice');notice.setAttribute('role','status');
   box.append(markers,panel,notice);
   let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
   const answers=new Map();
-  const chat=mountVisitorDialogue(panel,{character:()=>selected,place:currentPlace,onReply:text=>{reply.textContent=text;answers.set(selected,text);},endpoint:url?new URL('visitor-dialogue',url).href:undefined});
+  const chat=mountVisitorDialogue(composer,{character:()=>selected,place:currentPlace,onReply:text=>{reply.textContent=text;answers.set(selected,text);reply.scrollIntoView({block:'nearest'});},endpoint:url?new URL('visitor-dialogue',url).href:undefined});
   function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
   function currentPlace(){return typeof place==='function'?place():place;}
   function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}

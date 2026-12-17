@@ -58,9 +58,9 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   status.setAttribute('role','status');
   stage.append(host, stop, status);
   world.append(aside);
-  const dialog = make('dialog', 'sl-menu');
+  const dialog = make('dialog', 'sl-menu bl-dialogue-dock');
   dialog.setAttribute('aria-labelledby', 'sl-title');
-  const title = make('h2', '', 'Slobodane'); title.id = 'sl-title';
+  const title = make('h2', 'bl-dialogue-heading', 'Slobodane'); title.id = 'sl-title';
   const dialogue = make('p', 'sl-line'); dialogue.setAttribute('aria-live','polite');
   const list = make('div','sl-cards'); list.setAttribute('role','group'); list.setAttribute('aria-label','Mixtures');
   const detail = make('p','sl-note'); detail.setAttribute('aria-live','polite');
@@ -70,9 +70,9 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   actions.append(drink, close);
   const menu=make('details','sl-mixtures');const summary=make('summary','','Les mixtures de Slobodane');menu.append(summary,list,detail,drink);
   const dismiss=make('button','sl-dismiss','×');dismiss.setAttribute('aria-label','Fermer le dialogue');dismiss.onclick=()=>dialog.close();
-  dialog.append(title,dismiss,dialogue,menu,close);
-  stage.append(dialog);
-  const composer=make('div','sl-composer');dialog.insertBefore(composer,menu);
+  const body=make('div','bl-dialogue-body');body.append(dialogue,menu,close);
+  const composer=make('div','sl-composer bl-dialogue-composer');
+  dialog.append(title,dismiss,body,composer);stage.append(dialog);
   const chat=mountVisitorDialogue(composer,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
   dialog.addEventListener('close',()=>{chat.reset();menu.open=false;});
   const choices = MIXTURES.map(item => {
