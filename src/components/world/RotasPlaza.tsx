@@ -219,7 +219,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     pointers.current.clear(); gesture.current = null; setDragging(false);
     requestAnimationFrame(() => viewport.current?.focus());
   }
-  function focusConversation(){(root.current?.querySelector<HTMLElement>(".bl-inline-controls select, .bl-inline-controls input") ?? root.current?.querySelector<HTMLElement>(".bl-inline-line"))?.focus();}
+  function focusConversation(){(root.current?.querySelector<HTMLElement>(".bl-inline-controls select, .bl-inline-controls input") ?? root.current?.querySelector<HTMLElement>(".bl-inline-line, .rv-tea-dialogue"))?.focus();}
   function observe(stop: Stop) {
     if (stop.destination) { go(stop.destination); return; }
     if (stop.id === "tea-residents") { setSelected(null); focusConversation(); return; }
@@ -368,7 +368,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </footer>
       </div>
       {hasConversation&&<SceneDialogue place="rotas" residents={visibleResidents} context={dialogueContext}/>}
-      {teaCaption&&<p className="rv-tea-dialogue bl-inline-conversation bl-inline-tea" role="status">
+      {teaCaption&&<p className="rv-tea-dialogue bl-inline-conversation bl-inline-tea" role="status" tabIndex={-1}>
         <span>La serveuse</span>
         {!servedTea
           ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
