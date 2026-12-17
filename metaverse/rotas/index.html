@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e2b2e">
+  <title>Rotas en 3D · Blacklace Island</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;color:#ffefcf;background:#0e2b2e;font:1rem system-ui;min-height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+    header,footer{padding:.45rem clamp(.75rem,4vw,2rem);display:flex;gap:.45rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    h1{font:600 clamp(1.05rem,3vw,1.7rem) Georgia;margin:0} header p{margin:0;font-size:.81rem} a{color:#d8fff2}
+    button{min-width:44px;min-height:44px;background:#1a3b3e;color:inherit;border:1px solid #89c4bb;border-radius:.65rem;cursor:pointer}
+    button:disabled{opacity:.5;cursor:default} :focus-visible{outline:2px solid #fff4bb;outline-offset:3px}
+    #stage{position:relative;min-height:0} canvas{display:block;width:100%;height:100%;touch-action:none} #status{position:absolute;inset:auto 1rem 1rem;margin:0;padding:.65rem;background:#0d252be8;border-radius:.65rem;pointer-events:none}
+    #status:empty{display:none} #controls{display:flex;gap:.4rem} @media(max-height:500px){header p{display:none}}
+  </style>
+</head>
+<body>
+  <header><a href="../../map/?place=rotas">← Retour à la place</a><h1>Rotas en 3D</h1><p>Décor de Metaverse Creator</p></header>
+  <main id="stage" aria-label="Décor de Rotas en trois dimensions"><p id="status" role="status">Chargement du décor…</p></main>
+  <footer>
+    <div id="controls" aria-label="Commandes de la visite">
+      <button id="left" type="button" disabled aria-label="Tourner à gauche">←</button><button id="right" type="button" disabled aria-label="Tourner à droite">→</button>
+      <button id="closer" type="button" disabled aria-label="Se rapprocher">+</button><button id="farther" type="button" disabled aria-label="S’éloigner">−</button>
+      <button id="reset" type="button" disabled aria-label="Recentrer la vue">⌖</button>
+    </div>
+    <span>Glisser pour tourner · Pincer pour zoomer</span>
+  </footer>
+  <script type="module" src="/src/metaverse/rotas-view.js"></script>
+</body>
+</html>
