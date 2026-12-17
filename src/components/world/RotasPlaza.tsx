@@ -1,3 +1,4 @@
+import { readRotasReceipt, ROTAS_VISIT } from "@/metaverse/rotas-delivery.mjs";
 import VisitorDialogue from "./VisitorDialogue";
 import RotasShopSignal from "./RotasShopSignal";
 import RotasBookshop from "./RotasBookshop";
@@ -85,6 +86,12 @@ type Camera = { zoom: number; x: number; y: number };
 const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
+  const [hasRotas3d, setHasRotas3d] = useState(false);
+  useEffect(() => {
+    const request = new AbortController();
+    void readRotasReceipt(import.meta.env.BASE_URL, request.signal).then(() => setHasRotas3d(true), () => {});
+    return () => request.abort();
+  }, []);
   const [sceneId, setSceneId] = useState<SceneId>(() => new URLSearchParams(location.search).get("room") === "librairie" ? "bookshop" : "square");
   const effect = useCocktailPerception();
   const perception = effect?.intensity ?? "off";
@@ -377,7 +384,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         {(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
         <details className="rv-paths">
           <summary>⌁ Chemins</summary>
-          <nav className="rv-stops" aria-label="Étapes de la promenade">{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}</nav>
+          <nav className="rv-stops" aria-label="Étapes de la promenade">{sceneId === "square" && hasRotas3d && <a className="rv-shop-route" style={{minHeight:44,display:"inline-flex",alignItems:"center"}} href={`${import.meta.env.BASE_URL}${ROTAS_VISIT}`}>Rotas en 3D →</a>}{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}</nav>
         </details>
         <button ref={peopleButton} className="rv-people" type="button" aria-label={`Habitants · ${visibleResidents.length}`} onClick={() => { setShowResidents(!showResidents); setSelected(null); setSelectedActor(null); }}>Habitants<span> · {visibleResidents.length}</span></button>
       </footer>
