@@ -29,6 +29,11 @@ on:
       - 'src/components/world/CocktailMotif.tsx'
       - 'src/styles/blacklace-living-layers.css'
       - 'src/components/world/RotasPlaza.tsx'
+      - 'src/metaverse/**'
+      - 'metaverse/rotas/**'
+      - 'public/metaverse/delivered/**'
+      - 'scripts/rotas-3d-smoke.mjs'
+      - 'scripts/receive-rotas.mjs'
       - 'src/components/world/RotasShopSignal.tsx'
       - 'src/styles/rotas-visit.css'
       - 'src/data/rotasLighting.ts'
@@ -56,6 +61,8 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm test
+      - run: node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
+      - run: node scripts/receive-rotas.mjs --check
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
         env:
@@ -73,6 +80,7 @@ jobs:
           node scripts/nikolas-screen-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/rotas-boutique-smoke.mjs
+          node scripts/rotas-3d-smoke.mjs
           node scripts/immersion-camera-interiors-smoke.mjs
           node scripts/resident-encounters-smoke.mjs
       - uses: actions/upload-artifact@v4
