@@ -1,4 +1,4 @@
-import VisitorDialogue from "./VisitorDialogue";
+import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
@@ -29,7 +29,9 @@ export default function MaxLiberty({ onBack }: Props) {
   const [planes,setPlanes]=useState<readonly (readonly [string,number])[]>(BAR_PLANES);
   useEffect(()=>{const controller=new AbortController();void fetch(import.meta.env.BASE_URL+"metaverse/hybrid-review.json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(value=>{const next=reviewedLayers(value);if(next&&!controller.signal.aborted)setPlanes(next);}).catch(()=>{});return()=>controller.abort();},[]);
   const [tablet, setTablet] = useState(false);
-  const [talk, setTalk] = useState(false);
+  const [present,setPresent]=useState<SceneResident[]>([]);
+  const [dialogueContext,setDialogueContext]=useState<{hour:number;feuch:number}>();
+  const hosts:SceneResident[]=[{actor:"max",name:"Max"}, ...present.filter(row=>row.actor!=="max")];
   const [full, setFull] = useState(false);
   const visit = useRef<HTMLElement>(null);
   useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));const restore=()=>{if(window.parent===window&&sessionStorage.getItem('blacklace-fullscreen')==='on'&&!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener('pointerdown',restore,{once:true});document.addEventListener("fullscreenchange",sync);sync();return ()=>{document.removeEventListener("fullscreenchange",sync);document.removeEventListener("pointerdown",restore);};},[]);
@@ -68,7 +70,7 @@ export default function MaxLiberty({ onBack }: Props) {
       move((event.clientX - drag.current.x) / 140, (event.clientY - drag.current.y) / 140);
     }
   }
-  useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)encounters=m.mountResidentEncounters(world.current,{place:"max",url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
+  useEffect(()=>{let alive=true;let encounters:{destroy():void}|undefined;const base=new URL(import.meta.env.BASE_URL,location.origin);const url=new URL("resident-encounters.js",base).href;void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current)encounters=m.mountResidentEncounters(world.current,{place:"max",showMarkers:false,listOnly:true,url:import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL,base,onResidents:(rows,context)=>{setDialogueContext(context);setPresent(rows.map(row=>({actor:row.id,name:row.name,activity:row.activityLabel,occupation:row.occupation,encounter:row.encounter})));}});}).catch(console.warn);return()=>{alive=false;encounters?.destroy();};},[]);
   useEffect(()=>{let alive=true;let stage:{destroy():void;holdAmbience():()=>void}|undefined;const url=import.meta.env.BASE_URL+"aloisia-stage.js";void import(/* @vite-ignore */ url).then(m=>{if(alive&&world.current){stage=m.mountAloisiaStage(world.current,"max",{gestureRoot:world.current.parentElement||world.current,onMusicFrame:(sample:MusicBands|undefined,timestamp:number,reduced:boolean)=>{
     paintScreen.current?.(sample,timestamp,reduced);
     if (timestamp-lastMusicWrite.current < 80) return;
@@ -103,7 +105,8 @@ export default function MaxLiberty({ onBack }: Props) {
 
   const perception = effect?.intensity ?? "off";
   const layer = (file: string) => `${import.meta.env.BASE_URL}assets/living-layers/${file}.svg?v=glow-2`;
-  return <section ref={visit} className={`max-visit max-clean ${tablet || talk ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty"
+  return <section ref={visit} className={`max-visit max-clean bl-inline-layout ${tablet ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty" data-island-embedded={window.parent!==window?"true":undefined}>
+    <div className="bl-inline-scene" data-max-scene
     onPointerDown={(event) => {
       if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, [data-interacting]")) return;
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -152,17 +155,16 @@ export default function MaxLiberty({ onBack }: Props) {
     <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
-    <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet || talk}
+    <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet}
       onClick={() => { setRadioOpen(false); setRadioPower(false); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
-    {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet || talk}
+    {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet}
       onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
       onPower={() => { setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
-    {scene === "bar" && !tablet && !talk && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
-    <button className="max-talk-marker" onClick={()=>{setTalk(v=>!v);setTablet(false);}}>Max</button>
+    {scene === "bar" && !tablet && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
     <div className="max-counter-stage">
-      <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setTalk(false); setDialogueLine(1); }}>
+      <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
       </button>
       {effect && !tablet && <button type="button" className="bl-stop-cocktail" onClick={stopEffect}>Stop effet</button>}
@@ -179,26 +181,10 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>
       </div>}
     </div>
-    <div className="max-bottom max-bottom--immersive" hidden={!talk}>
-      <div className="max-host max-dialogue bl-dialogue-dock" aria-live="polite">
-        <button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button>
-        <strong className="bl-dialogue-heading">MAX · Barman du Max Liberty</strong>
-        <div className="bl-dialogue-body">
-          <p>{dialogue[dialogueLine]}</p>
-          <div className="max-dialogue-actions">
-            {dialogueLine < 2 && <button onClick={() => setDialogueLine(value => value + 1)}>Continuer →</button>}
-            <button onClick={() => { setTablet(true); setTalk(false); setDialogueLine(1); }}>Voir les cocktails</button>
-          </div>
-        </div>
-        {talk&&<VisitorDialogue character="max" place="max"/>}
-      </div>
-      <div className="max-compact-tools" hidden>
-        <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>
-        <label>Effets <select value={intensity} onChange={e => { const next = e.target.value as typeof intensity; setIntensity(next); if (effect) setCocktailPerception(next, effect.until, effect.vision); }}>
-          <option value="normal">Normaux</option><option value="soft">Doux</option><option value="off">Sans effets</option>
-        </select></label>
-      </div>
     </div>
+    <SceneDialogue place="max" residents={hosts} context={dialogueContext} preferred="max" greeting={dialogue[dialogueLine]} actions={<>
+      {dialogueLine < 2 && <button type="button" onClick={()=>setDialogueLine(value=>value+1)}>Continuer →</button>}
+      <button type="button" onClick={()=>{setTablet(value=>!value);setDialogueLine(1);}}>{tablet?"Fermer les cocktails":"Voir les cocktails"}</button>
+    </>}/>
   </section>;
 }
-

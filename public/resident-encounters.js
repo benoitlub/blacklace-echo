@@ -10,7 +10,7 @@ function element(tag, className, text) {
   if (text) node.textContent = text;
   return node;
 }
-export function mountResidentEncounters(root, {place,url,base,read,onResidents,showMarkers=true,returnFocus} = {}) {
+export function mountResidentEncounters(root, {place,url,base,read,onResidents,showMarkers=true,returnFocus,listOnly=false,inlineHost} = {}) {
   if (!url && !read) return {destroy(){},refresh:async()=>{},open(){return false;}};
   base = new URL(base || './', location.href);
   if (!document.querySelector('link[data-resident-styles]')) {
@@ -22,7 +22,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   // Some scene canvases are intentionally aria-hidden. Interactive encounters
   // belong next to those canvases, not inside their inaccessible subtree.
   const host = root.closest('[aria-hidden="true"]')?.parentElement || root;
-  const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';host.append(box);
+  const box = element('div','bl-resident-encounters');box.dataset.residentEncounters='';if(!listOnly)host.append(box);
   const markers = element('div','bl-resident-markers');markers.hidden=!showMarkers;
   const panel = element('section','bl-resident-panel bl-dialogue-dock');panel.id=`resident-panel-${++instance}`;panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
   const titlebar=element('div','bl-resident-title bl-dialogue-heading'),title=element('strong','');
@@ -48,6 +48,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   close.onclick=()=>closePanel();
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closePanel();}});
   function show(row,button){
+    if(listOnly)return false;
     chat.reset();selected=row.id;opener=button;notice.textContent='';
     markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded',String(node===button)));
     const profile=RESIDENT_CONVERSATIONS[row.id];
@@ -69,6 +70,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   function render(){
     const present=here();
     onResidents?.(present.map(row=>({...row,name:RESIDENT_NAMES[row.id],activityLabel:activities[row.encounter.activity]||''})),last?.context);
+    if(listOnly)return;
     let lostSelection=false;
     if(selected&&!present.some(row=>row.id===selected)){
       const name=RESIDENT_NAMES[selected];lostSelection=true;closePanel(false);notice.textContent=`La rencontre avec ${name} n’est plus disponible.`;

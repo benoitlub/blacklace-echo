@@ -21,8 +21,8 @@ export function mountVisitorDialogue(container,{character,place,onReply,endpoint
  const controller=new AbortController();pending=controller;button.disabled=true;note.textContent='Le personnage écoute…';
  const timer=setTimeout(()=>controller.abort(),15000);
  try{const response=await fetcher(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({character:character(),place:place(),message}),signal:controller.signal});
- const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.code||'offline');if(data.source!=='octopus'||data.model!=='qwen'||typeof data.reply!=='string')throw Error('unverified');
- if(alive&&!controller.signal.aborted){onReply(data.reply);input.value='';note.textContent='';}
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.code||'offline');const generated=data.source==='octopus'&&data.model==='qwen';const scripted=data.source==='scripted'&&data.model===undefined;if(!generated&&!scripted||typeof data.reply!=='string')throw Error('unverified');
+ if(alive&&!controller.signal.aborted){onReply(data.reply);input.value='';note.textContent=scripted?'Réplique du personnage · dialogue libre indisponible':'';}
  }catch(error){if(alive&&pending===controller&&!local())note.textContent=controller.signal.aborted?'Le signal ne répond pas.':error.message==='QWEN_UNAVAILABLE'?'Qwen n’est pas disponible pour le moment.':error.message==='RATE_LIMIT'?'Le canal est occupé. Réessaie dans un instant.':'La liaison est indisponible.';}
  finally{clearTimeout(timer);if(pending===controller){pending=null;button.disabled=false;}}};
  return {reset(){pending?.abort();pending=null;button.disabled=false;input.value='';note.textContent='';},destroy(){alive=false;pending?.abort();form.remove();note.remove();}};
