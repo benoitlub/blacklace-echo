@@ -51,7 +51,7 @@ async function open() {
     stage.prepend(renderer.domElement);
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    controls.minDistance = radius * 0.45;
+    controls.minDistance = radius * 0.22;
     controls.maxDistance = radius * 8;
     controls.maxPolarAngle = Math.PI*.48;
     const render = () => renderer.render(scene, camera);
@@ -63,8 +63,13 @@ async function open() {
       render();
     };
     const reset = () => {
-      controls.target.copy(center);
-      camera.position.copy(center).add(new Vector3(1.2,.9,1.55).multiplyScalar(radius * Math.max(1, .84 / camera.aspect)));
+      // Frame the authored plaza and fountain, not the broad base disk.
+      // Preserve a comfortable horizontal field of view on narrow phones.
+      const unit = Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) / 48;
+      const scale = Math.max(radius / 100, unit);
+      controls.target.set(center.x, bounds.min.y + 2.6 * scale, center.z - 1.6 * scale);
+      camera.position.copy(controls.target).add(new Vector3(11, 6.9, 18.6)
+        .multiplyScalar(scale * Math.max(1, 1.05 / camera.aspect)));
       controls.update();
       render();
     };
