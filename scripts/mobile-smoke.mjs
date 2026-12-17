@@ -76,14 +76,15 @@ try {
       await page.getByRole('navigation',{name:'Étapes de la promenade'}).getByRole('button',{name:'La place',exact:true}).click();
       assert.equal(await page.locator('.rv-image-status').count(),0);
       // Lighting follows the island clock; no manual night switch is exposed here.
-      await page.getByRole('button',{name:/Habitants ·/}).click();
-      await page.locator('.rv-note').waitFor();
-      await page.locator('.rv-note').getByRole('heading',{name:'Les habitants',exact:true}).waitFor();
-      const dock = await page.locator('.rv-note').boundingBox();
-      assert.ok(dock && dock.y > device.height * .55 && dock.y + dock.height > device.height - 72,
-        'The residents panel stays at the bottom of the viewport');
+      const dialogue = page.getByRole('region',{name:'Dialogue du lieu'});
+      await dialogue.getByText('Personne à qui parler ici pour le moment.').waitFor();
+      const [dock, scene] = await Promise.all([dialogue.boundingBox(), page.locator('.rotas-visit > .bl-inline-scene').boundingBox()]);
+      assert.ok(dock && scene && scene.y + scene.height <= dock.y + 1,
+        'The dialogue row must be below the rendered scene, not drawn on it');
       assert.match(await page.locator('.rv-journal').innerText(),/1 motif relevé/);
+      await dialogue.locator('.bl-inline-line').focus();
       await page.keyboard.press('Escape');
+      assert.equal(await visit.isVisible(),true);
       await page.screenshot({path:`qa-output/rotas-residents-${device.name}.png`});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1),'Horizontal page overflow');
        await page.getByRole('link',{name:'← Port de Porsa Rotas',exact:true}).click();
