@@ -180,14 +180,17 @@ export default function MaxLiberty({ onBack }: Props) {
       </div>}
     </div>
     <div className="max-bottom max-bottom--immersive" hidden={!talk}>
-      <div className="max-host max-dialogue" aria-live="polite">
-        <div className="max-dialogue-portrait" aria-hidden="true">🍹</div>
-        <div><button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button><strong>MAX · Barman du Max Liberty</strong><p>{dialogue[dialogueLine]}</p>{talk&&<VisitorDialogue character="max" place="max"/>}
+      <div className="max-host max-dialogue bl-dialogue-dock" aria-live="polite">
+        <button onClick={()=>setTalk(false)} aria-label="Fermer le dialogue">✕</button>
+        <strong className="bl-dialogue-heading">MAX · Barman du Max Liberty</strong>
+        <div className="bl-dialogue-body">
+          <p>{dialogue[dialogueLine]}</p>
           <div className="max-dialogue-actions">
             {dialogueLine < 2 && <button onClick={() => setDialogueLine(value => value + 1)}>Continuer →</button>}
             <button onClick={() => { setTablet(true); setTalk(false); setDialogueLine(1); }}>Voir les cocktails</button>
           </div>
         </div>
+        {talk&&<VisitorDialogue character="max" place="max"/>}
       </div>
       <div className="max-compact-tools" hidden>
         <a href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier →</a>

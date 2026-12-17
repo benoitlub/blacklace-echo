@@ -10,5 +10,5 @@ export default function VisitorDialogue({character,place}:{character:string;plac
   }).catch(()=>{if(alive)setReply("Le dialogue libre est indisponible.");});
   return()=>{alive=false;control?.destroy();};
  },[character,place]);
- return <><p aria-live="polite">{reply}</p><div ref={host}/></>;
+ return <div className="bl-dialogue-composer"><p className="bl-dialogue-response" aria-live="polite">{reply}</p><div ref={host}/></div>;
 }
