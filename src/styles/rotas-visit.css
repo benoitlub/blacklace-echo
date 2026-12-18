@@ -218,3 +218,23 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rv-book-shelf small { display:block; margin-top:4px; font: .67rem system-ui,sans-serif; color:#594636; }
 .rv-book-spine { display:grid; place-items:center; flex:0 0 22px; align-self:stretch; color:#fff5df;
   border-radius:3px 1px 1px 3px; background:var(--book-ink); font-size:.82rem; }
+
+/* Second storefront down the street, just before the view of the sea. */
+.rotas-visit .rv-pepin-sign {
+  position:absolute; left:72%; top:44%; z-index:3; transform:translate(-50%,-50%) rotate(-3deg);
+  display:grid; justify-items:center; align-content:center; min-height:46px; width:clamp(94px,12vw,138px);
+  background:linear-gradient(160deg,#532633,#24121e); border:2px solid #e8ad64;
+  box-shadow:0 3px 3px #210e0caa,0 0 12px #fa7c3659,inset 0 0 0 2px #35141e;
+  color:#ffe8b1; border-radius:12px 12px 7px 7px; text-decoration:none; padding:5px 3px;
+  pointer-events:auto; touch-action:manipulation; white-space:nowrap;
+}
+.rv-pepin-sign::before {
+  content:""; position:absolute; bottom:100%; width:66%; height:12px;
+  border-inline:2px solid #b58148; box-shadow:0 -2px #3a2514; pointer-events:none;
+}
+.rv-pepin-sign strong {font:italic 700 clamp(15px,1.8vw,22px)/1.2 Georgia,serif; text-shadow:0 0 6px #ff5f23;}
+.rv-pepin-sign small {font:700 10px/1.5 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.09em;}
+.rotas-visit .rv-pepin-sign:focus-visible,.rotas-visit .rv-pepin-sign:hover {outline:3px solid #ffe78e;outline-offset:3px;}
+.rotas-visit .rv-pepin-path {display:grid;place-items:center;min-height:44px;text-decoration:none;color:#ffde9c;border:1px solid #dfa65d88;border-radius:8px;}
+
+.rotas-visit .rv-note .rv-pepin-path {margin-bottom:10px;padding:8px 14px;}
