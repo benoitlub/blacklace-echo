@@ -224,10 +224,13 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     pointers.current.clear(); gesture.current = null; setDragging(false);
     requestAnimationFrame(() => viewport.current?.focus());
   }
-  function focusConversation(){(root.current?.querySelector<HTMLElement>(".bl-inline-controls select, .bl-inline-controls input") ?? root.current?.querySelector<HTMLElement>(".bl-inline-line"))?.focus();}
   function observe(stop: Stop) {
     if (stop.destination) { go(stop.destination); return; }
-    if (stop.id === "tea-residents") { setSelected(null); focusConversation(); return; }
+    if (stop.id === "tea-residents") {
+      setSelected(stop);
+      requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(".rv-note-close")?.focus());
+      return;
+    }
     setSelected(stop);
     setCamera({ zoom: 1.65, x: stop.x / 100, y: stop.y / 100 });
   }
@@ -362,9 +365,20 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
       <div className="rv-camera" style={{display:"none"}} aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
-      {selected && <aside className="rv-note" aria-label="Détail du lieu">
+      {selected && <aside className="rv-note" aria-label={selected.id === "tea-residents" ? "Habitants de Rotas" : "Détail du lieu"}>
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={()=>setSelected(null)}>×</button>
-        <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</>
+        {selected.id === "tea-residents" ? <>
+          <span className="rv-eyebrow">RUE DES BOUTIQUES</span>
+          <h2>Habitants de Rotas</h2>
+          <p>Pour trouver Pépin, suivez la rue vers la mer, juste après Pro.Hibited.</p>
+          <div className="rv-interaction">
+            <a className="rv-shop-route rv-pepin-path" href={PEPIN_SHOP}>Feuch Rolls · Chez Pépin</a>
+          </div>
+          <p>{visibleResidents.length
+            ? "À retrouver sur la place — " + visibleResidents.map(row => row.name).join(", ")
+            : "Aucune autre rencontre annoncée pour le moment."}</p>
+          <button type="button" onClick={() => go("square")}>Retrouver la place</button>
+        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</>}
       </aside>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
         {sceneId === "square" && !bookshopSignOnScreen && <button className="rv-shop-route rv-bookshop-route" type="button" onClick={() => go("bookshop")}>Librairie de Rotas</button>}

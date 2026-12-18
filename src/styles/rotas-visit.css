@@ -235,4 +235,6 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rv-pepin-sign strong {font:italic 700 clamp(15px,1.8vw,22px)/1.2 Georgia,serif; text-shadow:0 0 6px #ff5f23;}
 .rv-pepin-sign small {font:700 10px/1.5 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.09em;}
 .rotas-visit .rv-pepin-sign:focus-visible,.rotas-visit .rv-pepin-sign:hover {outline:3px solid #ffe78e;outline-offset:3px;}
-.rotas-visit .rv-stops .rv-pepin-path {display:grid;place-items:center;min-height:44px;text-decoration:none;color:#ffde9c;border:1px solid #dfa65d88;border-radius:8px;}
+.rotas-visit .rv-pepin-path {display:grid;place-items:center;min-height:44px;text-decoration:none;color:#ffde9c;border:1px solid #dfa65d88;border-radius:8px;}
+
+.rotas-visit .rv-note .rv-pepin-path {margin-bottom:10px;padding:8px 14px;}
