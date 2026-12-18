@@ -337,7 +337,7 @@ const Index = () => {
             <a className="bl-node" href={appLinks.feebeletteReboot} target="_blank" rel="noreferrer">
               <span className="bl-icon">🧚</span>
               <strong>Fée Belette Reboot</strong>
-              <small>Reset doux, fébeltenetlébien.</small>
+              <small>Micro-séances de son et de lumière douce.</small>
             </a>
             <a className="bl-node" href={appLinks.creatureSync} target="_blank" rel="noreferrer">
               <span className="bl-icon">🐾</span>

@@ -24,7 +24,7 @@ export type Zone = {
 
 export const appLinks = {
   blacklaceDice: "https://benoitlub.github.io/blacklace-dice/",
-  feebeletteReboot: "https://blacklace-relax-system.replit.app/",
+  feebeletteReboot: "https://fee-belette-sable-sonore.fairy-frog-8671.chatgpt.site/#seances",
   creatureSync: "https://benoitlub.github.io/Creature-sync/",
   spectrl: "https://benoitlub.github.io/SpecTRL/",
 };
@@ -87,7 +87,7 @@ export const zones: Record<ZoneKey, Zone> = {
     mood: "feuch",
     actions: [
       { label: "Blacklace Dice ↗", href: appLinks.blacklaceDice, intent: "primary", hint: "Le dé choisit la mission. Tu exécutes." },
-      { label: "Fée Belette Reboot ↗", href: appLinks.feebeletteReboot, intent: "ghost", hint: "Module de reset — accès fébeltenetlébien.", phase: "phase-reboot", signal: "Fée Belette Reboot System : protocole de réharmonisation ouvert." },
+      { label: "Fée Belette Reboot ↗", href: appLinks.feebeletteReboot, intent: "ghost", hint: "Micro-séances de son, de souffle et de lumière douce.", phase: "phase-reboot", signal: "Fée Belette · Choisis ta micro-séance." },
       { label: "Creature-Sync ↗", href: appLinks.creatureSync, intent: "ghost", hint: "Traduction animalière approximative, donc probablement sincère." },
       { label: "SpecTRL ↗", href: appLinks.spectrl, intent: "ghost", hint: "Détecteur de signaux fantômes et de mauvaises ondes élégantes." },
       { label: "Pro.Hibited Network", intent: "ghost", hint: "Réseau de signaux & transmissions.", signal: "Pro.Hibited Network : signaux disponibles dans la zone Broadcast." },

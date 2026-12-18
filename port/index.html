@@ -182,7 +182,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port .brand small{font-size:.58rem}#port .eye{font-size:1rem}
 .port-tools summary{list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:.8rem;color:#f6dfaf}
 .port-tools summary::-webkit-details-marker{display:none}
-.port-tools .actions{position:absolute;left:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 24px));padding:10px;background:#091722ed;border:1px solid #dfc39255;border-radius:12px;box-shadow:0 8px 25px #0004}
+.port-tools .actions{max-height:calc(100dvh - 100px);overflow-y:auto;position:absolute;left:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 24px));padding:10px;background:#091722ed;border:1px solid #dfc39255;border-radius:12px;box-shadow:0 8px 25px #0004}
 #port .port-tools .actions .pill{min-height:44px;font-size:.8rem}
 #port .lowerbar{right:auto;width:max-content;max-width:calc(100% - 24px);gap:8px}
 #port .lowerbar .places{max-width:none}#port .lowerbar .places>.status,#port .settings>.status{display:none}
@@ -213,6 +213,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
     <details class="port-tools"><summary aria-label="Ouvrir les commandes du port">☷ <span>Options</span></summary><div class="actions">
+      <a href="https://fee-belette-sable-sonore.fairy-frog-8671.chatgpt.site/#seances" target="_blank" rel="noopener noreferrer" data-reboot-session class="pill" aria-label="Fée Belette, ouvrir les micro-séances">☼ Fée Belette ↗</a>
       <a href="../control" class="pill explore-only">Live Access</a>
       <a href="../map" class="pill explore-only">HoloMap</a>
       <button id="sound-toggle" class="pill" type="button" aria-pressed="false">Son : non</button><button id="night-toggle" type="button" class="pill" aria-pressed="false">☾ Nuit</button>
