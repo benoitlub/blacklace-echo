@@ -72,8 +72,37 @@ try {
     await tap(page.getByRole('button', { name: '← Rue des boutiques', exact: true }));
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
     assert.equal(await video.count(), 0, 'leaving the boutique unmounts the screen');
+    await page.clock.runFor(9500);
+    const sign = page.getByRole('link', {name:'Feuch Rolls chez Pépin',exact:true});
+    await sign.waitFor();
+    let posted;
+    await context.route('**/api/sherlock/visitor-dialogue', async route=>{
+      const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'content-type','access-control-allow-methods':'POST, OPTIONS'};
+      if (route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
+      posted=route.request().postDataJSON();
+      return route.fulfill({headers,json:{source:'octopus',model:'qwen',reply:'Un reflet de la sonnette.'}});
+    });
+    await tap(sign);
+    const message = page.getByRole('textbox',{name:'Votre message'});
+    await message.waitFor();
+    assert.match(page.url(), /feuch-rolls\//);
+    await page.locator('#counter').evaluate(img=>img.decode());
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await tap(page.getByRole('button',{name:'Tu l’as testée ?',exact:true}));
+    await page.getByText('Monsieur, je suis le groupe témoin.',{exact:true}).waitFor();
+    await message.fill('Tu observes quoi ?');
+    await tap(page.getByRole('button',{name:'Envoyer le message'}));
+    await page.getByText('Un reflet de la sonnette.',{exact:true}).waitFor();
+    assert.equal(posted.character,'pepin');
+    assert.equal(posted.place,'feuch-rolls');
+    assert.match(posted.signature,/^[012]{9}$/);
+    assert.ok(!('prompt' in posted));
+    assert.match(await page.locator('#job').textContent(),/Qwen/);
+    await tap(page.getByRole('link',{name:'Retour à la rue des boutiques'}));
+    await visit.and(page.locator('[data-scene="shop"]')).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('room'),'boutiques');
     assert.deepEqual(errors, []);
-    console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop and return`);
+    console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop, Pépin and return`);
     await context.close();
   }
 } finally { await browser.close(); }

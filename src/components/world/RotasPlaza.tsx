@@ -74,6 +74,7 @@ const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", bookshop: "Librairie", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
   "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques", "shop-interior": "Boutique Pro.Hibited",
 };
+const PEPIN_SHOP = `${import.meta.env.BASE_URL}feuch-rolls/`;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
 const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
@@ -85,7 +86,10 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     void readRotasReceipt(import.meta.env.BASE_URL, request.signal).then(() => setHasRotas3d(true), () => {});
     return () => request.abort();
   }, []);
-  const [sceneId, setSceneId] = useState<SceneId>(() => new URLSearchParams(location.search).get("room") === "librairie" ? "bookshop" : "square");
+  const [sceneId, setSceneId] = useState<SceneId>(() => {
+    const room = new URLSearchParams(location.search).get("room");
+    return room === "librairie" ? "bookshop" : room === "boutiques" ? "shop" : "square";
+  });
   const effect = useCocktailPerception();
   const perception = effect?.intensity ?? "off";
   const scene = SCENES[sceneId];
@@ -206,9 +210,10 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
-    if (id === "bookshop" || sceneId === "bookshop") {
+    if (id === "bookshop" || sceneId === "bookshop" || id === "shop" || sceneId === "shop") {
       const address = new URL(location.href);
       if (id === "bookshop") address.searchParams.set("room", "librairie");
+      else if (id === "shop") address.searchParams.set("room", "boutiques");
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
@@ -241,7 +246,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }
   function startGesture() { const metrics = pointerMetrics(); gesture.current = metrics ? { ...metrics, camera: cameraRef.current } : null; }
   function pointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button,video") || event.button > 0) return;
+    if ((event.target as HTMLElement).closest("button,video,a") || event.button > 0) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); startGesture();
   }
@@ -332,6 +337,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             </button>
           )}
           {sceneId === "shop-interior" && !imageLoading && !imageError && <RotasShopSignal />}
+          {sceneId === "shop" && (
+            <a href={PEPIN_SHOP} className="rv-pepin-sign" aria-label="Feuch Rolls chez Pépin"
+              title="Feuch Rolls · Entrer chez Pépin">
+              <strong>Feuch Rolls</strong><small>Chez Pépin</small>
+            </a>
+          )}
           {scene.stops.filter(stop => stop.id === "shop-door" ? shopDoorOnScreen : stop.id === "shop" ? shopSignOnScreen : stop.id === "bookshop-door" ? bookshopSignOnScreen : true).map((stop) => <button key={stop.id} type="button" data-route={stop.destination} className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""} ${stop.destination ? "rv-waypoint" : "rv-observation"} ${stop.id === "shop-door" ? "rv-shop-door" : stop.id === "bookshop-door" ? "rv-bookshop-door" : ""}`}
             style={{ left: stop.id === "shop-door" || stop.id === "shop" ? stop.x / 100 * width : clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: stop.id === "shop-door" || stop.id === "shop" ? stop.y / 100 * height : clamp(stop.y / 100 * height, -offsetY + 82, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
             <span aria-hidden="true">{stop.destination ? "→" : "·"}</span><strong>{stop.label}</strong>
@@ -363,7 +374,9 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         {(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
         <details className="rv-paths">
           <summary>⌁ Chemins</summary>
-          <nav className="rv-stops" aria-label="Étapes de la promenade">{sceneId === "square" && hasRotas3d && <a className="rv-shop-route" style={{minHeight:44,display:"inline-flex",alignItems:"center"}} href={`${import.meta.env.BASE_URL}${ROTAS_VISIT}`}>Rotas en 3D →</a>}{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}</nav>
+          <nav className="rv-stops" aria-label="Étapes de la promenade">{sceneId === "square" && hasRotas3d && <a className="rv-shop-route" style={{minHeight:44,display:"inline-flex",alignItems:"center"}} href={`${import.meta.env.BASE_URL}${ROTAS_VISIT}`}>Rotas en 3D →</a>}{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}
+            <a className="rv-shop-route rv-pepin-path" href={PEPIN_SHOP}>Feuch Rolls · Pépin</a>
+          </nav>
         </details>
       </footer>
       </div>

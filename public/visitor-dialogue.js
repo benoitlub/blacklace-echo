@@ -8,7 +8,7 @@ function refugeLine(message) {
  if (/\b(merci|salut|bonjour|bonsoir)\b/.test(text)) return "Assieds-toi si tu veux. Tu n’as rien à prendre pour rester un moment.";
  return "Je n’ai pas de réponse à tout. Qu’est-ce que tu as remarqué dans la cabane ?";
 }
-export function mountVisitorDialogue(container,{character,place,onReply,endpoint,fetcher=fetch}){
+export function mountVisitorDialogue(container,{character,place,onReply,endpoint,fetcher=fetch,pepinState}){
  const doc=container.ownerDocument,form=doc.createElement('form');form.className='bl-dialogue-input';
  const input=doc.createElement('input');input.type='text';input.maxLength=600;input.placeholder='Parler au personnage…';input.setAttribute('aria-label','Votre message');
  const button=doc.createElement('button');button.type='submit';button.textContent='↗';button.setAttribute('aria-label','Envoyer le message');button.title='Envoyer';
@@ -20,9 +20,14 @@ export function mountVisitorDialogue(container,{character,place,onReply,endpoint
  const local=()=>{if(character()!=='slobodane'||place()!=='refuge')return false;onReply(refugeLine(message));note.textContent='Réplique écrite · dialogue libre indisponible';return true;};
  const controller=new AbortController();pending=controller;button.disabled=true;note.textContent='Le personnage écoute…';
  const timer=setTimeout(()=>controller.abort(),15000);
- try{const response=await fetcher(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({character:character(),place:place(),message}),signal:controller.signal});
- const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.code||'offline');const generated=data.source==='octopus'&&data.model==='qwen';const scripted=data.source==='scripted'&&data.model===undefined;if(!generated&&!scripted||typeof data.reply!=='string')throw Error('unverified');
- if(alive&&!controller.signal.aborted){onReply(data.reply);input.value='';note.textContent=scripted?'Réplique écrite · dialogue libre indisponible':'';}
+ const body={character:character(),place:place(),message};
+ if(body.character==='pepin'&&pepinState){
+   const {signature,focus,previous}=pepinState();
+   Object.assign(body,{signature,focus,previous});
+ }
+ try{const response=await fetcher(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.code||'offline');const generated=data.source==='octopus'&&data.model==='qwen';const scripted=data.source==='scripted'&&data.model===undefined;if(!generated&&!scripted||typeof data.reply!=='string'||!data.reply.trim())throw Error('unverified');
+ if(alive&&!controller.signal.aborted){if(body.character==='pepin')onReply(data.reply,generated?'qwen':'scripted');else onReply(data.reply);input.value='';note.textContent=scripted?'Réplique écrite · dialogue libre indisponible':'';}
  }catch(error){if(alive&&pending===controller&&!local())note.textContent=controller.signal.aborted?'Le signal ne répond pas.':error.message==='QWEN_UNAVAILABLE'?'Qwen n’est pas disponible pour le moment.':error.message==='RATE_LIMIT'?'Le canal est occupé. Réessaie dans un instant.':'La liaison est indisponible.';}
  finally{clearTimeout(timer);if(pending===controller){pending=null;button.disabled=false;}}};
  return {reset(){pending?.abort();pending=null;button.disabled=false;input.value='';note.textContent='';},destroy(){alive=false;pending?.abort();form.remove();note.remove();}};
