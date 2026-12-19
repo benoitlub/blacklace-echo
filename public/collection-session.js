@@ -1,5 +1,6 @@
 // A discovered object remains in the journal after consumption. Old v1 bags need no reset.
 export const BAG_KEY = 'blacklace.finds.v1';
+export const PEPIN_ROLL_KEY = 'pepin-feuch-roll';
 export const PROFILES = {
   feuch: { label: 'Souffle du Feuch', description: 'Les surfaces respirent et ondulent lentement.' },
   belette: { label: 'Rêve de Belette', description: 'Des vagues larges font couler les contours.' },
@@ -9,10 +10,21 @@ export function readBag(storage) {
   try {
     const value = JSON.parse(storage.getItem(BAG_KEY) || '{}');
     if (!value || Array.isArray(value) || typeof value !== 'object') return {};
-    return Object.fromEntries(Object.entries(value).filter(([, item]) => item && typeof item.name === 'string' && ['mushroom', 'crystal'].includes(item.kind)));
+    return Object.fromEntries(Object.entries(value).filter(([, item]) => item && typeof item.name === 'string' && (['mushroom', 'crystal'].includes(item.kind) || (item.kind === 'feuch-roll' && item.name === 'Feuch Roll de Pépin'))));
   } catch { return {}; }
 }
+export function claimPepinRoll(storage) {
+  const bag = readBag(storage);
+  if (Object.hasOwn(bag, PEPIN_ROLL_KEY) && bag[PEPIN_ROLL_KEY].kind === 'feuch-roll') {
+    return { ok: true, added: false };
+  }
+  bag[PEPIN_ROLL_KEY] = { name: 'Feuch Roll de Pépin', kind: 'feuch-roll', scene: 'feuch-rolls' };
+  try { storage.setItem(BAG_KEY, JSON.stringify(bag)); }
+  catch { return { ok: false, added: false }; }
+  return { ok: true, added: true };
+}
 export function profileFor(item) {
+  if (item.kind === 'feuch-roll') return 'feuch';
   return /belette|ludmila|turquoise/i.test(item.name) ? 'belette' : item.kind === 'mushroom' ? 'feuch' : 'sator';
 }
 export function createCollectionSession({ storage, now = Date.now, onChange = () => {} }) {
@@ -45,7 +57,7 @@ export function createCollectionSession({ storage, now = Date.now, onChange = ()
       const profile = profileFor(item);
       if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile];
       started = now(); until = started + 90000; generation++; onChange();
-      return { ok: true, profile, message: item.name + (item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : ' activé. Le prisme entre en résonance…') };
+      return { ok: true, profile, message: item.name + (item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : item.kind === 'feuch-roll' ? ' activé. Le décor ondule…' : ' activé. Le prisme entre en résonance…') };
     },
   };
 }

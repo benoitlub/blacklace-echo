@@ -215,3 +215,4 @@ html[data-island-embedded] #lab{padding-bottom:72px}
  #switch,#book{font-size:.78rem;padding:0 7px}
  .exit{font-size:.91rem;padding:0}
 }
+.roll-offer{display:grid;justify-items:start;gap:7px;margin:12px 0}.roll-offer button{min-height:44px}.roll-offer button:disabled{opacity:.72;cursor:default}.roll-offer p{margin:0}.roll-offer a{color:inherit;text-underline-offset:.18em}
