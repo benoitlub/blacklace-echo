@@ -142,8 +142,10 @@ try {
     if (!camera) {
       const sessionFrame = page.frames().find(candidate => candidate.url().includes('place=max'));
       await sessionFrame.locator('.max-world').evaluate(node => {
-        const visit = node.closest('.max-visit');
-        visit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
+        const scene = node.closest('[data-max-scene]');
+        if (!scene) throw new Error('Max Liberty pointer surface missing');
+        const bounds = scene.getBoundingClientRect();
+        scene.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: bounds.left + bounds.width * .15, clientY: bounds.top + bounds.height * .25 }));
       });
       await page.waitForFunction(() => {
         const doc = document.querySelector('#scene').contentDocument;
