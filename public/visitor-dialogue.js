@@ -26,9 +26,9 @@ export function mountVisitorDialogue(container,{character,place,onReply,endpoint
    Object.assign(body,{signature,focus,previous});
  }
  try{const response=await fetcher(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
- const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.code||'offline');const generated=data.source==='octopus'&&data.model==='qwen';const scripted=data.source==='scripted'&&data.model===undefined;if(!generated&&!scripted||typeof data.reply!=='string'||!data.reply.trim())throw Error('unverified');
- if(alive&&!controller.signal.aborted){if(body.character==='pepin')onReply(data.reply,generated?'qwen':'scripted');else onReply(data.reply);input.value='';note.textContent=scripted?'Réplique écrite · dialogue libre indisponible':'';}
- }catch(error){if(alive&&pending===controller&&!local())note.textContent=controller.signal.aborted?'Le signal ne répond pas.':error.message==='QWEN_UNAVAILABLE'?'Qwen n’est pas disponible pour le moment.':error.message==='RATE_LIMIT'?'Le canal est occupé. Réessaie dans un instant.':'La liaison est indisponible.';}
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.code||'offline');const generated=data.source==='octopus'&&typeof data.model==='string'&&data.model.length>0;const scripted=data.source==='scripted'&&data.model===undefined;if(!generated&&!scripted||typeof data.reply!=='string'||!data.reply.trim())throw Error('unverified');
+ if(alive&&!controller.signal.aborted){if(body.character==='pepin')onReply(data.reply,generated?data.model:'scripted');else onReply(data.reply);input.value='';note.textContent=scripted?'Réplique écrite · dialogue libre indisponible':'';}
+ }catch(error){if(alive&&pending===controller&&!local())note.textContent=controller.signal.aborted?'Le signal ne répond pas.':error.message==='QWEN_UNAVAILABLE'?'Le dialogue direct est indisponible pour le moment.':error.message==='RATE_LIMIT'?'Le canal est occupé. Réessaie dans un instant.':'La liaison est indisponible.';}
  finally{clearTimeout(timer);if(pending===controller){pending=null;button.disabled=false;}}};
  return {reset(){pending?.abort();pending=null;button.disabled=false;input.value='';note.textContent='';},destroy(){alive=false;pending?.abort();form.remove();note.remove();}};
 }

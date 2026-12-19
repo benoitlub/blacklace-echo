@@ -101,7 +101,7 @@ export function counter($,icon){
   $('dust').append(d)
  }
  function answer(line,origin){
-  scripts.answerLabel=origin==='qwen'?'Qwen · '+pitch:'Réplique écrite'
+  scripts.answerLabel=origin&&origin!=='scripted'?'Dialogue direct · '+pitch:'Réplique écrite'
   scripts.answer=[line,['Tes notes ?','report'],['Et la promo ?','ad']]
   turn++;show('answer')
  }

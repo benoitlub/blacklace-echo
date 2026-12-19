@@ -127,25 +127,25 @@ function scripted(persona: Persona, message: string): string | undefined {
       ? persona.wellbeing : /\b(bonjour|salut|bonsoir|coucou)\b/.test(cue) ? persona.hello : undefined);
 }
 
-async function liveQwen(send: typeof fetch, actor: string, persona: Persona, place: string | null, message: string, previous?: string) {
+async function liveDialogue(send: typeof fetch, actor: string, persona: Persona, place: string | null, message: string, previous?: string, allowed: readonly string[] = []) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 9000);
   try {
-    return await executeQwen(send, actor, persona, place, message, controller.signal, previous);
+    return await executeDialogue(send, actor, persona, place, message, controller.signal, previous, allowed);
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function executeQwen(send: typeof fetch, actor: string, persona: Persona, place: string | null, message: string, signal: AbortSignal, previous?: string) {
+async function executeDialogue(send: typeof fetch, actor: string, persona: Persona, place: string | null, message: string, signal: AbortSignal, previous?: string, allowed: readonly string[] = []) {
   const registry = await send("https://octopus.internal/adapters", {signal});
-  if (!registry.ok) throw Error("Qwen unavailable");
+  if (!registry.ok) throw Error("Dialogue unavailable");
   const catalog = await registry.json() as {adapters?:{id:string;capabilities:string[]}[]};
   const selected = Array.isArray(catalog.adapters)
     ? catalog.adapters.find(a => Array.isArray(a?.capabilities) && a.capabilities.includes("copy.generate"))
     : undefined;
   // Deployed Octopus selects the first matching adapter and does not support a pin.
-  if (!selected || typeof selected.id !== "string" || !/^qwen(?:[-_.:]|$)/i.test(selected.id)) throw Error("Qwen unavailable");
+  if (!selected || typeof selected.id !== "string" || !allowed.includes(selected.id)) throw Error("Dialogue unavailable");
   const operationId = crypto.randomUUID();
   const prompt = [
     "Interprète uniquement le personnage fictif donné dans CANON. Réponds en français, à la première personne, en une à trois phrases. N’imite pas un autre personnage.",
@@ -165,14 +165,14 @@ async function executeQwen(send: typeof fetch, actor: string, persona: Persona, 
       prompt,
     }),
   });
-  if (!response.ok) throw Error("Qwen unavailable");
+  if (!response.ok) throw Error("Dialogue unavailable");
   const payload = await response.json() as {status?:string;operationId?:string;adapterId?:string;output?:{text?:unknown}};
   if(payload.status!=="completed"||payload.operationId!==operationId||payload.adapterId!==selected.id||
     typeof payload.output?.text!=="string"||!payload.output.text.trim()) throw Error("Unverified reply");
-  return {reply:payload.output.text.trim().slice(0,1200),source:"octopus" as const,model:"qwen" as const};
+  return {reply:payload.output.text.trim().slice(0,1200),source:"octopus" as const,model:selected.id};
 }
 
-export async function visitorDialogue(send: typeof fetch, input: unknown) {
+export async function visitorDialogue(send: typeof fetch, input: unknown, allowed: readonly string[] = []) {
   if (!input || typeof input !== "object") throw Error("Invalid input");
   const v = input as Record<string, unknown>, persona = own(personas, v.character);
   if (!persona || typeof v.character !== "string" || typeof v.message !== "string" || !v.message.trim() || v.message.length > 600) throw Error("Invalid input");
@@ -186,10 +186,10 @@ export async function visitorDialogue(send: typeof fetch, input: unknown) {
     if (typeof v.previous === "string") previous = v.previous.trim().slice(0, 320);
   }
   try {
-    return await liveQwen(send, v.character, role, place, v.message.trim(), previous);
+    return await liveDialogue(send, v.character, role, place, v.message.trim(), previous, allowed);
   } catch {
     const reply = scripted(persona, v.message);
     if (reply) return {reply,source:"scripted" as const};
-    throw Error("Qwen unavailable");
+    throw Error("Dialogue unavailable");
   }
 }

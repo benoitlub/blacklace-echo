@@ -19,6 +19,7 @@ export interface SherlockBindings {
   SHERLOCK_PUBLIC_ORIGIN?: string;
   SHERLOCK_WORLD_TIMEZONE?: string;
   VISITOR_DIALOGUE_ENABLED?: string;
+  VISITOR_DIALOGUE_ADAPTERS?: string;
   VISITOR_DIALOGUE_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
 }
 
@@ -60,8 +61,8 @@ export default {
         if(!ip||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:ip})).success||!(await env.VISITOR_DIALOGUE_LIMIT.limit({key:"global"})).success)return reply({error:"Rate limited",code:"RATE_LIMIT"},429);
         if(Number(request.headers.get("content-length")||0)>4096)return reply({error:"Too large"},413);
         const raw=await request.text();if(raw.length>4096)return reply({error:"Too large"},413);
-        return reply(await visitorDialogue(env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,JSON.parse(raw)));
-      }catch(error){const code=error instanceof Error && error.message==="Qwen unavailable"?"QWEN_UNAVAILABLE":"DIALOGUE_UNAVAILABLE";return reply({error:"Dialogue unavailable",code},503);}
+        return reply(await visitorDialogue(env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,JSON.parse(raw),(env.VISITOR_DIALOGUE_ADAPTERS ?? '').split(',').map(x=>x.trim()).filter(Boolean)));
+      }catch(error){const code=error instanceof Error && error.message==="Dialogue unavailable"?"DIALOGUE_UNAVAILABLE":"DIALOGUE_UNAVAILABLE";return reply({error:"Dialogue unavailable",code},503);}
     }
     // Authenticated, server-side decision using Sherlock's persisted world state.
     if (request.method === "POST" && url.pathname === "/api/aloisia/decide") {
