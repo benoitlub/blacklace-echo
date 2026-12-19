@@ -2,7 +2,7 @@ import {mountVisitorDialogue} from '../visitor-dialogue.js?v=pepin-1'
 import {init,decide,catchUp,why,traits,clear,modes} from './agent.js'
 import {character,silence,play} from './art.js'
 import {counter} from './comptoir.js'
-import {mountRollOffer} from './roll-offer.js'
+import {mountRollOffer} from './roll-offer.js?v=pepin-roll-2'
 const $=id=>document.getElementById(id)
 mountRollOffer(document)
 const shapes={
