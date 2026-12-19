@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chez Marie-Jeanne · Porsa Rotas</title><link rel="stylesheet" href="./room.css"><style>body{background:#100e18;color:#fff;font:16px system-ui;margin:12px}main{max-width:1000px;margin:auto}a{color:#ffac78}</style></head><body><main><a href="../../port/">‹ Retour au port</a><h1>La guérite de Marie-Jeanne</h1><p>Accueil provisoire · portrait du port</p><div id="room"></div></main><script type="module">
+import {mountRoom} from './room.js';
+mountRoom(document.getElementById('room'),{
+ name:'Marie-Jeanne',character:'marie-jeanne',place:'port',background:'../port/marie-jeanne.webp',start:'welcome',voice:{rate:.95,pitch:1},
+ endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue',
+ nodes:{
+ welcome:{text:'Bonjour ! Pose tes affaires un instant. Tu viens d’arriver ou tu avais juste envie de bavarder ?',choices:[{label:'Je découvre l’île.',target:'island'},{label:'Comment va ta journée ?',target:'day'},{label:'Quoi de neuf à Rotas ?',target:'rotas'}]},
+ island:{text:'Prends le temps de longer le port. Ensuite, la place de Rotas. Si tu te perds, demande ton chemin à quelqu’un. Ici, c’est souvent comme ça qu’on fait connaissance.',choices:[{label:'Et les boutiques ?',target:'rotas'},{label:'Revenir',target:'welcome'}]},
+ day:{text:'J’aime bien ce moment entre deux arrivées. On peut enfin entendre les mouettes se disputer sans avoir à leur donner raison.',choices:[{label:'Tu connais du monde ici ?',target:'rotas'},{label:'Revenir',target:'welcome'}]},
+ rotas:{text:'Passe voir Pépin, rue des boutiques. Il est toujours content d’avoir de la compagnie. Pour ce qui est de faire des achats, prévois un peu de temps.',choices:[{label:'Et pour boire un verre ?',target:'max'},{label:'Revenir',target:'welcome'}]},
+ max:{text:'Max Liberty, face à la plage. Chez Max, même les gens pressés finissent par regarder la mer.',choices:[{label:'Merci Marie-Jeanne !',target:'welcome'}]}
+ }});
+</script></body></html>
