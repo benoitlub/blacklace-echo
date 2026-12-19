@@ -2,7 +2,9 @@ import {mountVisitorDialogue} from '../visitor-dialogue.js?v=pepin-1'
 import {init,decide,catchUp,why,traits,clear,modes} from './agent.js'
 import {character,silence,play} from './art.js'
 import {counter} from './comptoir.js'
+import {mountRollOffer} from './roll-offer.js'
 const $=id=>document.getElementById(id)
+mountRollOffer(document)
 const shapes={
  book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
  info:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20M12 11v6M12 7v.25',
@@ -114,7 +116,7 @@ $('about').onclick=()=>modal('Chez Pépin',`
  <h3>Au comptoir</h3><p>Choisis une réplique ou écris à Pépin. La sonnette déclenche sa prochaine pub, inspirée de son dernier essai. Si rien n’a changé depuis, Pépin fait un nouveau choix. Le haut-parleur utilise une voix française locale si ton appareil en propose une.</p>
  <h3>Dans le labo</h3><p>Chaque Roll combine neuf réglages fictifs à trois niveaux. Pépin met en concurrence quatorze options, dont l’observation à jeun. Il favorise la découverte, apprend des résultats et se repose quand les essais s’accumulent.</p>
  <p>Les réglages influencent son regard, les notes de musique et son discours. Compare la même scène avec et sans Feuch. « Choix suivant » avance la simulation, même en pause.</p>
- <h3>Ce qui tourne vraiment</h3><p>Un programme local choisit ses essais et ses scènes. Les boutons jouent des répliques écrites. Pour une question libre, Sherlock reçoit le message, la dernière réplique de Pépin et ses réglages du comptoir. Il construit un rôle pour Qwen. La mention « Qwen » signale une réponse vérifiée, « Réplique écrite » un retour au scénario. Les souvenirs, la fatigue et la curiosité sont simulés. Aucune substance réelle, aucune vente.</p>
+ <h3>Ce qui tourne vraiment</h3><p>Un programme local choisit ses essais et ses scènes. Les boutons jouent des répliques écrites. Pour une question libre, Sherlock reçoit le message, la dernière réplique de Pépin et ses réglages du comptoir. Il construit un rôle pour Qwen. La mention « Qwen » signale une réponse vérifiée, « Réplique écrite » un retour au scénario. Les souvenirs, la fatigue et la curiosité sont simulés. Le Feuch Roll gratuit est un objet de jeu réutilisable dans le sac de l’île. Aucune substance réelle ni paiement.</p>
  <p>Le carnet garde les 180 derniers tours dans ce navigateur. Au retour, le programme recalcule jusqu’à 12 tours écoulés. Aucune publication vers Sub Rosa.</p>
  <small>Blacklace Island · Feuch Rolls</small>`)
 $('tempo').onclick=()=>{
