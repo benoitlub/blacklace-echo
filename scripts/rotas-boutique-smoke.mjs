@@ -59,6 +59,23 @@ try {
       const v = document.querySelector('.rv-shop-broadcast video');
       return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
     });
+    const dialog = page.getByRole('region', {name:/Comptoir Pro\.Hibited/});
+    assert.ok(await dialog.isVisible());
+    assert.match(await dialog.textContent(), /Dialogue scénarisé/);
+    const open = dialog.getByRole('button', {name:'Parler au comptoir'});
+    assert.equal(await open.getAttribute('aria-expanded'), 'false');
+    await tap(open);
+    await tap(dialog.getByRole('button', {name:'Les curiosités'}));
+    await dialog.getByText(/une boussole qui pointe/).waitFor();
+    await tap(dialog.getByRole('button', {name:'Et la vitrine ?'}));
+    await dialog.getByText(/quand quelqu’un hésite à entrer/).waitFor();
+    await tap(dialog.getByRole('button', {name:'Autre sujet'}));
+    await tap(dialog.getByRole('button', {name:'L’écran de Natasha'}));
+    await dialog.getByText(/Elle est enregistrée/).waitFor();
+    assert.ok(await video.isVisible());
+    assert.ok((await video.boundingBox()).y + (await video.boundingBox()).height <= (await dialog.boundingBox()).y,
+      'in-scene video must not be covered by the dialogue');
+    await tap(dialog.getByRole('button', {name:'Replier'}));
     const signal = page.locator('.rv-shop-signal');
     assert.equal(await signal.getAttribute('data-playing'), 'false');
     assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
