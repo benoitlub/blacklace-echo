@@ -122,3 +122,14 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
  .bl-inline-static-page[data-island-embedded=true]:has(#enter:not([hidden])),
  .bl-inline-static-page[data-island-embedded=true]:has(#port:not([data-phase=explore])){--bl-inline-shell-clearance:0px}
 }
+
+/* Phone portraits: give the composer the whole row instead of squeezing it
+   between the resident picker and topics. Keep it outside the scene. */
+@media(max-width:559px) and (orientation:portrait){
+ .bl-inline-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ .bl-inline-controls :is(select,.bl-inline-speaker){max-width:none;min-width:0}
+ .bl-inline-controls .bl-inline-topic{grid-row:1;grid-column:2}
+ .bl-inline-controls .bl-inline-composer{grid-column:1/-1;min-width:0}
+ .bl-inline-composer .bl-dialogue-input{box-sizing:border-box;padding:0}
+ .bl-inline-composer .bl-dialogue-input input{width:100%;min-width:0}
+}

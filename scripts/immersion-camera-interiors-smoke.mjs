@@ -142,7 +142,8 @@ try {
     if (!camera) {
       const sessionFrame = page.frames().find(candidate => candidate.url().includes('place=max'));
       await sessionFrame.locator('.max-world').evaluate(node => {
-        const visit = node.closest('.max-visit');
+        const visit = node.closest('[data-max-scene]');
+        if (!visit) throw new Error('Max scene pointer surface missing');
         visit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
       });
       await page.waitForFunction(() => {
