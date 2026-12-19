@@ -9,10 +9,11 @@ export function readBag(storage) {
   try {
     const value = JSON.parse(storage.getItem(BAG_KEY) || '{}');
     if (!value || Array.isArray(value) || typeof value !== 'object') return {};
-    return Object.fromEntries(Object.entries(value).filter(([, item]) => item && typeof item.name === 'string' && ['mushroom', 'crystal'].includes(item.kind)));
+    return Object.fromEntries(Object.entries(value).filter(([, item]) => item && typeof item.name === 'string' && ['mushroom', 'crystal', 'feuchroll'].includes(item.kind)));
   } catch { return {}; }
 }
 export function profileFor(item) {
+  if (item.kind === 'feuchroll') return ['feuch','belette','sator'].includes(item.profile) ? item.profile : 'feuch';
   return /belette|ludmila|turquoise/i.test(item.name) ? 'belette' : item.kind === 'mushroom' ? 'feuch' : 'sator';
 }
 export function createCollectionSession({ storage, now = Date.now, onChange = () => {} }) {
@@ -33,10 +34,10 @@ export function createCollectionSession({ storage, now = Date.now, onChange = ()
     use(key) {
       const bag = readBag(storage), item = Object.hasOwn(bag, key) && bag[key];
       if (!item || item.consumedAt != null) return { ok: false, message: 'Cet objet n’est plus disponible.' };
-      if (item.kind === 'mushroom') {
+      if (item.kind === 'mushroom' || item.kind === 'feuchroll') {
         bag[key] = { ...item, consumedAt: now() };
         try { storage.setItem(BAG_KEY, JSON.stringify(bag)); }
-        catch { return { ok: false, message: 'Le sac ne peut pas être enregistré. Le champignon est conservé.' }; }
+        catch { return { ok: false, message: 'Le sac ne peut pas être enregistré. L’objet est conservé.' }; }
       }
       // Expired profiles must not combine with a new object.
       const previous = snapshot();
@@ -45,7 +46,7 @@ export function createCollectionSession({ storage, now = Date.now, onChange = ()
       const profile = profileFor(item);
       if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile];
       started = now(); until = started + 90000; generation++; onChange();
-      return { ok: true, profile, message: item.name + (item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : ' activé. Le prisme entre en résonance…') };
+      return { ok: true, profile, message: item.name + (item.kind === 'feuchroll' ? ' utilisé. Le décor change…' : item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : ' activé. Le prisme entre en résonance…') };
     },
   };
 }
