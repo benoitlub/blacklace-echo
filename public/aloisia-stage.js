@@ -1,5 +1,5 @@
 import {createIslandNature} from './island-nature.js';
-import {createIslandAudio} from './island-audio.js';
+import {createIslandAudio} from './island-audio.js?v=rotas-tea-dub-1';
 import {createLivingScene} from './living-scene.js';
 import {resolveIslandAmbience} from './island-ambience.js';
 export function mountAloisiaStage(root,place,{gestureRoot=root,onMusicFrame}={}){

@@ -91,7 +91,15 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     return room === "librairie" ? "bookshop" : room === "boutiques" ? "shop" : "square";
   });
   const effect = useCocktailPerception();
-  const perception = effect?.intensity ?? "off";
+  const [infusionVision,setInfusionVision] = useState(false);
+  const feulineActive = sceneId === "tea-interior" && infusionVision;
+  const rotasVision = feulineActive ? "floraison" : effect?.vision;
+  const perception = feulineActive ? "normal" : effect?.intensity ?? "off";
+  useEffect(() => {
+    if (!feulineActive) return;
+    const timer = window.setTimeout(() => setInfusionVision(false), 22000);
+    return () => window.clearTimeout(timer);
+  }, [feulineActive]);
   const scene = SCENES[sceneId];
   const sceneArt = `${import.meta.env.BASE_URL}${sceneId === "bookshop" ? "feuch-institute/assets/livres.webp" : `assets/rotas/${sceneId}.webp`}`;
   const [encounterResidents, setEncounterResidents] = useState<SceneResident[] | null>(null);
@@ -134,7 +142,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     const element = viewport.current;
     const syncLight = (event: Event) => setNight((event as CustomEvent<{ night: boolean }>).detail.night);
     element?.addEventListener("blacklace:ambience", syncLight);
-    const url = import.meta.env.BASE_URL + "aloisia-stage.js";
+    const url = import.meta.env.BASE_URL + "aloisia-stage.js?v=rotas-tea-dub-1";
     void import(/* @vite-ignore */ url).then(module => {
       if (!alive || !element) return;
       ambience.current = module.mountAloisiaStage(element, "rotas", { gestureRoot: element.parentElement || element });
@@ -217,7 +225,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
-    setSceneId(id); setServedTea(false); setSelected(null);
+    setSceneId(id); setServedTea(false); setInfusionVision(false); setSelected(null);
     setCamera(initialView(id)); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
@@ -278,8 +286,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
-      data-island-embedded={window.parent!==window?"true":undefined} data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
-      style={cocktailStyle(effect?.vision, perception)}
+      data-island-embedded={window.parent!==window?"true":undefined} data-lighting={night ? "night" : "day"} data-scene={sceneId} data-feuline-vision={feulineActive ? "true" : undefined} data-cocktail-flow={perception} data-cocktail-vision={rotasVision}
+      style={cocktailStyle(rotasVision, perception)}
       className={`rotas-visit bl-inline-layout ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
       onKeyDown={event => {
         if (event.key === "Escape") { event.stopPropagation(); if (selected) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
@@ -292,7 +300,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       }}>
       <div className="bl-inline-scene">
       <SherlockCaption place="rotas" />
-      <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} vision={effect?.vision}/>
+      <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} vision={rotasVision}/>
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
         onPointerLeave={() => { if (!pointers.current.size && !face.current?.active) resetLook(); }}
@@ -304,7 +312,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         }}>
         <div key={sceneId} className="rv-floating-title" aria-hidden="true">{scene.title}</div>
         {!imageError && !imageLoading && (sceneId === "square" || sceneId === "market" || sceneId === "coast") &&
-          <CocktailMotif vision={effect?.vision}/>}
+          <CocktailMotif vision={rotasVision}/>}
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneId} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
@@ -330,7 +338,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           {sceneId === "tea-interior" && !imageLoading && !imageError && (
             <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
               aria-label="Tasse : infusion de feuline marbré" aria-pressed={servedTea}
-              onClick={() => setServedTea(true)}>
+              onClick={() => {setServedTea(true);setInfusionVision(value=>!value);}}>
               {servedTea && <svg className="rv-feuline-brew" viewBox="0 0 42 48" aria-hidden="true">
                 <path className="rv-feuline-pour" d="M22 6c-4 9 2 15-2 26" fill="none" stroke="#ffce7e" strokeWidth="1.8" />
                 <ellipse cx="20" cy="33" rx="12" ry="3.1" fill="#61374d" />
@@ -400,8 +408,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         {!servedTea
           ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
           : "« Voilà. Regarde, les marbrures remontent déjà. Et tu n’as encore rien dit. »"}
+        {feulineActive&&<button type="button" onClick={()=>setInfusionVision(false)}>Arrêter l’effet</button>}
       </p>}
     </section>
   );
 }
-
