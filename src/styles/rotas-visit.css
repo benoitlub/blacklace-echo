@@ -238,3 +238,14 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rotas-visit .rv-pepin-path {display:grid;place-items:center;min-height:44px;text-decoration:none;color:#ffde9c;border:1px solid #dfa65d88;border-radius:8px;}
 
 .rotas-visit .rv-note .rv-pepin-path {margin-bottom:10px;padding:8px 14px;}
+
+/* Scripted shop counter sits below the scene, separate from the recorded screen. */
+.rotas-visit .rv-shop-conversation{background:#0b2426;color:#e3fcf4;border-top:1px solid #79cbc67a;padding:3px clamp(8px,2vw,24px) max(3px,env(safe-area-inset-bottom));max-height:42dvh;overflow:auto}
+.rv-shop-conversation-head{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:880px;margin:auto}
+.rv-shop-conversation h2{margin:0;font:600 clamp(.77rem,2.2vw,1.1rem)/1.25 system-ui,sans-serif}
+.rv-shop-conversation h2 small{display:block;color:#a6d9d2;font:400 .69rem/1.35 system-ui,sans-serif}
+.rv-shop-conversation-body{max-width:880px;margin:auto;padding-block:2px 6px}
+.rv-shop-conversation-body p{margin:5px 0 7px;font:clamp(.83rem,2.8vw,1rem)/1.4 Georgia,serif}
+.rv-shop-conversation-choices{display:flex;gap:6px;flex-wrap:wrap}
+.rotas-visit .rv-shop-conversation button{border-color:#79cbc699;background:#153b3e;font:600 .76rem/1.2 system-ui,sans-serif;padding:5px 9px}
+.rotas-visit .rv-shop-conversation button:hover{background:#275356}

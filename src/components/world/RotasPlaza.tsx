@@ -1,6 +1,7 @@
 import { readRotasReceipt, ROTAS_VISIT } from "@/metaverse/rotas-delivery.mjs";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import RotasShopSignal from "./RotasShopSignal";
+import RotasShopDialogue from "./RotasShopDialogue";
 import RotasBookshop from "./RotasBookshop";
 import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
@@ -394,6 +395,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         </details>
       </footer>
       </div>
+      {sceneId === "shop-interior" && <RotasShopDialogue />}
       {hasConversation&&<SceneDialogue place="rotas" residents={visibleResidents} context={dialogueContext}/>}
       {teaCaption&&<p className="rv-tea-dialogue bl-inline-conversation bl-inline-tea" role="status">
         <span>La serveuse</span>
