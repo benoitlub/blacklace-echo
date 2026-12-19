@@ -22,14 +22,14 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
   const style = doc.createElement('style');
   // Match scene surfaces only: no controls, portraits, hotspots or typography.
   style.textContent = `
-    #world > .layer {filter:var(--liquid-far,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
-    #world > .layer[data-layer=middle] {filter:var(--liquid-middle,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
-    #world > .layer[data-layer=near] {filter:var(--liquid-near,blur(0px)) saturate(var(--near-sat,1)) hue-rotate(var(--near-hue,0deg))!important}
-    #port .landscape.base,#port .depth.far {filter:var(--liquid-far,blur(0px))}
-    #port .depth.mid,.scene img.backdrop {filter:var(--liquid-middle,blur(0px))}
-    #port .depth.near,.scene img.furniture {filter:var(--liquid-near,blur(0px))}
-    img.rv-scene,.max-master,.max-plane,.max-photo {filter:var(--liquid-middle,blur(0px))}
-    .rotas-visit--night img.rv-scene {filter:var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
+    #world > .layer {filter:var(--roll-warm,brightness(1)) var(--liquid-far,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
+    #world > .layer[data-layer=middle] {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
+    #world > .layer[data-layer=near] {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px)) saturate(var(--near-sat,1)) hue-rotate(var(--near-hue,0deg))!important}
+    #port .landscape.base,#port .depth.far {filter:var(--roll-warm,brightness(1)) var(--liquid-far,blur(0px))}
+    #port .depth.mid,.scene img.backdrop {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
+    #port .depth.near,.scene img.furniture {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px))}
+    img.rv-scene,.max-master,.max-plane,.max-photo {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
+    .rotas-visit--night img.rv-scene {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
   `;
   doc.head.append(style);
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,6 +43,7 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     const elapsed = Date.now() - Number(world?.dataset.slobodaneStarted);
     const tasting = world?.dataset.slobodaneVision === 'photism' && elapsed >= 0 && elapsed < 25000;
     const localAmount = tasting ? state.intensity * Math.min(1, elapsed / 2800, (25000-elapsed)/3500) : 0;
+    const roll = state.profiles.includes('roll');
     const amount = doc.hidden || reduced.matches ? 0 : Math.max(state.amount, localAmount);
     if (!amount && !wasActive) return;
     wasActive = amount > 0;
@@ -52,9 +53,10 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     const slow = state.profiles.includes('belette'), geometric = state.profiles.includes('sator');
     doc.documentElement.style.setProperty('--photism-spark', String(signal.spark));
     doc.documentElement.dataset.photism = trance ? 'trance' : 'off';
+    doc.documentElement.style.setProperty('--roll-warm', roll ? `sepia(${amount*.24}) saturate(${1+amount*.18}) brightness(${1+amount*.045*(1+Math.sin(t*2.2))})` : 'brightness(1)');
     planes.forEach(({ id, flow, warp, depth }) => {
       const key = ['far','middle','near'][depth];
-      doc.documentElement.style.setProperty('--liquid-' + key, amount > .001 ? `url("#${id}")` : 'blur(0px)');
+      doc.documentElement.style.setProperty('--liquid-' + key, amount > .001 && !roll ? `url("#${id}")` : 'blur(0px)');
       // No random jumps or flashing. Foreground flows more strongly than the horizon.
       flow.setAttribute('dx', String(Math.sin(t * (slow ? .14 : .23) + depth * .8) * (55 + signal.curl * 75)));
       flow.setAttribute('dy', String(Math.cos(t * (geometric ? .27 : .17) + depth) * (42 + signal.curl * 58)));
