@@ -41,7 +41,11 @@ export function mountSurfaceDrawing({ surface, material, announce = () => {} }) 
   const style = MATERIALS[material], strokes = createStrokeModel(), ctrl = new AbortController();
   const layer = document.createElementNS(NS, 'g');
   const cursor = document.createElementNS(NS, 'circle');
-  surface.append(layer, cursor);
+  const hitArea = document.createElementNS(NS, 'rect');
+  hitArea.setAttribute('width', SIZE); hitArea.setAttribute('height', SIZE);
+  hitArea.setAttribute('fill', 'transparent');
+  hitArea.style.pointerEvents = 'none';
+  surface.append(hitArea, layer, cursor);
   cursor.setAttribute('r', '13'); cursor.setAttribute('fill', 'none');
   cursor.setAttribute('stroke', '#fff'); cursor.setAttribute('stroke-width', '4');
   let active = false, pointer = null, keyboard = false, drawing = false, wake = 0;
@@ -121,6 +125,7 @@ export function mountSurfaceDrawing({ surface, material, announce = () => {} }) 
       if (!active) end();
       if (active && wake) { clearTimeout(wake); wake = 0; layer.getAnimations().forEach(a => a.cancel()); strokes.clear(); }
       surface.dataset.drawingActive = String(active);
+      hitArea.style.pointerEvents = active ? 'all' : 'none';
       surface.tabIndex = active ? 0 : -1;
       paint();
     },
@@ -135,6 +140,6 @@ export function mountSurfaceDrawing({ surface, material, announce = () => {} }) 
       wake = setTimeout(() => { wake = 0; this.clear(); }, 470);
       return true;
     },
-    destroy() { end(); clearTimeout(wake); ctrl.abort(); layer.remove(); cursor.remove(); delete surface.dataset.drawingActive; surface.tabIndex = -1; },
+    destroy() { end(); clearTimeout(wake); ctrl.abort(); hitArea.remove(); layer.remove(); cursor.remove(); delete surface.dataset.drawingActive; surface.tabIndex = -1; },
   };
 }
