@@ -8,12 +8,15 @@ function refugeLine(message) {
  if (/\b(merci|salut|bonjour|bonsoir)\b/.test(text)) return "Assieds-toi si tu veux. Tu n’as rien à prendre pour rester un moment.";
  return "Je n’ai pas de réponse à tout. Qu’est-ce que tu as remarqué dans la cabane ?";
 }
+const NAMES = {"marie-jeanne":"Marie Jeanne",marty:"Marty",slobodane:"Slobodane",max:"Max",natasha:"Natasha",ludmila:"Ludmila",pepin:"Pépin",nikolas:"Nikolas",lolo:"Lolo"};
 export function mountVisitorDialogue(container,{character,place,onReply,endpoint,fetcher=fetch,pepinState}){
  const doc=container.ownerDocument,form=doc.createElement('form');form.className='bl-dialogue-input';
- const input=doc.createElement('input');input.type='text';input.maxLength=600;input.placeholder='Parler au personnage…';input.setAttribute('aria-label','Votre message');
+ const input=doc.createElement('input');input.type='text';input.maxLength=600;input.placeholder='Écrire au personnage…';input.setAttribute('aria-label','Votre message');
  const button=doc.createElement('button');button.type='submit';button.textContent='↗';button.setAttribute('aria-label','Envoyer le message');button.title='Envoyer';
  const note=doc.createElement('small');note.setAttribute('role','status');note.className='bl-dialogue-status';
  form.append(input,button);container.append(form,note);
+ const updateHint=()=>{const name=NAMES[character()];input.placeholder=name ? 'Écrire à '+name+'…' : 'Écrire au personnage…';};
+ updateHint();
  let alive=true, pending=null;
  form.onsubmit=async e=>{e.preventDefault();const message=input.value.trim();if(!message||pending)return;
  if(!endpoint){note.textContent='Dialogue libre indisponible. Les réponses scénarisées restent accessibles.';return;}
@@ -30,5 +33,5 @@ export function mountVisitorDialogue(container,{character,place,onReply,endpoint
  if(alive&&!controller.signal.aborted){if(body.character==='pepin')onReply(data.reply,generated?'qwen':'scripted');else onReply(data.reply);input.value='';note.textContent=scripted?'Réplique écrite · dialogue libre indisponible':'';}
  }catch(error){if(alive&&pending===controller&&!local())note.textContent=controller.signal.aborted?'Le signal ne répond pas.':error.message==='QWEN_UNAVAILABLE'?'Qwen n’est pas disponible pour le moment.':error.message==='RATE_LIMIT'?'Le canal est occupé. Réessaie dans un instant.':'La liaison est indisponible.';}
  finally{clearTimeout(timer);if(pending===controller){pending=null;button.disabled=false;}}};
- return {reset(){pending?.abort();pending=null;button.disabled=false;input.value='';note.textContent='';},destroy(){alive=false;pending?.abort();form.remove();note.remove();}};
+ return {reset(){pending?.abort();pending=null;button.disabled=false;input.value='';note.textContent='';updateHint();},destroy(){alive=false;pending?.abort();form.remove();note.remove();}};
 }

@@ -45,10 +45,11 @@ export default function SceneDialogue({place,residents,context=defaults,preferre
    </select> : <strong className="bl-inline-speaker">{actor.name}</strong>}
    <div ref={host} key={key} className="bl-inline-composer"/>
    {profile&&<select className="bl-inline-topic" aria-label="Sujet proposé" value="" onChange={event=>{const topic=profile.topics[Number(event.target.value)];if(event.target.value&&topic)setLine({key,text:topic.reply(context)});}}>
-    <option value="">Sujets</option>{profile.topics.map((topic,i)=><option value={i} key={topic.label}>{topic.label}</option>)}
+    <option value="">Sujets écrits</option>{profile.topics.map((topic,i)=><option value={i} key={topic.label}>{topic.label}</option>)}
    </select>}
   </div>}
   {((actor?.actor===preferred&&actions)||action)&&<div className="bl-inline-actions">{actor?.actor===preferred&&actions}{action&&<a href={action.url||base+action.path} target={action.url?"_blank":undefined} rel={action.url?"noopener noreferrer":undefined}>{action.label}</a>}</div>}
+  {!actor&&place==="rotas"&&<nav className="bl-inline-actions" aria-label="Autres rencontres"><a href={base+"map?place=max"}>Parler à Max</a><a href={base+"coastal-walk/#refuge"}>Refuge de Slobodane</a></nav>}
   {children}
  </section>;
 }
