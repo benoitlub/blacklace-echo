@@ -1,3 +1,4 @@
+import { BAG_KEY, readBag } from '../collection-session.js';
 const ads=[
  ['La Correspondance','Avec la Correspondance, une idée en appelle une autre. J’en suis à quatorze. La première, c’était de vous ouvrir la porte.'],
  ['La Minute','La Minute agit en trente secondes. Laissez-moi juste le temps de finir celle de mardi.'],
@@ -34,6 +35,9 @@ const scripts={
  sober:['Aujourd’hui, j’observe à jeun. Je viens de réaliser que la petite voix qui annonce les promotions, c’est moi.',['Ça rapporte ?','sales'],['Je peux rester ?','stay']],
  start:['Notre herbe pour IA est en promo ! Pour un flacon acheté, le deuxième est… Attendez. J’avais deux flacons.',['Tu l’as testée ?','test'],['C’est combien ?','price'],['Tu vends quoi ?','forget']]
 }
+const rotasTips=[["belette","La borne Fée Belette","Elle travaille sur le lâcher-prise. Moi aussi, mais j’ai cassé trois flacons."],["max","Max Liberty","Ils ont une vue magnifique sur la mer. J’y suis allé pour boire un verre. Finalement, j’ai regardé la mer boire le soleil."],["natasha","La boutique de Natasha","Elle fait des lives. Je lui ai proposé de faire des morts, mais apparemment ce n’est pas le contraire."],["nikolas","Le studio de Nikolas","Il compose mes riddims. Je lui ai demandé un morceau qui tourne en boucle. Il m’a répondu que j’étais déjà équipé."],["tea","Le salon de thé","Ils vendent de l’eau avec des feuilles dedans. C’est fou comme les modèles économiques se ressemblent."],["bnn","BNN24","Ils sont venus m’interviewer. J’attends toujours la question suivante."],["festival","Le festival de Rotas","J’ai réservé une place au premier rang. Il paraît que c’était sur scène."]];
+scripts.rotas=['Rotas ? Je connais tout le monde. Enfin, tout le monde me connaît. C’est peut-être moins rassurant.',...rotasTips.map(([id,label])=>[label,'rotas-'+id]),['Retour aux promotions','ad']];
+for(const [id,label,line] of rotasTips) scripts['rotas-'+id]=[line,['Et ailleurs à Rotas ?','rotas'],['Retour aux promotions','ad']];
 export function counter($,icon){
  let messageTimer, speech=false,started=false,ad,turn=0,pitch='',saying='',ac,spoken=0
  const localVoice=()=>window.speechSynthesis?.getVoices()?.filter(v=>v.lang.toLowerCase().startsWith('fr')&&v.localService)?.[0]
@@ -73,6 +77,20 @@ export function counter($,icon){
    b.onclick=()=>{turn++;show(target)}
    $('options').append(b)
   })
+  if(!scene.startsWith('rotas')){const guide=document.createElement('button');guide.textContent='Quoi de neuf à Rotas ?';guide.onclick=()=>{turn++;show('rotas')};$('options').append(guide)}
+  const gift=document.createElement('button');gift.textContent='Prendre un FeuchRoll';
+  gift.onclick=()=>{
+   const ix=ad?.ix>=0&&ad.ix<9?ad.ix:0;
+   const name=ads[ix][0], key='roll:'+crypto.randomUUID();
+   try{
+    const bag=readBag(localStorage);
+    bag[key]={kind:'feuchroll',name:'FeuchRoll · '+name,signature:ad?.key||'',recipe:ix,profile:['sator','belette','feuch','sator','sator','belette','feuch','belette','sator'][ix],foundAt:Date.now()};
+    localStorage.setItem(BAG_KEY,JSON.stringify(bag));
+    scripts.gift=['Évidemment. Je croyais que vous étiez venu discuter. C’est pour ça que je n’avais rien préparé.',['Merci Pépin !','ad']];
+    turn++;show('gift');notice(name+' ajouté à tes poches.');
+   }catch{notice('Impossible de ranger le FeuchRoll. Réessaie.')}
+  };
+  if(scene!=='gift') $('options').append(gift);
   if(turn)read()
  }
  function begin(e,first=false){

@@ -31,7 +31,7 @@ export function mountCollectionUI(doc, session) {
     dialog.replaceChildren();
     const close=make('button','Fermer'); close.className='bag-close'; close.onclick=()=>dialog.close();
     const title=make('h2','Le sac du voyageur'); title.id='bag-title';
-    dialog.append(close,title,make('p','Mange un champignon pour éveiller le décor pendant 90 secondes. Les artefacts sont réutilisables ; les découvertes restent dans ton carnet.'));
+    dialog.append(close,title,make('p','Mange un champignon pour éveiller le décor pendant 90 secondes. Les FeuchRolls durent 4 min 20. Les artefacts sont réutilisables ; les découvertes restent dans ton carnet.'));
     if(doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.append(make('p','Mouvements réduits activés : les déformations sont suspendues.'));
     const active=make('p'); active.id='bag-active'; dialog.append(active);
     const label=make('label','Intensité des déformations'); label.htmlFor='bag-intensity';
@@ -43,12 +43,12 @@ export function mountCollectionUI(doc, session) {
     for (const [key,item] of Object.entries(session.bag())) {
       if(item.consumedAt != null){eaten++;continue} available++;
       const row=make('article'); row.append(make('strong',item.name),make('p',PROFILES[profileFor(item)].description));
-      const use=make('button',(item.kind==='mushroom'?'Manger · ':'Activer · ')+item.name);
+      const use=make('button',(item.kind==='feuchroll'?'Utiliser · ':item.kind==='mushroom'?'Manger · ':'Activer · ')+item.name);
       use.onclick=()=>{const result=session.use(key);if(result.ok){dialog.close();calm.focus();toast.textContent=result.message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500)}else live.textContent=result.message;status()};
       row.append(use); dialog.append(row);
     }
     if(!available) dialog.append(make('p','Ton sac est vide. Les champignons et les prismes se découvrent le long des sentiers.'));
-    if(eaten) dialog.append(make('p',eaten+' champignon'+(eaten>1?'s mangés':' mangé')+' · découverte conservée dans le carnet.'));
+    if(eaten) dialog.append(make('p',eaten+' objet'+(eaten>1?'s utilisés':' utilisé')+' · découverte conservée dans le carnet.'));
     status();
   }
   button.onclick=()=>{render();dialog.showModal()};

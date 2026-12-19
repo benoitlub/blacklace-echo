@@ -36,6 +36,7 @@ const collectionUI = mountCollectionUI(document, collection);
 let scenery = null, musicProfile = '';
 const collectionTimer = setInterval(() => {
   const state = collection.snapshot();
+  session.shared.music.setRoll(state.roll);
   const profile = state.profiles.length > 1 ? 'sator' : state.profiles[0] || null;
   if (profile !== musicProfile) { musicProfile = profile; session.shared.music.setArtifact(profile); }
 }, 250);
