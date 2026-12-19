@@ -30,6 +30,8 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     #port .depth.near,.scene img.furniture {filter:var(--liquid-near,blur(0px))}
     img.rv-scene,.max-master,.max-plane,.max-photo {filter:var(--liquid-middle,blur(0px))}
     .rotas-visit--night img.rv-scene {filter:var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
+    html[data-liquid-active=true] .rotas-visit[data-scene=tea-interior] .rv-canvas > img.rv-scene:not(.rv-lantern-detail) {filter:var(--liquid-middle,blur(0px)) saturate(1.13) contrast(1.025)!important}
+    html[data-liquid-active=true] .rotas-visit--night[data-scene=tea-interior] .rv-canvas > img.rv-scene:not(.rv-lantern-detail) {filter:var(--liquid-middle,blur(0px)) brightness(.72) saturate(1.16) contrast(1.035)!important}
   `;
   doc.head.append(style);
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -46,6 +48,8 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     const amount = doc.hidden || reduced.matches ? 0 : Math.max(state.amount, localAmount);
     if (!amount && !wasActive) return;
     wasActive = amount > 0;
+    if (wasActive) doc.documentElement.dataset.liquidActive = 'true';
+    else delete doc.documentElement.dataset.liquidActive;
     const t = time / 1000;
     signal = photismFrame(sampleAudio(), (state.trance || tasting) ? amount : 0, signal);
     const trance = (state.trance || tasting) && amount > 0;
@@ -64,5 +68,5 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     });
   }
   raf = win.requestAnimationFrame(tick);
-  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
+  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); delete doc.documentElement.dataset.photism; delete doc.documentElement.dataset.liquidActive; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
 }

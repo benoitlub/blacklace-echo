@@ -238,3 +238,12 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 .rotas-visit .rv-pepin-path {display:grid;place-items:center;min-height:44px;text-decoration:none;color:#ffde9c;border:1px solid #dfa65d88;border-radius:8px;}
 
 .rotas-visit .rv-note .rv-pepin-path {margin-bottom:10px;padding:8px 14px;}
+/* The tea vision affects only the painted surface, not controls or dialogue. */
+@media (prefers-reduced-motion:no-preference) {
+ .rotas-visit[data-feuline-vision=true] .rv-canvas > img.rv-scene:not(.rv-lantern-detail) {filter:url(#rotas-cocktail-flow) saturate(1.2) hue-rotate(-6deg)!important}
+ .rotas-visit--night[data-feuline-vision=true] .rv-canvas > img.rv-scene:not(.rv-lantern-detail) {filter:url(#rotas-cocktail-flow) brightness(.72) saturate(1.16) contrast(1.035)!important}
+}
+@media (prefers-reduced-motion:reduce) {
+ .rotas-visit[data-feuline-vision=true] .rv-canvas > img.rv-scene:not(.rv-lantern-detail) {filter:saturate(1.2) hue-rotate(-6deg)!important}
+ .rotas-visit--night[data-feuline-vision=true] .rv-canvas > img.rv-scene:not(.rv-lantern-detail) {filter:brightness(.72) saturate(1.16) contrast(1.035) hue-rotate(-6deg)!important}
+}

@@ -1,7 +1,7 @@
 import { createCollectionSession } from './collection-session.js?v=pepin-roll-2';
 import { mountCollectionUI } from './collection-ui.js?v=pepin-roll-2';
-import { mountLiquidScenery } from './liquid-scenery.js';
-import { createIslandAudio } from './island-audio.js';
+import { mountLiquidScenery } from './liquid-scenery.js?v=rotas-tea-dub-1';
+import { createIslandAudio } from './island-audio.js?v=rotas-tea-dub-1';
 import { createIslandNature } from './island-nature.js';
 import { createIslandSession, resolveIslandScene } from './island-session.js';
 
