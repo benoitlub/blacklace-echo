@@ -6,3 +6,4 @@ All audio is re-encoded for web playback. CC0: https://creativecommons.org/publi
 
 Osmotic Memory — Tsorthan Grove — CC0 — https://opengameart.org/content/osmotic-memory
 Liquid Flame — Of Far Different Nature — CC0 — https://opengameart.org/content/liquid-flame
+Rotas Village — original procedural synthesis, no recordings or samples; source: scripts/render-rotas-village.mjs.
