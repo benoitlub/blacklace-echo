@@ -1,0 +1,5 @@
+# Dialogue Studio
+Prototype séparé de la boutique originale. Le moteur room.js reçoit un manifeste local: name, character, place, background, foreground, poses, start, nodes (text, image, pose, choices), objects (label, x/y en pourcentage, target, action), voice et endpoint facultatif. Les actions sont injectées par le projet, jamais exécutées depuis du code fourni dans le manifeste.
+Le prototype réutilise les deux images et quatre répliques originales de Pépin. Pas de connexion live dans la démo: la vraie signature de Pépin doit être fournie par son agent via context, et le fournisseur doit être autorisé côté Sherlock. Aucun faux état.
+Les futures guérites, bars, studios et refuges réutilisent le moteur avec leurs propres manifestes et actifs. Metaverse-creator livre des couches alignées, poses alpha et coordonnées. Le prototype affiche les couches mais ne réalise pas encore le parallaxe, l'inventaire, les actions métier ni la migration de la boutique. Pas de modification Octopus, pas de dépense.
+Canon: les habitants vivent sur Blacklace Island et ignorent sa célébrité galactique. Aucun SOL dans les dialogues.
