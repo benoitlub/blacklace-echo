@@ -16,18 +16,29 @@ const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH
 try {
   for (const [width,height] of [[393, 851], [851,393]]) {
     const page = await browser.newPage({ viewport:{width,height}, hasTouch:true, isMobile:true });
+    page.setDefaultTimeout(7500);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url);
     const section = page.locator('#surface > svg');
+    const choose = async (label, key) => {
+      await page.getByRole('button',{name:label,exact:true}).click();
+      await page.locator('#board[data-material='+key+']').waitFor();
+    };
+    const arm = async () => {
+      await page.getByRole('button',{name:'Dessiner',exact:true}).click();
+      await page.locator('#surface[data-drawing-mode=true]').waitFor();
+    };
     const ink = () => section.locator(':scope > g > path');
     assert.equal(await ink().count(), 0);
-    await page.getByRole('button',{name:'Dessiner',exact:true}).tap();
+    await arm();
+    await section.scrollIntoViewIfNeeded();
     const box = await section.boundingBox();
     assert.ok(box && box.width>250 && box.height>200);
     const client = await page.context().newCDPSession(page);
     const tap = async (type,x,y) => client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(x),y:Math.round(y)}]});
     const draw = async () => {
+      await section.scrollIntoViewIfNeeded();
       const b = await section.boundingBox(), y = b.y+b.height*.36;
       await tap('touchStart', b.x+b.width*.28,y);
       await tap('touchMove', b.x+b.width*.41,y+8);
@@ -37,18 +48,19 @@ try {
     assert.equal(await ink().count(),1);
     assert.match(await ink().first().getAttribute('d'),/L/);
     const rockD = await ink().first().getAttribute('d');
-    await page.getByRole('button',{name:'Sable',exact:true}).tap();
+    await choose('Sable','sand');
     assert.equal(await ink().count(),0);
-    await page.getByRole('button',{name:'Dessiner',exact:true}).tap();
+    await arm();
     await draw(); assert.equal(await ink().count(),1);
-    await page.getByRole('button',{name:'Faire passer la vague'}).tap();
+    await page.getByRole('button',{name:'Faire passer la vague'}).click();
     await page.waitForFunction(()=>!document.querySelector('#surface > svg > g > path'));
-    await page.getByRole('button',{name:'Graffiti',exact:true}).tap();
-    await page.getByRole('button',{name:'Dessiner',exact:true}).tap();
+    await choose('Graffiti','wall');
+    await arm();
     await draw(); assert.equal(await ink().first().getAttribute('stroke'),'#e57aff');
-    await page.getByRole('button',{name:'Annuler le trait'}).tap();
+    await page.getByRole('button',{name:'Annuler le trait'}).click();
+    await ink().first().waitFor({state:'detached'});
     assert.equal(await ink().count(),0);
-    await page.getByRole('button',{name:'Roche',exact:true}).tap();
+    await choose('Roche','rock');
     assert.equal(await ink().first().getAttribute('d'),rockD);
     await page.getByRole('button',{name:'Dessiner',exact:true}).focus();
     await page.keyboard.press('Enter');
