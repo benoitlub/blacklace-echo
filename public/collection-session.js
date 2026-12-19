@@ -2,6 +2,7 @@
 export const BAG_KEY = 'blacklace.finds.v1';
 export const PEPIN_ROLL_KEY = 'pepin-feuch-roll';
 export const PROFILES = {
+  roll: { label: 'Feuch Roll de Pépin', description: 'Lumière ambrée, décor stable, 260 secondes.' },
   feuch: { label: 'Souffle du Feuch', description: 'Les surfaces respirent et ondulent lentement.' },
   belette: { label: 'Rêve de Belette', description: 'Des vagues larges font couler les contours.' },
   sator: { label: 'Prisme SATOR', description: 'Des courants croisés plient le paysage.' },
@@ -24,7 +25,7 @@ export function claimPepinRoll(storage) {
   return { ok: true, added: true };
 }
 export function profileFor(item) {
-  if (item.kind === 'feuch-roll') return 'feuch';
+  if (item.kind === 'feuch-roll') return 'roll';
   return /belette|ludmila|turquoise/i.test(item.name) ? 'belette' : item.kind === 'mushroom' ? 'feuch' : 'sator';
 }
 export function createCollectionSession({ storage, now = Date.now, onChange = () => {} }) {
@@ -55,9 +56,9 @@ export function createCollectionSession({ storage, now = Date.now, onChange = ()
       if (item.kind === 'mushroom') mushrooms++;
       rampFrom = intensity ? previous.amount / intensity : 0;
       const profile = profileFor(item);
-      if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile];
-      started = now(); until = started + 90000; generation++; onChange();
-      return { ok: true, profile, message: item.name + (item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : item.kind === 'feuch-roll' ? ' activé. Le décor ondule…' : ' activé. Le prisme entre en résonance…') };
+      if (profile === 'roll') { profiles = ['roll']; mushrooms = 0; rampFrom = 0; } else { profiles = profiles.filter(p => p !== 'roll'); if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile]; }
+      started = now(); until = started + (profile === 'roll' ? 260000 : 90000); generation++; onChange();
+      return { ok: true, profile, message: item.name + (item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : item.kind === 'feuch-roll' ? ' activé. La lumière se réchauffe…' : ' activé. Le prisme entre en résonance…') };
     },
   };
 }
