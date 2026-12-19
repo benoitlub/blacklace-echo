@@ -183,7 +183,7 @@ export default function MaxLiberty({ onBack }: Props) {
     </div>
     </div>
     <SceneDialogue place="max" residents={hosts} context={dialogueContext} preferred="max" greeting={dialogue[dialogueLine]} actions={<>
-      <button type="button" onClick={()=>{window.location.href=`${import.meta.env.BASE_URL}dialogue-studio/max.html`;}}>Discuter avec Max</button>
+      <button type="button" style={{whiteSpace:"nowrap",maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis"}} onClick={()=>{window.location.href=`${import.meta.env.BASE_URL}dialogue-studio/max.html`;}}>Chez Max</button>
       {dialogueLine < 2 && <button type="button" onClick={()=>setDialogueLine(value=>value+1)}>Continuer →</button>}
       <button type="button" onClick={()=>{setTablet(value=>!value);setDialogueLine(1);}}>{tablet?"Fermer les cocktails":"Voir les cocktails"}</button>
     </>}/>
