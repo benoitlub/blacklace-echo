@@ -1,0 +1,49 @@
+import type { D1Database } from "./persistence";
+
+const ALLOWED = new Set(["island/entry", "rotas/view", "max/view",
+  "max/radio-on", "max/cocktail", "refuge/view", "refuge/dialogue"]);
+const PATH = "/api/sherlock/visitor-count";
+const HOST = "https://benoitlub.github.io";
+
+export function isVisitorCount(path: string) { return path === PATH; }
+
+async function readSignal(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  try {
+    let length = 0, text = "";
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) return text + decoder.decode();
+      length += chunk.value.length;
+      if (length > 32) return null;
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  } catch { return null; }
+  finally { void reader.cancel().catch(() => {}); }
+}
+
+export async function collectVisitorCount(request: Request, db: D1Database | undefined,
+  enabled: boolean, limiter?: {limit(input: {key:string}): Promise<{success:boolean}>}) {
+  const headers = { "cache-control": "no-store", "vary": "Origin" };
+  if (request.headers.get("origin") !== HOST) return new Response(null, {status:403,headers});
+  const cors = {...headers,"access-control-allow-origin":HOST};
+  const reply = (status: number) => new Response(null,{status,headers:cors});
+  if (request.method !== "POST") return reply(405);
+  if (!enabled || !db || !limiter) return reply(503);
+  if (request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1") return reply(204);
+  if (!/^text\/plain(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return reply(415);
+  if (Number(request.headers.get("content-length") || 0) > 32) return reply(413);
+  const event = await readSignal(request);
+  if (event === null || !ALLOWED.has(event)) return reply(400);
+  try {
+    if (!(await limiter.limit({key:"blacklace-anonymous-counts"})).success) return reply(429);
+    const day = new Date().toISOString().slice(0,10);
+    await db.batch([
+      db.prepare("DELETE FROM visitor_daily_counts WHERE day < date(?, '-29 days')").bind(day),
+      db.prepare("INSERT INTO visitor_daily_counts (day, event, n) VALUES (?, ?, 1) ON CONFLICT(day,event) DO UPDATE SET n = MIN(n+1, 20000)").bind(day,event),
+    ]);
+    return reply(204);
+  } catch { return reply(503); }
+}

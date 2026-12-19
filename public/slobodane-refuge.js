@@ -1,3 +1,4 @@
+import { count } from "./anonymous-traffic.js";
 import { mountVisitorDialogue } from './visitor-dialogue.js?v=inline-npc-1';
 const LENGTH = 25000;
 const REST = 20000; // Fictional scene pacing, not a real-world dosing interval.
@@ -63,7 +64,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   for(const item of MIXTURES){const option=make('option','',item.name);option.value=item.id;menu.append(option);}
   const drink=make('button','sl-taste','Goûter');
   actions.append(menu,drink);panel.append(dialogue,controls,actions);inlineHost.append(panel);
-  const chat=mountVisitorDialogue(composer,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
+  const chat=mountVisitorDialogue(composer,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{count("refuge/dialogue");dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
   function select(){
     drink.setAttribute('aria-label','Goûter : '+selection.name);drink.disabled=tasting.phase()!=='ready';
     menu.title=selection.note;
@@ -71,7 +72,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   menu.onchange=()=>{selection=MIXTURES.find(item=>item.id===menu.value)||MIXTURES[0];select();dialogue.textContent=selection.note;};
   let wasHere=false;
   function refresh(){
-    const here=scene()==='refuge';panel.hidden=!here;
+    const here=scene()==='refuge';panel.hidden=!here;if(here&&!wasHere)count('refuge/view');
     if(here&&!wasHere){
       dialogue.textContent=witnessedTrance()?'Tu as déjà vu la forêt changer. Assieds-toi : j’ai plusieurs façons de lui faire perdre ses bonnes manières.'
        :served?'Te revoilà. Qu’as-tu remarqué en chemin ? Tu peux aussi continuer sans rien goûter.'
