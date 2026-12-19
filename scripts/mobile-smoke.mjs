@@ -95,6 +95,8 @@ try {
       assert.match(await trail.getAttribute('href'),/coastal-walk\/#coast$/);
       await trail.click();
       await page.waitForURL('**/coastal-walk/#coast');
+      const enterTrail = page.getByRole('button',{name:'Entrer dans le paysage'});
+      if(await enterTrail.isVisible()) await enterTrail.click();
       await page.locator('#rotas-coast-return').click();
       await page.waitForURL('**/map?place=rotas&room=cote');
       await page.getByText('Le passage de la côte',{exact:true}).first().waitFor();
