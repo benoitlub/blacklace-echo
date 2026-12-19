@@ -1,3 +1,4 @@
+import { countTraffic } from "@/blacklace/anonymous-traffic";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
@@ -26,6 +27,7 @@ const BAR_PLANES = maxLibertyFront.layers.map(({file,depth}) => [file,depth] as 
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
 
 export default function MaxLiberty({ onBack }: Props) {
+  useEffect(() => countTraffic("max/view"), []);
   const [planes,setPlanes]=useState<readonly (readonly [string,number])[]>(BAR_PLANES);
   useEffect(()=>{const controller=new AbortController();void fetch(import.meta.env.BASE_URL+"metaverse/hybrid-review.json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(value=>{const next=reviewedLayers(value);if(next&&!controller.signal.aborted)setPlanes(next);}).catch(()=>{});return()=>controller.abort();},[]);
   const [tablet, setTablet] = useState(false);
@@ -87,6 +89,7 @@ export default function MaxLiberty({ onBack }: Props) {
   const stopEffect = () => setCocktailPerception("off");
 
   function sip(index: number) {
+    countTraffic("max/cocktail");
     setSelected(index);
     setCocktailPerception(intensity, undefined, drinks[index].vision);
     setDialogueLine(2);
@@ -160,8 +163,8 @@ export default function MaxLiberty({ onBack }: Props) {
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
     {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet}
-      onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
-      onPower={() => { setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
+      onOpen={() => { if (!radioPower) countTraffic("max/radio-on"); setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
+      onPower={() => { if (!radioPower) countTraffic("max/radio-on"); setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
     {scene === "bar" && !tablet && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
     <div className="max-counter-stage">
       <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
