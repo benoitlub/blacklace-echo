@@ -80,7 +80,7 @@ export function counter($,icon){
    const name=ads[ix][0], key='roll:'+crypto.randomUUID();
    try{
     const bag=readBag(localStorage);
-    bag[key]={kind:'feuchroll',name:'FeuchRoll · '+name,signature:ad?.key||'',profile:['sator','belette','feuch','sator','sator','belette','feuch','belette','sator'][ix],foundAt:Date.now()};
+    bag[key]={kind:'feuchroll',name:'FeuchRoll · '+name,signature:ad?.key||'',recipe:ix,profile:['sator','belette','feuch','sator','sator','belette','feuch','belette','sator'][ix],foundAt:Date.now()};
     localStorage.setItem(BAG_KEY,JSON.stringify(bag));
     scripts.gift=['Évidemment. Je croyais que vous étiez venu discuter. C’est pour ça que je n’avais rien préparé.',['Merci Pépin !','ad']];
     turn++;show('gift');notice(name+' ajouté à tes poches.');
