@@ -32,6 +32,21 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     .rotas-visit--night img.rv-scene {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
   `;
   doc.head.append(style);
+  const dust=doc.createElement('canvas'); dust.setAttribute('aria-hidden','true');
+  Object.assign(dust.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'3',display:'none'});
+  doc.body.append(dust); const dc=dust.getContext('2d');
+  const motes=Array.from({length:44},(_,i)=>({x:(i*.61803398875)%1,y:(i*.41421356)%1,p:i*2.39996,r:1+i%3*.45}));
+  function rollDust(t,amount,bass){
+    if(!dc)return;
+    dust.style.display=amount>.001?'block':'none'; if(amount<=.001)return;
+    const w=win.innerWidth,h=win.innerHeight;
+    if(dust.width!==w||dust.height!==h){dust.width=w;dust.height=h;}
+    dc.clearRect(0,0,w,h);
+    for(const m of motes){const x=(m.x+.018*Math.sin(t*.23+m.p))*w,y=((m.y-t*.009)%1+1)%1*h;
+      dc.globalAlpha=amount*(.18+.36*(.5+.5*Math.sin(t*.8+m.p))+.22*bass);
+      dc.fillStyle='#ffdc91';dc.beginPath();dc.arc(x,y,m.r*(1+bass*.3),0,Math.PI*2);dc.fill();}
+    dc.globalAlpha=1;
+  }
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   let raf = 0, last = 0, alive = true, wasActive = true, signal = {};
   function tick(time) {
@@ -48,12 +63,14 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     if (!amount && !wasActive) return;
     wasActive = amount > 0;
     const t = time / 1000;
+    const bands=sampleAudio()||{}; const bass=Math.max(0,Math.min(1,Number(bands.bass)||0));
+    rollDust(t,roll?amount:0,bass);
     signal = photismFrame(sampleAudio(), (state.trance || tasting) ? amount : 0, signal);
     const trance = (state.trance || tasting) && amount > 0;
     const slow = state.profiles.includes('belette'), geometric = state.profiles.includes('sator');
     doc.documentElement.style.setProperty('--photism-spark', String(signal.spark));
     doc.documentElement.dataset.photism = trance ? 'trance' : 'off';
-    doc.documentElement.style.setProperty('--roll-warm', roll ? `sepia(${amount*.24}) saturate(${1+amount*.18}) brightness(${1+amount*.045*(1+Math.sin(t*2.2))})` : 'brightness(1)');
+    doc.documentElement.style.setProperty('--roll-warm', roll ? `sepia(${amount*.24}) saturate(${1+amount*.18}) brightness(${1+amount*(.025+.075*bass)})` : 'brightness(1)');
     planes.forEach(({ id, flow, warp, depth }) => {
       const key = ['far','middle','near'][depth];
       doc.documentElement.style.setProperty('--liquid-' + key, amount > .001 && !roll ? `url("#${id}")` : 'blur(0px)');
@@ -66,5 +83,5 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     });
   }
   raf = win.requestAnimationFrame(tick);
-  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
+  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); dust.remove(); doc.documentElement.style.removeProperty('--roll-warm'); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
 }
