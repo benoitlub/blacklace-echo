@@ -31,7 +31,7 @@ export function mountCollectionUI(doc, session) {
     dialog.replaceChildren();
     const close=make('button','Fermer'); close.className='bag-close'; close.onclick=()=>dialog.close();
     const title=make('h2','Le sac du voyageur'); title.id='bag-title';
-    dialog.append(close,title,make('p','Mange un champignon pour éveiller le décor pendant 90 secondes. Les artefacts sont réutilisables ; les découvertes restent dans ton carnet.'));
+    dialog.append(close,title,make('p','Mange un champignon pour éveiller le décor pendant 90 secondes. Les FeuchRolls durent 4 min 20. Les artefacts sont réutilisables ; les découvertes restent dans ton carnet.'));
     if(doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.append(make('p','Mouvements réduits activés : les déformations sont suspendues.'));
     const active=make('p'); active.id='bag-active'; dialog.append(active);
     const label=make('label','Intensité des déformations'); label.htmlFor='bag-intensity';
