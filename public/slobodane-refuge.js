@@ -62,7 +62,8 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const menu=make('select','sl-mixtures');menu.setAttribute('aria-label','Les mixtures de Slobodane');
   for(const item of MIXTURES){const option=make('option','',item.name);option.value=item.id;menu.append(option);}
   const drink=make('button','sl-taste','Goûter');
-  actions.append(menu,drink);panel.append(dialogue,controls,actions);inlineHost.append(panel);
+  const visit=make('button','sl-taste','Discuter avec Slobodane');visit.onclick=()=>{win.location.href=new URL('./dialogue-studio/slobodane.html',import.meta.url).href;};
+  actions.append(menu,drink,visit);panel.append(dialogue,controls,actions);inlineHost.append(panel);
   const chat=mountVisitorDialogue(composer,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
   function select(){
     drink.setAttribute('aria-label','Goûter : '+selection.name);drink.disabled=tasting.phase()!=='ready';
