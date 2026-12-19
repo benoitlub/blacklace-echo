@@ -6,3 +6,6 @@ Canon: les habitants vivent sur Blacklace Island et ignorent sa célébrité gal
 
 ## Vie sociale
 Le moteur accepte dailyEvents(), une source synchrone d'événements produits indépendamment des visites. Chaque événement comporte id, at (millisecondes), text, visibility: public, shareable: true, invitation facultative. Seules les anecdotes des dernières 24 heures explicitement partageables sont proposées. Le visiteur choisit de les écouter; pas de répétition dans la session du composant. Aucun journal privé exposé. La source autonome des événements et leur validation serveur restent à raccorder; pas de simulation présentée comme une activité réelle. Le filtre client ne remplace pas le contrôle d'accès serveur.
+
+## Première réutilisation : Marie-Jeanne
+`public/dialogue-studio/marie-jeanne.html` utilise room.js et room.css avec le portrait existant du port, cinq scènes écrites et le point d'accès Sherlock existant. Le décor de guérite, ses poses alpha, les accessoires et la liaison depuis le port attendent la livraison de la mission 44. La page n'est pas encore intégrée à la navigation immersive. Le dialogue libre dépend du déploiement Sherlock et de la disponibilité du fournisseur; aucun test réel effectué.
