@@ -187,6 +187,15 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port .lowerbar{right:auto;width:max-content;max-width:calc(100% - 24px);gap:8px}
 #port .lowerbar .places{max-width:none}#port .lowerbar .places>.status,#port .settings>.status{display:none}
 @media(max-width:650px){#port .topbar{gap:7px;padding:3px 7px}#port .brand{min-width:0}#port .brand strong{font-size:.7rem}#port .brand small{font-size:.55rem}.port-tools summary span{display:none}}
+body.bl-inline-layout:has(>#mj-counter:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto}
+#port:not([data-phase="explore"]) ~ #mj-counter{display:none!important}
+#mj-counter{padding-block:5px}
+#mj-counter .bl-inline-actions{width:100%;flex-wrap:wrap}
+#mj-counter .bl-inline-actions button{white-space:nowrap;min-height:44px}
+#mj-counter .mj-counter-heading{display:flex;justify-content:space-between;align-items:center;width:min(760px,100%);margin:0 auto}
+#mj-counter .bl-inline-line{width:min(760px,100%);margin-inline:auto}
+#mj-counter button[aria-pressed=true]{border-color:#e8c68a;color:#fff4db}
+#mj-counter .mj-counter-route[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><style>#sound-toggle{display:none!important}</style></head>
 <body class="bl-inline-layout bl-inline-static-page">
@@ -249,10 +258,51 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     </div>
   </section>
   <footer class="lowerbar" aria-label="Accès aux lieux">
-    <div class="places"><span class="status glass" style="padding:10px">Touchez un lieu dans le paysage</span><a class="pill" href="../map">◈ Carte secondaire</a></div>
+    <div class="places"><span class="status glass" style="padding:10px">Touchez un lieu dans le paysage</span><a class="pill" href="../map">◈ Carte secondaire</a><button type="button" class="pill" id="mj-counter-open" aria-controls="mj-counter" aria-expanded="false">Parler à Marie-Jeanne</button></div>
     <div class="settings"><button id="recenter" class="pill" type="button" title="Recentrer la perspective">◎</button><span class="status glass" style="padding:10px">Suivi facial · tactile en secours</span></div>
   </footer>
 </main>
+<section id="mj-counter" class="bl-inline-conversation" aria-labelledby="mj-counter-title" hidden>
+  <div class="mj-counter-heading"><span class="bl-inline-speaker" id="mj-counter-title" tabindex="-1">Marie-Jeanne · Répliques écrites</span><button id="mj-counter-close" type="button" aria-label="Fermer le dialogue de Marie-Jeanne">✕</button></div>
+  <p class="bl-inline-line" id="mj-counter-line" aria-live="polite">Bienvenue au port ! Qu’est-ce que je peux vous indiquer ?</p>
+  <div class="bl-inline-actions" aria-label="Sujets du port">
+    <button type="button" data-mj-topic="arrivals" aria-pressed="false">Les arrivées</button>
+    <button type="button" data-mj-topic="marty" aria-pressed="false">Trouver Marty</button>
+    <button type="button" data-mj-topic="rotas" aria-pressed="false">Rejoindre Rotas</button>
+    <a class="mj-counter-route" id="mj-counter-rotas" href="../map?place=rotas" hidden>Aller à Rotas ↗</a>
+  </div>
+</section>
+<script type="module">
+const opener = document.getElementById('mj-counter-open');
+const counter = document.getElementById('mj-counter');
+const close = document.getElementById('mj-counter-close');
+const line = document.getElementById('mj-counter-line');
+const rotas = document.getElementById('mj-counter-rotas');
+const lines = {
+  arrivals: 'Vous venez de débarquer ? Prenez le temps de regarder la baie. Pour la suite, les chemins partent du quai.',
+  marty: 'Marty ? Une piste : la place de Rotas. Quand il est de passage, il a toujours un colis ou une histoire à livrer.',
+  rotas: 'Pour Rotas, quittez le quai par le chemin du village. La fontaine vous dira que vous êtes arrivé.',
+};
+const topics = [...counter.querySelectorAll('button[data-mj-topic]')];
+const setOpen = (open) => {
+  counter.hidden = !open;
+  opener.setAttribute('aria-expanded', String(open));
+};
+opener.addEventListener('click', () => {
+  const opening = counter.hidden;
+  setOpen(opening);
+  if (opening) document.getElementById('mj-counter-title').focus();
+});
+close.addEventListener('click', () => {
+  setOpen(false);
+  opener.focus();
+});
+for (const topic of topics) topic.addEventListener('click', () => {
+  line.textContent = lines[topic.dataset.mjTopic];
+  rotas.hidden = topic.dataset.mjTopic !== 'rotas';
+  for (const other of topics) other.setAttribute('aria-pressed', String(other === topic));
+});
+</script>
 <script type="module" src="../src/port/arrival.ts"></script>
 <section data-live-dialogue-box hidden aria-live="polite" class="glass" style="position:fixed;bottom:80px;left:3%;width:min(850px,94%);display:flex;align-items:center;gap:12px;padding:14px;pointer-events:none;z-index:25" aria-label="Conversation des habitants"><img class="portrait" src="../public/port/marie-jeanne.webp" alt="Portrait illustratif du port"><div class="speech"><h2 data-live-speaker>HABITANT</h2><small>Conversation vérifiée · Octopus / Sherlock</small><p data-live-dialogue></p></div></section><div data-world-presence="port" hidden></div>
 <script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script><script type="module">import {mountAloisiaStage} from '../public/aloisia-stage.js';const root=document.querySelector('#port');if(root){const stage=mountAloisiaStage(root,'port');window.addEventListener('pagehide',e=>{if(!e.persisted)stage.destroy()});}</script><script type="module">
