@@ -23,8 +23,9 @@ describe('Pépin — offre du comptoir', () => {
     const second = setup();
     mountRollOffer(document);
     expect(second.button.disabled).toBe(true);
-    expect(bag.use(PEPIN_ROLL_KEY).profile).toBe('feuch');
-    expect(bag.snapshot().profiles).toEqual(['feuch']);
+    expect(bag.use(PEPIN_ROLL_KEY).profile).toBe('roll');
+    expect(bag.snapshot().profiles).toEqual(['roll']);
+    expect(bag.snapshot().remaining).toBeGreaterThan(259000);
   });
 
   it('does not confirm acquisition when storage is denied', () => {
