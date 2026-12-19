@@ -13,7 +13,7 @@ button{color:inherit;background:#211e28;border:1px solid #6c5a62;border-radius:1
 button[aria-pressed=true]{color:#241223;background:#ffd39e;border-color:#ffd39e}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid #fff;outline-offset:3px}
 #surface{display:block;width:100%;height:clamp(260px,48vh,530px);background:#292027;border:1px solid #80615a;border-radius:18px;overflow:hidden}
-#surface svg[data-drawing-active=true]{touch-action:none;cursor:crosshair}
+#surface[data-drawing-mode=true],#surface svg[data-drawing-active=true]{touch-action:none;cursor:crosshair}
 #board:not([data-material=rock]) .rock,#board:not([data-material=sand]) .sand,#board:not([data-material=wall]) .wall{display:none}
 small{display:block;min-height:2em;color:#d9bdad}
 </style></head>
@@ -63,7 +63,7 @@ const choices = [...document.querySelectorAll('[data-choice]')], tools = new Map
 let active = false;
 function announce(text) { status.textContent = text; }
 function setActive(on, focus = false) {
-  active = on; tools.get(board.dataset.material).setActive(on);
+  active = on; surface.dataset.drawingMode = String(on); tools.get(board.dataset.material).setActive(on);
   start.setAttribute('aria-pressed', String(on)); start.textContent = on ? 'Quitter le dessin' : 'Dessiner';
   if (focus) (on ? surfaces.get(current) : start).focus({ preventScroll: true });
 }
