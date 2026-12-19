@@ -31,5 +31,5 @@ export function installSettings(doc = document, browser = window) {
       else browser.localStorage.removeItem(KEY);
     } catch { input.checked = false; }
   });
-  doc.querySelector("#enter")?.addEventListener("click",()=>count("island/entry"),{once:true});
+  doc.querySelector("#enter")?.addEventListener("click",()=>count("island/entry",browser),{once:true});
 }
