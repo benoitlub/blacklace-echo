@@ -1,4 +1,4 @@
-import { claimPepinRoll, PEPIN_ROLL_KEY, readBag } from '../collection-session.js';
+import { claimPepinRoll, PEPIN_ROLL_KEY, readBag } from '../collection-session.js?v=pepin-roll-2';
 
 export function mountRollOffer(document, getStorage = () => document.defaultView.localStorage) {
   const button = document.getElementById('claim-roll');

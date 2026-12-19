@@ -1,5 +1,5 @@
-import { createCollectionSession } from './collection-session.js';
-import { mountCollectionUI } from './collection-ui.js';
+import { createCollectionSession } from './collection-session.js?v=pepin-roll-2';
+import { mountCollectionUI } from './collection-ui.js?v=pepin-roll-2';
 import { mountLiquidScenery } from './liquid-scenery.js';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js';

@@ -1,4 +1,4 @@
-import { PROFILES, profileFor } from './collection-session.js';
+import { PROFILES, profileFor } from './collection-session.js?v=pepin-roll-2';
 
 export function mountCollectionUI(doc, session) {
   const style = doc.createElement('style');
