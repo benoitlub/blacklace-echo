@@ -83,11 +83,18 @@ try {
     await offer.waitFor();
     assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'no service without a tap');
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 0, 'no marbling until served');
+    await page.emulateMedia({reducedMotion:'no-preference'});
     if (name.startsWith('mobile')) await cup.tap(); else await cup.press('Enter');
     assert.equal(await cup.getAttribute('aria-pressed'), 'true');
     await parlour.getByRole('status').filter({ hasText: 'les marbrures remontent' }).waitFor();
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 1);
+    assert.equal(await parlour.getAttribute('data-feuline-vision'),'true');
+    const teaArt = parlour.locator('.rv-canvas > img.rv-scene:not(.rv-lantern-detail)').first();
+    assert.match(await teaArt.evaluate(el=>getComputedStyle(el).filter), /rotas-cocktail-flow/);
     await page.screenshot({ path: `artifacts/feuline-${name}.png` });
+    await parlour.getByRole('button',{name:'Arrêter l’effet'}).click();
+    assert.equal(await parlour.getAttribute('data-feuline-vision'),null);
+    await page.emulateMedia({reducedMotion:'reduce'});
     await parlour.evaluate(el => { el.dataset.quiet = 'true'; });
     const door = parlour.getByRole('button', { name: 'Retour aux terrasses' });
     if (name.startsWith('mobile')) await door.tap(); else await door.click();
