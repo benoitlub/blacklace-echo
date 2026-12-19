@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141219">
+<title>Atelier des traces · Blacklace</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#141219;color:#f8e9d8}
+*{box-sizing:border-box}body{margin:0}main{max-width:880px;margin:auto;padding:16px clamp(14px,4vw,36px) 28px}
+a{color:#ffd39e}h1{font:clamp(2rem,7vw,4rem) Georgia;margin:.4em 0 .1em;line-height:.95}
+.eyebrow{font-size:.77rem;letter-spacing:.18em;text-transform:uppercase;color:#ffbe83}
+p{margin:.65em 0;line-height:1.45;color:#dacabd}.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{color:inherit;background:#211e28;border:1px solid #6c5a62;border-radius:12px;font:inherit;min-height:44px;padding:7px 12px;cursor:pointer}
+button[aria-pressed=true]{color:#241223;background:#ffd39e;border-color:#ffd39e}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#surface{display:block;width:100%;height:clamp(260px,48vh,530px);background:#292027;border:1px solid #80615a;border-radius:18px;overflow:hidden}
+#surface svg[data-drawing-active=true]{touch-action:none;cursor:crosshair}
+#board:not([data-material=rock]) .rock,#board:not([data-material=sand]) .sand,#board:not([data-material=wall]) .wall{display:none}
+small{display:block;min-height:2em;color:#d9bdad}
+</style></head>
+<body><main id="board" data-material="rock">
+<p class="eyebrow">Blacklace Island · Prototype</p><h1>Atelier des traces</h1>
+<p>Une même main. Trois matières.</p>
+<div class="tools" role="group" aria-label="Matière">
+<button type="button" data-choice="rock" aria-pressed="true">Roche</button><button type="button" data-choice="sand" aria-pressed="false">Sable</button><button type="button" data-choice="wall" aria-pressed="false">Graffiti</button>
+</div>
+<svg id="surface" viewBox="0 0 1000 1000" preserveAspectRatio="none" tabindex="-1" role="group" aria-label="Surface de dessin" aria-describedby="hint">
+<defs>
+ <linearGradient id="stone" x2="1" y2="1"><stop stop-color="#1e1922"/><stop offset=".50" stop-color="#50404c"/><stop offset="1" stop-color="#201e29"/></linearGradient>
+ <linearGradient id="beach" x2=".28" y2="1"><stop stop-color="#266b78"/><stop offset=".27" stop-color="#94d3bd"/><stop offset=".28" stop-color="#a98a6e"/><stop offset="1" stop-color="#efd19f"/></linearGradient>
+ <pattern id="brick" width="290" height="180" patternUnits="userSpaceOnUse"><path d="M0 0H290M0 90H290M145 0V90M0 90V180" fill="none" stroke="#241c2f" stroke-width="8"/></pattern>
+</defs>
+<g class="rock" pointer-events="none">
+ <path fill="url(#stone)" d="M0 0H1000V1000H0Z"/>
+ <path fill="#695363" opacity=".56" d="M0 380 155 268 253 309 419 112 712 37 789 206 1000 284V0H0ZM0 1000V805l282-123 100 74 298-80 320 162v162Z"/>
+ <path d="m0 744 194-121 128 8 63-134 135-39 97-168 125-15 93-107 165-9M617 290l3 113 105 27 60 162 215 49" stroke="#1b1522" stroke-width="12" opacity=".72" fill="none"/>
+ <path d="m0 738 195-121 127 8 61-132 136-39 96-167 128-17 92-105 165-10" stroke="#b48b77" opacity=".36" stroke-width="3" fill="none"/>
+</g>
+<g class="sand" pointer-events="none">
+ <path fill="url(#beach)" d="M0 0H1000V1000H0Z"/>
+ <path fill="#d7f0dc" opacity=".72" d="M0 233Q210 164 407 261T1000 235V268Q745 345 426 291T0 277Z"/>
+ <path d="M0 338Q200 278 407 331T1000 304M0 91Q205 45 390 120T1000 88" fill="none" stroke="#e4efcc" opacity=".4" stroke-width="3"/>
+</g>
+<g class="wall" pointer-events="none">
+ <path fill="#443750" d="M0 0H1000V1000H0Z"/><path fill="url(#brick)" d="M0 0H1000V1000H0Z"/>
+ <path d="M35 744q124-381 225-27t70-267q92-280 192-170t-138 476q-87 140-191 42T35 744" stroke="#69c8af" opacity=".52" stroke-width="30" fill="none"/>
+ <path d="m561 720 160-446 47 217 169-98-82 210 89 112-198 34-65 145Z" stroke="#daad66" opacity=".45" stroke-width="19" fill="none"/>
+</g>
+</svg>
+<div class="tools" role="group" aria-label="Actions de dessin">
+<button id="start" type="button" aria-pressed="false">Dessiner</button>
+<button id="undo" type="button">Annuler le trait</button>
+<button id="clear" type="button">Effacer</button>
+<button id="wave" type="button" hidden>Faire passer la vague</button>
+</div>
+<p id="hint"></p><small id="status" role="status" aria-live="polite"></small>
+<a href="../map?place=rotas">Retour à Rotas</a>
+</main><script type="module">
+import { MATERIALS, mountSurfaceDrawing } from '../surface-drawing.mjs?v=trace-1';
+const board = document.querySelector('#board'), surface = document.querySelector('#surface');
+const status = document.querySelector('#status'), hint = document.querySelector('#hint');
+const start = document.querySelector('#start'), wave = document.querySelector('#wave');
+const choices = [...document.querySelectorAll('[data-choice]')], tools = new Map();
+let active = false;
+function announce(text) { status.textContent = text; }
+function setActive(on, focus = false) {
+  active = on; tools.get(board.dataset.material).setActive(on);
+  start.setAttribute('aria-pressed', String(on)); start.textContent = on ? 'Quitter le dessin' : 'Dessiner';
+  if (focus) (on ? surfaces.get(current) : start).focus({ preventScroll: true });
+}
+let current = '';
+function choose(key) {
+  if (key === current) return;
+  if (current) { tools.get(current).setActive(false); surface.replaceChildren(...backgrounds); }
+  if (!tools.has(key)) {
+    const group = surface.cloneNode(false); group.removeAttribute('id');
+    group.removeAttribute('aria-describedby'); group.setAttribute('x', '0'); group.setAttribute('y', '0');
+    group.setAttribute('width', '1000'); group.setAttribute('height', '1000');
+    tools.set(key, mountSurfaceDrawing({ surface: group, material: key, announce }));
+    surfaces.set(key, group);
+  }
+  surface.append(surfaces.get(key)); board.dataset.material = key; current = key;
+  // Keyboard focus follows the inner drawing surface, not the presentation SVG.
+  surfaces.get(key).setAttribute('aria-describedby', 'hint');
+  choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === key)));
+  wave.hidden = key !== 'sand'; setActive(false);
+  hint.textContent = MATERIALS[key].hint + ' Au clavier : flèches pour viser, espace pour commencer ou arrêter.';
+  announce('');
+}
+const backgrounds = [...surface.children], surfaces = new Map();
+surface.removeAttribute('tabindex');
+start.addEventListener('click', () => {
+  setActive(!active);
+  (active ? surfaces.get(current) : start).focus({ preventScroll: true });
+});
+surface.addEventListener('keydown', event => { if (event.key === 'Escape' && active) setActive(false, true); });
+document.querySelector('#undo').addEventListener('click', () => tools.get(current).undo());
+document.querySelector('#clear').addEventListener('click', () => tools.get(current).clear());
+wave.addEventListener('click', () => { setActive(false); tools.get(current).wave(); });
+choices.forEach(button => button.addEventListener('click', () => choose(button.dataset.choice)));
+choose('rock');
+</script></body></html>
