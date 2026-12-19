@@ -1,3 +1,4 @@
+import { BAG_KEY, readBag } from '../collection-session.js';
 const ads=[
  ['La Correspondance','Avec la Correspondance, une idée en appelle une autre. J’en suis à quatorze. La première, c’était de vous ouvrir la porte.'],
  ['La Minute','La Minute agit en trente secondes. Laissez-moi juste le temps de finir celle de mardi.'],
@@ -73,6 +74,19 @@ export function counter($,icon){
    b.onclick=()=>{turn++;show(target)}
    $('options').append(b)
   })
+  const gift=document.createElement('button');gift.textContent='Prendre un FeuchRoll';
+  gift.onclick=()=>{
+   const ix=ad?.ix>=0&&ad.ix<9?ad.ix:0;
+   const name=ads[ix][0], key='roll:'+crypto.randomUUID();
+   try{
+    const bag=readBag(localStorage);
+    bag[key]={kind:'feuchroll',name:'FeuchRoll · '+name,signature:ad?.key||'',profile:['sator','belette','feuch','sator','sator','belette','feuch','belette','sator'][ix],foundAt:Date.now()};
+    localStorage.setItem(BAG_KEY,JSON.stringify(bag));
+    scripts.gift=['Évidemment. Je croyais que vous étiez venu discuter. C’est pour ça que je n’avais rien préparé.',['Merci Pépin !','ad']];
+    turn++;show('gift');notice(name+' ajouté à tes poches.');
+   }catch{notice('Impossible de ranger le FeuchRoll. Réessaie.')}
+  };
+  if(scene!=='gift') $('options').append(gift);
   if(turn)read()
  }
  function begin(e,first=false){
