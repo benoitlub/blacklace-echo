@@ -1,0 +1,13 @@
+{
+  "name": "blacklace-grotte-splat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "2.4.0",
+    "esbuild": "0.25.12",
+    "three": "0.180.0"
+  }
+}

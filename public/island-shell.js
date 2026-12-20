@@ -3,7 +3,7 @@ import { mountCollectionUI } from './collection-ui.js?v=pepin-roll-2';
 import { mountLiquidScenery } from './liquid-scenery.js';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=balade-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=grotte-splat-1';
 
 import { installFaceParallax } from './face-parallax.js';
 
@@ -77,9 +77,10 @@ frame.addEventListener('load', () => {
   scenery = mountLiquidScenery(doc, collection, () => session.shared.music.sample());
   const atPort = url.pathname === new URL('port/', base).pathname;
   const walking = url.pathname === new URL('balade/', base).pathname;
-  if (walking || atPort) {
+  const cavePilot = url.pathname === new URL('grotte-splat/', base).pathname;
+  if (walking || atPort || cavePilot) {
     // The film supplies its own seashore, wind and footfalls.
-    const environment = walking ? 'balade' : 'port';
+    const environment = walking ? 'balade' : cavePilot ? 'cave' : 'port';
     session.shared.nature.setScene(environment);
     session.shared.music.setScene(environment);
   }

@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Bundle isolated Gaussian viewer
+        run: npm ci --prefix tools/grotte-splat && npm run build --prefix tools/grotte-splat
       - name: Bundle MediaPipe locally for isolated face tracking test
         run: |
           npm install --no-save --ignore-scripts @mediapipe/tasks-vision@latest

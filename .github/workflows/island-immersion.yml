@@ -14,6 +14,10 @@ on:
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'public/grotte-splat/**'
+      - 'tools/grotte-splat/**'
+      - 'scripts/grotte-splat-smoke.mjs'
+      - '.github/workflows/deploy.yml'
       - 'public/assets/audio/**'
       - 'src/App.tsx'
       - 'src/port/**'
@@ -68,6 +72,7 @@ jobs:
       - run: node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
       - run: node scripts/receive-rotas.mjs --check
       - run: npx tsc --noEmit -p tsconfig.app.json
+      - run: npm ci --prefix tools/grotte-splat && npm run build --prefix tools/grotte-splat
       - run: npm run build
         env:
           VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
@@ -79,6 +84,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
