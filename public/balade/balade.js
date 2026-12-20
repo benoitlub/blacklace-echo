@@ -197,6 +197,7 @@ async function travel(i,walk=false,home=false){
  }finally{changing=false}
 }
 paths.forEach((s,i)=>{
+ if(i===returnView)return // The countershot is a direction, not a sixth stop in the atlas.
  const b=document.createElement('button'),image=new Image()
  image.src=master(s);image.alt='';image.loading='lazy'
  b.append(image,s.name)
