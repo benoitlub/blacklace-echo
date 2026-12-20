@@ -1,0 +1,43 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
+const launchOptions={headless:true,args:['--no-sandbox']};
+if(process.env.CHROMIUM_PATH)launchOptions.executablePath=process.env.CHROMIUM_PATH;
+const browser=await chromium.launch(launchOptions);
+try{
+ for(const [name,viewport,reducedMotion] of [['portrait',{width:393,height:851},'no-preference'],['paysage',{width:851,height:393},'reduce']]){
+  const cx=await browser.newContext({viewport,reducedMotion,isMobile:true,hasTouch:true});
+  await cx.addInitScript(()=>localStorage.setItem('blacklace-audio','off'));
+  const p=await cx.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(String(e)));
+  const scene=(id)=>p.locator('#world[data-scene="'+id+'"]');
+  async function wait(id){
+   await scene(id).waitFor();
+   await scene(id).locator('.layer[data-layer="far"]:not([hidden])').waitFor();
+   if(id!=='sator')assert.equal(await p.locator('#film-walk').isVisible(),false);
+  }
+  await p.goto(base+'coastal-walk/#mangrove');
+  await wait('mangrove');
+  await p.getByRole('link',{name:'Sous les racines',exact:true}).tap();
+  await wait('mangrove-inner');
+  if(reducedMotion==='reduce')assert.equal(await p.locator('#walk-surface').evaluate(x=>x.classList.contains('visible')),false);
+  else await p.locator('#walk-surface.visible').waitFor();
+  // The return is real and doesn't copy the branch into the main atlas.
+  await p.locator('#back-marker').tap();
+  await wait('mangrove');
+  await p.locator('#branch-marker').tap();
+  await wait('mangrove-inner');
+  await p.locator('#forward-marker').tap();
+  await wait('sator-hidden');
+  await p.locator('#back-marker').tap();
+  await wait('mangrove-inner');
+  await p.locator('#forward-marker').tap();
+  await wait('sator-hidden');
+  await p.locator('#forward-marker').tap();
+  await wait('sator');
+  assert.equal(await p.locator('#steps a[href="#sator-hidden"]').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS détour '+name+' : mangrove ↔ palétuviers ↔ second dolmen → première clairière, avec retour');
+  await cx.close();
+ }
+}finally{await browser.close();}

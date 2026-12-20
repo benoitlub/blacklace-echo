@@ -14,6 +14,8 @@ on:
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'scripts/coastal-detours.test.mjs'
+      - 'scripts/coastal-detours-smoke.mjs'
       - 'public/balade/**'
       - 'public/collection-*.js'
       - 'public/liquid-scenery.js'
@@ -74,6 +76,7 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm test
+      - run: node --test scripts/coastal-detours.test.mjs
       - run: node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
       - run: node scripts/receive-rotas.mjs --check
       - run: npx tsc --noEmit -p tsconfig.app.json
@@ -90,6 +93,7 @@ jobs:
             sleep 1
           done
           node scripts/coastal-bag-smoke.mjs
+          node scripts/coastal-detours-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs

@@ -1,6 +1,6 @@
-import { paths, getScene, createPainter, clamp } from '../balade/paysage.js?v=marche-continue-1'
+import { paths, sidePaths, getScene, createPainter, clamp } from '../balade/paysage.js?v=mangrove-detour-1'
 import { startSound, step } from '../balade/son.js?v=marche-continue-1'
-import { coastalAssets } from '../coastal-assets.js'
+import { coastalAssets } from '../coastal-assets.js?v=mangrove-detour-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
@@ -11,7 +11,7 @@ export function mountWalk({world,stage,scenes,face,host}) {
  const surface=document.querySelector('#walk-surface')
  const bar=document.querySelector('#walk-progress')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- const stops=new Map(paths.map((p,i)=>[p.id,i]).filter(([id])=>id!=='lantern-return'))
+ const stops=new Map([...paths,...sidePaths].map((p,i)=>[p.id,i]).filter(([id])=>id!=='lantern-return'))
  let paint,scene,state,raf=0,token=0,last,previousStep,place,phase,next
  let running=false,paused=false,finished=false
  let firstHold=new URLSearchParams(location.search).get('halte')==='1'
@@ -101,8 +101,9 @@ export function mountWalk({world,stage,scenes,face,host}) {
   stop();scene=null
   surface.classList.remove('visible')
   const index=stops.get(id)
-  link.hidden=index===undefined||(!firstHold&&!reduced.matches)
-  if(index!==undefined)link.href='../balade/?depart='+encodeURIComponent(id)
+  const sideWalk=index>=paths.length
+  link.hidden=index===undefined||sideWalk||(!firstHold&&!reduced.matches)
+  if(index!==undefined&&!sideWalk)link.href='../balade/?depart='+encodeURIComponent(id)
   update()
   if(index===undefined||firstHold||reduced.matches)return
   const i=scenes.findIndex(([key])=>key===id)
@@ -121,7 +122,7 @@ export function mountWalk({world,stage,scenes,face,host}) {
    update();play()
   }).catch(()=>{
    if(request!==token)return
-   stop();scene=null;update();link.hidden=false
+   stop();scene=null;update();link.hidden=sideWalk
    surface.classList.remove('visible')
   })
  }
