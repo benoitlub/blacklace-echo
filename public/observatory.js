@@ -6,7 +6,9 @@ const heading=document.createElement('h2');heading.textContent='Observatoire de 
 const status=document.createElement('p');status.setAttribute('role','status');
 const nav=document.createElement('nav');nav.setAttribute('aria-label','Instruments de l’observatoire');
 const output=document.createElement('div');output.tabIndex=0;
-panel.append(heading,status,nav,output);root.append(toggle,panel);stage.append(root);
+const map=document.createElement('a');map.id='observatory-secondary-map';map.href='../map';map.textContent='◈ Carte secondaire';
+const tools=document.createElement('div');tools.className='observatory-tools';tools.append(toggle,map);
+panel.append(heading,status,nav,output);root.append(tools,panel);stage.append(root);
 const tabs={residents:'Habitants',dialogues:'Conversations',entries:'Événements',signals:'Anomalies',bulletin:'BNN24'};
 const names={'marie-jeanne':'Marie-Jeanne',natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',lolo:'Lolo',nikolas:'Nikolas',ludmila:'Ludmila',max:'Max'};
 const places={port:'Port de Rotas',rotas:'Rotas',max:'Max Liberty',ludmila:'Club Ludmila',sator:'SATOR',institute:'Institut du Feuch',fournaise:'Fournaise',reboot:'Cascade du Reboot',observatoire:'Observatoire'};

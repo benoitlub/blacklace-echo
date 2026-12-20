@@ -15,30 +15,6 @@ fullscreenButton.addEventListener('click',async()=>{
   }catch(e){fullscreenButton.title='Plein écran refusé par le navigateur'}
 });
 document.addEventListener('fullscreenchange',updateFullscreenButton);
-const trackingButton=document.querySelector('#tracking-toggle');
-let tracking=false,orientationBase=null;
-function clampUnit(n){return Math.max(-1,Math.min(1,n))}
-function orientationMove(event){
-  if(!tracking||getPhase()==='crossing'||reduced.matches)return;
-  if(!Number.isFinite(event.gamma)||!Number.isFinite(event.beta))return;
-  if(!orientationBase)orientationBase={gamma:event.gamma,beta:event.beta};
-  root.style.setProperty('--hx',String(clampUnit((event.gamma-orientationBase.gamma)/20)));
-  root.style.setProperty('--hy',String(clampUnit((event.beta-orientationBase.beta)/25)));
-}
-trackingButton.addEventListener('click',async()=>{
-  if(tracking){tracking=false;window.removeEventListener('deviceorientation',orientationMove);orientationBase=null;root.style.setProperty('--hx','0');root.style.setProperty('--hy','0');trackingButton.setAttribute('aria-pressed','false');trackingButton.textContent='◉ Perspective';return}
-  if(!('DeviceOrientationEvent' in window)){trackingButton.title='Capteur de mouvement indisponible';return}
-  try{
-    if(typeof DeviceOrientationEvent.requestPermission==='function'){
-      const permission=await DeviceOrientationEvent.requestPermission();
-      if(permission!=='granted')return;
-    }
-    orientationBase=null;tracking=true;
-    window.addEventListener('deviceorientation',orientationMove);
-    trackingButton.setAttribute('aria-pressed','true');
-    trackingButton.textContent='◉ Perspective active';
-  }catch(e){trackingButton.title='Autorisation du capteur refusée'}
-});
 document.querySelectorAll('.landmark').forEach(button=>button.addEventListener('click',()=>{
   if(getPhase()!=='explore')return;
   const destination=button.dataset.destination;
