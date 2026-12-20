@@ -14,6 +14,11 @@ export const coastalAssets = {
       "near": "near.webp"
     }
   },
+  "celestial-plateau": {
+    "day": {
+      "master": "master.webp"
+    }
+  },
   "coast": {
     "day": {
       "far": "far.webp",
@@ -137,6 +142,11 @@ export const coastalAssets = {
       "master": "master.webp",
       "middle": "middle.webp",
       "near": "near.webp"
+    }
+  },
+  "volcanic-descent": {
+    "day": {
+      "master": "master.webp"
     }
   },
   "waterfall": {

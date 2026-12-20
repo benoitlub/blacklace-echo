@@ -175,7 +175,19 @@ try {
       assert.equal(await sharedFaceButton.getAttribute('aria-pressed'), 'false');
       assert.equal(await page.evaluate(() => window.blacklaceSharedFace.active), false);
     }
-    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#observatory'));
+    const volcanicImage = async (scene, file) => {
+      const image = frame.locator(`#world[data-scene="${scene}"] img[data-layer="far"]`);
+      await image.waitFor({state:'visible'});
+      assert.ok(await image.evaluate(img => img.complete && img.naturalWidth > 0), `${scene} artwork loaded`);
+      if (file) assert.ok((await image.getAttribute('src')).endsWith(file));
+    };
+    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#furnace'));
+    await volcanicImage('furnace');
+    await frame.locator('#next').click();
+    await volcanicImage('volcanic-descent', '/volcanic-descent/day/master.webp');
+    await frame.locator('#next').click();
+    await volcanicImage('celestial-plateau', '/celestial-plateau/day/master.webp');
+    await frame.locator('#branch-marker').click();
     await frame.locator('#world[data-scene=observatory]').waitFor();
     assert.equal(await frame.locator('#enter').count(),0,'observatory opens directly');
     const observatoryImage = frame.locator('#world[data-scene=observatory] img[data-layer=far]');
@@ -185,6 +197,14 @@ try {
     await frame.getByRole('button', {name:'Conversations',exact:true}).waitFor();
     await frame.getByRole('button', {name:'BNN24',exact:true}).waitFor();
     await frame.getByRole('button', {name:'Écouter l’île'}).click();
+    for (const [scene, file] of [
+      ['celestial-plateau', '/celestial-plateau/day/master.webp'],
+      ['volcanic-descent', '/volcanic-descent/day/master.webp'],
+      ['furnace'],
+    ]) {
+      await frame.locator('#prev').click();
+      await volcanicImage(scene, file);
+    }
     assert.equal(await page.evaluate(() => window.cameraRequests), 1, 'one camera request in the host');
     assert.deepEqual(missing, [], 'no local 404 on tested paths');
     assert.deepEqual(errors, [], 'no runtime errors');
