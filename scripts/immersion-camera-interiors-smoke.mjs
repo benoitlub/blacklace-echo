@@ -142,8 +142,10 @@ try {
     if (!camera) {
       const sessionFrame = page.frames().find(candidate => candidate.url().includes('place=max'));
       await sessionFrame.locator('.max-world').evaluate(node => {
-        const visit = node.closest('.max-visit');
-        visit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
+        // Only the scenery receives pointer movement. The outer dialog also
+        // contains the conversation, which must not steer the view.
+        const scene = node.closest('[data-max-scene]');
+        scene.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
       });
       await page.waitForFunction(() => {
         const doc = document.querySelector('#scene').contentDocument;

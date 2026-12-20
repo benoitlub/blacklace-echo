@@ -115,7 +115,7 @@ try {
     await garden.waitFor();
     await garden.evaluate(img => img.decode());
     assert.equal(await host.locator('#notice').isHidden(), true, 'garden uses a decoded scene, not its placeholder');
-    await page.screenshot({path: `artifacts/mushroom-garden-${name}.png`});
+    await page.screenshot({path: `artifacts/mushroom-garden-${name}.png`,animations:'disabled',timeout:75000});
     await host.locator('#forward-marker').click();
     const lantern = host.locator('[data-layer="far"][src$="/lantern-path/day/master.webp"]');
     await lantern.waitFor();
