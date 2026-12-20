@@ -1,0 +1,303 @@
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js'
+import {startSound,toggle,step,environment,chime} from './son.js'
+const $=id=>document.getElementById(id)
+const {PI,abs,sin,cos,min,max,exp}=Math
+const paint=createPainter(),stage=$('stage'),view=$('view'),guide=$('guide')
+const css=document.body.classList
+const params=new URLSearchParams(location.search)
+const entry=Math.max(0,paths.findIndex(s=>s.id===params.get('depart')))
+let host
+try{if(parent!==window&&parent.blacklaceImmersion)host=parent}catch{}
+if(host){
+ document.documentElement.dataset.islandEmbedded='true'
+ $('full').hidden=true
+ $('son').hidden=true
+}
+let headX=0,headY=0
+const disconnectFace=host?.blacklaceSharedFace?.subscribe((x,y)=>{
+ headX=clamp(x,-1,1)*74
+ headY=clamp(y,-1,1)*41
+})
+window.addEventListener('pagehide',e=>{
+ if(e.persisted)return
+ disconnectFace?.()
+ stopTilt()
+})
+const fresh=()=>({f:0,panX:0,panY:0,phase:0,motion:0,intro:0})
+let state=fresh(),scene,index=0,mode='welcome',moving=false,holding=null,keys=new Set()
+let at=0,aimX=0,aimY=0,lastX=0,lastY=0,speed=0,stepCount=0,singleStep=0
+let tout,notice,oldTime,seconds=0,camera,ring=0,helped=false
+let changing=false,tilt=null,deltaX=0,deltaY=0
+const pause=ms=>new Promise(done=>setTimeout(done,ms))
+function label(id,icon,name){
+ const b=$(id)
+ b.title=name;b.setAttribute('aria-label',name)
+ b.querySelector('use').setAttribute('href','#'+icon)
+}
+function note(text,delay=2400){
+ clearTimeout(notice)
+ $('note').textContent=text
+ $('note').classList.add('visible')
+ notice=setTimeout(()=>$('note').classList.remove('visible'),delay)
+}
+function setMode(m){
+ mode=m
+ css.toggle('welcome',m==='welcome');css.toggle('choosing',m==='fork')
+ $('intro').inert=m!=='welcome'
+ $('hud').hidden=m!=='walk'
+ $('fork').hidden=m!=='fork'
+ $('place').textContent=paths[index].name
+ $('trail').href='../coastal-walk/#'+paths[index].id
+ stage.dataset.scene=paths[index].id
+ document.title='Blacklace Island · '+paths[index].name
+ wake()
+}
+function wake(){
+ clearTimeout(tout)
+ css.remove('playing')
+ if(mode==='walk')tout=setTimeout(()=>{if(mode==='walk'&&(moving||holding||keys.size))css.add('playing')},2000)
+}
+function auto(walk){
+ moving=walk
+ label('auto',walk?'pause':'play',walk?'Suspendre la marche':'Marche automatique')
+ wake()
+}
+function halt(){
+ auto(false);holding=null;singleStep=0;keys.clear();speed=0
+}
+function resume(){
+ if(mode==='fork'||!scene||changing)return false
+ startSound()
+ if(mode==='welcome')setMode('walk')
+ if(!helped){
+  helped=true
+  note('Glisse pour regarder autour de toi',2600)
+ }
+ return true
+}
+function toggleWalk(){
+ if(!scene){at=1;return}
+ if(!resume())return
+ if(moving){halt();return}
+ auto(true)
+}
+$('start').onclick=toggleWalk
+$('auto').onclick=toggleWalk
+$('son').onclick=()=>{
+ const enabled=toggle()
+ label('son',enabled?'speaker':'muted',enabled?'Couper le son':'Activer le son')
+ wake()
+}
+function center(){
+ aimX=aimY=deltaX=deltaY=0
+ if(tilt)tilt.base=null
+ host?.blacklaceSharedFace?.recenter()
+}
+$('compass').onclick=()=>{center();wake()}
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('full').hidden=true
+$('full').onclick=async()=>{
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement)
+   await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  else
+   await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)
+ }catch{note('Le plein écran est indisponible dans cette fenêtre.')}
+}
+for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>{
+ const on=!!(document.fullscreenElement||document.webkitFullscreenElement)
+ label('full',on?'contract':'expand',on?'Quitter le plein écran':'Plein écran')
+})
+function orientation(e){
+ if(!tilt||e.beta===null||e.gamma===null)return
+ const angle=(screen.orientation?.angle||window.orientation||0)*PI/180
+ const {beta,gamma}=e
+ const b=beta*PI/180,g=gamma*PI/180
+ // Gravity vector is continuous across the beta/gamma wrap in landscape.
+ const gx=sin(g)*cos(b),gy=sin(b)
+ const u=cos(angle)*gx+sin(angle)*gy,v=-sin(angle)*gx+cos(angle)*gy
+ if(!tilt.base){tilt.base=[u,v];note('Incline doucement le téléphone')}
+ deltaX=clamp((u-tilt.base[0])*470,-245,245)
+ deltaY=clamp((v-tilt.base[1])*290,-115,115)
+}
+const mobile=$('mobile')
+if('DeviceOrientationEvent'in window && navigator.maxTouchPoints>0)mobile.hidden=false
+function stopTilt(){
+ tilt=null;deltaX=deltaY=0
+ removeEventListener('deviceorientation',orientation)
+ mobile.setAttribute('aria-pressed','false')
+}
+mobile.onclick=async()=>{
+ if(tilt){stopTilt();return}
+ try{
+  if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error()
+  tilt={base:null}
+  mobile.setAttribute('aria-pressed','true')
+  addEventListener('deviceorientation',orientation)
+  setTimeout(()=>{if(tilt&&!tilt.base){stopTilt();note('Capteur indisponible. Glisse sur le décor.')}},2400)
+ }catch{stopTilt();note('Capteur indisponible. Glisse sur le décor.')}
+}
+window.addEventListener('resize',()=>{if(tilt)tilt.base=null})
+function fork(){
+ halt();setMode('fork')
+ $('note').classList.remove('visible')
+ $('choices').replaceChildren()
+ for(const next of scene.to){
+  const btn=document.createElement('button')
+  btn.textContent=paths[next].name
+  btn.onclick=()=>travel(next,true)
+  $('choices').append(btn)
+ }
+ chime(index===3?329.63:440)
+}
+async function travel(i,walk=false,home=false){
+ if(changing)return
+ changing=true;halt()
+ startSound()
+ if(guide.open)guide.close()
+ const transition=$('transition')
+ const loading=setTimeout(()=>note('Le sentier se dessine…',6500),490)
+ try{
+  const next=await getScene(i)
+  clearTimeout(loading);$('note').classList.remove('visible')
+  transition.classList.add('active')
+  await pause(calm?0:450)
+  scene=next;index=i;state=fresh();stepCount=0;ring=0;center()
+  state.intro=home?1:0
+  setMode(home?'welcome':'walk')
+  if(walk)auto(true)
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  scene.to.forEach(k=>getScene(k).catch(()=>{}))
+  transition.classList.remove('active')
+ }catch{
+  clearTimeout(loading)
+  transition.classList.remove('active')
+  note('Décor indisponible. Tu peux réessayer.',3600)
+ }finally{changing=false}
+}
+paths.forEach((s,i)=>{
+ const b=document.createElement('button'),image=new Image()
+ image.src=master(s);image.alt='';image.loading='lazy'
+ b.append(image,s.name)
+ b.onclick=()=>travel(i,false,false)
+ $('places').append(b)
+})
+$('atlas').onclick=()=>{
+ if(!scene)return
+ halt()
+ Array.from($('places').children).forEach((b,i)=>b.setAttribute('aria-current',i===index?'true':'false'))
+ guide.showModal()
+}
+$('quit').onclick=()=>guide.close()
+$('home').onclick=()=>travel(0,false,true)
+guide.addEventListener('click',e=>{
+ const r=guide.getBoundingClientRect()
+ if(e.target===guide&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))guide.close()
+})
+const down=e=>{
+ if(!e.isPrimary||e.button!==0||changing||!scene)return
+ e.preventDefault();startSound()
+ view.setPointerCapture(e.pointerId)
+ const fromAuto=moving
+ holding={id:e.pointerId,x:e.clientX,y:e.clientY,fromAuto,when:performance.now(),drag:false,forward:false}
+ lastX=e.clientX;lastY=e.clientY
+ wake()
+}
+view.addEventListener('pointerdown',down)
+view.addEventListener('pointermove',e=>{
+ const h=holding
+ if(!h||e.pointerId!==h.id){if(e.pointerType==='mouse'&&e.movementX)wake();return}
+ if(Math.hypot(e.clientX-h.x,e.clientY-h.y)>7)h.drag=true
+ if(h.drag&&camera){
+  const sx=camera.w/view.clientWidth,sy=camera.h/view.clientHeight
+  aimX=clamp(aimX-(e.clientX-lastX)*sx*1.14,-680,680)
+  aimY=clamp(aimY-(e.clientY-lastY)*sy*1.16,-350,350)
+  if(mode==='welcome'&&scene){setMode('walk');helped=true}
+ }
+ lastX=e.clientX;lastY=e.clientY
+})
+function endPointer(e){
+ const h=holding
+ if(!h||e.pointerId!==h.id)return
+ holding=null
+ if(e.type==='pointerup'&&!h.drag&&!h.forward){
+  if(h.fromAuto)halt()
+  else if(mode==='fork'){
+   if(!calm)chime()
+  }else if(resume())singleStep=.64
+ }
+ if(!moving)wake()
+}
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(ev,endPointer)
+view.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('keydown',e=>{
+ if(guide.open||changing||!scene||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.code==='Escape'){halt();center();return}
+ if(e.code==='Space'&&(!e.target.closest('button')||e.target.matches('#auto,#start'))){
+  e.preventDefault();if(!e.repeat)toggleWalk();return
+ }
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyZ','KeyS','KeyA','KeyQ','KeyD'].includes(e.code)){
+  e.preventDefault()
+  if(mode==='fork'&&(e.code==='ArrowDown'||e.code==='KeyS'))setMode('walk')
+  if(mode==='welcome')resume()
+  if(e.code==='ArrowDown'||e.code==='ArrowUp'||e.code==='KeyS')auto(false)
+  keys.add(e.code);wake()
+ }
+})
+document.addEventListener('keyup',e=>{keys.delete(e.code);if(!moving)wake()})
+window.addEventListener('blur',halt)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)halt();oldTime=null})
+function tick(now){
+ const dt=oldTime?clamp((now-oldTime)/1000,0,.68):0
+ oldTime=now;seconds+=dt
+ const h=holding
+ if(h&&!h.drag&&!h.forward&&!h.fromAuto&&mode!=='fork'&&now-h.when>155)h.forward=resume()
+ const right=keys.has('ArrowRight')||keys.has('KeyD'),left=keys.has('ArrowLeft')||keys.has('KeyA')||keys.has('KeyQ')
+ const back=keys.has('ArrowDown')||keys.has('KeyS'),ahead=keys.has('ArrowUp')||keys.has('KeyZ')||keys.has('KeyW')
+ if(right||left)aimX+=dt*370*(Number(right)-Number(left))
+ const target=mode!=='walk'||changing||guide.open?0:back?-1:(h?.forward||moving||ahead||singleStep>0)?1:0
+ singleStep=max(0,singleStep-dt)
+ const previousSpeed=speed
+ const drag=target?8:23
+ speed=mix(speed,target,1-exp(-dt*drag))
+ if(!target&&abs(speed)<.02)speed=0
+ const prev=state.f
+ state.f=clamp(state.f+(target*dt+(previousSpeed-speed)/drag)/scene.time)
+ const traveled=abs(state.f-prev)*scene.time
+ state.motion=mix(state.motion,abs(traveled/max(.001,dt)),1-exp(-dt*12))
+ state.phase+=traveled*PI*1.68
+ if(target&&traveled>0&&state.phase>.49+stepCount*PI){stepCount=1+Math.floor((state.phase-.49)/PI);step()}
+ if(mode==='walk'&&state.f>=1&&target>=0)fork()
+ if(index===0&&state.f>.52&&ring===0){ring++;chime(587)}
+ if(index===3&&state.f>.46&&ring===0){ring++;chime(261.6)}
+ const look=1-exp(-dt*(calm?26:h?.drag?16:6))
+ state.panX=mix(state.panX,aimX+deltaX+(tilt||calm?0:headX),look)
+ state.panY=mix(state.panY,aimY+deltaY+(tilt||calm?0:headY),look)
+ state.intro=mix(state.intro,mode==='welcome'?1:0,1-exp(-dt*(calm?12:2.55)))
+ camera=paint(scene,state,seconds,dt)
+ // Unwind panning overshoot at the edge for an immediate return swipe.
+ if(h?.drag||left||right){
+  aimX=clamp(aimX,camera.panX-250,camera.panX+250)
+  aimY=clamp(aimY,camera.panY-170,camera.panY+170)
+ }
+ $('dial').setAttribute('transform','rotate('+(768-camera.cx)*.066+')')
+ $('line').style.transform='scaleX('+state.f+')'
+ environment(index,scene,state.f,dt)
+ requestAnimationFrame(tick)
+}
+async function initialize(){
+ try{
+  index=entry
+  scene=await getScene(index)
+  state.intro=index?0:1
+  setMode(index?'walk':'welcome')
+  requestAnimationFrame(tick)
+  if(at)toggleWalk()
+  scene.to.forEach(k=>getScene(k).catch(()=>{}))
+ }catch{
+  setMode('welcome')
+  $('start').textContent='Réessayer'
+  $('start').onclick=()=>location.reload()
+  note('Le chemin n’a pas pu se charger.')
+ }
+}
+initialize()

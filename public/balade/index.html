@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17231c">
+<title>Blacklace Island · Le chemin des lanternes</title>
+<link rel="icon" href="soleil.svg">
+<link rel="preload" href="../assets/coastal-walk/lantern-path/day/master.webp" as="image">
+<link rel="stylesheet" href="ile.css">
+</head>
+<body class="welcome">
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.9Q7 3 8.7 4L20 11Q21.7 12 20 13L8.7 20Q7 21 7 19Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zm6-2v15m8-12v15"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+ <symbol id="contract" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4"/></symbol>
+ <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z" /><path d="M16 9q2.5 3 0 6m2.8-9q5 6 0 12"/></symbol>
+ <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z M16 9.5l5 5m0-5-5 5" /></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+ <symbol id="tilt" viewBox="0 0 24 24"><g transform="rotate(22 12 12)"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></g><path d="M3 6q-3 5-1 8m19 4q3-5 1-8"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12q11-15 22 0-11 15-22 0Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+ <symbol id="walk" viewBox="0 0 24 24"><g transform="rotate(20 12 12)"><path d="M3.3 14.8C1.5 10 4 5 7 6s2.7 6.2 1.9 9Zm.8 2.8H9v1.6c0 3.4-4.9 3.1-4.9-.3Zm16.6-7.8c1.8-4.8-.7-9.8-3.7-8.8s-2.7 6.2-1.9 9Zm-.8 2.8H15v1.6c0 3.4 4.9 3.1 4.9-.3Z"/></g></symbol>
+</defs>
+</svg>
+<main id="stage" aria-label="Promenade immersive sur Blacklace Island">
+ <div id="view" aria-label="Maintiens pour marcher. Glisse pour regarder autour de toi.">
+  <canvas id="vista"></canvas><canvas id="air"></canvas>
+ </div>
+ <div id="shade"></div>
+ <header>
+  <a id="signature" href="../port/" aria-label="Retour au port de Rotas" title="Retour au port de Rotas"><img src="soleil.svg" alt="" width="58" height="58"><span>Blacklace Island</span></a>
+  <nav aria-label="Commandes de la balade">
+   <button id="son" aria-label="Couper le son" title="Couper le son" class="disc"><svg><use href="#speaker"/></svg></button>
+   <button id="mobile" hidden aria-label="Regarder en inclinant le téléphone" class="disc" aria-pressed="false"><svg><use href="#tilt"/></svg></button>
+   <button id="atlas" class="disc" title="Les lieux et les commandes" aria-label="Les lieux et les commandes"><svg><use href="#map"/></svg></button>
+   <button id="full" class="disc" title="Plein écran" aria-label="Plein écran"><svg><use href="#expand"/></svg></button>
+  </nav>
+ </header>
+ <section id="intro">
+  <div class="ornament" aria-hidden="true"><i></i><b></b><i></i></div>
+  <h1>Le chemin<br><em>des lanternes</em></h1>
+  <div class="begin">
+   <button id="start" class="pill"><svg><use href="#play"/></svg>Balade automatique</button>
+   <div id="hint"><svg><use href="#walk"/></svg><span>Maintiens <span class="touch">le doigt</span><span class="mouse">le clic</span> pour avancer</span></div>
+  </div>
+ </section>
+ <div class="hud" id="hud" hidden>
+  <div id="position"><span id="place"></span><div class="track"><div id="line"></div></div></div>
+  <button id="auto" class="disc" title="Marche automatique" aria-label="Marche automatique"><svg><use href="#play"/></svg></button>
+ </div>
+ <button id="compass" aria-label="Recentrer la vue" title="Recentrer la vue">
+  <svg viewBox="-54 -54 108 108" aria-hidden="true">
+    <g id="dial"><circle r="39" stroke-width=".8" opacity=".8"/><circle r="35.5" stroke-dasharray=".8 3.847" stroke-width="3.5"/>
+    <path d="M0-29 4-5 29 0 5 4 0 29-4 5-29 0-5-4Z" stroke-width=".8"/>
+    <path d="M0-29 4-5 0 0-5-4ZM0 29-4 5 0 0 5 4Z" fill="currentColor" stroke="none"/>
+    <path d="m-15-15 9 5m21-5-9 5m9 25-9-5m-21 5 9-5" stroke-width="1"/>
+    <circle r="2" fill="#ffdd91"/><text y="-43" x="0" text-anchor="middle" fill="currentColor" stroke="none" style="font: 13px Georgia,serif">N</text></g>
+  </svg>
+ </button>
+ <section id="fork" hidden aria-label="Choisir le prochain lieu">
+  <h2>Où allons-nous ?</h2>
+  <div id="choices"></div>
+ </section>
+ <div id="note" role="status" aria-live="polite"></div>
+ <div id="transition"></div>
+</main>
+<dialog id="guide" aria-labelledby="titre">
+ <div class="heading"><h2 id="titre">Les escales</h2><button class="disc" id="quit" aria-label="Fermer"><svg><use href="#close"/></svg></button></div>
+ <div id="places"></div>
+ <div id="gestures">
+  <p><svg><use href="#walk"/></svg><span>Maintiens pour marcher. Relâche pour t’arrêter. Une pression brève suffit pour faire un pas.</span></p>
+  <p><svg><use href="#eye"/></svg><span>Glisse pour regarder autour de toi. La boussole recentre le regard.</span></p>
+  <p class="mouse"><svg><use href="#play"/></svg><span>Au clavier, les flèches guident tes pas et ton regard. Espace lance ou arrête la balade.</span></p>
+ </div>
+ <div id="exits"><a href="../port/">Retour au port</a><a id="trail" href="../coastal-walk/#lantern-path">Rejoindre le sentier</a></div>
+ <button id="home">Revenir au départ</button>
+</dialog>
+<script type="module" src="balade.js"></script>
+</body>
+</html>

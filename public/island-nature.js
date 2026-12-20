@@ -46,6 +46,12 @@ export function createIslandNature() {
   }
 
   return {
+    createSceneBus() {
+      if (!context || closed) return null;
+      const gain = context.createGain();
+      gain.connect(bus);
+      return gain;
+    },
     setScene(id, dark = false) { scene = id; night = dark; update(); },
     setBirds(birds) { if (birds.length) birdX = birds[0].x; },
     setPerspective(x = 0) { look = x; const next = x + birdX; if (Math.abs(next - lastPan) > .035) { lastPan = next; update(false); } },

@@ -20,7 +20,23 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     await natureStart;
     sync();
   }
+  // A scene may mix its own effects into the existing nature bus. The
+  // host alone owns mute, focus, external playback and context lifetime.
+  const sceneBuses = new Set();
+  function clearSceneBuses() {
+    for (const gain of sceneBuses) gain.disconnect();
+    sceneBuses.clear();
+  }
   const shared = {
+    createSceneBus() {
+      const gain = nature.createSceneBus?.();
+      if (!gain) return null;
+      sceneBuses.add(gain);
+      return {
+        gain, playing,
+        release() { if (sceneBuses.delete(gain)) gain.disconnect(); },
+      };
+    },
     holdAmbience() {
       const token = Symbol('scene-audio-hold');
       holds.add(token);
@@ -41,8 +57,8 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     async toggle() { enabled = external || !enabled; external = false; storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); await start(); },
     pauseForExternal() { external = true; sync(); },
     async resumeFromExternal() { external = false; await start(); },
-    leaveScene() { music.setArtifact(null); if (holds.size) { holds.clear(); sync(); } },
-    destroy() { music.destroy(); nature.destroy(); },
+    leaveScene() { clearSceneBuses(); music.setArtifact(null); if (holds.size) { holds.clear(); sync(); } },
+    destroy() { clearSceneBuses(); music.destroy(); nature.destroy(); },
   };
 }
 
@@ -52,6 +68,6 @@ export function resolveIslandScene(value, base) {
   try { url = new URL(value, base); } catch { return null; }
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const path = url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'atlas', 'control', 'aloisia'].includes(path)) return null;
+  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'balade', 'atlas', 'control', 'aloisia'].includes(path)) return null;
   return url;
 }
