@@ -19,8 +19,11 @@ export function mountCollectionUI(doc, session) {
   const make = (tag, text) => { const el=doc.createElement(tag); if (text) el.textContent=text; return el; };
   function status() {
     const bag=session.bag(), state=session.snapshot();
-    const count=Object.values(bag).filter(item=>item.consumedAt == null).length;
+    const available=Object.values(bag).filter(item=>item.consumedAt == null);
+    const count=available.length, mushrooms=available.filter(item=>item.kind==='mushroom').length;
     button.textContent='♧ '+count; button.setAttribute('aria-label','Sac · '+count); button.title='Sac du voyageur';
+    const queue=dialog.querySelector('#bag-stock');
+    if(queue)queue.textContent=`${mushrooms} à manger · ${count-mushrooms} réutilisable${count-mushrooms===1?'':'s'}`;
     calm.hidden=!state.profiles.length;
     // External playback's resume control shares this corner: lift the calm control.
     
@@ -33,6 +36,7 @@ export function mountCollectionUI(doc, session) {
     const title=make('h2','Le sac du voyageur'); title.id='bag-title';
     dialog.append(close,title,make('p','Mange un champignon pour éveiller le décor pendant 90 secondes. Les artefacts sont réutilisables ; les découvertes restent dans ton carnet.'));
     if(doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.append(make('p','Mouvements réduits activés : les déformations sont suspendues.'));
+    const stock=make('p'); stock.id='bag-stock'; dialog.append(stock);
     const active=make('p'); active.id='bag-active'; dialog.append(active);
     const label=make('label','Intensité des déformations'); label.htmlFor='bag-intensity';
     const range=make('input'); range.id='bag-intensity'; range.type='range'; range.min='0'; range.max='100'; range.value=String(Math.round(session.snapshot().intensity*100)); range.oninput=()=>session.setIntensity(Number(range.value)/100);
@@ -44,7 +48,7 @@ export function mountCollectionUI(doc, session) {
       if(item.consumedAt != null){eaten++;continue} available++;
       const row=make('article'); row.append(make('strong',item.name),make('p',PROFILES[profileFor(item)].description));
       const use=make('button',(item.kind==='mushroom'?'Manger · ':'Activer · ')+item.name);
-      use.onclick=()=>{const result=session.use(key);if(result.ok){dialog.close();calm.focus();toast.textContent=result.message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500)}else live.textContent=result.message;status()};
+      use.onclick=()=>{const result=session.use(key);if(result.ok){dialog.close();calm.focus();toast.textContent=result.message+(item.kind==='mushroom'?'':' L’objet reste dans le sac.');toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500)}else live.textContent=result.message;status()};
       row.append(use); dialog.append(row);
     }
     if(!available) dialog.append(make('p','Ton sac est vide. Les champignons et les prismes se découvrent le long des sentiers.'));

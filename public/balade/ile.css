@@ -151,3 +151,6 @@ html[data-island-embedded=true] #guide{max-width:calc(100vw - 32px);max-height:c
 #choices a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1px solid #ffecbbbc;border-radius:50px;background:var(--gold);color:var(--dark);font:700 .95rem system-ui;text-decoration:none}
 #hud .turn-control:focus-visible,#choices a:focus-visible{outline:2px solid #fff4d5;outline-offset:3px}
 @media (max-width:415px){#hud .turn-control{padding:7px 10px;font-size:.78rem}}
+
+/* Leave room for the standalone travel bag without moving the embedded layout. */
+html[data-film-bag-standalone=true] #hud,html[data-film-bag-standalone=true] #intro,html[data-film-bag-standalone=true] #fork{bottom:max(var(--b),calc(70px + env(safe-area-inset-bottom)))}

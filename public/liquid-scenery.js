@@ -3,6 +3,7 @@ import { photismFrame } from './photism-engine.js';
 // A single filter per depth plane keeps parallax, night grading and image decoding native.
 export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) {
   const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
+  const filmedTrail = Boolean(doc.querySelector('#stage[data-filmed-trail]'));
   const svg = doc.createElementNS(ns, 'svg');
   svg.setAttribute('aria-hidden', 'true');
   Object.assign(svg.style, { position: 'absolute', width: '0', height: '0', pointerEvents: 'none' });
@@ -25,6 +26,7 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     #world > .layer {filter:var(--roll-warm,brightness(1)) var(--liquid-far,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
     #world > .layer[data-layer=middle] {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
     #world > .layer[data-layer=near] {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px)) saturate(var(--near-sat,1)) hue-rotate(var(--near-hue,0deg))!important}
+    #stage[data-filmed-trail] #vista {filter:var(--film-bag-filter,none)}
     #port .landscape.base,#port .depth.far {filter:var(--roll-warm,brightness(1)) var(--liquid-far,blur(0px))}
     #port .depth.mid,.scene img.backdrop {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
     #port .depth.near,.scene img.furniture {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px))}
@@ -70,6 +72,12 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     const slow = state.profiles.includes('belette'), geometric = state.profiles.includes('sator');
     doc.documentElement.style.setProperty('--photism-spark', String(signal.spark));
     doc.documentElement.dataset.photism = trance ? 'trance' : 'off';
+    if (filmedTrail) {
+      // Only the decor canvas moves; touch controls, headings and the particle layer stay stable.
+      const tone = roll ? `sepia(${amount*.24}) saturate(${1+amount*.18}) brightness(${1+amount*(.025+.075*bass)})`
+        : `url("#blacklace-liquid-1") saturate(${1+amount*.28})`;
+      doc.documentElement.style.setProperty('--film-bag-filter', amount > .001 ? tone : 'none');
+    }
     doc.documentElement.style.setProperty('--roll-warm', roll ? `sepia(${amount*.24}) saturate(${1+amount*.18}) brightness(${1+amount*(.025+.075*bass)})` : 'brightness(1)');
     planes.forEach(({ id, flow, warp, depth }) => {
       const key = ['far','middle','near'][depth];
@@ -83,5 +91,5 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     });
   }
   raf = win.requestAnimationFrame(tick);
-  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); dust.remove(); doc.documentElement.style.removeProperty('--roll-warm'); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
+  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); dust.remove(); doc.documentElement.style.removeProperty('--roll-warm'); doc.documentElement.style.removeProperty('--film-bag-filter'); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
 }

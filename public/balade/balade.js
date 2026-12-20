@@ -1,5 +1,8 @@
 import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=film-regard-1'
 import {startSound,toggle,step,environment,chime} from './son.js'
+import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'
+import {mountCollectionUI} from '../collection-ui.js?v=poche-cotiere-1'
+import {mountLiquidScenery} from '../liquid-scenery.js?v=poche-cotiere-1'
 const $=id=>document.getElementById(id)
 const {PI,abs,sin,cos,min,max,exp}=Math
 const paint=createPainter(),stage=$('stage'),view=$('view'),guide=$('guide')
@@ -15,6 +18,11 @@ if(host){
  $('full').hidden=true
  $('son').hidden=true
 }
+// The island already mounts the effects in its iframe. Direct visits need the same bag.
+const ownCollection=host?.blacklaceCollection?null:createCollectionSession({storage:localStorage})
+if(ownCollection)document.documentElement.dataset.filmBagStandalone='true'
+const ownBag=ownCollection?mountCollectionUI(document,ownCollection):null
+const ownLiquid=ownCollection?mountLiquidScenery(document,ownCollection):null
 const sharedFace=host?.blacklaceSharedFace
 const reducedLook=matchMedia('(prefers-reduced-motion: reduce)')
 let headX=0,headY=0
@@ -27,6 +35,8 @@ const disconnectFace=sharedFace?.subscribe((x,y)=>{
 window.addEventListener('pagehide',e=>{
  if(e.persisted)return
  disconnectFace?.()
+ ownBag?.destroy()
+ ownLiquid?.destroy()
  stopTilt()
 })
 const fresh=()=>({f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0})
@@ -253,7 +263,7 @@ function endPointer(e){
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(ev,endPointer)
 view.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('keydown',e=>{
- if(guide.open||changing||!scene||e.altKey||e.ctrlKey||e.metaKey)return
+ if(guide.open||document.querySelector('#bag-dialog[open]')||changing||!scene||e.altKey||e.ctrlKey||e.metaKey)return
  if(e.code==='Escape'){halt();center();return}
  if(e.code==='Space'&&(!e.target.closest('button')||e.target.matches('#auto,#start'))){
   e.preventDefault();if(!e.repeat)toggleWalk();return
