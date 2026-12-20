@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {applyCoastDetour,branchPlaces,coastDetour} from '../public/coastal-walk/detours.js';
+const mk=()=>({style:{},hidden:true,querySelector:()=>null});
+function paint(id){
+ const args={prev:mk(),next:mk(),back:mk(),forward:mk(),side:mk()};
+ applyCoastDetour(id,args);return args;
+}
+test('from mangrove you can visit the other SATOR clearing and return either way',()=>{
+ const entrance=paint('mangrove'),fork=paint('mangrove-inner'),circle=paint('sator-hidden');
+ assert.equal(entrance.side.href,'#mangrove-inner');
+ assert.equal(fork.forward.href,'#sator-hidden');
+ assert.equal(fork.back.href,'#mangrove');
+ assert.equal(circle.back.href,'#mangrove-inner');
+ assert.equal(circle.forward.href,'#sator');
+ assert.equal(circle.next.href,'#sator');
+ assert.equal(branchPlaces['sator-hidden'].atmosphere,'sator');
+ assert.equal(coastDetour('furnace'),undefined);
+ assert.ok(paint('furnace').side.hidden);
+});

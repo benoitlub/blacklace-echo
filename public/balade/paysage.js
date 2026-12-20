@@ -12,10 +12,15 @@ export const paths=[
  {id:'waterfall',name:'La cascade du Reboot',to:[0,1],time:14,sea:.07,birds:.92,keys:[[1035,451],[1078,495],[1011,494],[797,416],[568,360]],z:3.28},
  {id:'lantern-return',name:'Vers le port de Rotas',to:[0],time:12,sea:.89,birds:.83,keys:[[791,638],[799,576],[810,505],[826,445],[805,389]],z:2.4}
 ]
+// These walks are used only by the continuous coastal trail; do not reveal them in the film menu.
+export const sidePaths=[
+ {id:'mangrove-inner',time:11,sea:.02,birds:1.05,keys:[[763,644],[768,603],[775,552],[780,502],[786,460]],z:2.08},
+ {id:'sator-hidden',time:10,sea:0,birds:1.26,keys:[[765,611],[766,571],[768,522],[770,476],[780,432]],z:1.86},
+]
 export const master = (s,phase='day') => new URL('../assets/coastal-walk/'+s.id+'/'+phase+'/master.webp',import.meta.url).href
 const loaded=new Map()
 export function getScene(i,phase='day'){
- const s=paths[i],url=master(s,phase)
+ const s=paths[i]??sidePaths[i-paths.length],url=master(s,phase)
  if(loaded.has(url))return loaded.get(url)
  const image=new Image()
  image.src=url
