@@ -142,17 +142,20 @@ try {
     if (!camera) {
       const sessionFrame = page.frames().find(candidate => candidate.url().includes('place=max'));
       await sessionFrame.locator('.max-world').evaluate(node => {
-        const visit = node.closest('.max-visit');
-        visit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
+        // Only the scenery receives pointer movement. The outer dialog also
+        // contains the conversation, which must not steer the view.
+        const scene = node.closest('[data-max-scene]');
+        scene.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 35, clientY: 120 }));
       });
       await page.waitForFunction(() => {
         const doc = document.querySelector('#scene').contentDocument;
         return Array.from(doc.querySelectorAll('.max-plane')).some(el => doc.defaultView.getComputedStyle(el).transform !== 'matrix(1, 0, 0, 1, 0, 0)');
       });
     }
-    await frame.getByRole('button', { name: 'Cocktails' }).click();
-    await frame.getByRole('button', { name: 'La Violette de Feuch' }).click();
-    await frame.getByRole('button', { name: 'Boire' }).click();
+    await frame.getByRole('button', { name: 'Cocktails', exact: true }).click();
+    const menu = frame.locator('.max-hologram');
+    await menu.getByRole('button', { name: 'La Violette de Feuch', exact: true }).click();
+    await menu.getByRole('button', { name: 'Boire' }).click();
     // The full-screen tint is replaced by local scene artwork that fades in.
     const vision = frame.locator('.bl-wood-life[data-perception="normal"]');
     await vision.waitFor();
@@ -174,6 +177,7 @@ try {
     }
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#observatory'));
     await frame.locator('#world[data-scene=observatory]').waitFor();
+    await frame.getByRole('button', { name: 'Entrer dans le paysage', exact: true }).click();
     const observatoryImage = frame.locator('#world[data-scene=observatory] img[data-layer=far]');
     await observatoryImage.waitFor({state:'visible'});
     assert.ok(await observatoryImage.evaluate(img => img.complete && img.naturalWidth > 0), 'observatory artwork loaded');

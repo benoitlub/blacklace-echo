@@ -2,8 +2,8 @@ import { createCollectionSession } from './collection-session.js?v=pepin-roll-2'
 import { mountCollectionUI } from './collection-ui.js?v=pepin-roll-2';
 import { mountLiquidScenery } from './liquid-scenery.js';
 import { createIslandAudio } from './island-audio.js';
-import { createIslandNature } from './island-nature.js';
-import { createIslandSession, resolveIslandScene } from './island-session.js';
+import { createIslandNature } from './island-nature.js?v=balade-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=balade-1';
 
 import { installFaceParallax } from './face-parallax.js';
 
@@ -76,6 +76,13 @@ frame.addEventListener('load', () => {
   scenery?.destroy();
   scenery = mountLiquidScenery(doc, collection, () => session.shared.music.sample());
   const atPort = url.pathname === new URL('port/', base).pathname;
+  const walking = url.pathname === new URL('balade/', base).pathname;
+  if (walking || atPort) {
+    // The film supplies its own seashore, wind and footfalls.
+    const environment = walking ? 'balade' : 'port';
+    session.shared.nature.setScene(environment);
+    session.shared.music.setScene(environment);
+  }
   document.querySelector('#enter').hidden = entered || atPort;
   const style = doc.createElement('style');
   style.textContent = '.max-full-icon,.rv-full,#fullscreen-toggle,#fi-full,[data-island-audio-control]{display:none!important}';

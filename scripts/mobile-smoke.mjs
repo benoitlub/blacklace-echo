@@ -94,6 +94,37 @@ try {
 
       assert.deepEqual(errors,[],'Browser runtime errors');
       console.log(`Rotas ${device.name}: scene navigation, images, zoom, keyboard, residents, return passed`);
+      // Check the walk independently of the longer journey through the island.
+      const island = page.frameLocator('#scene');
+      await island.locator('#arrival-intro').click();
+      await island.locator('#enter-without-camera').click();
+      await island.locator('#explore').click();
+      await island.getByRole('link',{name:'Balade ciné'}).click();
+      await island.locator('#stage[data-scene="lantern-path"]').waitFor();
+      await island.locator('#start').click();
+      const walk = page.frames().find(f=>new URL(f.url()).pathname.endsWith('/balade/'));
+      await walk.waitForFunction(()=>parseFloat(document.querySelector('#line').style.transform.slice(7)) > .01);
+      await island.locator('#auto').click();
+      await island.locator('#atlas').click();
+      await island.getByRole('button',{name:'La clairière SATOR',exact:true}).click();
+      await island.locator('#stage[data-scene="sator"]').waitFor();
+      await island.locator('#atlas').click();
+      await island.locator('#trail').click();
+      await island.locator('#world[data-scene="sator"]').waitFor();
+      await island.locator('#enter').click();
+      await island.locator('#film-walk').click();
+      await island.locator('#stage[data-scene="sator"]').waitFor();
+      await island.locator('#signature').click();
+      await island.locator('#port[data-phase="explore"]').waitFor();
+      assert.ok((await page.goto(new URL('./balade/',target).href)).ok());
+      await page.locator('#stage[data-scene="lantern-path"]').waitFor();
+      await page.locator('#atlas').click();
+      assert.equal(await page.locator('#places button').count(),5);
+      await page.locator('#places img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+      await page.locator('#quit').click();
+      await page.screenshot({path:`qa-output/balade-${device.name}.png`});
+      assert.deepEqual(errors,[],'Walk runtime errors');
+      console.log(`PASS Balade ciné · ${device.name}: port, playback, SATOR, trail, return, direct link and five images`);
     } catch(error) {
       await page.screenshot({path:`qa-output/failure-${device.name}.png`,fullPage:true});
       throw error;

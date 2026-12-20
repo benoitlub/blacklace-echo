@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -31 60 62" fill="none" stroke="#ffe0a2" stroke-width="1.55" stroke-linecap="round">
+ <defs><path id="ray" d="M0-15 0-26m4 11.6 1.4-5.3"/></defs>
+ <g transform="translate(0 3)"><use href="#ray" transform="rotate(-90)"/><use href="#ray" transform="rotate(-60)"/><use href="#ray" transform="rotate(-30)"/><use href="#ray"/><use href="#ray" transform="rotate(30)"/><use href="#ray" transform="rotate(60)"/><path d="M15 0H26M-12 0a12 12 0 0 1 24 0"/>
+ <path d="M-19 4q4-3 9 0t10 0 10 0 9 0M-16 10q3-2 8 0t9 0 10 0 5 .4M-10 16q5 2 10 0t9 0"/>
+ <path fill="#ffe0a2" stroke="none" d="M-8 0a8 8 0 0 1 16 0q-4-3-8-1t-8 1"/></g>
+</svg>

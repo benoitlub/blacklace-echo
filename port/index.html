@@ -176,6 +176,15 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #welcome{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));width:auto;max-width:850px}
 @media(prefers-reduced-motion:reduce){.landscape{scale:1!important}}
 
+#port .film-walk{min-height:44px;padding:6px 12px;color:#ffdfa3;font:600 14px system-ui;white-space:nowrap}
+#port:not([data-phase="explore"]) .film-walk{display:none}
+@media(max-width:470px){
+ #port[data-phase="explore"] .topbar{align-items:center;gap:4px}
+ #port[data-phase="explore"] .brand strong{display:block;max-width:90px;line-height:1.2}
+ #port[data-phase="explore"] .brand .eye,#port[data-phase="explore"] .brand small{display:none}
+ #port .film-walk{padding:5px 8px;gap:4px}
+}
+@media(max-width:350px){#port[data-phase="explore"] .brand strong{max-width:76px;font-size:.62rem}}
 /* A small harbour sign, with controls revealed only on request. */
 #port .topbar{right:auto;width:max-content;max-width:calc(100% - 24px);padding:6px 9px;gap:14px;border-radius:12px;background:#09111a85}
 #port .brand strong{font-size:clamp(.7rem,1.1vw,.94rem)}
@@ -212,6 +221,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <div class="window" aria-hidden="true"><canvas id="title-canvas"></canvas><h1 id="fallback-title">BLACKLACE ISLAND</h1></div>
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
+    <a class="pill film-walk" href="../balade/" aria-label="Balade ciné" title="Balade ciné · Le chemin des lanternes">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2q0-1.6 1.5-.8L14 7.1q1.5.9 0 1.8L4.5 14.8Q3 15.6 3 14Z"/></svg>Balade ciné
+    </a>
     <details class="port-tools"><summary aria-label="Ouvrir les commandes du port">☷ <span>Options</span></summary><div class="actions">
       <a href="https://fee-belette-sable-sonore.fairy-frog-8671.chatgpt.site/#seances" target="_blank" rel="noopener noreferrer" data-reboot-session class="pill" aria-label="Fée Belette, ouvrir les micro-séances">☼ Fée Belette ↗</a>
       <a href="../control" class="pill explore-only">Live Access</a>
