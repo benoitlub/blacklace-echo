@@ -9,7 +9,8 @@ export const paths=[
  {id:'coast',name:'Le sentier côtier',to:[2,4],time:13, sea:1, birds:.77,keys:[[953,442],[915,487],[756,500],[640,466],[568,410]],z:3.64},
  {id:'coast-forest',name:'La lisière de la forêt',to:[3,4],time:13,sea:.26,birds:1.55,keys:[[864,470],[750,518],[676,493],[606,411],[608,326]],z:3.68},
  {id:'sator',name:'La clairière SATOR',to:[4,0],time:12,sea:.03,birds:1.35,keys:[[920,412],[834,452],[755,462],[724,408],[726,333]],z:3.76},
- {id:'waterfall',name:'La cascade du Reboot',to:[0,1],time:14,sea:.07,birds:.92,keys:[[1035,451],[1078,495],[1011,494],[797,416],[568,360]],z:3.28}
+ {id:'waterfall',name:'La cascade du Reboot',to:[0,1],time:14,sea:.07,birds:.92,keys:[[1035,451],[1078,495],[1011,494],[797,416],[568,360]],z:3.28},
+ {id:'lantern-return',name:'Vers le port de Rotas',to:[0],time:12,sea:.89,birds:.83,keys:[[791,638],[799,576],[810,505],[826,445],[805,389]],z:2.4}
 ]
 export const master = s => '../assets/coastal-walk/'+s.id+'/day/master.webp'
 export function getScene(i){
@@ -51,6 +52,11 @@ function sample(scene,i,j){
   z=mix(z,.097,ease((.24-Math.abs(x-.48))/.137)*ease((.75-y)/.15))
   z+=.04*bell(x-.19,y-.49,.13,.25)
   wind=1.32*bell(x-.16,y-.75,.16,.17)+1.4*bell(x-.92,y-.56,.1,.23)+.88*bell(x-.55,y,.22,.11)
+ }else if(scene.id==='lantern-return'){
+  const sea=ease((.51-x)/.30)*(1-ease((y-.49)/.23));
+  z=mix(z,.019+.04*ease((y-.29)/.42),sea);
+  z+=.07*bell(x-.95,y-.56,.26,.36)+.06*bell(x-.15,y-.79,.18,.2);
+  wind=.9*bell(x-.79,y-.12,.21,.17)+.55*bell(x-.96,y-.53,.18,.31);
  }else if(scene===paths[4]){
   z=.047+.155*ease((y-.54)/.49)+.046*ease((x-.55)/.27)
   z+=.089*ease((edge-.6)/.37)*(1-basin)+.04*bell(x-.19,y-.87,.19,.19)
@@ -94,11 +100,12 @@ float area(vec2 v,vec2 c,vec2 r){
 void main(){
  vec2 pos=uv;
  float foamy=0.;
- if(locationId==1 || locationId==2 || locationId==4 || locationId==0){
+ if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5){
    float sea=0.;
    if(locationId==1) sea=area(uv,vec2(.884,.489),vec2(.26,.205));
    if(locationId==2) sea=area(uv,vec2(.949,.535),vec2(.095,.12));
    if(locationId==0) sea=area(uv,vec2(.804,.49),vec2(.081,.07));
+   if(locationId==5) sea=area(uv,vec2(.233,.41),vec2(.30,.133));
    if(locationId==4){
      sea=area(uv,vec2(.49,.718),vec2(.287,.1));
      float falls=area(uv,vec2(.35,.29),vec2(.141,.29))+area(uv,vec2(.438,.28),vec2(.05,.233));
@@ -339,3 +346,4 @@ export function createPainter(){
   return cam
  }
 }
+
