@@ -54,6 +54,43 @@ try {
   assert.deepEqual(errors,[]);
   await cx.close();
 
+  // Check continuous walking in a fresh mobile session, with no film button or start tap.
+  const journey=await fixture(), tour=await journey.newPage();
+  tour.on('pageerror', e => errors.push(e.message));
+  await tour.addInitScript(()=>{
+    // Use real frames, but accelerate the camera clock. Keep other timing APIs intact.
+    const raf=window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame=fn=>raf(t=>fn(t*9));
+  });
+  await tour.goto(base+'island/#'+encodeURIComponent('coastal-walk/#coast'));
+  const child=tour.frameLocator('#scene');
+  await child.locator('#walk-surface.visible').waitFor();
+  await tour.locator('#enter').tap();
+  await child.locator('#stage[data-walk="walking"]').waitFor();
+  await child.locator('#walk-pause').tap();
+  await child.locator('#stage[data-walk="paused"]').waitFor();
+  assert.ok(await child.locator('#film-walk').isHidden());
+  const progress=await child.locator('#walk-progress').getAttribute('style');
+  await tour.waitForTimeout(250);
+  assert.equal(await child.locator('#walk-progress').getAttribute('style'),progress);
+  await child.locator('#walk-pause').tap();
+  await child.locator('#world[data-scene="coast-forest"]').waitFor();
+  await child.locator('#world[data-scene="sator"]').waitFor();
+  await child.locator('#stage[data-walk="arrived"]').waitFor();
+  assert.equal(await child.locator('#forward-marker').getAttribute('href'),'#forest');
+  await child.locator('#forward-marker').tap();
+  await child.locator('#world[data-scene="forest"]').waitFor();
+  assert.ok(await child.locator('#walk-controls').isHidden());
+  await tour.goto(base+'balade/');
+  await tour.locator('#stage[data-scene="lantern-path"]').waitFor();
+  await tour.locator('#stage[data-scene="coast"]').waitFor();
+  await tour.locator('#stage[data-scene="coast-forest"]').waitFor();
+  await tour.locator('#stage[data-scene="sator"]').waitFor();
+  await tour.locator('#stage[data-scene="waterfall"] #fork').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS marche continue, pause et reprise, arrêt à SATOR sur le sentier et à la cascade en balade complète');
+  await journey.close();
+
   const filmCx=await fixture(), film=await filmCx.newPage();
   film.on('pageerror', e => errors.push(e.message));
   await film.goto(base+'island/#'+encodeURIComponent('balade/?depart=coast'));

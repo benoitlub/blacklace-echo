@@ -12,18 +12,19 @@ export const paths=[
  {id:'waterfall',name:'La cascade du Reboot',to:[0,1],time:14,sea:.07,birds:.92,keys:[[1035,451],[1078,495],[1011,494],[797,416],[568,360]],z:3.28},
  {id:'lantern-return',name:'Vers le port de Rotas',to:[0],time:12,sea:.89,birds:.83,keys:[[791,638],[799,576],[810,505],[826,445],[805,389]],z:2.4}
 ]
-export const master = s => '../assets/coastal-walk/'+s.id+'/day/master.webp'
-export function getScene(i){
- const s=paths[i]
- if(s.ready)return s.ready
+export const master = (s,phase='day') => new URL('../assets/coastal-walk/'+s.id+'/'+phase+'/master.webp',import.meta.url).href
+const loaded=new Map()
+export function getScene(i,phase='day'){
+ const s=paths[i],url=master(s,phase)
+ if(loaded.has(url))return loaded.get(url)
  const image=new Image()
- image.src=master(s)
- s.ready=Promise.all([image.decode(),i?null:fetch('chemin.bin').then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
-  s.image=image
-  s.depth=data&&data.byteLength===49179?new Uint8Array(data):null
-  return s
- }).catch(e=>{s.ready=null;throw e})
- return s.ready
+ image.src=url
+ const ready=Promise.all([image.decode(),i?null:fetch(new URL('chemin.bin',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
+  const depth=data&&data.byteLength===49179?new Uint8Array(data):null
+  return {...s,index:i,image,depth}
+ }).catch(e=>{loaded.delete(url);throw e})
+ loaded.set(url,ready)
+ return ready
 }
 function sample(scene,i,j){
  const x=i/168,y=j/96
@@ -36,18 +37,18 @@ function sample(scene,i,j){
  const edge=2*Math.abs(x-.5),basin=ease((y-.31)/.71)
  let z=.047+.198*basin
  let wind=0
- if(scene===paths[1]){
+ if(scene.index===1){
   const shore=ease((x-.50-y*.17)/.14)
   z=mix(z,.021+.085*ease((y-.50)/.4),shore*(1-ease((y-.64)/.31)))
   z+=.083*ease((.42-x)/.26)*(1-.9*basin)
   z+=.051*bell(x-.27,y-.3,.115,.22)+.04*bell(x-.09,y-.68,.18,.27)
   wind=1.6*bell(x-.17,y-.82,.13,.18)+1.2*bell(x-.51,y,.16,.13)
- }else if(scene===paths[2]){
+ }else if(scene.index===2){
   z+=.095*ease((edge-.2)/.68)*(1-basin)+.046*bell(x-.16,y-.37,.15,.25)
   z-=.063*bell(x-.87,y-.43,.15,.18)
   z+=.03*bell(x-.61,y-.21,.12,.3)
   wind=1.15*bell(x-.25,y,.19,.28)+1.35*bell(x-.78,y,.26,.23)+.84*bell(x-.14,y-.7,.16,.27)
- }else if(scene===paths[3]){
+ }else if(scene.index===3){
   z+=.081*ease((edge-.19)/.65)*(1-basin)
   z=mix(z,.097,ease((.24-Math.abs(x-.48))/.137)*ease((.75-y)/.15))
   z+=.04*bell(x-.19,y-.49,.13,.25)
@@ -57,7 +58,7 @@ function sample(scene,i,j){
   z=mix(z,.019+.04*ease((y-.29)/.42),sea);
   z+=.07*bell(x-.95,y-.56,.26,.36)+.06*bell(x-.15,y-.79,.18,.2);
   wind=.9*bell(x-.79,y-.12,.21,.17)+.55*bell(x-.96,y-.53,.18,.31);
- }else if(scene===paths[4]){
+ }else if(scene.index===4){
   z=.047+.155*ease((y-.54)/.49)+.046*ease((x-.55)/.27)
   z+=.089*ease((edge-.6)/.37)*(1-basin)+.04*bell(x-.19,y-.87,.19,.19)
   wind=1.49*bell(x-.22,y-.9,.24,.1)+1.04*bell(x-.2,y,.19,.17)
@@ -171,7 +172,7 @@ function accelerated(canvas){
    const points=[]
    for(let j=0;j<=96;j++)for(let i=0;i<=168;i++)points.push(i/168,j/96,...sample(s,i,j))
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW)
-   gl.uniform1i(loc.locationId,paths.indexOf(s))
+   gl.uniform1i(loc.locationId,s.index)
    gl.uniform1f(loc.mood,calm?0:1)
    current=s
   }
@@ -199,7 +200,7 @@ function software(canvas){
    colors=new Uint32Array(ctx.getImageData(0,0,1536,870).data.buffer)
    grid=new Float32Array(169*97)
    for(let j=0;j<=96;j++)for(let i=0;i<=168;i++)grid[j*169+i]=sample(s,i,j)[0]
-   current=s
+   current=s;previous=null
   }
   if(!img||w!==img.width||h!==img.height){img=g.createImageData(w,h);previous=null}
   // At rest only the independent particles and firelight need updating.
@@ -266,7 +267,7 @@ export function camera(s,state,aspect,t){
  }
  const arc=f-.53*sin(f*2*PI)/(2*PI)
  const z=.03+s.z*arc
- const first=s===paths[0],ox=first?696:768,oy=first?415:435
+ const first=s.index===0,ox=first?696:768,oy=first?415:435
  const x=1040*((.044-.082*arc+.062*sin(PI*f))*(1-start)+.012*sin(step)*walk)
  const y=1040*((.028-.083*arc-.059*ease((f-.65)/.35))*(1-start)+.009*sin(step*2+.6)*walk)
  const roll=.0016*sin(step-.5)*walk+(calm?0:.0014*sin(.55*t))
@@ -299,7 +300,7 @@ function ambientLayer(canvas){
  return (scene,c,t,hardware)=>{
   const W=canvas.width,H=canvas.height,scale=W/c.w
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H)
-  if(scene===paths[0]&&!hardware){
+  if(scene.index===0&&!hardware){
    g.globalCompositeOperation='lighter'
    for(const [u,v,r] of [[232,122,65],[319,193,52],[453,232,33],[851,522,43],[1278,566,73],[728,358,16]]){
     const d=sample(scene,Math.round(u*168/1536),Math.round(v*96/870))[0]
@@ -328,7 +329,7 @@ function ambientLayer(canvas){
    g.setTransform(size,0,0,size,W/2+x*scale,H/2+y*scale)
    if(petal){
     g.rotate(age*3.13+n*.79+sin(n+age*4.77));g.scale(1,.16+.57*Math.abs(cos(n+age*4.45)))
-    g.globalAlpha=.84*alpha;g.fillStyle=scene===paths[2]?'#e4b75b':'#e83765'
+    g.globalAlpha=.84*alpha;g.fillStyle=scene.index===2?'#e4b75b':'#e83765'
     g.beginPath();g.moveTo(-1,0);g.bezierCurveTo(-.4,-1.25,1.3,-1,1,0);g.bezierCurveTo(.8,.96,-.3,1.1,-1,0);g.fill()
     g.fillStyle='#ffae70';g.globalAlpha*=.73;g.beginPath();g.moveTo(-1,0);g.lineTo(.9,.1);g.lineTo(.4,.4);g.fill()
    }else{
@@ -338,10 +339,9 @@ function ambientLayer(canvas){
   }
  }
 }
-export function createPainter(){
- let surface=document.querySelector('#vista')
+export function createPainter(surface=document.querySelector('#vista'),air=document.querySelector('#air')){
  let draw
- const air=document.querySelector('#air'),atmosphere=ambientLayer(air)
+ const atmosphere=ambientLayer(air)
  let gpu=false,ratio,zoom=1
  try{draw=accelerated(surface);gpu=!!draw}catch(e){console.warn(e)}
  function fallback(){
@@ -350,6 +350,7 @@ export function createPainter(){
  }
  function size(){
   const w=surface.clientWidth,h=surface.clientHeight
+  if(!w||!h)return
   const factor=min(devicePixelRatio||1,Math.sqrt((gpu?1900000:940000)/(w*h)))*zoom
   ratio=w/h
   surface.width=max(1,Math.round(w*factor));surface.height=max(1,Math.round(h*factor))

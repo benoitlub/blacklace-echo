@@ -5,7 +5,7 @@ try{if(window.parent!==window)hostAudio=parent.blacklaceSharedAudio}catch{}
 const sources=new Set()
 const audible=()=>enabled&&!disposed&&(!hostAudio||sceneBus?.playing())
 const tracks=['mer','vent','eau','pas0','pas1','pas2','pas3','chant0','chant1','chant2']
-const soundURL=n=>'son/'+n+'.mp3'
+const soundURL=n=>new URL('son/'+n+'.mp3',import.meta.url)
 function play(name,volume,rate,loop=false){
  if(!engine||!cache[name]||disposed)return
  const src=engine.createBufferSource(),gain=engine.createGain()
@@ -15,7 +15,7 @@ function play(name,volume,rate,loop=false){
  src.start()
  return gain
 }
-export function startSound(){
+export function startSound(stepsOnly=false){
  if(!enabled||disposed)return
  try{
   if(!engine){
@@ -31,6 +31,7 @@ export function startSound(){
    }
    master.gain.value=0
    tracks.forEach(async(name,i)=>{
+    if(stepsOnly&&!name.startsWith('pas'))return
     try{
      let r=await fetch(soundURL(name))
      if(!r.ok||disposed)return
