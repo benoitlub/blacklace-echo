@@ -1,5 +1,5 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=film-regard-1'
-import {startSound,toggle,step,environment,chime} from './son.js'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=marche-continue-1'
+import {startSound,toggle,step,environment,chime} from './son.js?v=marche-continue-1'
 import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'
 import {mountCollectionUI} from '../collection-ui.js?v=poche-cotiere-1'
 import {mountLiquidScenery} from '../liquid-scenery.js?v=poche-cotiere-1'
@@ -10,6 +10,12 @@ const css=document.body.classList
 const params=new URLSearchParams(location.search)
 const entry=Math.max(0,paths.findIndex(s=>s.id===params.get('depart')))
 const initialView=0, returnView=paths.findIndex(s=>s.id==='lantern-return')
+// The main itinerary ends at the falls. Do not follow the two return links in a loop.
+const route=['lantern-path','coast','coast-forest','sator','waterfall']
+function onward(){
+ const pos=route.indexOf(scene.id)
+ return pos<0?undefined:scene.to.find(i=>paths[i].id===route[pos+1])
+}
 const rotasPort='../port/'
 let host
 try{if(parent!==window&&parent.blacklaceImmersion)host=parent}catch{}
@@ -43,7 +49,7 @@ const fresh=()=>({f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0})
 let state=fresh(),scene,index=0,mode='welcome',moving=false,holding=null,keys=new Set()
 let at=0,aimX=0,aimY=0,lastX=0,lastY=0,speed=0,stepCount=0,singleStep=0
 let tout,notice,oldTime,seconds=0,camera,ring=0,helped=false
-let changing=false,tilt=null,deltaX=0,deltaY=0
+let generation=0,changing=false,tilt=null,deltaX=0,deltaY=0
 const pause=ms=>new Promise(done=>setTimeout(done,ms))
 function label(id,icon,name){
  const b=$(id)
@@ -63,7 +69,7 @@ function setMode(m){
  $('hud').hidden=m!=='walk'
  $('fork').hidden=m!=='fork'
  $('place').textContent=paths[index].name
- $('trail').href='../coastal-walk/#'+(index===returnView?'lantern-path':paths[index].id)
+ $('trail').href='../coastal-walk/?halte=1#'+(index===returnView?'lantern-path':paths[index].id)
  $('turn').hidden=m!=='walk'||(index!==initialView&&index!==returnView)
  $('turn').textContent=index===returnView?'↶ Revenir vers les lanternes':'↶ Demi-tour vers Rotas'
  stage.dataset.scene=paths[index].id
@@ -81,6 +87,7 @@ function auto(walk){
  wake()
 }
 function halt(){
+ generation++
  auto(false);holding=null;singleStep=0;keys.clear();speed=0
 }
 function resume(){
@@ -101,7 +108,7 @@ function toggleWalk(){
 }
 $('start').onclick=toggleWalk
 $('auto').onclick=toggleWalk
-$('turn').onclick=()=>travel(index===returnView?initialView:returnView,false)
+$('turn').onclick=()=>travel(index===returnView?initialView:returnView,moving)
 $('son').onclick=()=>{
  const enabled=toggle()
  label('son',enabled?'speaker':'muted',enabled?'Couper le son':'Activer le son')
@@ -170,7 +177,7 @@ function fork(){
  if(index===initialView){
   const turn=document.createElement('button')
   turn.textContent='↶ Demi-tour vers Rotas'
-  turn.onclick=()=>travel(returnView,false)
+  turn.onclick=()=>travel(returnView,true)
   $('choices').append(turn)
  }
  for(const next of scene.to){
@@ -184,6 +191,7 @@ function fork(){
 async function travel(i,walk=false,home=false){
  if(changing)return
  changing=true;halt()
+ const ticket=generation
  startSound()
  if(guide.open)guide.close()
  const transition=$('transition')
@@ -196,13 +204,14 @@ async function travel(i,walk=false,home=false){
   scene=next;index=i;state=fresh();stepCount=0;ring=0;center()
   state.intro=home?1:0
   setMode(home?'welcome':'walk')
-  if(walk)auto(true)
+  if(walk&&ticket===generation&&!document.hidden)auto(true)
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   scene.to.forEach(k=>getScene(k).catch(()=>{}))
   transition.classList.remove('active')
  }catch{
   clearTimeout(loading)
   transition.classList.remove('active')
+  if(state.f>=1&&mode==='walk')fork()
   note('Décor indisponible. Tu peux réessayer.',3600)
  }finally{changing=false}
 }
@@ -211,7 +220,7 @@ paths.forEach((s,i)=>{
  const b=document.createElement('button'),image=new Image()
  image.src=master(s);image.alt='';image.loading='lazy'
  b.append(image,s.name)
- b.onclick=()=>travel(i,false,false)
+ b.onclick=()=>travel(i,!reducedLook.matches)
  $('places').append(b)
 })
 $('atlas').onclick=()=>{
@@ -278,7 +287,9 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('keyup',e=>{keys.delete(e.code);if(!moving)wake()})
 window.addEventListener('blur',halt)
+reducedLook.addEventListener('change',()=>{if(reducedLook.matches)halt()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)halt();oldTime=null})
+function bagOpen(){return !!(host?.document??document).querySelector('#bag-dialog[open]')}
 function tick(now){
  const dt=oldTime?clamp((now-oldTime)/1000,0,.68):0
  oldTime=now;seconds+=dt
@@ -287,7 +298,7 @@ function tick(now){
  const right=keys.has('ArrowRight')||keys.has('KeyD'),left=keys.has('ArrowLeft')||keys.has('KeyA')||keys.has('KeyQ')
  const back=keys.has('ArrowDown')||keys.has('KeyS'),ahead=keys.has('ArrowUp')||keys.has('KeyZ')||keys.has('KeyW')
  if(right||left)aimX+=dt*370*(Number(right)-Number(left))
- const target=mode!=='walk'||changing||guide.open?0:back?-1:(h?.forward||moving||ahead||singleStep>0)?1:0
+ const target=mode!=='walk'||changing||guide.open||bagOpen()?0:back?-1:(h?.forward||moving||ahead||singleStep>0)?1:0
  singleStep=max(0,singleStep-dt)
  const previousSpeed=speed
  const drag=target?8:23
@@ -299,7 +310,11 @@ function tick(now){
  state.motion=mix(state.motion,abs(traveled/max(.001,dt)),1-exp(-dt*12))
  state.phase+=traveled*PI*1.68
  if(target&&traveled>0&&state.phase>.49+stepCount*PI){stepCount=1+Math.floor((state.phase-.49)/PI);step()}
- if(mode==='walk'&&state.f>=1&&target>=0)fork()
+ if(!changing&&mode==='walk'&&state.f>=1&&target>=0&&!guide.open&&!bagOpen()){
+  const next=moving?onward():undefined
+  if(next===undefined)fork()
+  else void travel(next,true)
+ }
  if(index===0&&state.f>.52&&ring===0){ring++;chime(587)}
  if(index===3&&state.f>.46&&ring===0){ring++;chime(261.6)}
  const look=1-exp(-dt*(calm?26:h?.drag?16:6))
@@ -327,10 +342,17 @@ async function initialize(){
  try{
   index=entry
   scene=await getScene(index)
-  state.intro=index?0:1
-  setMode(index?'walk':'welcome')
+  const play=at||(!reducedLook.matches&&params.get('auto')!=='0')
+  state.intro=index||play?0:1
+  setMode(index||play?'walk':'welcome')
   requestAnimationFrame(tick)
-  if(at)toggleWalk()
+  if(play){
+   const begin=()=>{if(!document.hidden&&!guide.open&&generation===0)toggleWalk()}
+   // A deep link into the shell can still be behind the island's entrance.
+   const curtain=host?.document.getElementById('enter')
+   if(curtain&&!curtain.hidden)curtain.addEventListener('click',begin,{once:true})
+   else begin()
+  }
   scene.to.forEach(k=>getScene(k).catch(()=>{}))
  }catch{
   setMode('welcome')

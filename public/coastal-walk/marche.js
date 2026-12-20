@@ -1,0 +1,155 @@
+import { paths, getScene, createPainter, clamp } from '../balade/paysage.js?v=marche-continue-1'
+import { startSound, step } from '../balade/son.js?v=marche-continue-1'
+import { coastalAssets } from '../coastal-assets.js'
+
+// The trail keeps its own navigation, ambient sound, encounters and collectibles.
+// The film only supplies the moving background. Never skip an unfilmed stop.
+export function mountWalk({world,stage,scenes,face,host}) {
+ const controls=document.querySelector('#walk-controls')
+ const pause=document.querySelector('#walk-pause')
+ const link=document.querySelector('#film-walk')
+ const surface=document.querySelector('#walk-surface')
+ const bar=document.querySelector('#walk-progress')
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const stops=new Map(paths.map((p,i)=>[p.id,i]).filter(([id])=>id!=='lantern-return'))
+ let paint,scene,state,raf=0,token=0,last,previousStep,place,phase,next
+ let running=false,paused=false,finished=false
+ let firstHold=new URLSearchParams(location.search).get('halte')==='1'
+ const originalHash=location.hash
+ const shell=host?.document
+ const curtain=shell?.getElementById('enter')
+ function busy(){
+  return document.hidden || (curtain&&!curtain.hidden) ||
+   shell?.querySelector('#bag-dialog[open]') || document.querySelector('#bag-dialog[open],dialog[open]') ||
+   document.activeElement?.matches('input,textarea,select,[contenteditable=true]')
+ }
+ function update(){
+  const title=finished?'Rejouer la marche':paused?'Reprendre la marche':'Suspendre la marche'
+  pause.setAttribute('aria-label',title)
+  pause.title=title
+  pause.textContent=finished?'↻':paused?'▶':'Ⅱ'
+  controls.hidden=!scene
+  stage.dataset.walk=!scene?'still':finished?'arrived':paused?'paused':'walking'
+ }
+ function stop(){
+  cancelAnimationFrame(raf);raf=0;last=undefined;running=false
+ }
+ function play(){
+  if(!scene||running||paused||finished||busy())return
+  running=true
+  // Use only footsteps on the island's shared bus. No extra ambient loops.
+  if(host?.blacklaceSharedAudio)startSound(true)
+  raf=requestAnimationFrame(frame)
+ }
+ function reset(){
+  state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0}
+  previousStep=0
+  bar.style.transform='scaleX(0)'
+ }
+ function draw(now,dt){
+  const k=1-Math.exp(-dt*6)
+  const x=Number(stage.style.getPropertyValue('--x'))||0
+  const y=Number(stage.style.getPropertyValue('--y'))||0
+  state.yaw+=((face.active?x*.087:0)-state.yaw)*k
+  state.pitch+=((face.active?y*.052:0)-state.pitch)*k
+  state.panX+=((face.active?0:x*48)-state.panX)*k
+  state.panY+=((face.active?0:y*28)-state.panY)*k
+  paint(scene,state,now/1000,dt)
+  bar.style.transform='scaleX('+state.f+')'
+ }
+ function frame(now){
+  if(busy()){stop();return}
+  const dt=last===undefined?0:clamp((now-last)/1000,0,.25)
+  last=now
+  state.f=clamp(state.f+dt/scene.time)
+  state.phase=state.f*scene.time*Math.PI*1.68
+  state.motion=clamp(Math.min(state.f,1-state.f)*12)
+  if(state.phase>.49+previousStep*Math.PI){step();previousStep++}
+  draw(now,dt)
+  if(state.f<1){raf=requestAnimationFrame(frame);return}
+  stop()
+  finished=true;update()
+  if(next && !paused && !busy() && world.dataset.scene===place &&
+    (!location.hash||location.hash.slice(1).replace(/\/+$/,'')===place)){
+   // Automatic legs should not fill the Back stack.
+   location.replace('#'+next)
+  }
+ }
+ function toggle(){
+  if(!scene)return
+  if(finished){reset();finished=false;paused=false}
+  else paused=!paused
+  if(paused)stop()
+  else play()
+  update()
+ }
+ pause.onclick=toggle
+ function key(e){
+  if(!scene||busy()||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('button,a'))return
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.code==='Escape'&&running)toggle()
+ }
+ function resume(){if(!busy())play()}
+ function refresh(){if(scene&&!running)draw(performance.now(),0)}
+ function select(id,light){
+  if(place===id&&phase===light)return
+  const changed=id!==place
+  if(location.hash!==originalHash)firstHold=false
+  if(changed){paused=false;finished=false;reset()}
+  place=id;phase=light
+  const request=++token
+  stop();scene=null
+  surface.classList.remove('visible')
+  const index=stops.get(id)
+  link.hidden=index===undefined||(!firstHold&&!reduced.matches)
+  if(index!==undefined)link.href='../balade/?depart='+encodeURIComponent(id)
+  update()
+  if(index===undefined||firstHold||reduced.matches)return
+  const i=scenes.findIndex(([key])=>key===id)
+  const following=scenes[i+1]?.[0]
+  next=i>=0&&stops.has(following)?following:null
+  const variant=key=>coastalAssets[key]?.[light]?.master?light:'day'
+  getScene(index,variant(id)).then(loaded=>{
+   if(request!==token)return
+   paint??=createPainter(document.querySelector('#walk-vista'),document.querySelector('#walk-air'))
+   scene=loaded
+   surface.classList.toggle('dusk',light==='night'&&variant(id)==='day')
+   draw(performance.now(),0)
+   surface.classList.add('visible')
+   link.hidden=true
+   if(next)getScene(stops.get(next),variant(next)).catch(()=>{})
+   update();play()
+  }).catch(()=>{
+   if(request!==token)return
+   stop();scene=null;update();link.hidden=false
+   surface.classList.remove('visible')
+  })
+ }
+ function preference(){const id=place;place=null;select(id,phase)}
+ function visibility(){if(document.hidden)stop();else resume()}
+ function leave(){stop()}
+ function afterControl(){queueMicrotask(resume)}
+ window.addEventListener('keydown',key)
+ window.addEventListener('resize',refresh)
+ window.addEventListener('pageshow',resume)
+ window.addEventListener('pagehide',leave)
+ document.addEventListener('visibilitychange',visibility)
+ document.addEventListener('focusout',afterControl)
+ document.addEventListener('close',afterControl,true)
+ shell?.addEventListener('close',afterControl,true)
+ curtain?.addEventListener('click',afterControl)
+ reduced.addEventListener('change',preference)
+ return {select,destroy(){
+  token++;stop()
+  window.removeEventListener('keydown',key)
+  window.removeEventListener('resize',refresh)
+  window.removeEventListener('pageshow',resume)
+  window.removeEventListener('pagehide',leave)
+  document.removeEventListener('visibilitychange',visibility)
+  document.removeEventListener('focusout',afterControl)
+  document.removeEventListener('close',afterControl,true)
+  shell?.removeEventListener('close',afterControl,true)
+  curtain?.removeEventListener('click',afterControl)
+  reduced.removeEventListener('change',preference)
+ }}
+}
