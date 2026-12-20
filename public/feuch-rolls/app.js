@@ -4,6 +4,42 @@ import {character,silence,play} from './art.js'
 import {counter} from './comptoir.js'
 import {mountRollOffer} from './roll-offer.js?v=pepin-roll-2'
 const $=id=>document.getElementById(id)
+const riddimButton=$('riddim')
+let shopMusic=null,wantsRiddim=false,riddimEpoch=0
+function reflectRiddim(on,label=on?'Couper le riddim':'Écouter le riddim'){
+ riddimButton.setAttribute('aria-pressed',String(on))
+ riddimButton.textContent=label
+}
+function stopRiddim(){
+ wantsRiddim=false
+ riddimEpoch++
+ shopMusic?.pause()
+ reflectRiddim(false)
+}
+riddimButton.onclick=async()=>{
+ if(wantsRiddim){stopRiddim();return}
+ wantsRiddim=true
+ const request=++riddimEpoch
+ reflectRiddim(true,'Chargement du riddim…')
+ if(!shopMusic){
+  shopMusic=new Audio()
+  shopMusic.preload='none'
+  shopMusic.loop=true
+  // Only requested after the visitor enables the shop's separate music.
+  const opus=shopMusic.canPlayType('audio/ogg; codecs=opus')
+  shopMusic.src=new URL(opus?'./audio/pepin-roots-78.ogg':'./audio/pepin-roots-78.mp3',import.meta.url)
+ }
+ try{
+  await shopMusic.play()
+  if(request!==riddimEpoch)return
+  reflectRiddim(true)
+ }catch{
+  if(request===riddimEpoch){stopRiddim();reflectRiddim(false,'Réessayer le riddim')}
+ }
+}
+$('speak').addEventListener('click',stopRiddim,true)
+addEventListener('pagehide',stopRiddim)
+
 mountRollOffer(document)
 const shapes={
  book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
@@ -72,6 +108,7 @@ function tick(){
 }
 function viewLab(flag){
  chat.reset()
+ if(flag)stopRiddim()
  lab=flag;$('shop').hidden=lab;$('lab').hidden=!lab
  document.body.classList.toggle('shop',!lab)
  $('switch').innerHTML=icon(lab?'bell':'lab')+(lab?'Comptoir':'Son labo')
@@ -104,7 +141,7 @@ $('bell').onclick=$('again').onclick=()=>{
  stage.begin(data.log[0])
 }
 function modal(title,html){
- hush();stage.quiet()
+ hush();stage.quiet();stopRiddim()
  $('modalName').textContent=title;$('content').innerHTML=html
  if(!$('modal').open)$('modal').showModal()
  $('modal').scrollTop=0
@@ -151,7 +188,7 @@ function book(){
 }
 $('book').onclick=book
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){hush();stage.quiet()}
+ if(document.hidden){hush();stage.quiet();stopRiddim()}
  else{try{const s=JSON.parse(localStorage.getItem(storage));if(s&&s.n>data.n){data=s;update();plain=false;observe()}}catch{}tick()}
 })
 // The sales pitch, its 9 trits and its dialogue stay together until the next bell.
@@ -165,3 +202,4 @@ $('chat').querySelector('input').placeholder='Parler à Pépin…'
 $('chat').querySelector('button').textContent='Envoyer'
 $('options').addEventListener('click',()=>chat.reset(),true)
 update();stage.begin(data.log[0],first);tick();setInterval(tick,600)
+
