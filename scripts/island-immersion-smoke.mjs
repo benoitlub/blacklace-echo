@@ -42,7 +42,7 @@ try {
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
     await host.locator('.max-coast-marker').click();
-    await host.locator('#enter').click();
+    assert.equal(await host.locator('#enter').count(),0,'coastal scene has no entrance curtain');
     await host.locator('#forward-marker').click();
     assert.equal(await page.evaluate(() => window.shellToken), token);
     assert.equal(await page.evaluate(() => window.audioContexts.length), 2, 'no replacement parent contexts');
@@ -100,7 +100,7 @@ try {
     // Follow the existing route into the two reviewed staging masters.
     const expectedPhase = name.startsWith('mobile') ? 'night' : 'day';
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#celestial-plateau'));
-    await host.locator('#enter').click();
+    assert.equal(await host.locator('#enter').count(),0,'coastal scene has no entrance curtain');
     // Assert the shell controls have distinct hit areas and fit the viewport.
     const hud = await page.evaluate(() => {
       const nodes = [...document.querySelectorAll('#full,#sound,#face-tool,#island-bag,#island-calm,#resume-external')].filter(el=>!el.hidden&&el.getClientRects().length);
@@ -148,7 +148,7 @@ try {
     await host.locator('#atlas').click();
     await host.locator('#trail').click();
     await host.locator('#world[data-scene="sator"]').waitFor();
-    await host.locator('#enter').click();
+    assert.equal(await host.locator('#enter').count(),0,'coastal scene has no entrance curtain');
     await host.locator('#film-walk').click();
     await host.locator('#stage[data-scene="sator"]').waitFor();
     await host.locator('#signature').click();

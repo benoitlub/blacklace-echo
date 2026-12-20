@@ -58,7 +58,7 @@ try {
     await max.getByRole('button',{name:'Voir les cocktails'}).click();
     await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
     await page.goto(base+'coastal-walk/#refuge');
-    await page.locator('#enter').click();
+    assert.equal(await page.locator('#enter').count(),0,'coastal refuge opens without a curtain');
     const refuge=page.locator('.bl-inline-refuge');
     await check(refuge);
     await refuge.getByRole('combobox',{name:'Les mixtures de Slobodane'}).selectOption('echo');

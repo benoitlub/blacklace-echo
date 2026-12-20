@@ -177,7 +177,7 @@ try {
     }
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#observatory'));
     await frame.locator('#world[data-scene=observatory]').waitFor();
-    await frame.getByRole('button', { name: 'Entrer dans le paysage', exact: true }).click();
+    assert.equal(await frame.locator('#enter').count(),0,'observatory opens directly');
     const observatoryImage = frame.locator('#world[data-scene=observatory] img[data-layer=far]');
     await observatoryImage.waitFor({state:'visible'});
     assert.ok(await observatoryImage.evaluate(img => img.complete && img.naturalWidth > 0), 'observatory artwork loaded');

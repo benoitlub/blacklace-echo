@@ -111,7 +111,7 @@ try {
       await island.locator('#atlas').click();
       await island.locator('#trail').click();
       await island.locator('#world[data-scene="sator"]').waitFor();
-      await island.locator('#enter').click();
+      assert.equal(await island.locator('#enter').count(),0,'cinematic entry opens directly');
       await island.locator('#film-walk').click();
       await island.locator('#stage[data-scene="sator"]').waitFor();
       await island.locator('#signature').click();
