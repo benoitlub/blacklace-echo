@@ -14,6 +14,11 @@ on:
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'public/balade/**'
+      - 'public/collection-*.js'
+      - 'public/liquid-scenery.js'
+      - 'public/botanical-layer.js'
+      - 'scripts/coastal-bag-smoke.mjs'
       - 'public/grotte-splat/**'
       - 'tools/grotte-splat/**'
       - 'scripts/grotte-splat-smoke.mjs'
@@ -84,6 +89,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/coastal-bag-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
