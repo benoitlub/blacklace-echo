@@ -20,17 +20,14 @@ function draw() { if (renderer && ready) renderer.render(scene, camera); }
 function dispose() { cancelAnimationFrame(frame); renderer?.dispose(); renderer = undefined; canvas.hidden = true; }
 function setPhase(next: string) {
   phase = next; root.dataset.phase = next;
-  document.querySelector<HTMLDetailsElement>('.port-tools')!.open = false;
   document.querySelector<HTMLElement>('.landmarks')!.inert = next !== 'explore';
   get('welcome').inert = next !== 'welcome';
-  document.querySelector<HTMLElement>('.lowerbar')!.inert = next !== 'explore';
   if (next === 'welcome') {
     dispose(); line = 0; updateLine(); get('next').focus();
   }
   if (next === 'explore') {
     sessionStorage.setItem('blacklace-port-arrived', 'yes');
-    get('skip').hidden = true;
-    document.querySelector<HTMLAnchorElement>('.places a')!.focus();
+    document.querySelector<HTMLButtonElement>('.landmark[data-place="rotas"]')!.focus({ preventScroll: true });
   }
 }
 function updateLine() {
@@ -97,7 +94,7 @@ function parallax(x: number, y: number) {
 // Ambient drift keeps the harbour alive even before the visitor touches the screen.
 // Manual movement temporarily takes precedence. Reduced-motion preference is respected.
 let lastManualParallax = 0;
-const face = installFaceParallax({button:get('face-toggle'),vendorBase:new URL('../vendor/mediapipe/',location.href).href,reduced,onMove:(x:number,y:number)=>{
+const face = installFaceParallax({button:document.createElement('button'),vendorBase:new URL('../vendor/mediapipe/',location.href).href,reduced,onMove:(x:number,y:number)=>{
   lastManualParallax=performance.now();
   parallax(x,y);
 }});
@@ -121,12 +118,10 @@ root.onpointermove = e => {
   else if (pointer?.id === e.pointerId) parallax((pointer.x - e.clientX) / 150, (pointer.y - e.clientY) / 150);
 };
 root.onpointerup = root.onpointercancel = () => { pointer = undefined; };
-get('recenter').onclick = () => { face.recenter(); parallax(0, 0); };
 window.onkeydown = e => { if (e.key === 'Escape') { if (phase === 'welcome') setPhase('explore'); else if (phase !== 'explore') welcome(); } };
 reduced.onchange = () => { if (reduced.matches && phase === 'crossing') welcome(); parallax(0, 0); };
 document.querySelector<HTMLElement>('.landmarks')!.inert = true;
 get('welcome').inert = true;
-document.querySelector<HTMLElement>('.lowerbar')!.inert = true;
 
 async function init() {
   if (reduced.matches) return;

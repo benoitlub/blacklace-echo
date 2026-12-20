@@ -49,14 +49,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port[data-phase="welcome"] .title-rig,#port[data-phase="explore"] .title-rig{opacity:0;visibility:hidden}
 .title-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.6rem,8.4vw,9.5rem);font-weight:900;line-height:1;letter-spacing:.012em;color:#8a5626;text-shadow:1px 3px #251909;transform:translateZ(calc(var(--z)*-2.8px));-webkit-text-stroke:1px #281b13}
 .title-face{position:relative;z-index:2;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.6rem,8.4vw,9.5rem);font-weight:900;white-space:nowrap;line-height:1;letter-spacing:.012em;color:#f3d49b;text-shadow:0 3px 0 #98642c,0 5px 14px #000a,0 0 26px #d8b87870;-webkit-text-stroke:1px #f9e2b0;transform:translateZ(7px)}
-.topbar,.lowerbar,.welcome,.start{position:absolute;z-index:9}
+.topbar,.welcome,.start{position:absolute;z-index:9}
 .glass{background:rgba(9,17,26,.52);border:1px solid #f7d69650;box-shadow:0 8px 30px #0005;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:17px}
 .topbar{top:max(12px,env(safe-area-inset-top));left:clamp(9px,2vw,24px);right:clamp(9px,2vw,24px);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 15px;transition:opacity .7s ease}
 .brand{display:flex;gap:9px;align-items:center;text-decoration:none}.brand strong{font:700 clamp(.86rem,1.55vw,1.15rem) Georgia,serif;letter-spacing:.06em}.brand small{display:block;opacity:.7;font-size:.7rem}.eye{font-size:1.55rem;color:#ffd98b}
-.actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .pill{border:1px solid #dfc39268;background:#08151f9e;color:#fff0d6;min-height:40px;border-radius:12px;padding:7px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pill:hover{background:#b18a4645}
-#fullscreen-toggle{min-width:44px}
+#fullscreen-toggle{position:absolute;z-index:10;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0;border-radius:50%}
 #port:fullscreen{height:100%;min-height:100%;width:100%;background:#07131f}
 #port:fullscreen .landscape{inset:-4%}
 /* Pull the camera back on wide landscape screens so the volcano remains in frame.
@@ -71,16 +70,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 }
 
 #port{--hx:0;--hy:0}
-.tracking-note{font-size:.69rem;color:#e6d5b4}
-#tracking-toggle[aria-pressed="true"]{border-color:#e6ba67;background:#7c632d88}
 .start{left:50%;bottom:clamp(28px,10vh,120px);transform:translateX(-50%);text-align:center;width:min(94vw,540px);padding:17px}
 .start p{margin:4px 0 12px;color:#f0dcb8}.start button{border:1px solid #e6ba67;background:#a5722c;color:white;border-radius:12px;min-height:48px;padding:10px 22px;font-weight:700}
 #port[data-phase="crossing"] .start,#port[data-phase="welcome"] .start,#port[data-phase="explore"] .start{display:none}
-#port[data-phase="quay"] .topbar .explore-only,#port[data-phase="crossing"] .topbar .explore-only{display:none}
-.lowerbar{bottom:max(12px,env(safe-area-inset-bottom));left:clamp(9px,2vw,24px);right:clamp(9px,2vw,24px);display:flex;justify-content:space-between;align-items:end;gap:12px;opacity:0;pointer-events:none;transform:translateY(16px);transition:opacity .9s,transform .9s}
-#port[data-phase="welcome"] .lowerbar,#port[data-phase="explore"] .lowerbar{opacity:1;pointer-events:auto;transform:none}
-.places{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:65%}
-.settings{display:flex;gap:7px}
 .welcome{bottom:calc(74px + env(safe-area-inset-bottom));left:max(14px,3vw);width:min(850px,calc(100% - 28px));display:flex;align-items:center;gap:12px;padding:14px;opacity:0;pointer-events:none;transform:translateY(20px);transition:opacity .7s,transform .7s}
 #port[data-phase="welcome"] .welcome{opacity:1;pointer-events:auto;transform:none}
 .portrait{width:clamp(90px,17vw,170px);height:clamp(90px,17vw,170px);object-fit:cover;object-position:50% 25%;flex:none;border-radius:50%;border:2px solid #e4b96577;background:#283a45}
@@ -90,27 +82,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 @keyframes float{to{translate:0 -7px}}
 #port[data-phase="crossing"] .landscape{animation:advance 7s ease-in-out both}
 @keyframes advance{to{scale:1.17}}
-#port[data-phase="explore"] .places{animation:emerge .8s ease both}
-@keyframes emerge{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
-#port:not([data-phase="explore"]) .places{visibility:hidden}
 .status{font-size:.74rem;color:#e1c89a}
 @media(max-width:650px){
   .topbar{padding:6px 9px}.brand strong{font-size:.82rem}.brand small{font-size:.6rem}
-  .actions .pill{min-height:38px;padding:5px 8px;font-size:.8rem}
-  .actions .explore-only{display:none}
   .title-rig{top:42%;width:100%}.title-face,.title-layer{font-size:clamp(2rem,9.1vw,5rem);letter-spacing:-.015em}
   .welcome{bottom:calc(72px + env(safe-area-inset-bottom));padding:9px;gap:8px}
   .portrait{width:79px;height:91px}
   .speech h2{font-size:1.03rem}.speech p{font-size:.85rem;line-height:1.3;margin:6px 0}
   .dialogue-actions .pill{font-size:.8rem;min-height:36px;padding:6px 9px}
-  .lowerbar{align-items:stretch;gap:6px}
-  .places{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
-  .places .pill{flex:none}
-  .settings{gap:4px}.settings .pill{padding:6px 8px;font-size:.8rem}
   .start{bottom:calc(30px + env(safe-area-inset-bottom))}
 }
 @media(max-height:470px){
- .topbar{padding:4px 8px}.welcome{bottom:61px}.portrait{height:70px;width:70px}.speech p{font-size:.8rem;margin:3px 0}.lowerbar{bottom:5px}.title-rig{top:40%}
+ .topbar{padding:4px 8px}.welcome{bottom:61px}.portrait{height:70px;width:70px}.speech p{font-size:.8rem;margin:3px 0}.title-rig{top:40%}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -130,7 +113,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .landmark[data-place="institute"]{--x:51%;--y:35%;--depth:1}
 .landmark[data-place="max"]{--x:77%;--y:55%;--depth:1.9}
 .landmark[data-place="sator"]{--x:67%;--y:23%;--depth:.6}
-#port[data-phase="transition"] .landmarks,#port[data-phase="transition"] .lowerbar{opacity:0;pointer-events:none}
+#port[data-phase="transition"] .landmarks{opacity:0;pointer-events:none}
 .travel{position:absolute;inset:0;z-index:12;display:grid;place-items:center;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#09273320,#06121bf2);transition:opacity .7s}
 #port[data-phase="transition"] .travel{opacity:1}
 .travel-title{font:700 clamp(2.8rem,10vw,9rem) Georgia,serif;color:#f8dda3;text-shadow:0 0 18px #f8d48c88,0 10px 45px #000;transform:translateZ(0) scale(.76);opacity:0;transition:transform 1.8s ease,opacity .7s}
@@ -153,11 +136,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .portrait{border:0;border-radius:0;background:none;object-fit:contain;align-self:flex-end;margin-top:-42px;filter:drop-shadow(0 8px 10px #0008)}
 .welcome{max-height:calc(100dvh - 150px);overflow:visible}
 #port:not([data-phase="welcome"]) .welcome{visibility:hidden}
-#port:not([data-phase="explore"]) .lowerbar{visibility:hidden}
-#port:not([data-phase="explore"]) .explore-only{display:none}
-#port[data-phase="explore"] .lowerbar{flex-wrap:wrap}
-.settings .status{display:none}
-@media(max-width:650px){.topbar{align-items:flex-start}.actions{justify-content:flex-end}.brand{min-width:105px}.brand strong{font-size:.65rem}.brand small{font-size:.55rem}.welcome{left:10px;width:calc(100% - 20px);bottom:calc(16px + env(safe-area-inset-bottom));max-height:calc(100dvh - 100px)}.speech p{font-size:.9rem}.places{max-width:100%;flex-wrap:wrap}.lowerbar{flex-wrap:wrap}.portrait{width:70px;height:115px}.pill{min-height:44px}}
+@media(max-width:650px){.topbar{align-items:flex-start}.brand{min-width:105px}.brand strong{font-size:.65rem}.brand small{font-size:.55rem}.welcome{left:10px;width:calc(100% - 20px);bottom:calc(16px + env(safe-area-inset-bottom));max-height:calc(100dvh - 100px)}.speech p{font-size:.9rem}.portrait{width:70px;height:115px}.pill{min-height:44px}}
 @media(max-height:470px){.welcome{bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100dvh - 80px)}.portrait{height:100px}.speech p{font-size:.8rem}.dialogue-actions .pill{min-height:36px}.start{padding:8px;bottom:12px}.start p{font-size:.8rem}}
 
 .water{z-index:4}.landmarks{visibility:hidden}#port[data-phase="explore"] .landmarks{visibility:visible}
@@ -172,7 +151,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port[data-phase="reveal"] .landmarks,#port[data-phase="welcome"] .landmarks{visibility:visible;opacity:1;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.depth{scale:1!important}}
 
-.topbar,.lowerbar{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+.topbar{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
 #welcome{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));width:auto;max-width:850px}
 @media(prefers-reduced-motion:reduce){.landscape{scale:1!important}}
 
@@ -185,19 +164,16 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
  #port .film-walk{padding:5px 8px;gap:4px}
 }
 @media(max-width:350px){#port[data-phase="explore"] .brand strong{max-width:76px;font-size:.62rem}}
-/* A small harbour sign, with controls revealed only on request. */
+/* Keep the panorama free of menus and leave room for the shell controls. */
 #port .topbar{right:auto;width:max-content;max-width:calc(100% - 24px);padding:6px 9px;gap:14px;border-radius:12px;background:#09111a85}
 #port .brand strong{font-size:clamp(.7rem,1.1vw,.94rem)}
 #port .brand small{font-size:.58rem}#port .eye{font-size:1rem}
-.port-tools summary{list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:.8rem;color:#f6dfaf}
-.port-tools summary::-webkit-details-marker{display:none}
-.port-tools .actions{max-height:calc(100dvh - 100px);overflow-y:auto;position:absolute;left:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 24px));padding:10px;background:#091722ed;border:1px solid #dfc39255;border-radius:12px;box-shadow:0 8px 25px #0004}
-#port .port-tools .actions .pill{min-height:44px;font-size:.8rem}
-#port .lowerbar{right:auto;width:max-content;max-width:calc(100% - 24px);gap:8px}
-#port .lowerbar .places{max-width:none}#port .lowerbar .places>.status,#port .settings>.status{display:none}
-@media(max-width:650px){#port .topbar{gap:7px;padding:3px 7px}#port .brand{min-width:0}#port .brand strong{font-size:.7rem}#port .brand small{font-size:.55rem}.port-tools summary span{display:none}}
+#port .topbar{max-width:calc(100% - max(70px,env(safe-area-inset-right) + 60px))}
+#port .skip-intro{white-space:nowrap;font-size:.78rem;min-height:44px}
+#port:not([data-phase="quay"]):not([data-phase="crossing"]):not([data-phase="reveal"]) .skip-intro{display:none}
+@media(max-width:650px){#port .topbar{gap:7px;padding:3px 7px}#port .brand{min-width:0}#port .brand strong{font-size:.7rem}#port .brand small{font-size:.55rem}}
 </style>
-<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><style>#sound-toggle{display:none!important}</style></head>
+<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"></head>
 <body class="bl-inline-layout bl-inline-static-page">
 <main class="bl-inline-scene" id="port" data-phase="quay" data-night="false">
   <div class="landscape base day" role="img" aria-label="Quai de Porsa Rotas, vue diurne du village et de la Fournaise de Feuch"></div>
@@ -219,21 +195,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   </section>
   <div class="travel" aria-live="polite" aria-atomic="true"><div class="travel-title" id="travel-title"></div><div class="travel-note">Le paysage vous ouvre le chemin…</div></div>
   <div class="window" aria-hidden="true"><canvas id="title-canvas"></canvas><h1 id="fallback-title">BLACKLACE ISLAND</h1></div>
+  <button id="fullscreen-toggle" type="button" class="pill" aria-label="Activer le plein écran" aria-pressed="false" title="Plein écran">⛶</button>
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
     <a class="pill film-walk" href="../balade/" aria-label="Balade ciné" title="Balade ciné · Le chemin des lanternes">
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2q0-1.6 1.5-.8L14 7.1q1.5.9 0 1.8L4.5 14.8Q3 15.6 3 14Z"/></svg>Balade ciné
     </a>
-    <details class="port-tools"><summary aria-label="Ouvrir les commandes du port">☷ <span>Options</span></summary><div class="actions">
-      <a href="https://fee-belette-sable-sonore.fairy-frog-8671.chatgpt.site/#seances" target="_blank" rel="noopener noreferrer" data-reboot-session class="pill" aria-label="Fée Belette, ouvrir les micro-séances">☼ Fée Belette ↗</a>
-      <a href="../control" class="pill explore-only">Live Access</a>
-      <a href="../map" class="pill explore-only">HoloMap</a>
-      <button id="sound-toggle" class="pill" type="button" aria-pressed="false">Son : non</button><button id="night-toggle" type="button" class="pill" aria-pressed="false">☾ Nuit</button>
-      <button id="fullscreen-toggle" type="button" class="pill" aria-label="Activer le plein écran" aria-pressed="false" title="Plein écran">⛶</button>
-      <button style="display:none" id="tracking-toggle" type="button" class="pill explore-only" aria-pressed="false" title="Perspective par mouvement de l’appareil">◉ Perspective</button>
-      <button id="face-toggle" type="button" class="pill" aria-pressed="false" title="Suivi local du visage">◎ Visage</button>
-      <button id="skip" type="button" class="pill">Passer l’introduction</button>
-    </div></details>
+    <button id="skip" type="button" class="pill skip-intro">Passer l’introduction</button>
   </header>
   <section class="start glass" aria-label="Entrée sur l'île">
     <div id="arrival-greeting">
@@ -260,10 +228,6 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <div class="dialogue-actions"><button id="next" class="pill" type="button">Continuer le dialogue →</button><button id="explore" class="pill" type="button">Explorer l'île ↗</button></div>
     </div>
   </section>
-  <footer class="lowerbar" aria-label="Accès aux lieux">
-    <div class="places"><span class="status glass" style="padding:10px">Touchez un lieu dans le paysage</span><a class="pill" href="../map">◈ Carte secondaire</a></div>
-    <div class="settings"><button id="recenter" class="pill" type="button" title="Recentrer la perspective">◎</button><span class="status glass" style="padding:10px">Suivi facial · tactile en secours</span></div>
-  </footer>
 </main>
 <script type="module" src="../src/port/arrival.ts"></script>
 <section data-live-dialogue-box hidden aria-live="polite" class="glass" style="position:fixed;bottom:80px;left:3%;width:min(850px,94%);display:flex;align-items:center;gap:12px;padding:14px;pointer-events:none;z-index:25" aria-label="Conversation des habitants"><img class="portrait" src="../public/port/marie-jeanne.webp" alt="Portrait illustratif du port"><div class="speech"><h2 data-live-speaker>HABITANT</h2><small>Conversation vérifiée · Octopus / Sherlock</small><p data-live-dialogue></p></div></section><div data-world-presence="port" hidden></div>

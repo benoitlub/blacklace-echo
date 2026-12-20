@@ -15,6 +15,8 @@ const status = document.querySelector('#status');
 const resume = document.querySelector('#resume-external');
 let entered = false;
 const faceButton=document.createElement('button');
+faceButton.hidden=true;
+let portPhaseObserver;
 faceButton.className='tool';faceButton.id='face-tool';faceButton.style.fontSize='18px';faceButton.setAttribute('aria-label','Activer ou désactiver le suivi du visage');document.body.append(faceButton);
 const listeners=new Set();let pose=[0,0];
 const face=installFaceParallax({button:faceButton,vendorBase:new URL('vendor/mediapipe/',base).href,onMove(x,y){pose=[x,y];for(const fn of listeners){try{fn(x,y)}catch{}}}});
@@ -76,6 +78,14 @@ frame.addEventListener('load', () => {
   scenery?.destroy();
   scenery = mountLiquidScenery(doc, collection, () => session.shared.music.sample());
   const atPort = url.pathname === new URL('port/', base).pathname;
+  portPhaseObserver?.disconnect();
+  const port = atPort ? doc.querySelector('#port') : null;
+  const syncCameraButton = () => { faceButton.hidden = Boolean(port && port.dataset.phase !== 'explore'); };
+  syncCameraButton();
+  if (port) {
+    portPhaseObserver = new MutationObserver(syncCameraButton);
+    portPhaseObserver.observe(port, { attributes: true, attributeFilter: ['data-phase'] });
+  }
   const walking = url.pathname === new URL('balade/', base).pathname;
   const cavePilot = url.pathname === new URL('grotte-splat/', base).pathname;
   if (walking || atPort || cavePilot) {
@@ -136,5 +146,5 @@ full.onclick = () => void toggleFullscreen();
 sound.onclick = () => void session.toggle().catch(() => report('Les ambiances n’ont pas pu démarrer. Réessayez.'));
 resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les ambiances n’ont pas pu reprendre.'));
 document.addEventListener('visibilitychange', session.sync);
-window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
+window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();portPhaseObserver?.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();

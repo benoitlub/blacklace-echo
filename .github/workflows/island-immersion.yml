@@ -29,6 +29,8 @@ on:
       - 'src/App.tsx'
       - 'src/port/**'
       - 'port/**'
+      - 'public/observatory.*'
+      - 'scripts/port-options-smoke.mjs'
       - 'src/components/world/MaxLiberty.tsx'
       - 'src/components/world/max-liberty/nikolas-screen*'
       - 'scripts/nikolas-screen-smoke.mjs'
@@ -98,6 +100,7 @@ jobs:
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
+          node scripts/port-options-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/rotas-boutique-smoke.mjs
