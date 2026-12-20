@@ -1,4 +1,4 @@
-const {min,max,sin,cos,PI,exp}=Math
+const {min,max,sin,cos,atan,PI,exp}=Math
 export const clamp=(n,lo=0,hi=1)=>max(lo,min(hi,n))
 export const mix=(a,b,t)=>a+(b-a)*t
 export const ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -70,6 +70,8 @@ attribute vec4 point;
 uniform vec2 scale;
 uniform vec4 eye;
 uniform vec4 field;
+uniform vec4 gaze;
+uniform float focal;
 uniform float time;
 varying vec2 uv;
 varying float omega;
@@ -82,7 +84,11 @@ void main(){
  position-=(field.xy-field.zw)*depth;
  vec2 roll=vec2(cos(eye.w),sin(eye.w));
  position=mat2(roll.x,-roll.y,roll.y,roll.x)*position;
- gl_Position=vec4(position*scale,0.,depth);
+ // Rotate the perspective ray about the optical centre, not the image.
+ vec3 ray=vec3(position/focal,depth);
+ ray.xz=mat2(gaze.x,gaze.y,-gaze.y,gaze.x)*ray.xz;
+ ray.yz=mat2(gaze.z,gaze.w,-gaze.w,gaze.z)*ray.yz;
+ gl_Position=vec4(ray.xy*focal*scale,0.,ray.z);
  omega=point.z;
 }`
 const fragment=`
@@ -143,7 +149,7 @@ function accelerated(canvas){
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program)
- const loc=Object.fromEntries(['eye','field','scale','time','locationId','pixels','mood'].map(n=>[n,gl.getUniformLocation(program,n)]))
+ const loc=Object.fromEntries(['eye','field','scale','gaze','focal','time','locationId','pixels','mood'].map(n=>[n,gl.getUniformLocation(program,n)]))
  const attr=gl.getAttribLocation(program,'point')
  gl.enableVertexAttribArray(attr)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
@@ -174,6 +180,8 @@ function accelerated(canvas){
   gl.uniform4f(loc.eye,c.x,c.y,c.z,c.roll)
   gl.uniform4f(loc.field,c.cx,c.cy,c.ox,c.oy)
   gl.uniform2f(loc.scale,2/c.w,-2/c.h)
+  gl.uniform4f(loc.gaze,c.cyaw,c.syaw,c.cpitch,c.spitch)
+  gl.uniform1f(loc.focal,c.focal)
   gl.uniform1f(loc.time,t)
   gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
  }
@@ -198,13 +206,19 @@ function software(canvas){
   if(previous&&previous.scene===s&&absDiff(c,previous)<.22)return
   previous={...c,scene:s}
   function absDiff(a,b){
-   return Math.abs(a.cx-b.cx)+Math.abs(a.cy-b.cy)+Math.abs(a.z-b.z)*80+Math.abs(a.w-b.w)+Math.abs(a.x-b.x)*.14+Math.abs(a.y-b.y)*.14
+   return Math.abs(a.cx-b.cx)+Math.abs(a.cy-b.cy)+Math.abs(a.z-b.z)*80+Math.abs(a.w-b.w)+Math.abs(a.x-b.x)*.14+Math.abs(a.y-b.y)*.14+(Math.abs(a.yaw-b.yaw)+Math.abs(a.pitch-b.pitch))*a.focal
   }
   const dest=new Uint32Array(img.data.buffer),n=10,nx=Math.ceil(w/n)+1
   const mesh=new Float32Array(nx*(Math.ceil(h/n)+1)*2)
   const ca=cos(c.roll),sa=sin(c.roll)
   for(let j=0;j<=Math.ceil(h/n);j++)for(let i=0;i<nx;i++){
    let x=(i*n/w-.5)*c.w,y=(j*n/h-.5)*c.h
+   // Undo head rotation (pitch, then yaw) before casting the terrain ray.
+   x/=c.focal;y/=c.focal
+   const z0=c.cpitch-c.spitch*y
+   y=c.cpitch*y+c.spitch
+   const z1=c.cyaw*z0-c.syaw*x
+   x=(c.cyaw*x+c.syaw*z0)*c.focal/z1;y*=c.focal/z1
    let dx=ca*x-sa*y+c.cx-c.ox,dy=sa*x+ca*y+c.cy-c.oy
    let u=c.ox+dx*(1-c.z*.103)+c.x*.103,v=c.oy+dy*(1-c.z*.103)+c.y*.103
    // Solve the intersection of this ray with the height field. Use the
@@ -264,7 +278,18 @@ export function camera(s,state,aspect,t){
  // Limit the frustum to the photographed area, even when panning at a corner.
  const X=clamp(baseX+state.panX+sin(step)*walk*1.72,w/2+13,1523-w/2)
  const Y=clamp(baseY+state.panY+sin(step*2)*walk*.94,h/2+13,857-h/2)
- return {x,y,z,roll,cx:X,cy:Y,ox,oy,w,h,panX:X-baseX,panY:Y-baseY}
+ // Reserve photo margins at the outer edges instead of exposing empty pixels.
+ const focal=h*1.14
+ const margin=focal+(w*w+h*h)/(4*focal)
+ const yaw=clamp(state.yaw||0,-atan((X-w/2-13)/margin),atan((1523-X-w/2)/margin))
+ const pitch=clamp(state.pitch||0,-atan((Y-h/2-13)/margin),atan((857-Y-h/2)/margin))
+ return {x,y,z,roll,cx:X,cy:Y,ox,oy,w,h,panX:X-baseX,panY:Y-baseY,focal,
+  yaw,pitch,cyaw:cos(yaw),syaw:sin(yaw),cpitch:cos(pitch),spitch:sin(pitch)}
+}
+function placeInView(x,y,c){
+ const u=x/c.focal,v=y/c.focal,z=c.cyaw+c.syaw*u
+ const depth=c.cpitch*z+c.spitch*v
+ return [(c.cyaw*u-c.syaw)*c.focal/depth,(c.cpitch*v-c.spitch*z)*c.focal/depth]
 }
 function ambientLayer(canvas){
  const g=canvas.getContext('2d')
@@ -280,7 +305,8 @@ function ambientLayer(canvas){
     const d=sample(scene,Math.round(u*168/1536),Math.round(v*96/870))[0]
     const dep=1-d*c.z,px=(u-c.ox-c.x*d)/dep+c.ox-c.cx,py=(v-c.oy-c.y*d)/dep+c.oy-c.cy
     const radius=r*scale/dep
-    g.setTransform(radius,0,0,radius,W/2+px*scale,H/2+py*scale)
+    const [x,y]=placeInView(px,py,c)
+    g.setTransform(radius,0,0,radius,W/2+x*scale,H/2+y*scale)
     g.globalAlpha=.72+.12*sin(5*t+u)+.078*sin(11*t+v)
     g.fillStyle=halo;g.fillRect(-1,-1,2,2)
    }
@@ -295,7 +321,7 @@ function ambientLayer(canvas){
    if(dep<.9)continue
    const tX=petal?((n%2>1?-1:1)*(-2.2+age*.51+.33*sin(n+age*1.9))+(a-.5)*3):(a*12-6+.33*sin(.59*t+n))
    const tY=petal?(-2.6+age*.64+.07*cos(n+3.1*age)):(age*.45-3.15+.23*cos(t*.56+n))
-   const x=(tX*1040-c.x)/dep+c.ox-c.cx,y=(tY*1040-c.y)/dep+c.oy-c.cy
+   const [x,y]=placeInView((tX*1040-c.x)/dep+c.ox-c.cx,(tY*1040-c.y)/dep+c.oy-c.cy,c)
    if(Math.abs(x)>c.w*.55||Math.abs(y)>c.h*.56)continue
    const alpha=ease((dep-.9)*1.3)*ease(age)*ease(life-age)
    const size=clamp((petal?16.5:3.8)*scale/dep,.65,petal?28:3.7)
@@ -346,4 +372,3 @@ export function createPainter(){
   return cam
  }
 }
-
