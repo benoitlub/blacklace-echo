@@ -84,7 +84,8 @@ try {
     await maxPeople.locator('option[value="marty"]').waitFor({state:'attached'});
     payload=feed(12,0,'sator');
     await page.evaluate(()=>window.blacklaceImmersion.navigate('coastal-walk/#sator'));
-    await scene.locator('#enter').click();
+    await scene.locator('#world[data-scene="sator"]').waitFor();
+    assert.equal(await scene.locator('#enter').count(),0,'SATOR est accessible sans rideau');
     const coastal=scene.locator('.bl-inline-static');
     const coastalPeople=coastal.getByRole('combobox',{name:'Avec qui parler'});
     await coastalPeople.selectOption('slobodane');

@@ -115,10 +115,8 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 
 .bl-inline-static-page{height:100dvh}
 .bl-inline-static-page>:is(#stage,#port,main.bl-inline-scene){height:auto;min-height:0}
-.bl-inline-static-page:has(#stage #enter:not([hidden])) > .bl-inline-conversation,
 .bl-inline-static-page:has(#port:not([data-phase=explore])) > .bl-inline-conversation,
 .bl-inline-actions:empty{display:none!important}
 @media(max-width:559px){
- .bl-inline-static-page[data-island-embedded=true]:has(#enter:not([hidden])),
  .bl-inline-static-page[data-island-embedded=true]:has(#port:not([data-phase=explore])){--bl-inline-shell-clearance:0px}
 }
