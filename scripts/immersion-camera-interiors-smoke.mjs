@@ -152,9 +152,10 @@ try {
         return Array.from(doc.querySelectorAll('.max-plane')).some(el => doc.defaultView.getComputedStyle(el).transform !== 'matrix(1, 0, 0, 1, 0, 0)');
       });
     }
-    await frame.getByRole('button', { name: 'Cocktails' }).click();
-    await frame.getByRole('button', { name: 'La Violette de Feuch' }).click();
-    await frame.getByRole('button', { name: 'Boire' }).click();
+    await frame.getByRole('button', { name: 'Cocktails', exact: true }).click();
+    const menu = frame.locator('.max-hologram');
+    await menu.getByRole('button', { name: 'La Violette de Feuch', exact: true }).click();
+    await menu.getByRole('button', { name: 'Boire' }).click();
     // The full-screen tint is replaced by local scene artwork that fades in.
     const vision = frame.locator('.bl-wood-life[data-perception="normal"]');
     await vision.waitFor();
