@@ -1,4 +1,4 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=rotas-return-1'
 import {startSound,toggle,step,environment,chime} from './son.js'
 const $=id=>document.getElementById(id)
 const {PI,abs,sin,cos,min,max,exp}=Math
@@ -6,6 +6,8 @@ const paint=createPainter(),stage=$('stage'),view=$('view'),guide=$('guide')
 const css=document.body.classList
 const params=new URLSearchParams(location.search)
 const entry=Math.max(0,paths.findIndex(s=>s.id===params.get('depart')))
+const initialView=0, returnView=paths.findIndex(s=>s.id==='lantern-return')
+const rotasPort='../port/'
 let host
 try{if(parent!==window&&parent.blacklaceImmersion)host=parent}catch{}
 if(host){
@@ -47,7 +49,9 @@ function setMode(m){
  $('hud').hidden=m!=='walk'
  $('fork').hidden=m!=='fork'
  $('place').textContent=paths[index].name
- $('trail').href='../coastal-walk/#'+paths[index].id
+ $('trail').href='../coastal-walk/#'+(index===returnView?'lantern-path':paths[index].id)
+ $('turn').hidden=m!=='walk'||(index!==initialView&&index!==returnView)
+ $('turn').textContent=index===returnView?'↶ Revenir vers les lanternes':'↶ Demi-tour vers Rotas'
  stage.dataset.scene=paths[index].id
  document.title='Blacklace Island · '+paths[index].name
  wake()
@@ -83,6 +87,7 @@ function toggleWalk(){
 }
 $('start').onclick=toggleWalk
 $('auto').onclick=toggleWalk
+$('turn').onclick=()=>travel(index===returnView?initialView:returnView,false)
 $('son').onclick=()=>{
  const enabled=toggle()
  label('son',enabled?'speaker':'muted',enabled?'Couper le son':'Activer le son')
@@ -141,9 +146,21 @@ function fork(){
  halt();setMode('fork')
  $('note').classList.remove('visible')
  $('choices').replaceChildren()
+ if(index===returnView){
+  const port=document.createElement('a')
+  port.href=rotasPort
+  port.textContent='Entrer au port de Rotas'
+  $('choices').append(port)
+ }
+ if(index===initialView){
+  const turn=document.createElement('button')
+  turn.textContent='↶ Demi-tour vers Rotas'
+  turn.onclick=()=>travel(returnView,false)
+  $('choices').append(turn)
+ }
  for(const next of scene.to){
   const btn=document.createElement('button')
-  btn.textContent=paths[next].name
+  btn.textContent=index===returnView?'↶ Revenir vers les lanternes':paths[next].name
   btn.onclick=()=>travel(next,true)
   $('choices').append(btn)
  }
@@ -175,6 +192,7 @@ async function travel(i,walk=false,home=false){
  }finally{changing=false}
 }
 paths.forEach((s,i)=>{
+ if(i===returnView)return // The countershot is a direction, not a sixth stop in the atlas.
  const b=document.createElement('button'),image=new Image()
  image.src=master(s);image.alt='';image.loading='lazy'
  b.append(image,s.name)
@@ -301,3 +319,4 @@ async function initialize(){
  }
 }
 initialize()
+

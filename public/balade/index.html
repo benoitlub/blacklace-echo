@@ -7,7 +7,7 @@
 <title>Blacklace Island · Le chemin des lanternes</title>
 <link rel="icon" href="soleil.svg">
 <link rel="preload" href="../assets/coastal-walk/lantern-path/day/master.webp" as="image">
-<link rel="stylesheet" href="ile.css">
+<link rel="stylesheet" href="ile.css?v=rotas-return-1">
 </head>
 <body class="welcome">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -48,6 +48,7 @@
   </div>
  </section>
  <div class="hud" id="hud" hidden>
+  <button id="turn" class="turn-control" type="button" hidden>↶ Demi-tour vers Rotas</button>
   <div id="position"><span id="place"></span><div class="track"><div id="line"></div></div></div>
   <button id="auto" class="disc" title="Marche automatique" aria-label="Marche automatique"><svg><use href="#play"/></svg></button>
  </div>
@@ -78,6 +79,7 @@
  <div id="exits"><a href="../port/">Retour au port</a><a id="trail" href="../coastal-walk/#lantern-path">Rejoindre le sentier</a></div>
  <button id="home">Revenir au départ</button>
 </dialog>
-<script type="module" src="balade.js"></script>
+<script type="module" src="balade.js?v=rotas-return-1"></script>
 </body>
 </html>
+
