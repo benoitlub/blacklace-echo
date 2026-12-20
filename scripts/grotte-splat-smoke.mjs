@@ -34,8 +34,9 @@ try{
  await view.locator('#controls').waitFor({timeout:30000});
  const readAmber=()=>child.evaluate(()=>{
   const g=window.testGL,w=g.drawingBufferWidth,h=g.drawingBufferHeight;
-  const bytes=new Uint8Array(w*h*4);
-  g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,bytes);
+  const copy=document.createElement('canvas');copy.width=w;copy.height=h;
+  const ctx=copy.getContext('2d',{willReadFrequently:true});ctx.drawImage(g.canvas,0,0);
+  const bytes=ctx.getImageData(0,0,w,h).data;
   let warm=0;
   // Central patch: the distant engraved spiral is blocked at neutral.
   for(let y=Math.floor(h*.25);y<h*.76;y+=2)for(let x=Math.floor(w*.31);x<w*.69;x+=2){
