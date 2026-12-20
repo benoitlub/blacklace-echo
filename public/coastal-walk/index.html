@@ -34,7 +34,8 @@ const gaussianPilot=document.createElement('a');
 gaussianPilot.href='../grotte-splat/';
 gaussianPilot.textContent='Essai 3D de l’alcôve';
 gaussianPilot.hidden=true;
-Object.assign(gaussianPilot.style,{position:'absolute',top:'78px',left:'12px',zIndex:'7',display:'inline-flex',minHeight:'44px',alignItems:'center',padding:'0 12px',border:'1px solid #947454',borderRadius:'8px',color:'#ffe1ad',background:'#17282bee'});
+Object.assign(gaussianPilot.style,{position:'absolute',top:'78px',left:'12px',zIndex:'9',display:'inline-flex',minHeight:'44px',alignItems:'center',padding:'0 12px',border:'1px solid #947454',borderRadius:'8px',color:'#ffe1ad',background:'#17282bee'});
+gaussianPilot.addEventListener('pointerdown',event=>event.stopPropagation());
 stage.append(gaussianPilot);
 
 const filmStops=new Set(['lantern-path','coast','coast-forest','sator','waterfall']);
