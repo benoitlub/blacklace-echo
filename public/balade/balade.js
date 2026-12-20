@@ -1,4 +1,4 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=rotas-return-1'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=film-regard-1'
 import {startSound,toggle,step,environment,chime} from './son.js'
 const $=id=>document.getElementById(id)
 const {PI,abs,sin,cos,min,max,exp}=Math
@@ -15,17 +15,21 @@ if(host){
  $('full').hidden=true
  $('son').hidden=true
 }
+const sharedFace=host?.blacklaceSharedFace
+const reducedLook=matchMedia('(prefers-reduced-motion: reduce)')
 let headX=0,headY=0
-const disconnectFace=host?.blacklaceSharedFace?.subscribe((x,y)=>{
- headX=clamp(x,-1,1)*74
- headY=clamp(y,-1,1)*41
+// The existing island tracker provides two normalized numbers, not camera data.
+const turnInput=n=>Number.isFinite(n)?Math.sign(n)*clamp((abs(n)-.075)/.925):0
+const disconnectFace=sharedFace?.subscribe((x,y)=>{
+ headX=turnInput(x)
+ headY=turnInput(y)
 })
 window.addEventListener('pagehide',e=>{
  if(e.persisted)return
  disconnectFace?.()
  stopTilt()
 })
-const fresh=()=>({f:0,panX:0,panY:0,phase:0,motion:0,intro:0})
+const fresh=()=>({f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0})
 let state=fresh(),scene,index=0,mode='welcome',moving=false,holding=null,keys=new Set()
 let at=0,aimX=0,aimY=0,lastX=0,lastY=0,speed=0,stepCount=0,singleStep=0
 let tout,notice,oldTime,seconds=0,camera,ring=0,helped=false
@@ -96,7 +100,8 @@ $('son').onclick=()=>{
 function center(){
  aimX=aimY=deltaX=deltaY=0
  if(tilt)tilt.base=null
- host?.blacklaceSharedFace?.recenter()
+ headX=headY=0
+ sharedFace?.recenter()
 }
 $('compass').onclick=()=>{center();wake()}
 if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('full').hidden=true
@@ -287,8 +292,14 @@ function tick(now){
  if(index===0&&state.f>.52&&ring===0){ring++;chime(587)}
  if(index===3&&state.f>.46&&ring===0){ring++;chime(261.6)}
  const look=1-exp(-dt*(calm?26:h?.drag?16:6))
- state.panX=mix(state.panX,aimX+deltaX+(tilt||calm?0:headX),look)
- state.panY=mix(state.panY,aimY+deltaY+(tilt||calm?0:headY),look)
+ state.panX=mix(state.panX,aimX+deltaX,look)
+ state.panY=mix(state.panY,aimY+deltaY,look)
+ // Independently rotate the view; head movement never advances the walk or
+ // changes scenes. Tilt and active dragging take priority over the tracker.
+ const faceLook=!tilt&&!h?.drag&&!reducedLook.matches&&sharedFace?.active&&mode==='walk'&&!changing&&!guide.open
+ const turn=1-exp(-dt*8)
+ state.yaw=reducedLook.matches?0:mix(state.yaw,faceLook?headX*PI/36:0,turn)
+ state.pitch=reducedLook.matches?0:mix(state.pitch,faceLook?headY*PI/60:0,turn)
  state.intro=mix(state.intro,mode==='welcome'?1:0,1-exp(-dt*(calm?12:2.55)))
  camera=paint(scene,state,seconds,dt)
  // Unwind panning overshoot at the edge for an immediate return swipe.
