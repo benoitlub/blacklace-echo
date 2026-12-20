@@ -183,9 +183,9 @@ try {
     };
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#furnace'));
     await volcanicImage('furnace');
-    await frame.locator('#next').click();
+    await frame.locator('#forward-marker').click();
     await volcanicImage('volcanic-descent', '/volcanic-descent/day/master.webp');
-    await frame.locator('#next').click();
+    await frame.locator('#forward-marker').click();
     await volcanicImage('celestial-plateau', '/celestial-plateau/day/master.webp');
     await frame.locator('#branch-marker').click();
     await frame.locator('#world[data-scene=observatory]').waitFor();
@@ -202,7 +202,7 @@ try {
       ['volcanic-descent', '/volcanic-descent/day/master.webp'],
       ['furnace'],
     ]) {
-      await frame.locator('#prev').click();
+      await frame.locator('#back-marker').click();
       await volcanicImage(scene, file);
     }
     assert.equal(await page.evaluate(() => window.cameraRequests), 1, 'one camera request in the host');
