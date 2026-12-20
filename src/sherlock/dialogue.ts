@@ -1,3 +1,4 @@
+import { CHARACTER_BIOS } from "./lore";
 import type { EncounterMemory } from "./social-memory";
 
 /** A dialogue proposal is not a canonical event until separately approved and persisted. */
@@ -15,6 +16,9 @@ export function dialogueContext(memory: EncounterMemory, prior: readonly Encount
     cycle: memory.cycle,
     place: memory.place,
     participants: memory.participants,
+    ...(memory.participants.includes("birdy") ? {
+      birdy: CHARACTER_BIOS.birdy.facts.filter(f => f.status === "canon" && !f.visibleTo.length).map(f => f.text),
+    } : {}),
     priorEncounters: prior.filter(item =>
       item.cycle < memory.cycle && item.participants.some(actor => memory.participants.includes(actor))
     ).map(item => ({ cycle: item.cycle, place: item.place, participants: item.participants })),

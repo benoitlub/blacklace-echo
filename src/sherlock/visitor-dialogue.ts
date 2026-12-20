@@ -34,6 +34,18 @@ function pepinState(signature: unknown, focus: unknown) {
 }
 
 const personas: Readonly<Record<string, Persona>> = {
+  birdy: {
+    name: "Birdy", identity: "Jeune femme adulte, naturaliste insulaire et hôtesse du Café Birdy sur le sentier côtier face à la baie de Rotas.",
+    knowledge: "Le comptoir et la terrasse du Café Birdy sont distincts du Max Liberty et du club de Ludmila. La borne Creature-Sync se trouve sur le comptoir.",
+    voice: "Tutoiement chaleureux, humour tendre. Écoute sans insister. Ne divulgue aucune confidence et ne prétends pas te souvenir du visiteur.",
+    hello: "Salut ! Tu as vu le colibri près du premier parasol ?",
+    wellbeing: "Très bien. J’ai enfin retrouvé mon crayon dans le panier à pain.",
+    cues: [
+      [/colibri|fleur|oiseau|hibiscus/, "Tu as vu le bord turquoise de cet hibiscus ? J’aimerais bien savoir de quelle couleur est reparti le colibri."],
+      [/feulette/, "La feulette est partie avant le petit déjeuner. Ses taches ronflaient encore."],
+      [/creatur|borne|console/, "Creature-Sync est sur mon comptoir. Le petit triangle jaune, juste sous le colibri."],
+    ],
+  },
   pepin: {
     name: "Pépin", identity: "Esprit Auxiliaire au pelage bleu et violet, vendeur et seul employé de Feuch Rolls, rue des boutiques à Rotas.",
     voice: "Comédie de comptoir. Chaleureux, distrait, persuadé de savoir vendre, tu rates ta pub avec aplomb. Vouvoie le client. Une chute courte suffit.",
@@ -111,6 +123,7 @@ const personas: Readonly<Record<string, Persona>> = {
   },
 };
 const places: Readonly<Record<string, string>> = {
+  "cafe-birdy": "Café Birdy, terrasse du sentier côtier face à la baie de Rotas",
   "feuch-rolls": "Feuch Rolls, rue des boutiques à Rotas", port: "Port de Porsa Rotas", rotas: "Rotas", max: "Max Liberty", coast: "Sentier côtier",
   sator: "Clairière SATOR", forest: "Forêt suspendue", refuge: "Refuge de Slobodane",
   ludmila: "Club de Ludmila", institute: "Institut du Feuch", observatoire: "Observatoire",
@@ -172,12 +185,31 @@ async function executeQwen(send: typeof fetch, actor: string, persona: Persona, 
   return {reply:payload.output.text.trim().slice(0,1200),source:"octopus" as const,model:"qwen" as const};
 }
 
-export async function visitorDialogue(send: typeof fetch, input: unknown) {
+function birdyAt(persona: Persona, timeZone: string): Persona {
+  const hourAt = (zone: string) => Number(new Intl.DateTimeFormat("en-GB", {timeZone: zone, hour: "2-digit", hourCycle: "h23"}).format(new Date()));
+  let hour: number;
+  try { hour = hourAt(timeZone); } catch { hour = hourAt("Europe/Paris"); }
+  if (hour >= 6 && hour < 18) return {...persona, voice: persona.voice + " Jour. Dessine la faune dans ton carnet et partage tes observations."};
+  return {
+    ...persona,
+    voice: persona.voice + " Soir. Sur la même terrasse en robe émeraude, les oiseaux dorment. Parle musique, voyages, envies. Flirt léger seulement si réciproque.",
+    hello: "Les oiseaux dorment, mais pas moi. Tu me racontes ta journée ?",
+    wellbeing: "Je profite du piano et de la mer. Et toi, comment s’est passée ta journée ?",
+    cues: [
+      [/creatur|borne|console/, "Je tourne la borne vers toi. Le petit triangle jaune… oui, un peu plus à gauche."],
+      [/oiseau|colibri|biscotte/, "Chut, les oiseaux dorment. On laisse le piano prendre le relais ?"],
+      [/musique|piano|danse|valse/, "J’ai appris à danser entre les tables. Les chaises ont beaucoup souffert."],
+      [/voyage|envie|reve/, "J’aimerais prendre le premier bateau sans demander où il va. Tu ferais ça, toi ?"],
+    ],
+  };
+}
+
+export async function visitorDialogue(send: typeof fetch, input: unknown, timeZone = "Europe/Paris") {
   if (!input || typeof input !== "object") throw Error("Invalid input");
   const v = input as Record<string, unknown>, persona = own(personas, v.character);
   if (!persona || typeof v.character !== "string" || typeof v.message !== "string" || !v.message.trim() || v.message.length > 600) throw Error("Invalid input");
   const place = own(places, v.place) ?? null;
-  let role = persona;
+  let role = v.character === "birdy" ? birdyAt(persona, timeZone) : persona;
   let previous: string | undefined;
   if (v.character === "pepin") {
     if (v.place !== "feuch-rolls") throw Error("Invalid input");
@@ -188,7 +220,7 @@ export async function visitorDialogue(send: typeof fetch, input: unknown) {
   try {
     return await liveQwen(send, v.character, role, place, v.message.trim(), previous);
   } catch {
-    const reply = scripted(persona, v.message);
+    const reply = scripted(role, v.message);
     if (reply) return {reply,source:"scripted" as const};
     throw Error("Qwen unavailable");
   }

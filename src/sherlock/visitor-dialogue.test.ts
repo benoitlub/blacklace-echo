@@ -90,3 +90,16 @@ describe("Pépin at the Feuch Rolls counter", () => {
   await expect(visitorDialogue(send,{...visit,signature:"112111122",message:"Combien ?"})).resolves.toEqual({source:"scripted",reply:expect.stringContaining("offert")});
  });
 });
+
+it("keeps Birdy at her café and derives the tone from island time", async()=>{
+ vi.useFakeTimers();
+ try {
+  const offline=async()=>new Response(null,{status:503});
+  const visit={character:"birdy",place:"cafe-birdy",message:"Bonjour",hour:12};
+  vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+  expect((await visitorDialogue(offline,visit)).reply).toContain("colibri");
+  vi.setSystemTime(new Date("2026-12-20T22:00:00Z"));
+  expect((await visitorDialogue(offline,visit)).reply).toContain("dorment");
+  expect((await visitorDialogue(offline,{...visit,message:"Une valse ?"})).reply).toContain("danser");
+ } finally { vi.useRealTimers(); }
+});

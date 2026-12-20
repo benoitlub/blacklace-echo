@@ -3,6 +3,7 @@
  * Kept separate from Sherlock S-001's nine-node simulation graph.
  */
 export const LOCATION_IDENTITIES = [
+  { id: "cafe-birdy", name: "Café Birdy", aliases: ["Cafe Birdy"], worldCorePlaceId: null },
   { id: "max", name: "Max Liberty", aliases: ["Bar de la plage"], worldCorePlaceId: "max" },
   { id: "seawall", name: "Digue et peintures de Marty", aliases: ["Route côtière"], worldCorePlaceId: null },
   { id: "sator", name: "Dolmens SATOR", aliases: ["Clairière SATOR"], worldCorePlaceId: "sator" },
