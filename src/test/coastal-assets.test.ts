@@ -21,8 +21,13 @@ describe('coastal scene resources', () => {
     expect(coastalAssets['lantern-path']).toEqual({ day: { master: 'master.webp' } });
   });
 
+  it('uses only the reviewed day masters for the volcanic connection', () => {
+    expect(coastalAssets['volcanic-descent']).toEqual({ day: { master: 'master.webp' } });
+    expect(coastalAssets['celestial-plateau']).toEqual({ day: { master: 'master.webp' } });
+  });
+
   it('does not request unproduced scenes', () => {
-    for (const missing of ['observatory', 'celestial-plateau', 'brumeux-library', 'underwater-cave']) {
+    for (const missing of ['observatory', 'brumeux-library', 'underwater-cave']) {
       expect(Object.prototype.hasOwnProperty.call(coastalAssets, missing)).toBe(false);
     }
   });
