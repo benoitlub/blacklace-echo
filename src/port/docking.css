@@ -15,7 +15,7 @@
 }
 #port[data-phase="quay"] {--boat-shift:9;--landing-lift:2.7}
 #port:is([data-phase="berth"],[data-phase="step"],[data-phase="walking"],[data-phase="dock"],[data-phase="kiosk"]) .start {display:none}
-#port:is([data-phase="berth"],[data-phase="step"],[data-phase="walking"]) .topbar .skip-intro {display:inline-flex}
+#port:is([data-phase="berth"],[data-phase="step"],[data-phase="walking"]) .topbar .skip-intro {display:inline-flex!important}
 #port #landing-status {
   position:absolute;z-index:10;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;
   translate:-50% 0;width:max-content;max-width:90%;pointer-events:none;
@@ -29,8 +29,8 @@
 }
 #port:is([data-phase="dock"],[data-phase="kiosk"]) #dock-path {display:flex}
 #port #dock-path .pill {min-height:44px;background:#071824e0}
-#port #dock-path :is(#walk-to-mj,#ring-mj,#leave-kiosk) {display:none}
-#port[data-phase="dock"] #walk-to-mj,#port[data-phase="kiosk"] :is(#ring-mj,#leave-kiosk) {display:inline-flex}
+#port #dock-path :is(#walk-to-mj,#leave-kiosk) {display:none}
+#port[data-phase="dock"] #walk-to-mj,#port[data-phase="kiosk"] #leave-kiosk {display:inline-flex}
 #port [data-place="marie-jeanne"] {--x:26%;--y:68%;--depth:1.5;padding:7px 10px;min-height:44px}
 #port [data-place="marie-jeanne"] strong {font:650 .75rem system-ui;letter-spacing:0}
 #port .mj-facade {
@@ -48,10 +48,20 @@
 #port[data-night="true"] .mj-window {background:radial-gradient(ellipse at 32% 64%,#e0ad5f,#655444 76%);box-shadow:0 0 24px #d2a35a56}
 #port[data-phase="welcome"] .welcome {position:absolute;top:auto;bottom:calc(9px + env(safe-area-inset-bottom));z-index:12;max-height:45%;overflow:auto;background:#0a1e2be8;}
 #port[data-phase="welcome"] .welcome .portrait {margin-top:0;align-self:center;max-height:min(20vh,95px)}
-@media(max-width:650px){#port [data-place="marie-jeanne"]{--x:23%;--y:67%;max-width:112px}#port #dock-path{gap:6px}#port .topbar .skip-intro{white-space:normal;line-height:1.1}}
+@media(max-width:650px){#port [data-place="marie-jeanne"]{--x:23%;--y:77%;max-width:112px}#port #dock-path{gap:6px}#port .topbar .skip-intro{white-space:normal;line-height:1.1}}
 @media(max-height:470px){#port .mj-facade{bottom:27%}}
 @media(prefers-reduced-motion:reduce) {
   #port .landing-foreground,#port .water {display:none!important}
   #port .landscape,#port .depth {translate:none!important;scale:1!important;transition:none!important}
   #port .fog {animation:none!important}
 }
+
+#port .mj-bell-anchor {
+  display:none;position:absolute;z-index:7;left:calc(50% + clamp(58px,11vw,124px));
+  bottom:calc(22% + clamp(44px,12vh,102px));translate:-50% 12%;
+  width:44px;height:44px;place-items:center;
+  border:1px solid #d5ab60;border-radius:50%;background:#34261a;color:#ffdd91;
+  box-shadow:0 3px 11px #1c160ecc,inset 0 0 7px #c7844860;
+}
+#port[data-phase="kiosk"] .mj-bell-anchor {display:grid}
+@media(max-height:470px){#port .mj-bell-anchor{bottom:calc(27% + clamp(44px,12vh,102px))}}

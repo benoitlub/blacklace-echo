@@ -37,6 +37,9 @@ try {
     assert.equal(await scene.locator('.port-tools, #face-toggle, #tracking-toggle, #recenter, .lowerbar').count(), 0);
     assert.equal(await scene.getByRole('link', {name:'Carte secondaire'}).count(), 0);
     assert.equal(await scene.getByRole('link', {name:'Balade ciné'}).isVisible(), true);
+    await scene.getByRole('button',{name:'Guérite de Marie-Jeanne'}).tap();
+    await scene.getByRole('button',{name:'Sonner à la guérite'}).waitFor();
+    await scene.locator('#explore').tap();
     await scene.locator('[data-place="rotas"]').tap();
     await scene.locator('.rotas-visit').waitFor();
     await page.goto(base + 'port/');
