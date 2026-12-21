@@ -23,16 +23,21 @@ try {
     const page = await context.newPage();
     const check = async(panel) => {
       await panel.waitFor();
-      const bounds = await panel.boundingBox();
-      const scene = await panel.locator('xpath=preceding-sibling::*[contains(concat(" ", normalize-space(@class), " "), " bl-inline-scene ")][1]').boundingBox();
+      const input = panel.getByRole('textbox',{name:'Votre message'});
+      await input.waitFor();
+      // The async resident feed can resize the row. Read every rectangle in
+      // the same layout snapshot instead of mixing pre/post-composer states.
+      const {bounds,scene,field,position} = await panel.evaluate(panel=>{
+        const rect=el=>{const r=el?.getBoundingClientRect();return r&&{y:r.y,height:r.height};};
+        let scene=panel.previousElementSibling;
+        while(scene&&!scene.classList.contains('bl-inline-scene'))scene=scene.previousElementSibling;
+        return {bounds:rect(panel),scene:rect(scene),field:rect(panel.querySelector('input[aria-label="Votre message"],textarea[aria-label="Votre message"]')),position:getComputedStyle(panel).position};
+      });
       assert.ok(scene && scene.y+scene.height <= bounds.y+1,'scene and dialogue must not overlap');
       assert.ok(bounds.y >= height * .53, JSON.stringify(bounds));
       assert.ok(height-bounds.y-bounds.height <= 3, JSON.stringify(bounds));
-      assert.equal(await panel.evaluate(e=>['absolute','fixed'].includes(getComputedStyle(e).position)),false,'dialogue is an ordinary layout row');
-      const input = panel.getByRole('textbox',{name:'Votre message'});
-      await input.waitFor();
-      const field = await input.boundingBox();
-      assert.ok(field.y >= bounds.y && field.y+field.height <= bounds.y+bounds.height, 'composer stays in view');
+      assert.equal(['absolute','fixed'].includes(position),false,'dialogue is an ordinary layout row');
+      assert.ok(field && field.y >= bounds.y && field.y+field.height <= bounds.y+bounds.height, 'composer stays in view');
     };
     await page.goto(base+'map?place=rotas');
     const rotas=page.getByRole('region',{name:'Dialogue du lieu'});
