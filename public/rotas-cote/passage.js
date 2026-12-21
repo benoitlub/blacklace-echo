@@ -2,10 +2,21 @@ import {createPainter,clamp} from '../balade/paysage.js?v=masters-nuit-1';
 import {startSound,step} from '../balade/son.js?v=marche-continue-1';
 
 const rotas='../map?place=rotas&room=cote', coast='../coastal-walk/#coast';
+const duration=14;
 const returnTrip=new URLSearchParams(location.search).get('sens')==='retour';
 const route=returnTrip
  ? {id:'rotas-retour',name:'Retour vers Rotas',keys:[[728,566],[775,530],[827,465],[868,421],[880,394]],z:3.35,index:5,sea:.89,birds:.83,end:rotas}
  : {id:'rotas-maisons',name:'Les dernières maisons de Rotas',keys:[[766,572],[786,560],[837,512],[914,475],[968,416]],z:3.26,index:1,sea:.75,birds:.75,end:coast};
+const segment=new URLSearchParams(location.search).get('segment');
+const bay=new Image();
+bay.src='bay/master.webp';
+bay.decode().then(()=>{
+  if(returnTrip && segment!=='maisons'){location.replace('overlook.html?sens=retour');return;}
+  if(!returnTrip){
+    end.href='overlook.html';
+    end.textContent='Découvrir la baie →';
+  }
+}).catch(()=>{});
 const image=document.querySelector('#paysage-fixe'), stage=document.querySelector('#promenade');
 const pause=document.querySelector('#pause'), end=document.querySelector('#sortie'), turn=document.querySelector('#demi-tour');
 stage.dataset.route=returnTrip?'retour':'aller';
@@ -43,7 +54,7 @@ function draw(t){
 function advance(t){
   raf=0;
   const dt=last===undefined?0:Math.min(.2,(t-last)/1000);last=t;
-  position.f=clamp(position.f+dt/8);position.phase=position.f*8*Math.PI*1.68;
+  position.f=clamp(position.f+dt/duration);position.phase=position.f*duration*Math.PI*1.68;
   position.motion=clamp(Math.min(position.f,1-position.f)*14);
   if(position.phase>footfalls*Math.PI+.49){footfalls++;if(host?.blacklaceSharedAudio?.createSceneBus)step();}
   draw(t);
@@ -63,6 +74,7 @@ function sync(){
 pause.onclick=()=>{stopped=!stopped;sync();};
 stage.addEventListener('pointermove',e=>{
   if(e.target.closest?.('nav,button'))return;
+  if(e.pointerType!=='mouse' && e.buttons===0)return;
   xn=2*e.clientX/stage.clientWidth-1;yn=2*e.clientY/stage.clientHeight-1;
   if(stopped||endOfWalk)draw(0);
 });
@@ -84,3 +96,4 @@ image.decode().then(()=>{
     active=false;sync();
   }
 }).catch(()=>{});
+
