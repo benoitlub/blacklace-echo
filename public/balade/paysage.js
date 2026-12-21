@@ -16,11 +16,14 @@ export const paths=[
 export const sidePaths=[
  {id:'mangrove-inner',time:11,sea:.02,birds:1.05,keys:[[763,644],[768,603],[775,552],[780,502],[786,460]],z:2.08},
  {id:'sator-hidden',time:10,sea:0,birds:1.26,keys:[[765,611],[766,571],[768,522],[770,476],[780,432]],z:1.86},
+ {id:'moscovium-terraces',time:8,sea:.04,birds:.68,stableGeometry:true,keys:[[775,629],[768,591],[744,540],[719,500],[700,458]],z:2.28},
+ {id:'moscovium-lower',assetId:'moscovium-terraces',time:7,sea:.03,birds:.65,stableGeometry:true,keys:[[811,650],[827,626],[863,593],[890,548],[899,510]],z:1.75},
+ {id:'moscovium-return',time:8,sea:.2,birds:.68,stableGeometry:true,keys:[[767,625],[777,582],[790,535],[799,490],[805,449]],z:2.13},
 ]
 export const master = (s,phase='day') => new URL(
  s.id==='lantern-return'&&phase==='night'
   ? '../assets/petit-port-rotas/provisoire/quai-nuit.webp'
-  : '../assets/coastal-walk/'+s.id+'/'+phase+'/master.webp',
+  : '../assets/coastal-walk/'+(s.assetId??s.id)+'/'+phase+'/master.webp',
  import.meta.url
 ).href
 const loaded=new Map()

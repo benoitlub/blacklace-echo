@@ -25,3 +25,16 @@ test('the coast has a separate route back to Rotas through the houses',()=>{
  assert.equal(entry.side.hidden,false);
  assert.equal(entry.back.href,undefined,'Existing backward direction remains untouched');
 });
+
+test('the mushroom garden has a loop through terraces and a different return',()=>{
+ const garden=paint('mushroom-garden'),terraces=paint('moscovium-terraces');
+ const lower=paint('moscovium-lower'),back=paint('moscovium-return');
+ assert.equal(garden.side.href,'#moscovium-terraces');
+ assert.equal(terraces.forward.href,'#moscovium-lower');
+ assert.equal(terraces.back.href,'#moscovium-return');
+ assert.equal(lower.back.href,'#moscovium-terraces');
+ assert.equal(lower.forward.href,'#moscovium-return');
+ assert.equal(back.forward.href,'#mushroom-garden');
+ assert.equal(back.back.href,'#moscovium-lower');
+ assert.equal(garden.forward.href,undefined,'Existing Plateau and Lantern directions remain untouched');
+});

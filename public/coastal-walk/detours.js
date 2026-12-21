@@ -1,10 +1,26 @@
 // Branches are discoverable from the scenery, not from the main route's index.
 export const branchPlaces = {
+  'moscovium-terraces': {title:'Les terrasses de moscovium',from:'mushroom-garden',atmosphere:'mushroom-garden'},
+  'moscovium-lower': {title:'La terrasse basse',from:'mushroom-garden',atmosphere:'mushroom-garden'},
+  'moscovium-return': {title:'Entre la mer et le volcan',from:'mushroom-garden',atmosphere:'mushroom-garden'},
   'mangrove-inner': {title:'Sous les palétuviers',from:'mangrove',atmosphere:'mangrove'},
   'sator-hidden': {title:'Clairière du second cercle',from:'sator',atmosphere:'sator'},
 };
 const fork = {
   coast: {side:['../rotas-cote/?sens=retour','Vers Rotas par les maisons',24,57]},
+  'mushroom-garden': {side:['moscovium-terraces','Sous les racines',74,43]},
+  'moscovium-terraces': {
+    next:['moscovium-lower','Vers les reflets',43,52],
+    back:['moscovium-return','Suivre les chapeaux blancs',70,74],
+  },
+  'moscovium-lower': {
+    next:['moscovium-return','Remonter',49,44],
+    back:['moscovium-terraces','Terrasse haute',29,76],
+  },
+  'moscovium-return': {
+    next:['mushroom-garden','Retrouver le jardin',49,48],
+    back:['moscovium-lower','Redescendre',71,74],
+  },
   mangrove: {side:['mangrove-inner','Sous les racines',41,53]},
   'mangrove-inner': {
     back:['mangrove','Retrouver la passerelle',22,55],
