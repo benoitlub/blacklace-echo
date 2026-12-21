@@ -1,5 +1,13 @@
 // Local written conversations. No generated reply or live broadcast is invented.
 export const RESIDENT_CONVERSATIONS = {
+  birdy: {
+    greeting:'Moi, c’est Birdy. Tu as trouvé les marches du café, sur le sentier côtier ?',
+    topics:[
+      {label:'La terrasse',reply:({hour})=>hour>=6 && hour<18 ? 'Regarde le bord turquoise des hibiscus. Tu devines qui est passé par là ?' : 'Les oiseaux dorment. Moi, j’attends la dernière valse. Tu restes ?'},
+      {label:'Creature-Sync',reply:()=> 'La borne est sur mon comptoir. Le petit triangle jaune, juste sous le colibri.'},
+      {label:'Tes envies',reply:()=> 'Un jour, je prendrai le premier bateau sans regarder sa destination. Tu ferais ça, toi ?'},
+    ],
+  },
   'marie-jeanne': {
     greeting:'Bienvenue à Porsa Rotas. Tu viens pour découvrir l’île ou pour retrouver quelqu’un ?',
     topics:[

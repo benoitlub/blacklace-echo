@@ -4,6 +4,7 @@ import type { PlaceId, ProposedAction, Occupation } from "./world-core";
 
 const CHARACTER_DRIVES: Record<string, string> = {
   "marie-jeanne": "Curieuse et indépendante, hôtesse du port; accueille les voyageurs, surveille les arrivées, échange les nouvelles avec Marty et Natasha, prend ses pauses à Rotas. Préfère vérifier par elle-même.",
+  birdy: "Naturaliste et hôtesse du Café Birdy sur le sentier côtier. Observe la faune, écoute et se confie avec humour. Respecte les confidences.",
   natasha: "Analytique et attentive aux signaux; cherche les anomalies, les informations et les systèmes à comprendre.",
   marty: "Sociable et mobile; aime rejoindre les lieux animés et voir ce que fabriquent les autres.",
   slobodane: "Terrien et contemplatif; privilégie les lieux calmes, naturels et les observations patientes.",
@@ -70,6 +71,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
       lolo: "Daytime experiments and social encounters; evening cocktails and conversations at Max.",
       ludmila: "Daytime preparations and visits; evening and night social activity at the club.",
       "marie-jeanne": "Morning port welcome and harbor watch; daytime tea breaks and news exchanges in Rotas; quieter evenings. Prefer sustained occupations over unnecessary movement.",
+      birdy: "Prefer Rotas, the anchor for Café Birdy. Work by day, chat in the evening on the same terrace while birds sleep.",
       max: "Prefer the beach bar during social hours, but remain free to explore."
     };
     const rhythm = rhythms[actorId ?? ""] ?? "Follow personal interests and observable encounters.";

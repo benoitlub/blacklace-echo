@@ -13,6 +13,7 @@ export type KnowledgeContext = { characterId: string; facts: LoreEntry[]; source
 
 const notion = (id: string) => `https://app.notion.com/p/${id}`;
 const source = {
+  birdy: notion("43c391197253813399ccd4526d926cb9"),
   grimoire: notion("362391197253812db60bf777a6467d51"),
   natasha: notion("2d1391197253809eb0ccff665d0ff528"),
   marty: notion("35b391197253804d9c4df7fee6497b03"),
@@ -25,6 +26,11 @@ const fact = (id: string, text: string, subjectIds: string[], sourceUrl: string,
 
 /** Curated seed, NOT a full import of Notion. Drafts stay explicitly marked. */
 export const CHARACTER_BIOS: Readonly<Record<string, CharacterBio>> = {
+  birdy: { id: "birdy", name: "Birdy", sourceUrl: source.birdy, facts: [
+    fact("birdy.role", "Jeune naturaliste insulaire et hôtesse du Café Birdy, sur le sentier côtier face à la baie de Rotas.", ["birdy"], source.birdy, "Birdy"),
+    fact("birdy.day", "Le jour, elle dessine la faune, observe les colibris et présente Creature-Sync au comptoir.", ["birdy"], source.birdy, "Birdy"),
+    fact("birdy.night", "Le soir, les oiseaux dorment. Sur la même terrasse, Birdy en robe émeraude parle de musique, de voyages et de ses envies.", ["birdy"], source.birdy, "Birdy"),
+  ] },
   natasha: { id: "natasha", name: "Natasha", sourceUrl: source.natasha, facts: [
     fact("natasha.role", "Influenceuse, streameuse et passerelle entre visiteurs et zones de l'île.", ["natasha"], source.natasha, "Natasha"),
     fact("natasha.signals", "Diffuse depuis Rotas des streams nocturnes, podcasts et alertes de glitches.", ["natasha"], source.natasha, "Natasha"),
