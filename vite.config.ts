@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { execFileSync } from "node:child_process";
 import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
@@ -18,6 +19,12 @@ export default defineConfig(({ mode }) => ({
   },
 
   plugins: [
+    { name: "rotas-bubble-assets", generateBundle() {
+      const faces = ["east.jpg","west.jpg","ceiling.jpg","floor.jpg","south.jpg","north.jpg"];
+      const archive = path.resolve(__dirname,"assets-source/rotas-bubble-faces.zip");
+      for (const face of faces) this.emitFile({type:"asset",fileName:"metaverse/bubbles/rotas/"+face,source:execFileSync("unzip",["-p",archive,face])});
+      this.emitFile({type:"asset",fileName:"metaverse/bubbles/rotas/manifest.json",source:JSON.stringify({faces,status:"candidate",night:true})});
+    } },
     {
       name: "blacklace-public-sherlock-config",
       generateBundle() {
