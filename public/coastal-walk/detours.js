@@ -4,6 +4,7 @@ export const branchPlaces = {
   'sator-hidden': {title:'Clairière du second cercle',from:'sator',atmosphere:'sator'},
 };
 const fork = {
+  coast: {side:['../rotas-cote/?sens=retour','Vers Rotas par les maisons',24,57]},
   mangrove: {side:['mangrove-inner','Sous les racines',41,53]},
   'mangrove-inner': {
     back:['mangrove','Retrouver la passerelle',22,55],
@@ -20,7 +21,7 @@ export function applyCoastDetour(id,{prev,next,back,forward,side}){
   if(!route)return;
   const setMarker=(marker, [key,label,x,y])=>{
     marker.hidden=false;
-    marker.href='#'+key;
+    marker.href=key==='../rotas-cote/?sens=retour'?key:'#'+key;
     const span=marker.querySelector('span')??marker;
     span.textContent=label;
     marker.style.left=x+'%';
