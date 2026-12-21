@@ -38,28 +38,28 @@ export function readNatashaLoft(payload) {
   return {status:'here',place:null,story:null};
 }
 
-export function mountNatashaLoft(root, {endpoint, read, interval=15000} = {}) {
+export function mountNatashaLoft(root, {endpoint, read, interval=15000, onPose} = {}) {
   const presence=root.querySelector('[data-loft-presence]');
   const choices=root.querySelector('[data-loft-choices]');
   const line=root.querySelector('[data-loft-line]');
-  const portrait=root.querySelector('[data-loft-portrait]');
   const labels={unknown:'Le signal de Sherlock ne permet pas de localiser Natasha.',
     around:'Sherlock situe Natasha à Rotas, mais ne la confirme pas au loft.',
     away:'Natasha n’est pas au loft.',
     busy:'Natasha est au loft, mais elle n’est pas disponible.',
     here:'Natasha est au studio.'};
-  let status='unknown', current=unverified(), generation=0, controller, timeout, timer, destroyed=false;
+  let status='unknown', pose='notes', current=unverified(), generation=0, controller, timeout, timer, destroyed=false;
   function show(next) {
     if (destroyed) return;
-    if(next.status!==status || next.story!==current.story) line.textContent='';
+    if(next.status!==status || next.story!==current.story){line.textContent='';pose='notes';}
     current=next;status=next.status;root.dataset.presence=status;
     presence.textContent=status==='away'&&next.place?`${labels.away} Sherlock la situe ${at(next.place)}.`:labels[status];
-    choices.hidden=status!=='here'; if(portrait)portrait.hidden=status!=='here';
+    choices.hidden=status!=='here'; onPose?.(status,status==='busy'?'notes':pose);
     if(status==='here'&&!line.textContent)line.textContent='J’allais enregistrer. Tu veux les nouvelles ou on parle micro ?';
   }
   const reply=event=>{
     const action=event.target.closest('button[data-loft-topic]')?.dataset.loftTopic;
     if(status!=='here'||!action)return;
+    pose=action==='news'?'accueil':'micro'; onPose?.(status,pose);
     line.textContent=action==='news'?
       current.story||'Sherlock n’a rien de récent à confirmer. Je ne vais pas fabriquer un scoop.' :
       'Le micro est presque prêt. J’hésite entre un reportage sérieux et une chronique sur les mouettes.';

@@ -1,36 +1,22 @@
 <!doctype html>
 <html lang="fr"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Loft de Natasha · Rotas</title>
-<style>
-:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#142b31;color:#f8ecd0}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 68% 32%,#4b3533 2%,transparent 34%),radial-gradient(ellipse at 28% 42%,#30555a,#142b31 60%);display:flex;flex-direction:column;justify-content:space-between}
-header{padding:1rem clamp(1rem,5vw,4rem);display:flex;justify-content:space-between;align-items:center;gap:1em}
-header p{margin:0;letter-spacing:.13em;font-size:.75rem;color:#dfc795}
-header a{color:inherit;text-underline-offset:.2em}
-main{width:min(100%,42rem);margin-inline:auto;padding:1rem clamp(1rem,4vw,2rem) max(1.3rem,env(safe-area-inset-bottom))}
-#loft{padding:1rem 1.15rem;border:1px solid #d5bb8370;border-radius:1rem;background:#0d2229dd;box-shadow:0 12px 45px #06151866}
-h1{font-family:Georgia,serif;font-weight:normal;font-size:clamp(1.65rem,5vw,2.4rem);line-height:1.02;margin:.15rem 0 .4rem}
-p{margin:.45rem 0}
-[data-loft-choices]{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
-button{color:inherit;background:#203d40;border:1px solid #d5bb8380;padding:.52rem .9rem;border-radius:.7rem;font:inherit;min-height:44px;cursor:pointer}
-a:focus-visible,button:focus-visible{outline:2px solid #fde8ad;outline-offset:3px}
-[data-loft-portrait]{float:right;margin:0 0 .5rem .85rem;width:64px;height:64px;object-fit:cover;border-radius:50%;border:1px solid #d5bb83}
-</style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172623"><title>Loft de Natasha · Rotas</title>
+<link rel="stylesheet" href="loft.css">
 <script src="../world-feed-config.js"></script>
 </head><body>
-<header><p>BLACKLACE ISLAND · ROTAS</p><a href="../map?place=rotas&room=hauteurs">Revenir à Rotas</a></header>
-<main><section id="loft" aria-labelledby="loft-title">
-<img data-loft-portrait alt="" src="../assets/rotas/Characters/natasha.webp" hidden>
-<h1 id="loft-title">Loft de Natasha</h1>
+<div class="scene" aria-hidden="true">
+<img id="decor" src="assets/approche.webp" alt="" fetchpriority="high">
+<img id="figure" alt="" hidden>
+</div>
+<header><h1>Loft de Natasha</h1><a id="back" class="control" href="../petit-port-rotas/index.html?scene=quai">← Le quai</a></header>
+<main id="loft" aria-label="Visite du loft">
+<div class="controls" id="walk"><a id="forward" class="control" href="#seuil">S’approcher →</a></div>
+<section id="conversation" aria-label="Natasha" hidden>
 <p data-loft-presence role="status">Sherlock vérifie la présence de Natasha.</p>
 <p data-loft-line aria-live="polite"></p>
-<div data-loft-choices hidden><button type="button" data-loft-topic="news">Des nouvelles de l’île ?</button><button type="button" data-loft-topic="studio">Tu enregistres quoi ?</button></div>
-</section></main>
-<script type="module">
-import {mountNatashaLoft} from '../natasha-loft-live.js';
-const live=mountNatashaLoft(document.querySelector('#loft'),{endpoint:window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL});
-addEventListener('pagehide',event=>{if(!event.persisted)live.destroy()});
-</script>
+<div data-loft-choices hidden><button type="button" class="control" data-loft-topic="news">Des nouvelles ?</button><button type="button" class="control" data-loft-topic="studio">Ton émission ?</button></div>
+</section>
+</main>
+<script type="module" src="loft.js"></script>
 </body></html>

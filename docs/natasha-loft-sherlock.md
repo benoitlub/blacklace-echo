@@ -16,7 +16,8 @@ disponibilité concordent. Les nouvelles reprennent un déplacement ou une
 rencontre publics récents entre habitants connus. Le dialogue de la rencontre,
 les intentions, les signaux cachés et les lieux privés ne sont pas repris.
 
-Attendre le vrai raccord visuel depuis Rotas avant de lier le loft sur la carte.
-Les masters du lot restent hors de ce commit. Le Worker Sherlock doit être
-déployé avant que le site puisse recevoir le nouveau champ ; si seul le client
-est déployé, l'ancien flux fonctionne mais ne confirme jamais le loft.
+Accès depuis le petit quai de Rotas ou directement via `/loft-natasha/`.
+Les trois vues validées avancent par étapes (approche, seuil, intérieur).
+Les trois calques PNG partagent exactement le cadrage de l’intérieur ; la
+scène sans Natasha conserve le décor d’origine. Aucun média BNN24 privé
+n’est inclus. Le signal de présence reste indisponible sur un ancien Worker.

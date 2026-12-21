@@ -1,7 +1,7 @@
 const base='../assets/petit-port-rotas/provisoire/';
 const places={
  sortie:{title:'La sortie de Rotas',alt:'La rue descend entre les façades vers les mâts du petit port.',water:'polygon(24% 58%, 28% 58%, 28% 63%, 24% 63%)',links:[['quai','Le petit quai',58,63],['../map?place=rotas&room=cote','Remonter vers Rotas',22,69]]},
- quai:{title:'Le petit quai de Rotas',alt:'Les barques à gauche, la terrasse sous les arcades et le chemin des lanternes à droite.',water:'polygon(34% 64%, 43% 64%, 45% 69%, 34% 70%)',links:[['terrasse','La terrasse',58,53],['sortie','Vers Rotas',75,67],['retour','Vers les lanternes',85,49]]},
+ quai:{title:'Le petit quai de Rotas',alt:'Les barques à gauche, la terrasse sous les arcades et le chemin des lanternes à droite.',water:'polygon(34% 64%, 43% 64%, 45% 69%, 34% 70%)',links:[['terrasse','La terrasse',58,53],['sortie','Vers Rotas',75,67],['retour','Vers les lanternes',85,49],['../loft-natasha/','Loft de Natasha',70,47]]},
  terrasse:{title:'Sous les arcades',alt:'Sous les arcades, la terrasse s’ouvre sur les barques et la baie.',water:'polygon(2% 55%, 11% 55%, 11% 62%, 2% 62%)',links:[['quai','Le quai',55,64],['retour','Vers les lanternes',78,70]]},
  retour:{title:'Le chemin du retour',alt:'Le chemin remonte vers Rotas près des arcades et rejoint le passage des lanternes.',water:'polygon(79% 71%, 94% 71%, 94% 76%, 79% 76%)',links:[['sortie','Vers Rotas',43,56],['quai','Le quai',58,67],['../coastal-walk/index.html#lantern-return','Les lanternes',63,54]]}
 };
