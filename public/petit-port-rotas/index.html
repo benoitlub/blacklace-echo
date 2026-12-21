@@ -1,3 +1,7 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172623"><title>Le petit port de Rotas</title><link rel="stylesheet" href="port.css"></head><body>
-<main id="scene" aria-label="Promenade au petit port de Rotas"><div id="plane"><img id="decor" alt=""><div id="water" aria-hidden="true"></div><nav id="markers" aria-label="Chemins"></nav></div><h1 id="title"></h1></main>
-<script type="module" src="port.js"></script></body></html>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172623"><title>Le petit port de Rotas</title><link rel="stylesheet" href="port.css?v=marche-2"></head><body>
+<main id="scene" aria-label="Promenade au petit port de Rotas" data-walk="loading">
+  <img id="decor" alt=""><canvas id="vista" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas><canvas id="transition" aria-hidden="true"></canvas>
+  <div id="water" aria-hidden="true"></div><nav id="markers" aria-label="Chemins"></nav>
+  <h1 id="title"></h1><p id="status" role="status">Le petit port se prépare…</p>
+</main><script type="module" src="port.js?v=marche-2"></script></body></html>
