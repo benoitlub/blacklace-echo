@@ -113,6 +113,10 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .landmark[data-place="institute"]{--x:51%;--y:35%;--depth:1}
 .landmark[data-place="max"]{--x:77%;--y:55%;--depth:1.9}
 .landmark[data-place="sator"]{--x:67%;--y:23%;--depth:.6}
+.landmark[data-place="coast"]{--x:46%;--y:66%;--depth:1.55;padding:7px 10px;min-width:0;min-height:44px}
+.landmark[data-place="coast"] strong{font:650 .75rem system-ui;letter-spacing:.015em;white-space:nowrap}
+.landmark[data-place="coast"]:focus-visible{outline:2px solid #ffe6aa;outline-offset:3px}
+@media(max-width:650px){.landmark[data-place="coast"]{--x:44%;--y:67%}}
 #port[data-phase="transition"] .landmarks{opacity:0;pointer-events:none}
 .travel{position:absolute;inset:0;z-index:12;display:grid;place-items:center;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#09273320,#06121bf2);transition:opacity .7s}
 #port[data-phase="transition"] .travel{opacity:1}
@@ -188,6 +192,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     <button class="landmark" data-place="institute" data-title="FEUCH INSTITUTE" data-destination="../feuch-institute/" type="button"><strong>FEUCH INSTITUTE</strong><small>Entrer</small></button>
     <button class="landmark" data-place="max" data-title="MAX LIBERTY" data-destination="../map?place=max" type="button"><strong>MAX LIBERTY</strong><small>Entrer au bar</small></button>
     <button class="landmark" data-place="sator" data-title="SATOR" data-destination="../coastal-walk/#sator" type="button"><strong>SATOR</strong><small>Rejoindre la clairière</small></button>
+    <button class="landmark" data-place="coast" data-title="SENTIER CÔTIER" data-destination="../coastal-walk/#coast" type="button"><strong>Sentier côtier</strong></button>
   </nav>
   <section id="institute-portal" hidden aria-label="Lieu immersif" style="position:absolute;inset:0;z-index:80;background:#07131f">
     <iframe id="institute-frame" title="Lieu immersif" loading="lazy" allow="fullscreen; camera" style="width:100%;height:100%;border:0;display:block"></iframe>
