@@ -45,7 +45,8 @@ export function createLanternParallax(world, stage) {
   async function show(scene, stillCurrent, phase='day') {
     ++requests;
     reset();
-    if(scene!=='lantern-path')return false;
+    // Dedicated night art uses its own framing, not the approved daytime cuts.
+    if(scene!=='lantern-path'||phase!=='day')return false;
     const run=requests;
     if(!cache){
       cache=fetch(new URL('delivery.json',DELIVERED)).then(async response=>{
@@ -71,13 +72,12 @@ export function createLanternParallax(world, stage) {
     const images=await cache;
     if(!images||run!==requests||!stillCurrent())return false;
     // Keep the original static image as a fully functional fallback when assets are unavailable.
-    for(const image of images)image.style.filter=phase==='night'?'brightness(.43) saturate(.72) sepia(.12) hue-rotate(165deg)':'none';
     box.prepend(...images);
     fit();
     active=true;
     box.hidden=false;
     world.dataset.lanternDelivered='true';
-    glow.style.opacity=phase==='night'?'0.85':(motion.matches?'0.30':'0.18');
+    glow.style.opacity=motion.matches?'0.30':'0.18';
     return true;
   }
   return {show,destroy(){requests++;reset();layout.disconnect();motion.removeEventListener('change',fit);stage.removeEventListener('pointermove',pointer);stage.removeEventListener('pointerdown',pointer);box.remove();}};
