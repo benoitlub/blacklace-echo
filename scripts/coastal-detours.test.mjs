@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {applyCoastDetour,branchPlaces,coastDetour} from '../public/coastal-walk/detours.js';
+import {showsFoliageVision} from '../public/coastal-walk/terrace-foliage.js';
 const mk=()=>({style:{},hidden:true,querySelector:()=>null});
 function paint(id){
  const args={prev:mk(),next:mk(),back:mk(),forward:mk(),side:mk()};
@@ -37,4 +38,16 @@ test('the mushroom garden has a loop through terraces and a different return',()
  assert.equal(back.forward.href,'#mushroom-garden');
  assert.equal(back.back.href,'#moscovium-lower');
  assert.equal(garden.forward.href,undefined,'Existing Plateau and Lantern directions remain untouched');
+});
+
+test('vegetation projections follow actual mushroom ingestion, not a prism or elapsed effect',()=>{
+ const active={mushrooms:1,remaining:1000,amount:.6};
+ assert.equal(showsFoliageVision('moscovium-terraces',active),true);
+ assert.equal(showsFoliageVision('moscovium-lower',active),true);
+ assert.equal(showsFoliageVision('moscovium-return',active),true);
+ assert.equal(showsFoliageVision('mushroom-garden',active),true);
+ assert.equal(showsFoliageVision('coast',active),false);
+ assert.equal(showsFoliageVision('moscovium-terraces',{...active,mushrooms:0}),false);
+ assert.equal(showsFoliageVision('moscovium-terraces',{...active,remaining:0}),false);
+ assert.equal(showsFoliageVision('moscovium-terraces',active,true),false);
 });

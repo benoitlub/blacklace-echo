@@ -4,7 +4,7 @@ import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
-export function mountWalk({world,stage,scenes,face,host,projectNight}) {
+export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoliage}) {
  const controls=document.querySelector('#walk-controls')
  const pause=document.querySelector('#walk-pause')
  const link=document.querySelector('#film-walk')
@@ -57,9 +57,11 @@ export function mountWalk({world,stage,scenes,face,host,projectNight}) {
   state.panX+=((track?0:x*(overlook?440:48))-state.panX)*k
   state.panY+=((track?0:y*28)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
-  if(scene.lanternNight){
+  if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
    const w=surface.clientWidth,h=surface.clientHeight
-   projectNight?.((u,v)=>projectScenePoint(scene,cam,u,v,w,h))
+   const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);
+   if(scene.lanternNight)projectNight?.(project);
+   else projectFoliage?.(project,w,h);
   }
   bar.style.transform='scaleX('+state.f+')'
  }
