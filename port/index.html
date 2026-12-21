@@ -222,11 +222,6 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     </g>
   </svg>
   <div id="landing-status" role="status" aria-live="polite"></div>
-  <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14c-2-2-2.5-3-2.5-6a4.5 4.5 0 0 0-9 0c0 3-.5 4-2.5 6Zm5 3c1 1 3 1 4 0M12 5V3"/></svg></button>
-  <div class="mj-facade" aria-hidden="true">
-    <span class="mj-roof"></span><span class="mj-facade-name">GUÉRITE DU PORT</span>
-    <span class="mj-window"></span><span class="mj-counter"></span>
-  </div>
   <button id="fullscreen-toggle" type="button" class="pill" aria-label="Activer le plein écran" aria-pressed="false" title="Plein écran">⛶</button>
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
@@ -253,17 +248,28 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   </section>
   <section id="dock-path" aria-label="Le quai de Porsa Rotas">
     <button id="walk-to-mj" class="pill" type="button">Marcher vers la guérite →</button>
-    <button id="leave-kiosk" class="pill" type="button">← Revenir au ponton</button>
     <button id="explore" class="pill" type="button">Explorer le port ↗</button>
   </section>
-  <section id="welcome" class="welcome glass" role="region" aria-label="Accueil de Marie Jeanne" aria-live="polite">
-    <img class="portrait" src="../public/port/marie-jeanne.webp" alt="Marie Jeanne, habitante accueillante du port de Porsa Rotas">
-    <div class="speech">
-      <h2>MARIE JEANNE</h2>
-      <small>Accueil du port · Porsa Rotas</small>
-      <p id="dialogue">Ah ! Enfin quelqu'un ! Bienvenue sur Blacklace Island. Ne vous inquiétez pas pour le volcan… Il fait ça depuis des années.</p>
-      <div class="dialogue-actions"><button id="next" class="pill" type="button">Continuer le dialogue →</button><button id="close-mj" class="pill" type="button">← Sortir de la guérite</button></div>
+  <section id="mj-scene" aria-label="Guérite de Marie-Jeanne" hidden>
+    <div id="mj-view">
+      <img id="mj-art" src="../public/port/guerite-marie-jeanne.webp" width="1672" height="941"
+        loading="lazy" decoding="async" alt="L’intérieur de la guérite : une carte et une radio à gauche, une fenêtre ouverte sur Porsa Rotas à droite et la sonnette dorée sur le comptoir.">
+      <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"></button>
     </div>
+    <footer id="mj-dock">
+      <p id="mj-prompt">Sonnez pour appeler Marie-Jeanne.</p>
+      <section id="welcome" role="region" aria-label="Accueil de Marie Jeanne" hidden>
+        <p id="dialogue" aria-live="polite" aria-atomic="true"></p>
+        <div class="mj-actions">
+          <button id="next" class="pill" type="button">Continuer →</button>
+          <button id="close-mj" class="pill" type="button">Terminer</button>
+        </div>
+      </section>
+      <nav class="mj-actions" aria-label="Sortir de la guérite">
+        <button id="leave-kiosk" class="pill" type="button">← Revenir au ponton</button>
+        <button id="mj-explore" class="pill" type="button">Explorer le port ↗</button>
+      </nav>
+    </footer>
   </section>
 </main>
 <script type="module" src="../src/port/arrival.ts"></script>
