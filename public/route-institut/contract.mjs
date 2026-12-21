@@ -1,6 +1,6 @@
 export const ROUTE_VERSION = 1;
 export const ROTAS_STAIRS = '../map?place=rotas&room=hauteurs';
-export const INSTITUTE_HALL = '../feuch-institute/#hall';
+export const INSTITUTE_HALL = '../feuch-institute/?from=parvis#hall';
 export const STOPS = Object.freeze([
   { id: 'lisiere', title: 'Les hauteurs de Rotas', alt: 'Un sentier quitte les derniers escaliers de Rotas.', keys: [[768,570],[764,535],[758,506],[750,480],[746,455]] },
   { id: 'virage', title: 'Le virage du volcan', alt: 'Au-delà du virage, le dôme de l’Institut apparaît sur le flanc à gauche du volcan.', keys: [[768,582],[768,552],[754,520],[738,493],[726,467]] },

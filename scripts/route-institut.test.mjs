@@ -11,7 +11,7 @@ test('the walk ends outdoors; the door and stair return are explicit and same or
  assert.equal(nextStep('virage',-1),'lisiere');
  assert.equal(nextStep('lisiere',-1),null);
  assert.equal(ROTAS_STAIRS,'../map?place=rotas&room=hauteurs');
- assert.equal(INSTITUTE_HALL,'../feuch-institute/#hall');
+ assert.equal(INSTITUTE_HALL,'../feuch-institute/?from=parvis#hall');
 });
 test('bad route parameters cannot escape into a path, and night art has its own file',()=>{
  assert.equal(normalizeStop('../port'),'lisiere');

@@ -16,8 +16,21 @@ const fork = {
   },
 };
 export const coastDetour=id=>Object.hasOwn(fork,id)?fork[id]:undefined;
-export function applyCoastDetour(id,{prev,next,back,forward,side}){
+export function applyCoastDetour(id,{prev,next,back,forward,side}, phase='day'){
   const route=coastDetour(id);
+  const doc=side?.ownerDocument;
+  let cafe=doc?.getElementById('birdy-fork');
+  if(id==='coast'&&!cafe&&side?.parentElement){
+    cafe=doc.createElement('a');
+    cafe.id='birdy-fork'; cafe.className='destination'; cafe.textContent='Café Birdy';
+    Object.assign(cafe.style,{left:'18%',top:'29%',minHeight:'44px'});
+    side.after(cafe);
+  }
+  if(cafe){
+    cafe.hidden=id!=='coast';
+    if(!cafe.hidden)cafe.href='../cafe-birdy/?phase='+(phase==='night'?'night':'day')+'#raccord';
+  }
+  if(id!=='coast'){side?.removeAttribute?.('aria-label');forward?.removeAttribute?.('aria-label');}
   if(!route)return;
   const setMarker=(marker, [key,label,x,y])=>{
     marker.hidden=false;
@@ -28,6 +41,12 @@ export function applyCoastDetour(id,{prev,next,back,forward,side}){
     marker.style.top=y+'%';
   };
   if(route.side)setMarker(side,route.side);
+  if(id==='coast'){
+    side.setAttribute?.('aria-label','Vers Rotas par les maisons');
+    (side.querySelector('span')??side).textContent='Maisons de Rotas';
+    forward.setAttribute?.('aria-label','Entrée dans la forêt');
+    (forward.querySelector('span')??forward).textContent='La forêt';
+  }
   if(route.back){
     setMarker(back,route.back);
     prev.href='#'+route.back[0];

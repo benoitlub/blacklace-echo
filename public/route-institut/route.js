@@ -1,5 +1,5 @@
 import {resolveIslandAmbience} from '../island-ambience.js';
-import {assetFor, normalizeStop, STOPS, routeIsReady, nextStep, ROTAS_STAIRS} from './contract.mjs?v=1';
+import {assetFor, normalizeStop, STOPS, routeIsReady, nextStep, ROTAS_STAIRS} from './contract.mjs?v=2';
 const $=id=>document.getElementById(id);
 const stage=$('route'), art=$('scene-art'), title=$('stop-name'), status=$('status'), walk=$('walk'), back=$('back'), door=$('door');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');

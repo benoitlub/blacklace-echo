@@ -3,7 +3,7 @@ import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=rotas-cote-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=birdy-institut-1';
 
 import { installFaceParallax } from './face-parallax.js';
 
@@ -46,6 +46,7 @@ function remember(url, push = false) {
   const hash = '#' + encodeURIComponent(relative(url));
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
 }
+const isCafe=url=>url.pathname.replace(/\/$/,'')===new URL('cafe-birdy',base).pathname;
 function navigate(value, { push = true } = {}) {
   const url = resolveIslandScene(value, base);
   if (!url) return false;
@@ -59,6 +60,7 @@ function navigate(value, { push = true } = {}) {
   scenery?.destroy();
   scenery = null;
   session.leaveScene();
+  if(isCafe(url)) session.shared.holdAmbience();
   musicProfile = '';
   frame.src = url.href;
   return true;
@@ -79,8 +81,10 @@ frame.addEventListener('load', () => {
   scenery = mountLiquidScenery(doc, collection, () => session.shared.music.sample());
   const atPort = url.pathname === new URL('port/', base).pathname;
   portPhaseObserver?.disconnect();
+  const atCafe=isCafe(url);
+  sound.hidden=atCafe;
   const port = atPort ? doc.querySelector('#port') : null;
-  const syncCameraButton = () => { faceButton.hidden = Boolean(port && port.dataset.phase !== 'explore'); };
+  const syncCameraButton = () => { faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(frame.contentWindow.location.hash)) || Boolean(port && port.dataset.phase !== 'explore'); };
   syncCameraButton();
   if (port) {
     portPhaseObserver = new MutationObserver(syncCameraButton);
@@ -113,7 +117,7 @@ frame.addEventListener('load', () => {
     if (resolveIslandScene(next.href, base)) { event.preventDefault(); navigate(next.href); }
   }, true);
   const child = frame.contentWindow;
-  child.addEventListener('hashchange', () => remember(new URL(child.location.href)));
+  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); if(atCafe)syncCameraButton();});
   child.addEventListener('popstate', () => remember(new URL(child.location.href)));
   for (const method of ['pushState', 'replaceState']) {
     const original = child.history[method].bind(child.history);

@@ -7,3 +7,6 @@ This route is intentionally dormant. Leave `public/route-institut/ready.json` fa
 - Use `public/assets/rotas/stairs.webp` (near handrail/masonry), `public/assets/blacklace/04_feuch_institut.png` (eye, turquoise domes), and `public/port/port-{jour,nuit}.webp` (façade reference at a distance) as reference, not to fake a ground-level parvis. The actual southwest flank angles are new.
 - Before enabling, add `route-institut` to the same-origin list in `public/island-session.js` and bump the relevant shell import and HTML version together. No second camera or Options panel. The page itself is same-origin and can always be used outside the island shell.
 - Validate `node --test scripts/route-institut.test.mjs`, build, and real portrait/landscape (including sideways touch without teleport, pause, night lighting, reduced-motion links, door, and full round-trip). No assets or public enabling in the scaffolding commit.
+
+
+Les six plans 1536 × 864 sont inclus avec ce brouillon. Le verrou est ouvert **sur la branche de validation uniquement**. Le retour depuis le hall fonctionne uniquement lorsque le visiteur est entré depuis le parvis.
