@@ -1,29 +1,30 @@
 import { parsePublicFeed } from '../blacklace/sherlock-feed';
 import { installFaceParallax } from './face-parallax.js';
 import { installNavigation } from './navigation.js';
-import * as THREE from 'three';
-import { FontLoader } from 'three/addons/loaders/FontLoader.js';
-import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { installDocking } from './docking';
 import { MARIE_JEANNE_WELCOME } from '../sherlock/arrival';
 
 const root = document.querySelector<HTMLElement>('#port')!;
 const get = (id: string) => document.getElementById(id)!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let phase = 'quay', line = 0, frame = 0, start = 0, timer = 0;
-let renderer: THREE.WebGLRenderer | undefined;
-let scene: THREE.Scene, camera: THREE.PerspectiveCamera;
-let ready = false;
-let titleMaterials: THREE.MeshStandardMaterial[] = [];
-const baseFov = 48;
-const canvas = get('title-canvas') as HTMLCanvasElement;
-function draw() { if (renderer && ready) renderer.render(scene, camera); }
-function dispose() { cancelAnimationFrame(frame); renderer?.dispose(); renderer = undefined; canvas.hidden = true; }
+let phase = 'quay', line = 0;
+const landmarks = document.querySelector<HTMLElement>('.landmarks')!;
+const dockCard = get('dock-path') as HTMLElement;
+const welcomeCard = get('welcome') as HTMLElement;
+const status = get('landing-status');
 function setPhase(next: string) {
-  phase = next; root.dataset.phase = next;
-  document.querySelector<HTMLElement>('.landmarks')!.inert = next !== 'explore';
-  get('welcome').inert = next !== 'welcome';
+  phase = next;
+  root.dataset.phase = next;
+  landmarks.inert = next !== 'explore';
+  dockCard.inert = next !== 'dock' && next !== 'kiosk';
+  welcomeCard.inert = next !== 'welcome';
+  if (next === 'dock') {
+    sessionStorage.setItem('blacklace-port-arrived', 'yes');
+    get('walk-to-mj').focus({ preventScroll: true });
+  }
+  if (next === 'kiosk') get('ring-mj').focus({ preventScroll: true });
   if (next === 'welcome') {
-    dispose(); line = 0; updateLine(); get('next').focus();
+    line = 0; updateLine(); get('next').focus({ preventScroll: true });
   }
   if (next === 'explore') {
     sessionStorage.setItem('blacklace-port-arrived', 'yes');
@@ -32,51 +33,30 @@ function setPhase(next: string) {
 }
 function updateLine() {
   get('dialogue').textContent = MARIE_JEANNE_WELCOME[line];
-  get('next').textContent = line === 2 ? 'Terminer →' : 'Continuer →';
+  get('next').textContent = line === 2 ? 'Merci, Marie-Jeanne' : 'Continuer →';
 }
-function welcome() { clearTimeout(timer); cancelAnimationFrame(frame); setPhase('welcome'); }
-function reveal() {
-  setPhase('reveal'); canvas.hidden = true;
-  timer = window.setTimeout(welcome, 1300);
-}
-function animate(now: number) {
-  if (phase !== 'crossing') return;
-  if (!start) start = now;
-  const progress = Math.min(1, (now - start) / 6700);
-  // The camera crosses the stationary letter meshes at z=0, and keeps going.
-  const t = progress * progress * (3 - 2 * progress);
-  camera.position.z = 20 - 24 * t;
-  camera.position.y = .12 * Math.sin(t * Math.PI);
-  // Marty's Phase Walk: a short optical shimmer at the instant the camera
-  // passes through the actual 3D title. No overlay that blocks interaction.
-  const threshold = Math.exp(-Math.pow((t - 20 / 24) / .095, 2));
-  camera.fov = baseFov + threshold * 3.2;
-  camera.updateProjectionMatrix();
-  for (const material of titleMaterials) {
-    material.emissive.setRGB(.07 * threshold, .38 * threshold, .55 * threshold);
-    material.emissiveIntensity = threshold * 1.15;
-  }
-  draw();
-  if (progress < 1) frame = requestAnimationFrame(animate); else reveal();
-}
+const docking = installDocking({ root, reduced, setPhase, status });
 get('arrival-intro').onclick = () => {
   get('arrival-greeting').hidden = true;
   get('arrival-camera').hidden = false;
-  get('enter').focus();
+  get('enter-without-camera').focus();
 };
 function embark(cameraAllowed: boolean) {
-  if (cameraAllowed && window.parent === window) void face.start();
-  // Fullscreen requires a user gesture; offer it as part of entering, without blocking arrival.
-  if (window.parent === window && !document.fullscreenElement && document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(() => {});
   if (phase !== 'quay') return;
-  if (reduced.matches || !ready) { welcome(); return; }
-  setPhase('crossing'); start = 0; frame = requestAnimationFrame(animate);
-};
+  if (cameraAllowed && window.parent === window) void face.start();
+  docking.arrive();
+}
 get('enter').onclick = () => embark(true);
 get('enter-without-camera').onclick = () => embark(false);
-get('skip').onclick = welcome;
-get('next').onclick = () => { if (line < 2) { line++; updateLine(); } else setPhase('explore'); };
-get('explore').onclick = () => setPhase('explore');
+get('skip').onclick = docking.skip;
+get('walk-to-mj').onclick = docking.walk;
+get('ring-mj').onclick = () => { docking.sound('bell'); setPhase('welcome'); };
+get('next').onclick = () => { if (line < MARIE_JEANNE_WELCOME.length - 1) { line++; updateLine(); } else setPhase('kiosk'); };
+get('close-mj').onclick = () => setPhase('kiosk');
+get('leave-kiosk').onclick = () => setPhase('dock');
+get('explore').onclick = () => { docking.cancel(); setPhase('explore'); };
+const mj = get('mj-landmark');
+mj.onclick = docking.walk;
 function syncIslandLight() {
   const hour = new Date().getHours();
   root.dataset.night = String(hour < 7 || hour >= 19);
@@ -86,10 +66,9 @@ const lightTimer = window.setInterval(syncIslandLight, 30000);
 window.addEventListener('pagehide', () => clearInterval(lightTimer));
 let pointer: { x: number; y: number; id: number } | undefined;
 function parallax(x: number, y: number) {
-  if (reduced.matches || phase === 'crossing') return;
+  if (reduced.matches || ['crossing','berth','step','walking'].includes(phase)) return;
   x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
   root.style.setProperty('--px', String(x)); root.style.setProperty('--py', String(y));
-  if (ready && phase === 'quay') { camera.position.x = x * .25; camera.position.y = -y * .15; draw(); }
 }
 // Ambient drift keeps the harbour alive even before the visitor touches the screen.
 // Manual movement temporarily takes precedence. Reduced-motion preference is respected.
@@ -100,7 +79,7 @@ const face = installFaceParallax({button:document.createElement('button'),vendor
 }});
 let ambientFrame = 0;
 function ambientParallax(now: number) {
-  if (!reduced.matches && phase !== 'crossing' && document.visibilityState === 'visible' && !face.active && now - lastManualParallax > 3500) {
+  if (!reduced.matches && !['crossing','berth','step','walking'].includes(phase) && document.visibilityState === 'visible' && !face.active && now - lastManualParallax > 3500) {
     parallax(Math.sin(now / 11000) * .22, Math.cos(now / 14000) * .12);
   }
   ambientFrame = requestAnimationFrame(ambientParallax);
@@ -118,55 +97,15 @@ root.onpointermove = e => {
   else if (pointer?.id === e.pointerId) parallax((pointer.x - e.clientX) / 150, (pointer.y - e.clientY) / 150);
 };
 root.onpointerup = root.onpointercancel = () => { pointer = undefined; };
-window.onkeydown = e => { if (e.key === 'Escape') { if (phase === 'welcome') setPhase('explore'); else if (phase !== 'explore') welcome(); } };
-reduced.onchange = () => { if (reduced.matches && phase === 'crossing') welcome(); parallax(0, 0); };
-document.querySelector<HTMLElement>('.landmarks')!.inert = true;
-get('welcome').inert = true;
-
-async function init() {
-  if (reduced.matches) return;
-  const enter = get('enter') as HTMLButtonElement;
-  enter.disabled = true;
-  enter.textContent = 'Le quai se dessine…';
-  let fontTimeout = 0;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: devicePixelRatio < 2 });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    scene = new THREE.Scene();
-    titleMaterials = [];
-    camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .025, 100);
-    camera.position.z = 20;
-    scene.add(new THREE.HemisphereLight(0xffefd0, 0x26384a, 2.5));
-    const light = new THREE.DirectionalLight(0xffd18b, 4); light.position.set(-3, 5, 8); scene.add(light);
-    const font = await Promise.race([
-      new FontLoader().loadAsync(`${import.meta.env.BASE_URL}port/title-font.json`),
-      new Promise<never>((_, reject) => { fontTimeout = window.setTimeout(() => reject(new Error('Font timeout')), 8000); }),
-    ]);
-    if (phase !== 'quay') { dispose(); return; }
-    const geometry = new TextGeometry('BLACKLACE ISLAND', { font, size: 1, depth: .48, curveSegments: 5, bevelEnabled: true, bevelThickness: .025, bevelSize: .018, bevelSegments: 2 });
-    geometry.center();
-    titleMaterials = [new THREE.MeshStandardMaterial({ color: 0xf2d298, metalness: .4, roughness: .42 }), new THREE.MeshStandardMaterial({ color: 0x80501d, metalness: .3, roughness: .55 })];
-    const mesh = new THREE.Mesh(geometry, titleMaterials);
-    scene.add(mesh);
-    geometry.computeBoundingBox();
-    const width = geometry.boundingBox!.max.x - geometry.boundingBox!.min.x;
-    // Leave the centre of the quay as the camera path; individual glyphs remain solid.
-    function resize() {
-      if (!renderer) return;
-      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-      const visibleWidth = 2 * 20 * Math.tan(THREE.MathUtils.degToRad(24)) * camera.aspect;
-      mesh.scale.setScalar(Math.min(1.7, visibleWidth * .90 / width));
-      renderer.setSize(innerWidth, innerHeight, false); draw();
-    }
-    ready = true; get('fallback-title').hidden = true; resize(); window.addEventListener('resize', resize);
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; if (phase === 'crossing') welcome(); else get('fallback-title').hidden = false; });
-    window.addEventListener('pagehide', () => { geometry.dispose(); (mesh.material as THREE.Material[]).forEach(m => m.dispose()); dispose(); });
-  } catch (error) { console.warn('Mode réduit du Seuil :', error); dispose(); }
-  finally { clearTimeout(fontTimeout); enter.disabled = false; enter.textContent = 'Autoriser la caméra'; }
-}
+window.onkeydown = e => {
+  if (e.key !== 'Escape') return;
+  if (phase === 'welcome') setPhase('kiosk');
+  else if (phase === 'kiosk') setPhase('dock');
+  else if (['quay','crossing','berth','step','walking'].includes(phase)) docking.skip();
+};
+landmarks.inert = true; dockCard.inert = true; welcomeCard.inert = true;
 installNavigation(root, reduced, () => phase, setPhase);
 if (window.parent !== window && sessionStorage.getItem('blacklace-port-arrived') === 'yes') setPhase('explore');
-else void init();
 
 // Only project verified inhabitants onto the existing places. Movement remains
 // authoritative in Sherlock and its existing Rotas/HoloMap renderer.
@@ -192,4 +131,4 @@ async function refreshResidents() {
   } catch { document.querySelectorAll('.residents').forEach(element => element.textContent = ''); }
 }
 if (endpoint) { void refreshResidents(); poll = window.setInterval(refreshResidents, 15000); }
-window.addEventListener('pagehide', () => { clearInterval(poll); clearTimeout(timer);  });
+window.addEventListener('pagehide', () => { clearInterval(poll);  });
