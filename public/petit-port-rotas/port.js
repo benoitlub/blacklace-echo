@@ -1,0 +1,14 @@
+const base='../assets/petit-port-rotas/provisoire/';
+const places={
+ sortie:{title:'La sortie de Rotas',alt:'La rue descend entre les façades vers les mâts du petit port.',water:'polygon(24% 58%, 28% 58%, 28% 63%, 24% 63%)',links:[['quai','Le petit quai',58,63],['../map?place=rotas&room=cote','Remonter vers Rotas',22,69]]},
+ quai:{title:'Le petit quai de Rotas',alt:'Les barques à gauche, la terrasse sous les arcades et le chemin des lanternes à droite.',water:'polygon(34% 64%, 43% 64%, 45% 69%, 34% 70%)',links:[['terrasse','La terrasse',58,53],['sortie','Vers Rotas',75,67],['retour','Vers les lanternes',85,49]]},
+ terrasse:{title:'Sous les arcades',alt:'Sous les arcades, la terrasse s’ouvre sur les barques et la baie.',water:'polygon(2% 55%, 11% 55%, 11% 62%, 2% 62%)',links:[['quai','Le quai',55,64],['retour','Vers les lanternes',78,70]]},
+ retour:{title:'Le chemin du retour',alt:'Le chemin remonte vers Rotas près des arcades et rejoint le passage des lanternes.',water:'polygon(79% 71%, 94% 71%, 94% 76%, 79% 76%)',links:[['sortie','Vers Rotas',43,56],['quai','Le quai',58,67],['../coastal-walk/index.html#lantern-return','Les lanternes',63,54]]}
+};
+const params=new URLSearchParams(location.search), id=Object.hasOwn(places,params.get('scene'))?params.get('scene'):'sortie', place=places[id];
+const requested=params.get('phase');let phase=requested==='day'||requested==='night'?requested:(new Date().getHours()>=7&&new Date().getHours()<19?'day':'night');
+const img=document.querySelector('#decor'),plane=document.querySelector('#plane'),stage=document.querySelector('#scene'),water=document.querySelector('#water');
+img.src=base+id+'-'+(phase==='night'?'nuit':'jour')+'.webp';img.alt=place.alt;document.querySelector('#title').textContent=place.title;water.style.setProperty('--water-mask',place.water);
+for(const [target,label,x,y] of place.links){const a=document.createElement('a');a.textContent=label;a.setAttribute('aria-label',label);a.href=Object.hasOwn(places,target)?'index.html?scene='+target+(requested?'&phase='+encodeURIComponent(phase):''):target;a.style.left=x+'%';a.style.top=y+'%';document.querySelector('#markers').append(a)}
+let x=0,y=0,drag=null;function draw(){const maxX=Math.max(0,(plane.offsetWidth-stage.clientWidth)/2),maxY=Math.max(0,(plane.offsetHeight-stage.clientHeight)/2);x=Math.max(-maxX,Math.min(maxX,x));y=Math.max(-maxY,Math.min(maxY,y));plane.style.setProperty('--pan-x',x+'px');plane.style.setProperty('--pan-y',y+'px')}
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('a'))return;drag={x:e.clientX,y:e.clientY,px:x,py:y};stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!drag)return;x=drag.px+e.clientX-drag.x;y=drag.py+e.clientY-drag.y;draw()});stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);addEventListener('resize',draw);draw();
