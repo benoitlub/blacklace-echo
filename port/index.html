@@ -177,6 +177,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port:not([data-phase="quay"]):not([data-phase="crossing"]):not([data-phase="reveal"]) .skip-intro{display:none}
 @media(max-width:650px){#port .topbar{gap:7px;padding:3px 7px}#port .brand{min-width:0}#port .brand strong{font-size:.7rem}#port .brand small{font-size:.55rem}}
 </style>
+<link rel="stylesheet" href="../src/port/docking.css">
 <link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"></head>
 <body class="bl-inline-layout bl-inline-static-page">
 <main class="bl-inline-scene" id="port" data-phase="quay" data-night="false">
@@ -193,20 +194,46 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     <button class="landmark" data-place="max" data-title="MAX LIBERTY" data-destination="../map?place=max" type="button"><strong>MAX LIBERTY</strong><small>Entrer au bar</small></button>
     <button class="landmark" data-place="sator" data-title="SATOR" data-destination="../coastal-walk/#sator" type="button"><strong>SATOR</strong><small>Rejoindre la clairière</small></button>
     <button class="landmark" data-place="coast" data-title="SENTIER CÔTIER" data-destination="../coastal-walk/#coast" type="button"><strong>Sentier côtier</strong></button>
+  <button id="mj-landmark" class="landmark" data-place="marie-jeanne" type="button"><strong>Guérite de Marie-Jeanne</strong></button>
   </nav>
   <section id="institute-portal" hidden aria-label="Lieu immersif" style="position:absolute;inset:0;z-index:80;background:#07131f">
     <iframe id="institute-frame" title="Lieu immersif" loading="lazy" allow="fullscreen; camera" style="width:100%;height:100%;border:0;display:block"></iframe>
     <button id="institute-return" aria-label="Retour au port" title="Retour au port" type="button" class="pill" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;background:#07131fb0;color:#ffeccc;border:1px solid #ffeccc66;padding:10px 16px">←</button>
   </section>
   <div class="travel" aria-live="polite" aria-atomic="true"><div class="travel-title" id="travel-title"></div><div class="travel-note">Le paysage vous ouvre le chemin…</div></div>
-  <div class="window" aria-hidden="true"><canvas id="title-canvas"></canvas><h1 id="fallback-title">BLACKLACE ISLAND</h1></div>
+  <svg class="landing-foreground" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="landing-wood" x2="0" y2="100%"><stop stop-color="#685140"/><stop offset="1" stop-color="#332620"/></linearGradient>
+      <pattern id="landing-grain" width="87" height="32" patternUnits="userSpaceOnUse"><path d="M-5 5Q35 1 98 7M-10 14Q41 16 84 11M-8 22Q30 19 96 24M17 29Q49 24 96 29" fill="none" stroke="#ad8b60" stroke-opacity=".22"/></pattern>
+      <linearGradient id="landing-hull" x2="0" y2="100%"><stop stop-color="#315358"/><stop offset="1" stop-color="#0b232b"/></linearGradient>
+    </defs>
+    <g class="landing-pontoon">
+      <path d="M554 208H655L954 400H297Z" fill="url(#landing-wood)" stroke="#31251e" stroke-width="4"/>
+      <path d="M554 208H655L954 400H297Z" fill="url(#landing-grain)"/>
+      <path d="M539 220h135M521 233h173M498 250h221M470 272h283M433 300h363M388 334h458M335 370h568" stroke="#291d18" stroke-width="2.5" opacity=".8"/>
+      <path d="M513 260v-70l13-3v66M720 261v-69l15 5v75" fill="none" stroke="#4d3628" stroke-linecap="round" stroke-width="11"/>
+      <path d="M520 213c32 17 47 21 73-3M728 214c-28 15-46 17-64 4" fill="none" stroke="#c6a37a" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="landing-bow">
+      <path d="M-40 410Q75 329 280 319Q378 328 408 410Z" fill="url(#landing-hull)" stroke="#182628" stroke-width="9"/>
+      <path d="M0 399Q250 303 398 386" fill="none" stroke="#654934" stroke-width="14"/>
+      <path d="M0 391Q250 298 395 380" fill="none" stroke="#b48b60" stroke-width="5"/>
+      <path d="M160 358q40-39 99-26q-1 14-50 30q-37 14-49-4m28-3q19-16 46-16" fill="none" stroke="#cfb28a" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </svg>
+  <div id="landing-status" role="status" aria-live="polite"></div>
+  <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14c-2-2-2.5-3-2.5-6a4.5 4.5 0 0 0-9 0c0 3-.5 4-2.5 6Zm5 3c1 1 3 1 4 0M12 5V3"/></svg></button>
+  <div class="mj-facade" aria-hidden="true">
+    <span class="mj-roof"></span><span class="mj-facade-name">GUÉRITE DU PORT</span>
+    <span class="mj-window"></span><span class="mj-counter"></span>
+  </div>
   <button id="fullscreen-toggle" type="button" class="pill" aria-label="Activer le plein écran" aria-pressed="false" title="Plein écran">⛶</button>
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
     <a class="pill film-walk" href="../balade/" aria-label="Balade ciné" title="Balade ciné · Le chemin des lanternes">
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2q0-1.6 1.5-.8L14 7.1q1.5.9 0 1.8L4.5 14.8Q3 15.6 3 14Z"/></svg>Balade ciné
     </a>
-    <button id="skip" type="button" class="pill skip-intro">Passer l’introduction</button>
+    <button id="skip" type="button" class="pill skip-intro">Aller directement au quai</button>
   </header>
   <section class="start glass" aria-label="Entrée sur l'île">
     <div id="arrival-greeting">
@@ -224,13 +251,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <button id="enter-without-camera" type="button">Continuer sans caméra</button>
     </div>
   </section>
+  <section id="dock-path" aria-label="Le quai de Porsa Rotas">
+    <button id="walk-to-mj" class="pill" type="button">Marcher vers la guérite →</button>
+    <button id="leave-kiosk" class="pill" type="button">← Revenir au ponton</button>
+    <button id="explore" class="pill" type="button">Explorer le port ↗</button>
+  </section>
   <section id="welcome" class="welcome glass" role="region" aria-label="Accueil de Marie Jeanne" aria-live="polite">
     <img class="portrait" src="../public/port/marie-jeanne.webp" alt="Marie Jeanne, habitante accueillante du port de Porsa Rotas">
     <div class="speech">
       <h2>MARIE JEANNE</h2>
       <small>Accueil du port · Porsa Rotas</small>
       <p id="dialogue">Ah ! Enfin quelqu'un ! Bienvenue sur Blacklace Island. Ne vous inquiétez pas pour le volcan… Il fait ça depuis des années.</p>
-      <div class="dialogue-actions"><button id="next" class="pill" type="button">Continuer le dialogue →</button><button id="explore" class="pill" type="button">Explorer l'île ↗</button></div>
+      <div class="dialogue-actions"><button id="next" class="pill" type="button">Continuer le dialogue →</button><button id="close-mj" class="pill" type="button">← Sortir de la guérite</button></div>
     </div>
   </section>
 </main>

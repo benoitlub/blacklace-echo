@@ -15,7 +15,7 @@ fullscreenButton.addEventListener('click',async()=>{
   }catch(e){fullscreenButton.title='Plein écran refusé par le navigateur'}
 });
 document.addEventListener('fullscreenchange',updateFullscreenButton);
-document.querySelectorAll('.landmark').forEach(button=>button.addEventListener('click',()=>{
+document.querySelectorAll('.landmark[data-destination]').forEach(button=>button.addEventListener('click',()=>{
   if(getPhase()!=='explore')return;
   const destination=button.dataset.destination;
   document.querySelector('#travel-title').textContent=button.dataset.title;
