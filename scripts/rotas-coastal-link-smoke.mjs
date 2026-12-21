@@ -27,9 +27,17 @@ try {
     await scene.getByRole('button',{name:'Suspendre la marche'}).tap();
     assert.equal(await scene.getByRole('button',{name:'Reprendre la marche'}).count(),1);
   }
+  await scene.getByRole('link',{name:/Découvrir la baie/}).tap();
+  const overlook=scene.locator('#overlook');
+  await overlook.waitFor();
+  await scene.locator('#master').evaluate(x=>x.decode());
+  assert.equal(await scene.locator('#master').evaluate(x=>x.naturalWidth),2304);
+  if(reducedMotion==='reduce') assert.equal(await overlook.getAttribute('data-depth'),'false');
+  else await scene.locator('#overlook[data-depth="true"]').waitFor();
   await scene.getByRole('link',{name:/Suivre le sentier/}).tap();
   await scene.locator('#world[data-scene="coast"]').waitFor();
   await scene.getByRole('link',{name:'Vers Rotas par les maisons',exact:true}).tap();
+  await scene.getByRole('link',{name:'Continuer vers Rotas →',exact:true}).tap();
   await scene.locator('#promenade[data-route="retour"]').waitFor();
   const reverse=scene.locator('#paysage-fixe');
   assert.match(await reverse.getAttribute('src'),/rotas-retour.webp$/);
@@ -38,7 +46,7 @@ try {
   await scene.locator('.rotas-visit[data-scene="coast"]').waitFor();
   assert.equal(await p.evaluate(()=>window.rotasCheck),token,'Même session de visite, aucun détour par le port');
   assert.deepEqual(errors,[]);
-  console.log(`PASS Rotas → maisons → côte → Rotas, même session : ${viewport.width}×${viewport.height}`);
+  console.log(`PASS Rotas → maisons → baie → côte → baie → maisons → Rotas, même session : ${viewport.width}×${viewport.height}`);
   await c.close();
  }
 }finally{await b.close()}
