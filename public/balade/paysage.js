@@ -17,7 +17,12 @@ export const sidePaths=[
  {id:'mangrove-inner',time:11,sea:.02,birds:1.05,keys:[[763,644],[768,603],[775,552],[780,502],[786,460]],z:2.08},
  {id:'sator-hidden',time:10,sea:0,birds:1.26,keys:[[765,611],[766,571],[768,522],[770,476],[780,432]],z:1.86},
 ]
-export const master = (s,phase='day') => new URL('../assets/coastal-walk/'+(s.id==='lantern-return'&&phase==='night'?'lantern-path':s.id)+'/'+phase+'/master.webp',import.meta.url).href
+export const master = (s,phase='day') => new URL(
+ s.id==='lantern-return'&&phase==='night'
+  ? '../assets/petit-port-rotas/provisoire/quai-nuit.webp'
+  : '../assets/coastal-walk/'+s.id+'/'+phase+'/master.webp',
+ import.meta.url
+).href
 const loaded=new Map()
 export function getScene(i,phase='day'){
  const s=paths[i]??sidePaths[i-paths.length],url=master(s,phase)
@@ -25,18 +30,21 @@ export function getScene(i,phase='day'){
  if(loaded.has(cacheKey))return loaded.get(cacheKey)
  const image=new Image()
  image.src=url
- const lanternNight=(s.id==='lantern-path'||s.id==='lantern-return')&&phase==='night'
+ const lanternNight=s.id==='lantern-path'&&phase==='night'
  const ready=Promise.all([image.decode(),i||lanternNight?null:fetch(new URL('chemin.bin',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
   const depth=data&&data.byteLength===49179?new Uint8Array(data):null
   // The new image frames its steps further left and does not share the day depth map.
   const nightPath={keys:[[760,655],[675,578],[624,528],[594,461],[581,370]],z:2.6}
-  const nightReturn={keys:[[764,669],[662,565],[622,516],[583,474],[588,402]],z:2.55}
-  return {...s,...(lanternNight?(s.id==='lantern-return'?nightReturn:nightPath):{}),index:i,image,depth,lanternNight}
+  const nightReturn={keys:[[1234,644],[1199,600],[1153,553],[1099,495],[1035,435]],z:1.75,waterMask:7}
+  return {...s,...(lanternNight?nightPath:s.id==='lantern-return'&&phase==='night'?nightReturn:{}),index:i,image,depth,lanternNight}
  }).catch(e=>{loaded.delete(cacheKey);throw e})
  loaded.set(cacheKey,ready)
  return ready
 }
 function sample(scene,i,j){
+ // The painted stonework, shutter frames and railings must not bend as
+ // the camera advances. These views use camera motion over a stable plane.
+ if(scene.stableGeometry||scene.id==='lantern-return'||scene.lanternNight)return [.087,0]
  const x=i/168,y=j/96
  if(scene.depth){
   const k=(j*169+i)*3,d=scene.depth
@@ -63,11 +71,7 @@ function sample(scene,i,j){
   z=mix(z,.097,ease((.24-Math.abs(x-.48))/.137)*ease((.75-y)/.15))
   z+=.04*bell(x-.19,y-.49,.13,.25)
   wind=1.32*bell(x-.16,y-.75,.16,.17)+1.4*bell(x-.92,y-.56,.1,.23)+.88*bell(x-.55,y,.22,.11)
- }else if(scene.id==='lantern-return'){
-  const sea=ease((.51-x)/.30)*(1-ease((y-.49)/.23));
-  z=mix(z,.019+.04*ease((y-.29)/.42),sea);
-  z+=.07*bell(x-.95,y-.56,.26,.36)+.06*bell(x-.15,y-.79,.18,.2);
-  wind=.9*bell(x-.79,y-.12,.21,.17)+.55*bell(x-.96,y-.53,.18,.31);
+
  }else if(scene.index===4){
   z=.047+.155*ease((y-.54)/.49)+.046*ease((x-.55)/.27)
   z+=.089*ease((edge-.6)/.37)*(1-basin)+.04*bell(x-.19,y-.87,.19,.19)
@@ -117,12 +121,14 @@ float area(vec2 v,vec2 c,vec2 r){
 void main(){
  vec2 pos=uv;
  float foamy=0.;
- if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5){
+ if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5 || locationId==6 || locationId==7){
    float sea=0.;
    if(locationId==1) sea=area(uv,vec2(.884,.489),vec2(.26,.205));
    if(locationId==2) sea=area(uv,vec2(.949,.535),vec2(.095,.12));
    if(locationId==0) sea=area(uv,vec2(.804,.49),vec2(.081,.07));
-   if(locationId==5) sea=area(uv,vec2(.233,.41),vec2(.30,.133));
+   if(locationId==5) sea=.33*area(uv,vec2(.114,.427),vec2(.092,.066));
+   if(locationId==6) sea=.36*area(uv,vec2(.922,.370),vec2(.066,.061));
+   if(locationId==7) sea=.31*area(uv,vec2(.147,.511),vec2(.11,.06));
    if(locationId==4){
      sea=area(uv,vec2(.49,.718),vec2(.287,.1));
      float falls=area(uv,vec2(.35,.29),vec2(.141,.29))+area(uv,vec2(.438,.28),vec2(.05,.233));
@@ -182,7 +188,7 @@ function accelerated(canvas){
    const points=[]
    for(let j=0;j<=96;j++)for(let i=0;i<=168;i++)points.push(i/168,j/96,...sample(s,i,j))
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW)
-   gl.uniform1i(loc.locationId,s.lanternNight?-1:s.index)
+   gl.uniform1i(loc.locationId,s.lanternNight?-1:(s.waterMask??s.index))
    gl.uniform1f(loc.mood,calm?0:1)
    current=s
   }

@@ -1,4 +1,4 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=lantern-return-1'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=raccord-lanternes-2'
 import { startSound, step } from '../balade/son.js?v=marche-continue-1'
 import { coastalAssets } from '../coastal-assets.js?v=masters-nuit-1'
 
