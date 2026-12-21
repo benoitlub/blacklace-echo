@@ -14,6 +14,11 @@ on:
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'public/cafe-birdy/**'
+      - 'public/route-institut/**'
+      - 'scripts/route-institut-smoke.mjs'
+      - 'scripts/route-institut.test.mjs'
+      - 'scripts/birdy-raccord-smoke.mjs'
       - 'scripts/coastal-detours.test.mjs'
       - 'scripts/coastal-detours-smoke.mjs'
       - 'public/balade/**'
@@ -78,7 +83,7 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm test
-      - run: node --test scripts/coastal-detours.test.mjs
+      - run: node --test scripts/coastal-detours.test.mjs scripts/route-institut.test.mjs
       - run: node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
       - run: node scripts/receive-rotas.mjs --check
       - run: npx tsc --noEmit -p tsconfig.app.json
@@ -101,6 +106,8 @@ jobs:
           node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
+          node scripts/birdy-raccord-smoke.mjs
+          node scripts/route-institut-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs
           node scripts/rotas-night-smoke.mjs
           node scripts/rotas-boutique-smoke.mjs

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0e211e">
+<title>La terrasse du Café Birdy · Blacklace Island</title>
+<meta name="description" content="Rencontre Birdy, partage le chant d’un drôle d’oiseau et regarde les colibris butiner au-dessus de la baie de Blacklace.">
+<link rel="preload" href="aller.webp" as="image" fetchpriority="high">
+<link rel="icon" href="sun.svg">
+<link rel="stylesheet" href="style.css?v=birdy-cote-1">
+<script type="module" src="cafe.js?v=birdy-cote-1"></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="sun" viewBox="0 0 40 40"><path d="M3 25q4-3 9 0t9 0 9 0 9 0M5 30q4-3 9 0t9 0 9 0M9 35q4-3 9 0t9 0M9 21a11 11 0 0 1 22 0M5 20h-3M7 14l-4-1M10 10 7 7M14 7 13 3M20 6V2M26 7l1-4M30 10l3-3M33 14l4-1M35 20h3"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M4 20 17 7M7 17C1 8 14 4 21 3c-1 9-4 19-14 14ZM12 12l.1-4M12 12l4-.2"/></symbol>
+<symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6Q6 2 2 5v14q5-3 10 0 5-3 10 0V5q-5-3-10 1v13"/><path d="M5 8q2-1 4 0M5 11q2-1 4 0"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="coffee" viewBox="0 0 24 24"><path d="M3 9h14v4q0 6-7 6t-7-6Zm14 1h2q5 0 1 5h-3M3 21h15M7 6c2-2-2-2 0-4m5 4c2-2-2-2 0-4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
+<symbol id="waves" viewBox="0 0 24 24"><path d="M2 14q2.5-2.6 5 0t5 0 5 0 5 0M2 19q2.5-2.6 5 0t5 0 5 0 5 0M6 10a6 6 0 0 1 12 0"/></symbol>
+<symbol id="talk" viewBox="0 0 24 24"><path d="M8 18 3 21l1-6Q-2 3 12 3q10 0 10 8 0 9-14 7Z"/><path d="M8 10.7h.2m3.7 0h.2m3.7 0h.2" stroke-width="2.4"/></symbol>
+<symbol id="path" viewBox="0 0 24 24"><path d="M12 3v18M3 5h16l3 3-3 3H3zM20 14H5l-3 3 3 3h15z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></symbol>
+</defs></svg>
+<main id="world">
+ <section id="terrasse" hidden aria-label="À la table de Birdy">
+  <div class="frame"><div class="plate" id="tablePhoto" role="group" aria-label="Birdy dessine à sa table. Un oiseau fuchsia et turquoise s’est posé à côté d’elle.">
+    <button id="pico" aria-label="Écouter l’oiseau perché" title="Écouter l’oiseau perché"><span class="signal"></span></button>
+    <button id="hello" aria-label="Parler à Birdy" title="Parler à Birdy"></button>
+    <button id="sketch" aria-label="Feuilleter le carnet" title="Feuilleter le carnet"></button>
+  </div></div>
+  <div id="conversation">
+    <div class="speaker"><h1>Birdy</h1><button id="past" class="round" aria-label="Relire la conversation" title="Relire la conversation" hidden><svg><use href="#history"/></svg></button>
+     <a class="pill" href="#balade">Redescendre</a>
+    </div>
+    <div class="birdy-beat"><p id="speech" aria-live="polite" tabindex="-1">Bienvenue sur ma terrasse.</p><button id="speech-next" type="button" class="beat-next" hidden>Suite ›</button></div>
+    <div id="choices" class="birdy-options" role="group" aria-label="Tes réponses à Birdy, le jour"></div>
+    <details id="day-write" class="birdy-write"><summary aria-label="Écrire autre chose à Birdy">Écrire</summary><div id="chat" class="birdy-chat"></div></details>
+    <div id="lesson" hidden>
+      <div id="tune" aria-live="polite"></div>
+      <div id="notes"><button data-note="0">Sol</button><button data-note="1">La</button><button data-note="2">Si</button><button id="replay" aria-label="Réécouter le chant" title="Réécouter le chant"><svg><use href="#note"/></svg></button><button id="done" aria-label="Reprendre la discussion" title="Reprendre la discussion"><svg><use href="#close"/></svg></button></div>
+    </div>
+  </div>
+ </section>
+ <section id="baie" aria-label="La baie depuis la terrasse" hidden>
+  <div class="frame"><div id="panorama" class="plate"><canvas id="flight" width="1536" height="1024" aria-label="Un colibri butine l’hibiscus de la terrasse. Des oiseaux survolent la baie."></canvas><button id="bloom" aria-label="Observer le colibri sur l’hibiscus" title="Observer le colibri"></button></div></div>
+  <div class="bottom"><div><p class="eyebrow">Depuis la terrasse</p><h2>La baie <i>de Rotas</i></h2></div><div class="group"><button id="freeze" class="round" aria-label="Suspendre le vol"><svg><use href="#pause"/></svg></button><button class="pill" id="observe"><svg><use href="#leaf"/></svg>Le colibri</button><a class="gold" href="#balade"><svg><use href="#path"/></svg>La terrasse</a></div></div>
+ </section>
+ <section id="comptoir" aria-label="Le comptoir du Café Birdy" hidden>
+  <div id="machine">
+   
+   <button id="paper" aria-label="Lire le carnet de Birdy"></button>
+  </div>
+  <div class="bottom"><div class="group"><a class="pill" href="#balade"><svg><use href="#path"/></svg>Redescendre</a><a class="gold" href="#terrasse">Parler à Birdy</a></div></div>
+ </section>
+ <section id="sentier" aria-label="Le sentier côtier">
+  <div class="frame"><div class="plate" id="coast"><a href="#raccord" id="step" title="Monter les marches" aria-label="Monter les marches"><span class="signal"></span></a></div></div>
+  <div class="bottom"><div><p class="eyebrow">Le sentier côtier</p><h2>Café <i>Birdy</i></h2></div><div class="group"><a class="pill" href="#lisiere"><svg><use href="#path"/></svg>Continuer vers la forêt</a><a class="gold" id="fork-steps" href="#raccord"><svg><use href="#coffee"/></svg>Monter les marches</a></div></div>
+ </section>
+ <section id="lisiere" aria-label="Vers la lisière de la forêt" hidden>
+  <div class="frame"><div class="plate" id="forest-photo"></div></div>
+  <div class="bottom"><div><p class="eyebrow">Le sentier côtier</p><h2>La <i>lisière</i></h2></div><div class="group"><a class="pill" href="#sentier">Demi-tour</a><a class="gold" href="../coastal-walk/#coast-forest">Continuer sur Blacklace</a></div></div>
+ </section>
+ <section id="balade" aria-label="Promenade sur la terrasse" hidden>
+  <div id="deck"><img src="aller.webp" alt="Terrasse du café face aux montagnes" id="out"><img src="retour.webp" alt="Terrasse du café vers les marches" id="in"></div>
+  <div class="bottom">
+   <div class="walkTitle"><p class="eyebrow" id="direction">Vers le bout de la terrasse</p><h2 id="walk-place">La terrasse</h2></div>
+   <div id="panel">
+    <input id="position" type="range" hidden min="0" max="1000" value="0" aria-label="Position sur la terrasse, des marches à Birdy">
+    <div class="row"><button id="stride" class="round" aria-label="Pause"><svg><use href="#pause"/></svg></button><button id="turn" class="pill">Demi-tour</button><a id="walk-bay" hidden></a></div>
+    <div class="row"><button id="walk-continue" class="gold" type="button" hidden>Continuer</button></div>
+   </div>
+  </div>
+ </section>
+ <section hidden id="soiree" aria-label="Birdy le soir">
+ <img id="eveningPose" src="pose0.webp" alt="Birdy en robe émeraude">
+ <div class="nightTalk"><div class="eyebrow">Café Birdy · Après le coucher du soleil</div>
+ <div class="birdy-beat"><p aria-live="polite" id="answer" tabindex="-1">Les oiseaux dorment.</p><button id="answer-next" type="button" class="beat-next" hidden>Suite ›</button></div>
+ <div id="nightChoices" class="birdy-options" role="group" aria-label="Tes réponses à Birdy, le soir"></div>
+ <details id="night-write" class="birdy-write"><summary aria-label="Écrire autre chose à Birdy">Écrire</summary><div id="nightChat" class="birdy-chat"></div></details>
+ <div class="nightActions" role="group" aria-label="Musique et sortie">
+ <a class="pill" href="#balade">Redescendre</a>
+ </div></div>
+ </section>
+ <header>
+   <a href="#balade" class="brand" aria-label="La terrasse du Café Birdy"><svg viewBox="0 0 40 40"><use href="#sun"/></svg><span>Café <i>Birdy</i></span></a>
+   <nav aria-label="Le café">
+    <a class="pill" id="nav" href="#comptoir"><svg><use href="#coffee"/></svg><span>Comptoir</span></a>
+    <button class="round" id="music" aria-label="Activer le piano" title="Bach · Prélude en do majeur, BWV 846" aria-pressed="false"><svg><use href="#note"/></svg></button><button class="round" id="journal" aria-label="Carnet de Birdy" title="Carnet de Birdy"><svg><use href="#icon-book"/></svg></button>
+    <button class="round" id="sound" aria-label="Activer les sons de la baie" title="Activer les sons de la baie" aria-pressed="false"><svg><use href="#muted"/></svg></button>
+   </nav>
+ </header>
+</main>
+<dialog id="book">
+ <div class="heading"><span class="eyebrow" id="label">Carnet de Birdy</span><button class="round" id="shut" aria-label="Fermer"><svg><use href="#close"/></svg></button></div>
+ <div id="content"></div>
+ <footer id="tabs"></footer>
+</dialog>
+</body></html>

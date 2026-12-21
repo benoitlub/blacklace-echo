@@ -88,8 +88,18 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }, []);
   const [sceneId, setSceneId] = useState<SceneId>(() => {
     const room = new URLSearchParams(location.search).get("room");
-    return room === "librairie" ? "bookshop" : room === "boutiques" ? "shop" : room === "cote" ? "coast" : "square";
+    return room === "librairie" ? "bookshop" : room === "boutiques" ? "shop" : room === "cote" ? "coast" : room === "hauteurs" ? "stairs" : "square";
   });
+  const [hasInstituteWalk, setHasInstituteWalk] = useState(false);
+  useEffect(() => {
+    if (sceneId !== "stairs") return;
+    const request = new AbortController();
+    fetch(`${import.meta.env.BASE_URL}route-institut/ready.json`, { cache: "no-store", signal: request.signal })
+      .then(reply => reply.ok ? reply.json() : null)
+      .then(manifest => { if (!request.signal.aborted) setHasInstituteWalk(manifest?.schema === 1 && manifest.ready === true); })
+      .catch(() => { if (!request.signal.aborted) setHasInstituteWalk(false); });
+    return () => request.abort();
+  }, [sceneId]);
   const effect = useCocktailPerception();
   const perception = effect?.intensity ?? "off";
   const scene = SCENES[sceneId];
@@ -210,11 +220,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
-    if (id === "bookshop" || sceneId === "bookshop" || id === "shop" || sceneId === "shop" || id === "coast" || sceneId === "coast") {
+    if (id === "bookshop" || sceneId === "bookshop" || id === "shop" || sceneId === "shop" || id === "coast" || sceneId === "coast" || id === "stairs" || sceneId === "stairs") {
       const address = new URL(location.href);
       if (id === "bookshop") address.searchParams.set("room", "librairie");
       else if (id === "shop") address.searchParams.set("room", "boutiques");
       else if (id === "coast") address.searchParams.set("room", "cote");
+      else if (id === "stairs") address.searchParams.set("room", "hauteurs");
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
@@ -383,6 +394,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </aside>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
         {sceneId === "coast" && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}rotas-cote/`}>Longer les maisons blanches ↗</a>}
+        {sceneId === "stairs" && hasInstituteWalk && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}route-institut/`}>Vers l’Institut du Feuch</a>}
         {sceneId === "square" && !bookshopSignOnScreen && <button className="rv-shop-route rv-bookshop-route" type="button" onClick={() => go("bookshop")}>Librairie de Rotas</button>}
         {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
         {sceneId === "shop" && !shopDoorOnScreen && <button className="rv-shop-route" type="button" aria-label="Entrer dans la boutique" onClick={() => go("shop-interior")}>Entrer →</button>}

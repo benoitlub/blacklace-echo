@@ -16,3 +16,4 @@ test('overlook is an optional bidirectional route confined to Rotas coast',async
  assert.match(css,/mask-image:url\(bay\/water-mask.webp\)/);
  assert.match(css,/prefers-reduced-motion/);
 });
+

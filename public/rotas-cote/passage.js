@@ -96,3 +96,4 @@ image.decode().then(()=>{
     active=false;sync();
   }
 }).catch(()=>{});
+

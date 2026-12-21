@@ -25,3 +25,4 @@ a:focus-visible,button:focus-visible,#view:focus-visible{outline:2px solid #fff4
 html[data-island-embedded=true] nav{bottom:max(76px,calc(env(safe-area-inset-bottom) + 66px))}
 html[data-island-embedded=true] #still{right:max(74px,calc(env(safe-area-inset-right) + 62px))}
 @media(max-height:500px){html[data-island-embedded=true] nav{bottom:19px;max-width:calc(100% - 135px)} #look{top:55px}}
+
