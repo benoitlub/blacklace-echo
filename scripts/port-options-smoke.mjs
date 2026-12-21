@@ -42,7 +42,7 @@ try {
     await scene.locator('#explore').tap();
     await scene.locator('[data-place="rotas"]').tap();
     await scene.locator('.rotas-visit').waitFor();
-    await page.goto(base + 'port/');
+    await page.evaluate(() => window.blacklaceImmersion.navigate('port/'));
     const coast = scene.getByRole('button', { name: 'Sentier côtier', exact: true });
     await coast.waitFor();
     const coastBox = await coast.boundingBox();
