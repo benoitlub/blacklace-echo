@@ -74,7 +74,7 @@ function project(){
 function draw(now,dt){state.panX=panX;state.panY=panY;cam=paint(scene,state,now/1000,dt);project()}
 function loop(now){
  frame=0;const dt=last?Math.min((now-last)/1000,.1):0;last=now;
- if(walk){const t=clamp((now-walk.start)/walk.duration);const smooth=t*t*(3-2*t);state.f=walk.from+(walk.to-walk.from)*smooth;panX=walk.panX*(1-smooth)+walk.lookX;panY=walk.panY*(1-smooth)+walk.lookY;state.phase=t*walk.duration/1000*Math.PI*1.68;state.motion=Math.sin(Math.PI*t);if(state.phase>.49+steps*Math.PI){step();steps++}
+ if(walk){const t=clamp((now-walk.start)/walk.duration);const smooth=t*t*(3-2*t);state.f=walk.from+(walk.to-walk.from)*smooth;panX=walk.panX*(1-smooth)+walk.lookX;panY=walk.panY*(1-smooth)+walk.lookY;state.phase=t*walk.duration/1000*Math.PI*1.68;state.motion=Math.sin(Math.PI*t);if(walk.audible&&state.phase>.49+steps*Math.PI){step();steps++}
   if(t===1){const finished=walk;walk=null;state.motion=0;draw(now,dt);finish(finished.target);return}
  }
  draw(now,dt);if(walk||!reduced.matches)frame=requestAnimationFrame(loop);
@@ -90,12 +90,15 @@ async function finish(target,fromHistory=false){
 }
 function go(target){
  if(walk||stage.dataset.walk!=='idle')return;
- startSound(true);steps=0;markers.replaceChildren();stage.dataset.walk='walking';
+ let audible=true;
+ try{audible=sessionStorage.getItem('blacklace-audio')!=='off'}catch{}
+ if(audible&&!reduced.matches)startSound(true);
+ steps=0;markers.replaceChildren();stage.dataset.walk='walking';
  const destination=places[target],same=destination&&destination.art===places[id].art;
  const retreat=target==='approche'||target==='descente'||target==='sortie'||target==='rotas';
  const end=same?destination.f:(retreat&&state.f>=.2?state.f-.20:clamp(state.f+.20));
  if(reduced.matches){state.f=end;draw(performance.now(),0);finish(target);return}
- walk={target,from:state.f,to:end,panX,panY,lookX:0,lookY:0,start:performance.now(),duration:2300};resume();
+ walk={target,audible,from:state.f,to:end,panX,panY,lookX:0,lookY:0,start:performance.now(),duration:2300};resume();
 }
 let suppressClick=false;
 stage.addEventListener('pointerdown',e=>{
@@ -114,6 +117,14 @@ stage.addEventListener('pointermove',e=>{
 stage.addEventListener('pointerup',e=>{
  if(drag?.pointerId!==e.pointerId)return;
  if(drag.moved){suppressClick=true;setTimeout(()=>{suppressClick=false},0)}
+ else if(drag.onMarker&&e.pointerType!=='mouse'){
+  const marker=e.target.closest('button[data-target]');
+  if(marker){
+   // A stationary touch on this target is a direction even when Android
+   // defers or drops the synthetic click following a camera drag.
+   e.preventDefault();go(marker.dataset.target);
+  }
+ }
  drag=null;
 });
 stage.addEventListener('pointercancel',e=>{if(drag?.pointerId===e.pointerId)drag=null});
