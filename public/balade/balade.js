@@ -1,4 +1,4 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=masters-nuit-1'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=lantern-return-1'
 import {startSound,toggle,step,environment,chime} from './son.js?v=marche-continue-1'
 import {coastalAssets} from '../coastal-assets.js?v=masters-nuit-1'
 import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'
@@ -9,7 +9,7 @@ const {PI,abs,sin,cos,min,max,exp}=Math
 const paint=createPainter(),stage=$('stage'),view=$('view'),guide=$('guide')
 const css=document.body.classList
 const params=new URLSearchParams(location.search)
-const phaseFor=s=>params.get('phase')==='night'&&coastalAssets[s.id]?.night?.master?'night':'day'
+const phaseFor=s=>params.get('phase')==='night'&&coastalAssets[s.id==='lantern-return'?'lantern-path':s.id]?.night?.master?'night':'day'
 const loadScene=i=>getScene(i,phaseFor(paths[i]))
 const entry=Math.max(0,paths.findIndex(s=>s.id===params.get('depart')))
 const initialView=0, returnView=paths.findIndex(s=>s.id==='lantern-return')
@@ -72,7 +72,7 @@ function setMode(m){
  $('hud').hidden=m!=='walk'
  $('fork').hidden=m!=='fork'
  $('place').textContent=paths[index].name
- $('trail').href='../coastal-walk/?halte=1#'+(index===returnView?'lantern-path':paths[index].id)
+ $('trail').href='../coastal-walk/?halte=1#'+paths[index].id
  $('turn').hidden=m!=='walk'||(index!==initialView&&index!==returnView)
  $('turn').textContent=index===returnView?'↶ Revenir vers les lanternes':'↶ Demi-tour vers Rotas'
  stage.dataset.scene=paths[index].id

@@ -17,21 +17,23 @@ export const sidePaths=[
  {id:'mangrove-inner',time:11,sea:.02,birds:1.05,keys:[[763,644],[768,603],[775,552],[780,502],[786,460]],z:2.08},
  {id:'sator-hidden',time:10,sea:0,birds:1.26,keys:[[765,611],[766,571],[768,522],[770,476],[780,432]],z:1.86},
 ]
-export const master = (s,phase='day') => new URL('../assets/coastal-walk/'+s.id+'/'+phase+'/master.webp',import.meta.url).href
+export const master = (s,phase='day') => new URL('../assets/coastal-walk/'+(s.id==='lantern-return'&&phase==='night'?'lantern-path':s.id)+'/'+phase+'/master.webp',import.meta.url).href
 const loaded=new Map()
 export function getScene(i,phase='day'){
  const s=paths[i]??sidePaths[i-paths.length],url=master(s,phase)
- if(loaded.has(url))return loaded.get(url)
+ const cacheKey=s.id+'|'+url
+ if(loaded.has(cacheKey))return loaded.get(cacheKey)
  const image=new Image()
  image.src=url
- const lanternNight=s.id==='lantern-path'&&phase==='night'
+ const lanternNight=(s.id==='lantern-path'||s.id==='lantern-return')&&phase==='night'
  const ready=Promise.all([image.decode(),i||lanternNight?null:fetch(new URL('chemin.bin',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
   const depth=data&&data.byteLength===49179?new Uint8Array(data):null
   // The new image frames its steps further left and does not share the day depth map.
   const nightPath={keys:[[760,655],[675,578],[624,528],[594,461],[581,370]],z:2.6}
-  return {...s,...(lanternNight?nightPath:{}),index:i,image,depth,lanternNight}
- }).catch(e=>{loaded.delete(url);throw e})
- loaded.set(url,ready)
+  const nightReturn={keys:[[764,669],[662,565],[622,516],[583,474],[588,402]],z:2.55}
+  return {...s,...(lanternNight?(s.id==='lantern-return'?nightReturn:nightPath):{}),index:i,image,depth,lanternNight}
+ }).catch(e=>{loaded.delete(cacheKey);throw e})
+ loaded.set(cacheKey,ready)
  return ready
 }
 function sample(scene,i,j){
