@@ -60,10 +60,13 @@ try {
   const art=await sceneArt.boundingBox();
   assert.ok(art&&art.width>0&&art.height>=viewport.height*.70,'Birdy stays substantially in view');
   const painted=await table.evaluate((el,isNight)=>{
-   const bg=isNight?getComputedStyle(el):getComputedStyle(el.querySelector('.frame'),'::before');
-   return bg.backgroundImage.includes(isNight?'nuit.webp':'manche');
+   const image=isNight?el:el.querySelector('#tablePhoto');
+   const bg=getComputedStyle(image).backgroundImage;
+   return bg.includes(isNight?'nuit.webp':'manche') && (!isNight
+    ? getComputedStyle(el.querySelector('.frame'),'::before').backgroundImage==='none'
+    : true);
   },night);
-  assert.ok(painted,'the entire scene uses real artwork, not a black band');
+  assert.ok(painted,'the scene uses one continuous real art plate, not a duplicated background');
   if(!night)assert.ok(art.width>=viewport.width-1&&art.height>=viewport.height-1,'day art fills the frame');
   if(embedded){
    assert.equal(await page.locator('#sound').isHidden(),true,'no duplicate shell audio');
