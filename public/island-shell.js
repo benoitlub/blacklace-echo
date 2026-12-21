@@ -84,7 +84,11 @@ frame.addEventListener('load', () => {
   const atCafe=isCafe(url);
   sound.hidden=atCafe;
   const port = atPort ? doc.querySelector('#port') : null;
-  const syncCameraButton = () => { faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(frame.contentWindow.location.hash)) || Boolean(port && port.dataset.phase !== 'explore'); };
+  const syncCameraButton = () => {
+    const hash=frame.contentWindow.location.hash;
+    document.documentElement.toggleAttribute('data-birdy-table',atCafe && ['#terrasse','#soiree'].includes(hash));
+    faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(hash)) || Boolean(port && port.dataset.phase !== 'explore');
+  };
   syncCameraButton();
   if (port) {
     portPhaseObserver = new MutationObserver(syncCameraButton);

@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id)
 let day=weekday(),today=day
 function dress(i){
  day=i
- $('tablePhoto').style.backgroundImage='url(manche'+i+'.webp)'
+ $('terrasse').style.setProperty('--birdy-table-photo','url(manche'+i+'.webp)')
  $('tablePhoto').setAttribute('aria-label','Birdy et Biscotte, '+week[i][0]+'. '+week[i][2])
 }
 dress(day)
