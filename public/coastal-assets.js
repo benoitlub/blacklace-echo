@@ -17,6 +17,9 @@ export const coastalAssets = {
   "celestial-plateau": {
     "day": {
       "master": "master.webp"
+    },
+    "night": {
+      "master": "master.webp"
     }
   },
   "coast": {
@@ -92,6 +95,9 @@ export const coastalAssets = {
   "lantern-path": {
     "day": {
       "master": "master.webp"
+    },
+    "night": {
+      "master": "master.webp"
     }
   },
   "mangrove-inner": { "day": { "master": "master.webp" } },
@@ -148,6 +154,9 @@ export const coastalAssets = {
   },
   "volcanic-descent": {
     "day": {
+      "master": "master.webp"
+    },
+    "night": {
       "master": "master.webp"
     }
   },

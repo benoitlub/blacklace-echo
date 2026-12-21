@@ -1,5 +1,6 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=marche-continue-1'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=masters-nuit-1'
 import {startSound,toggle,step,environment,chime} from './son.js?v=marche-continue-1'
+import {coastalAssets} from '../coastal-assets.js?v=masters-nuit-1'
 import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'
 import {mountCollectionUI} from '../collection-ui.js?v=poche-cotiere-1'
 import {mountLiquidScenery} from '../liquid-scenery.js?v=poche-cotiere-1'
@@ -8,6 +9,8 @@ const {PI,abs,sin,cos,min,max,exp}=Math
 const paint=createPainter(),stage=$('stage'),view=$('view'),guide=$('guide')
 const css=document.body.classList
 const params=new URLSearchParams(location.search)
+const phaseFor=s=>params.get('phase')==='night'&&coastalAssets[s.id]?.night?.master?'night':'day'
+const loadScene=i=>getScene(i,phaseFor(paths[i]))
 const entry=Math.max(0,paths.findIndex(s=>s.id===params.get('depart')))
 const initialView=0, returnView=paths.findIndex(s=>s.id==='lantern-return')
 // The main itinerary ends at the falls. Do not follow the two return links in a loop.
@@ -197,7 +200,7 @@ async function travel(i,walk=false,home=false){
  const transition=$('transition')
  const loading=setTimeout(()=>note('Le sentier se dessine…',6500),490)
  try{
-  const next=await getScene(i)
+  const next=await loadScene(i)
   clearTimeout(loading);$('note').classList.remove('visible')
   transition.classList.add('active')
   await pause(calm?0:450)
@@ -206,7 +209,7 @@ async function travel(i,walk=false,home=false){
   setMode(home?'welcome':'walk')
   if(walk&&ticket===generation&&!document.hidden)auto(true)
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-  scene.to.forEach(k=>getScene(k).catch(()=>{}))
+  scene.to.forEach(k=>loadScene(k).catch(()=>{}))
   transition.classList.remove('active')
  }catch{
   clearTimeout(loading)
@@ -218,7 +221,7 @@ async function travel(i,walk=false,home=false){
 paths.forEach((s,i)=>{
  if(i===returnView)return // The countershot is a direction, not a sixth stop in the atlas.
  const b=document.createElement('button'),image=new Image()
- image.src=master(s);image.alt='';image.loading='lazy'
+ image.src=master(s,phaseFor(s));image.alt='';image.loading='lazy'
  b.append(image,s.name)
  b.onclick=()=>travel(i,!reducedLook.matches)
  $('places').append(b)
@@ -341,7 +344,7 @@ function tick(now){
 async function initialize(){
  try{
   index=entry
-  scene=await getScene(index)
+  scene=await loadScene(index)
   const play=at||(!reducedLook.matches&&params.get('auto')!=='0')
   state.intro=index||play?0:1
   setMode(index||play?'walk':'welcome')
@@ -353,7 +356,7 @@ async function initialize(){
    if(curtain&&!curtain.hidden)curtain.addEventListener('click',begin,{once:true})
    else begin()
   }
-  scene.to.forEach(k=>getScene(k).catch(()=>{}))
+  scene.to.forEach(k=>loadScene(k).catch(()=>{}))
  }catch{
   setMode('welcome')
   $('start').textContent='Réessayer'
