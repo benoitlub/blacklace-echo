@@ -30,6 +30,15 @@ try {
     assert.equal(await scene.getByRole('link', {name:'Balade ciné'}).isVisible(), true);
     await scene.locator('[data-place="rotas"]').tap();
     await scene.locator('.rotas-visit').waitFor();
+    await page.evaluate(() => window.blacklaceImmersion.navigate('port/'));
+    const coast = scene.getByRole('button', { name: 'Sentier côtier', exact: true });
+    await coast.waitFor();
+    const coastBox = await coast.boundingBox();
+    assert.ok(coastBox && coastBox.height >= 44 && coastBox.x >= 0 && coastBox.y >= 0 &&
+      coastBox.x + coastBox.width <= viewport.width + 1 && coastBox.y + coastBox.height <= viewport.height + 1);
+    await coast.tap();
+    await scene.locator('#world[data-scene="coast"]').waitFor();
+    assert.equal(await scene.getByRole('link', { name: 'Vers Rotas par les maisons' }).isVisible(), true);
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#celestial-plateau'));
     await scene.locator('#world[data-scene="celestial-plateau"]').waitFor();
     const map = scene.getByRole('link', { name: /Carte secondaire/ });
@@ -43,7 +52,7 @@ try {
     await map.tap();
     await page.waitForFunction(() => new URL(document.querySelector('#scene').src).pathname.endsWith('/map'));
     assert.deepEqual(errors, []);
-    console.log('PASS', viewport, 'one camera control, Rotas tappable, map only at Observatory');
+    console.log('PASS', viewport, 'one camera control, Rotas tappable, coast reachable from port, map only at Observatory');
     await context.close();
   }
 } finally { await browser.close(); }
