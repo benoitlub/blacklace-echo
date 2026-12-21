@@ -58,6 +58,7 @@ stage.append(gaussianPilot);
 
 const nature=createIslandNature(),music=createIslandAudio();let audioFrame=0;const living=createLivingScene(document.querySelector('#world'));const flora=createBotanicalLayer(document.querySelector('#world'));let remoteNight=null; let revision=0; const mode="auto";function phase(){const h=new Date().getHours();return remoteNight===null?(h>=7&&h<19?"day":"night"):(remoteNight?"night":"day")}let lastPhase=phase();setInterval(()=>{if(phase()!==lastPhase){lastPhase=phase();render()}},30000);
 function move(x,y){stage.style.setProperty('--x',x);stage.style.setProperty('--y',y)}
+let looking=null;
 const face=installFaceParallax({button:document.querySelector('#face'),vendorBase:new URL('../vendor/mediapipe/',location.href).href,onMove:(x,y)=>{if(!looking)move(x,y)}});
 document.querySelector('#center').onclick=()=>face.recenter();
 let audioReady=false,audioStarting=false;function startAudio(){if(window.parent!==window&&window.parent.blacklaceSharedAudio)return;if(audioReady||audioStarting||sessionStorage.getItem('blacklace-audio')==='off')return;audioStarting=true;void nature.start().catch(console.warn);music.start().then(()=>{audioReady=true;if(window.parent===window)sessionStorage.setItem('blacklace-audio','on');}).catch(e=>console.warn('Island audio:',e)).finally(()=>{audioStarting=false});}stage.addEventListener('pointerdown',event=>{if(!event.target.closest?.('#fullscreen-toggle'))startAudio();},{passive:true});
@@ -82,7 +83,6 @@ fullscreenToggle.onclick=async()=>{
  }catch{}finally{syncFullscreen();}
 };
 syncFullscreen();
-let looking=null;
 const clampLook=n=>Math.max(-1,Math.min(1,n));
 stage.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest?.('button,a,input,textarea,select,#observatory-console,[contenteditable=true]'))return;
