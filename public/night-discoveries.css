@@ -1,0 +1,13 @@
+.night-discoveries{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.night-discoveries[hidden],.night-discoveries [hidden],.night-found[hidden]{display:none}
+.night-discoveries .night-light,.night-discoveries .night-find{position:absolute;top:0;left:0;padding:0;border:0;border-radius:50%;display:block}
+.night-discoveries .night-light{width:var(--diameter);height:var(--diameter);background:radial-gradient(ellipse,rgb(var(--light)/.41),rgb(var(--light)/.13) 37%,transparent 72%);mix-blend-mode:screen;animation:night-living-light 6s ease-in-out infinite alternate}
+.night-discoveries .night-light:nth-child(3){animation-delay:-2.3s}
+.night-discoveries .night-light:nth-child(4){animation-delay:-4s}
+.night-discoveries .night-find{width:50px;height:50px;pointer-events:auto;cursor:pointer;background:radial-gradient(ellipse,rgb(255 247 208/.84),rgb(var(--light)/.5) 12%,rgb(var(--light)/.21) 29%,transparent 68%)}
+.night-discoveries .night-find:hover,.night-discoveries .night-find:focus-visible{outline:2px solid rgb(var(--light)/.85);outline-offset:-4px}
+.night-discoveries .night-find.found{background:radial-gradient(ellipse,rgb(var(--light)/.19),transparent 65%)}
+.night-found{position:absolute;z-index:11;bottom:max(66px,calc(env(safe-area-inset-bottom) + 60px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(82%,28rem);border-radius:8px;padding:7px 10px;background:#111b20e8;color:#fff4db;font:14px/1.35 system-ui;text-align:center;pointer-events:none}
+@keyframes night-living-light{from{opacity:.33}to{opacity:.8}}
+@media(prefers-reduced-motion:reduce){.night-discoveries .night-light{animation:none;opacity:.5}}
+.no-night-flicker .night-discoveries .night-light{animation:none;opacity:.34}

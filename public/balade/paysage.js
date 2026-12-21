@@ -300,6 +300,14 @@ function placeInView(x,y,c){
  const depth=c.cpitch*z+c.spitch*v
  return [(c.cyaw*u-c.syaw)*c.focal/depth,(c.cpitch*v-c.spitch*z)*c.focal/depth]
 }
+// Project a still art point through the same depth and camera as the walk.
+export function projectScenePoint(scene,c,u,v,width,height){
+ const z=sample(scene,Math.round(u*168),Math.round(v*96))[0],d=1-z*c.z
+ const x=(u*1536-c.ox-c.x*z)/d-(c.cx-c.ox)
+ const y=(v*870-c.oy-c.y*z)/d-(c.cy-c.oy)
+ const [px,py]=placeInView(cos(c.roll)*x+sin(c.roll)*y,-sin(c.roll)*x+cos(c.roll)*y,c)
+ return [width*(.5+px/c.w),height*(.5+py/c.h)]
+}
 function ambientLayer(canvas){
  const g=canvas.getContext('2d')
  const particles=Array.from({length:220},(_,i)=>[Math.random(),Math.random(),Math.random(),i*.738])

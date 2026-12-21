@@ -1,10 +1,10 @@
-import { paths, sidePaths, getScene, createPainter, clamp } from '../balade/paysage.js?v=masters-nuit-1'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=veilleuses-1'
 import { startSound, step } from '../balade/son.js?v=marche-continue-1'
 import { coastalAssets } from '../coastal-assets.js?v=masters-nuit-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
-export function mountWalk({world,stage,scenes,face,host}) {
+export function mountWalk({world,stage,scenes,face,host,projectNight}) {
  const controls=document.querySelector('#walk-controls')
  const pause=document.querySelector('#walk-pause')
  const link=document.querySelector('#film-walk')
@@ -54,7 +54,11 @@ export function mountWalk({world,stage,scenes,face,host}) {
   state.pitch+=((face.active?y*.052:0)-state.pitch)*k
   state.panX+=((face.active?0:x*48)-state.panX)*k
   state.panY+=((face.active?0:y*28)-state.panY)*k
-  paint(scene,state,now/1000,dt)
+  const cam=paint(scene,state,now/1000,dt)
+  if(scene.lanternNight){
+   const w=surface.clientWidth,h=surface.clientHeight
+   projectNight?.((u,v)=>projectScenePoint(scene,cam,u,v,w,h))
+  }
   bar.style.transform='scaleX('+state.f+')'
  }
  function frame(now){
@@ -99,7 +103,7 @@ export function mountWalk({world,stage,scenes,face,host}) {
   place=id;phase=light
   const request=++token
   stop();scene=null
-  surface.classList.remove('visible')
+  surface.classList.remove('visible');projectNight?.(null)
   const index=stops.get(id)
   const sideWalk=index>=paths.length
   link.hidden=index===undefined||sideWalk||(!firstHold&&!reduced.matches)
@@ -123,7 +127,7 @@ export function mountWalk({world,stage,scenes,face,host}) {
   }).catch(()=>{
    if(request!==token)return
    stop();scene=null;update();link.hidden=sideWalk
-   surface.classList.remove('visible')
+   surface.classList.remove('visible');projectNight?.(null)
   })
  }
  function preference(){const id=place;place=null;select(id,phase)}
