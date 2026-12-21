@@ -1,0 +1,34 @@
+name: Rotas Bay Overlook
+on:
+  pull_request:
+    paths:
+      - 'public/rotas-cote/**'
+      - 'scripts/rotas-overlook*.mjs'
+      - '.github/workflows/rotas-overlook.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  overlook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node --test scripts/rotas-overlook-contract.test.mjs
+      - run: |
+          site=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE/public" "$site/blacklace-echo"
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory "$site" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 10); do
+            curl -fsS http://127.0.0.1:8080/blacklace-echo/rotas-cote/ >/dev/null && break
+            sleep 1
+          done
+          node scripts/rotas-overlook-smoke.mjs

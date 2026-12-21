@@ -1,0 +1,90 @@
+const q=selector=>document.querySelector(selector);
+const root=q('#overlook'), view=q('#view'), master=q('#master'), still=q('#still');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const returnTrip=new URLSearchParams(location.search).get('sens')==='retour';
+if(returnTrip){
+  q('#exit-link').href='./?sens=retour&segment=maisons';
+  q('#exit-link').textContent='Continuer vers Rotas →';
+  q('#back-link').href='../coastal-walk/#coast';
+  q('#back-link').textContent='↶ Revenir au sentier';
+}
+let host;
+try{ if(parent!==window && parent.blacklaceImmersion)host=parent; }catch{}
+if(host){
+  document.documentElement.dataset.islandEmbedded='true';
+  host.blacklaceSharedAudio?.nature.setScene('coast');
+  host.blacklaceSharedAudio?.music.setScene('coast');
+}
+const clamp=v=>Math.max(-1,Math.min(1,v));
+let depth=false,userPaused=false,x=0,y=0,pointer=null,detach;
+function draw(){
+  const moving=depth&&!reduced.matches&&!userPaused;
+  const px=moving?x:0,py=moving?y:0;
+  for(const [name,dx,dy] of [['far',6,3],['mid',15,9],['near',26,15]]){
+    root.style.setProperty('--'+name+'-x',px*dx+'px');
+    root.style.setProperty('--'+name+'-y',py*dy+'px');
+  }
+  root.dataset.paused=String(!moving||document.hidden);
+}
+function fit(){
+  if(!master.naturalWidth)return;
+  // Same crop and registration at every ratio. Extra margin prevents exposed edges.
+  const scale=Math.max((view.clientWidth+62)/master.naturalWidth,(view.clientHeight+38)/master.naturalHeight);
+  root.style.setProperty('--scene-w',master.naturalWidth*scale+'px');
+  root.style.setProperty('--scene-h',master.naturalHeight*scale+'px');
+}
+function sync(){
+  root.dataset.depth=String(depth&&!reduced.matches);
+  still.hidden=!depth||reduced.matches;
+  q('#look').hidden=!depth||reduced.matches;
+  view.tabIndex=depth&&!reduced.matches?0:-1;
+  draw();
+}
+still.onclick=()=>{
+  userPaused=!userPaused;
+  still.setAttribute('aria-pressed',String(userPaused));
+  still.textContent=userPaused?'Reprendre':'Pause';draw();
+};
+view.addEventListener('pointerdown',e=>{
+  if(!depth||reduced.matches||userPaused||pointer!==null||(e.pointerType==='mouse'&&e.button!==0))return;
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,oldX:x,oldY:y};view.setPointerCapture(e.pointerId);
+});
+view.addEventListener('pointermove',e=>{
+  if(!depth||reduced.matches||userPaused)return;
+  if(pointer?.id===e.pointerId){
+    x=clamp(pointer.oldX+(e.clientX-pointer.x)/100);
+    y=clamp(pointer.oldY+(e.clientY-pointer.y)/105);
+  }else if(e.pointerType==='mouse'&&pointer===null){
+    const r=view.getBoundingClientRect();x=clamp(2*(e.clientX-r.left)/r.width-1);y=clamp(2*(e.clientY-r.top)/r.height-1);
+  }else return;
+  draw();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null;});
+view.addEventListener('keydown',e=>{
+  if(!depth||reduced.matches||userPaused)return;
+  const keys={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.2],ArrowDown:[0,.2],Home:[-x,-y]};
+  if(!keys[e.key])return;
+  e.preventDefault();x=clamp(x+keys[e.key][0]);y=clamp(y+keys[e.key][1]);draw();
+});
+reduced.addEventListener('change',sync);
+document.addEventListener('visibilitychange',draw);
+window.addEventListener('resize',fit);
+window.addEventListener('pagehide',e=>{if(!e.persisted)detach?.();});
+async function open(){
+  await master.decode();
+  if(reduced.matches){
+    // Load depth only if the visitor turns motion on in browser settings.
+    await new Promise(resolve=>reduced.addEventListener('change',resolve,{once:true}));
+  }
+  const layerNodes=[q('#back'),q('#middle'),q('#near'),new Image()];
+  const paths=['back','middle','near','water-mask'];
+  await Promise.all(layerNodes.map((img,i)=>{img.src='bay/'+paths[i]+'.webp';return img.decode();}));
+  if(layerNodes.some(img=>img.naturalWidth!==master.naturalWidth||img.naturalHeight!==master.naturalHeight))return;
+  depth=true;fit();sync();
+  detach=host?.blacklaceSharedFace?.subscribe((fx,fy)=>{
+    if(!host?.blacklaceSharedFace?.active||pointer!==null)return;
+    x=clamp(fx);y=clamp(fy);draw();
+  });
+}
+sync();void open().catch(()=>{});
+
