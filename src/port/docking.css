@@ -27,41 +27,57 @@
   display:none;position:absolute;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));
   flex-wrap:wrap;gap:8px;max-width:min(660px,94%);right:max(12px,env(safe-area-inset-right));
 }
-#port:is([data-phase="dock"],[data-phase="kiosk"]) #dock-path {display:flex}
+#port[data-phase="dock"] #dock-path {display:flex}
 #port #dock-path .pill {min-height:44px;background:#071824e0}
-#port #dock-path :where(#walk-to-mj,#leave-kiosk) {display:none}
-#port[data-phase="dock"] #walk-to-mj,#port[data-phase="kiosk"] #leave-kiosk {display:inline-flex}
 #port [data-place="marie-jeanne"] {--x:26%;--y:68%;--depth:1.5;padding:7px 10px;min-height:44px}
 #port [data-place="marie-jeanne"] strong {font:650 .75rem system-ui;letter-spacing:0}
-#port .mj-facade {
-  position:absolute;z-index:6;left:50%;bottom:22%;translate:-50% 0;
-  width:clamp(215px,39vw,460px);height:clamp(124px,32vh,290px);display:none;pointer-events:none;
-  background:repeating-linear-gradient(90deg, transparent 0 15px,#142b2b65 16px 18px),#3e5a56;
-  box-shadow:0 12px 55px #031622a0,inset 0 0 18px #091c22a0;
-  border:3px ridge #8b8269;border-radius:4px;
-}
-#port:is([data-phase="kiosk"],[data-phase="welcome"]) .mj-facade {display:block}
-#port .mj-roof {position:absolute;left:-9%;width:118%;bottom:100%;height:24%;background:repeating-linear-gradient(99deg,#57433a 0 12px,#88735c 13px 15px);clip-path:polygon(10% 12%,90% 12%,100% 100%,0 100%)}
-#port .mj-facade-name {position:absolute;left:9%;right:9%;top:6%;text-align:center;letter-spacing:.13em;font:.78rem Georgia;color:#ffe4a8;text-shadow:0 2px 3px #20160a}
-#port .mj-window {position:absolute;inset:23% 10% 38%;background:radial-gradient(ellipse at 38% 68%,#d19e59,#513e2c 80%);border:4px ridge #8f7150}
-#port .mj-counter {position:absolute;inset:auto 6% 34%;height:8%;background:linear-gradient(180deg,#cab184,#614734 39%,#36281b);box-shadow:0 5px 10px #082024}
-#port[data-night="true"] .mj-window {background:radial-gradient(ellipse at 32% 64%,#e0ad5f,#655444 76%);box-shadow:0 0 24px #d2a35a56}
-#port[data-phase="welcome"] .welcome {position:absolute;top:auto;bottom:calc(9px + env(safe-area-inset-bottom));z-index:12;max-height:45%;overflow:auto;background:#0a1e2be8;}
-#port[data-phase="welcome"] .welcome .portrait {margin-top:0;align-self:center;max-height:min(20vh,95px)}
 @media(max-width:650px){#port [data-place="marie-jeanne"]{--x:23%;--y:77%;max-width:112px}#port #dock-path{gap:6px}#port .topbar .skip-intro{white-space:normal;line-height:1.1}}
-@media(max-height:470px){#port .mj-facade{bottom:27%}}
 @media(prefers-reduced-motion:reduce) {
   #port .landing-foreground,#port .water {display:none!important}
   #port .landscape,#port .depth {translate:none!important;scale:1!important;transition:none!important}
   #port .fog {animation:none!important}
 }
 
-#port .mj-bell-anchor {
-  display:none;position:absolute;z-index:7;left:calc(50% + clamp(58px,11vw,124px));
-  bottom:calc(22% + clamp(44px,12vh,102px));translate:-50% 12%;
-  width:44px;height:44px;place-items:center;
-  border:1px solid #d5ab60;border-radius:50%;background:#34261a;color:#ffdd91;
-  box-shadow:0 3px 11px #1c160ecc,inset 0 0 7px #c7844860;
+/* Crop at the same origin as the painted bell: cover-fit keeps that art point
+   at these viewport percentages regardless of aspect ratio. */
+#port:is([data-phase="kiosk"],[data-phase="welcome"]) {min-height:0}
+#port #mj-scene {
+  position:absolute;inset:0;z-index:24;display:grid;grid-template-rows:minmax(0,1fr) auto;
+  overflow:hidden;background:#142b2e;color:#ffeccc;--bell-x:78.17%;--bell-y:66.74%;
 }
-#port[data-phase="kiosk"] .mj-bell-anchor {display:grid}
-@media(max-height:470px){#port .mj-bell-anchor{bottom:calc(27% + clamp(44px,12vh,102px))}}
+#port #mj-view {position:relative;min-width:0;min-height:0;overflow:hidden}
+#port #mj-art {
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:var(--bell-x) var(--bell-y);
+}
+#port .mj-bell-anchor {
+  position:absolute;left:var(--bell-x);top:var(--bell-y);translate:-50% -50%;
+  width:clamp(56px,12vw,100px);height:clamp(56px,12vh,94px);
+  padding:0;border:0;border-radius:50%;background:transparent;
+}
+#port .mj-bell-anchor:is(:hover,:focus-visible) {
+  outline:2px solid #ffe6af;outline-offset:3px;box-shadow:0 0 15px #e8bc5c8a;
+}
+#port #mj-dock {
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;
+  min-height:48px;
+  padding:4px max(56px, calc(env(safe-area-inset-right) + 52px))
+    max(4px, env(safe-area-inset-bottom)) max(56px, calc(env(safe-area-inset-left) + 52px));
+  border-top:1px solid #b68b5e85;background:#12292d;
+}
+#port #mj-prompt {margin:0;font-size:.81rem;text-align:center}
+#port #welcome {
+  position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;
+  width:auto;max-width:none;min-width:0;
+}
+#port #mj-dialogue-line {margin:0;min-width:0;max-width:44ch;font-size:.83rem;line-height:1.3}
+#port .mj-speaker {font-weight:650;color:#ffdea6;margin-right:.25em}
+#port .mj-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#port .mj-actions .pill {min-height:44px;padding:3px 7px;font-size:.75rem;line-height:1.16;text-align:center}
+@media(min-width:650px) {
+  #port #welcome {flex:1}
+}
+@media(max-width:520px) {
+  #port #mj-prompt,#port #welcome {width:100%}
+  #port #mj-dialogue-line {font-size:.77rem;line-height:1.25}
+}

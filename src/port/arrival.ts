@@ -11,18 +11,25 @@ let phase = 'quay', line = 0;
 const landmarks = document.querySelector<HTMLElement>('.landmarks')!;
 const dockCard = get('dock-path') as HTMLElement;
 const welcomeCard = get('welcome') as HTMLElement;
+const booth = get('mj-scene');
+const boothArt = get('mj-art') as HTMLImageElement;
+const bell = get('ring-mj');
+const prompt = get('mj-prompt');
 const status = get('landing-status');
 function setPhase(next: string) {
   phase = next;
   root.dataset.phase = next;
   landmarks.inert = next !== 'explore';
-  dockCard.inert = next !== 'dock' && next !== 'kiosk';
-  welcomeCard.inert = next !== 'welcome';
+  dockCard.inert = next !== 'dock';
+  booth.hidden = next !== 'kiosk' && next !== 'welcome';
+  welcomeCard.hidden = next !== 'welcome';
+  prompt.hidden = next === 'welcome';
+  bell.hidden = next === 'welcome';
   if (next === 'dock') {
     sessionStorage.setItem('blacklace-port-arrived', 'yes');
     get('walk-to-mj').focus({ preventScroll: true });
   }
-  if (next === 'kiosk') get('ring-mj').focus({ preventScroll: true });
+  if (next === 'kiosk') bell.focus({ preventScroll: true });
   if (next === 'welcome') {
     line = 0; updateLine(); get('next').focus({ preventScroll: true });
   }
@@ -49,14 +56,17 @@ function embark(cameraAllowed: boolean) {
 get('enter').onclick = () => embark(true);
 get('enter-without-camera').onclick = () => embark(false);
 get('skip').onclick = docking.skip;
-get('walk-to-mj').onclick = docking.walk;
-get('ring-mj').onclick = () => { docking.sound('bell'); setPhase('welcome'); };
+function walkToMj() { boothArt.loading = 'eager'; docking.walk(); }
+get('walk-to-mj').onclick = walkToMj;
+bell.onclick = () => { docking.sound('bell'); setPhase('welcome'); };
 get('next').onclick = () => { if (line < MARIE_JEANNE_WELCOME.length - 1) { line++; updateLine(); } else setPhase('kiosk'); };
 get('close-mj').onclick = () => setPhase('kiosk');
 get('leave-kiosk').onclick = () => setPhase('dock');
-get('explore').onclick = () => { docking.cancel(); setPhase('explore'); };
+function explorePort() { docking.cancel(); setPhase('explore'); }
+get('explore').onclick = explorePort;
+get('mj-explore').onclick = explorePort;
 const mj = get('mj-landmark');
-mj.onclick = docking.walk;
+mj.onclick = walkToMj;
 function syncIslandLight() {
   const hour = new Date().getHours();
   root.dataset.night = String(hour < 7 || hour >= 19);
@@ -103,7 +113,7 @@ window.onkeydown = e => {
   else if (phase === 'kiosk') setPhase('dock');
   else if (['quay','crossing','berth','step','walking'].includes(phase)) docking.skip();
 };
-landmarks.inert = true; dockCard.inert = true; welcomeCard.inert = true;
+landmarks.inert = true; dockCard.inert = true;
 installNavigation(root, reduced, () => phase, setPhase);
 if (window.parent !== window && sessionStorage.getItem('blacklace-port-arrived') === 'yes') setPhase('explore');
 

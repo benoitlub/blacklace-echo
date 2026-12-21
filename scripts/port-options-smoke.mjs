@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 });
 const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 try {
-  for (const viewport of [{ width: 820, height: 360 }, { width: 393, height: 851 }]) {
+  for (const viewport of [{ width: 820, height: 360 }, { width: 360, height: 820 }, { width: 393, height: 851 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: 'reduce' });
     await context.addInitScript(() => { Date.prototype.getHours = () => 23; });
     await context.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [] } }));
@@ -26,9 +26,43 @@ try {
     assert.equal(await scene.locator('#landing-status').textContent(), 'Vous voilà sur l’île.');
     await scene.getByRole('button', {name:'Marcher vers la guérite →'}).tap();
     await scene.locator('#port[data-phase="kiosk"]').waitFor();
-    await scene.getByRole('button', {name:'Sonner à la guérite'}).tap();
+    const booth = scene.getByRole('region', {name:'Guérite de Marie-Jeanne'});
+    const art = booth.locator('#mj-art');
+    const bell = booth.getByRole('button', {name:'Sonner à la guérite'});
+    await art.evaluate(image => image.decode());
+    assert.match(await art.getAttribute('src'), /guerite-marie-jeanne(?:-[A-Za-z0-9_-]+)?\.webp$/);
+    const bellBox = await bell.boundingBox();
+    const artBox = await art.boundingBox();
+    assert.ok(bellBox && artBox && bellBox.width >= 44 && bellBox.height >= 44);
+    const actual = {x:bellBox.x+bellBox.width/2,y:bellBox.y+bellBox.height/2};
+    assert.ok(Math.abs((actual.x-artBox.x)/artBox.width-.7817)<.012);
+    assert.ok(Math.abs((actual.y-artBox.y)/artBox.height-.6674)<.012);
+    const crop = await art.evaluate(image => ({w:image.naturalWidth,h:image.naturalHeight,position:getComputedStyle(image).objectPosition,fit:getComputedStyle(image).objectFit}));
+    assert.deepEqual(crop,{w:1672,h:941,position:'78.17% 66.74%',fit:'cover'});
+    assert.equal(await scene.getByRole('button', {name:'Sentier côtier',exact:true}).isVisible(), false);
+    await page.touchscreen.tap(actual.x,actual.y);
     await scene.getByRole('region', {name:'Accueil de Marie Jeanne'}).waitFor();
     assert.match(await scene.locator('#dialogue').innerText(), /volcan/);
+    assert.equal(await scene.locator('.mj-speaker').innerText(), 'Marie-Jeanne');
+    assert.equal(await art.isVisible(), true,'dialogue stays with the same illustration');
+    const dock = await scene.locator('#mj-dock').boundingBox();
+    const imageWithDialogue = await art.boundingBox();
+    assert.ok(dock && imageWithDialogue && imageWithDialogue.y+imageWithDialogue.height<=dock.y+1,'dialogue row does not cover the décor');
+    const hit = async control => {
+      if(!await control.isVisible())return;
+      const rect=await control.boundingBox();
+      if(!rect)return;
+      const buttons=await booth.getByRole('button').all();
+      for(const button of buttons){
+        if(!await button.isVisible())continue;
+        const b=await button.boundingBox();
+        assert.ok(b&& (b.x+b.width<=rect.x || rect.x+rect.width<=b.x || b.y+b.height<=rect.y || rect.y+rect.height<=b.y), 'no overlap with island HUD');
+      }
+    };
+    await hit(page.locator('#island-bag'));
+    await hit(page.locator('#sound'));
+    await scene.locator('#next').tap();
+    assert.match(await scene.locator('#dialogue').innerText(), /trompé de bateau/);
     await scene.locator('#close-mj').tap();
     await scene.locator('#leave-kiosk').tap();
     await scene.locator('#explore').tap();
@@ -39,7 +73,7 @@ try {
     assert.equal(await scene.getByRole('link', {name:'Balade ciné'}).isVisible(), true);
     await scene.getByRole('button',{name:'Guérite de Marie-Jeanne'}).tap();
     await scene.getByRole('button',{name:'Sonner à la guérite'}).waitFor();
-    await scene.locator('#explore').tap();
+    await scene.locator('#mj-explore').tap();
     await scene.locator('[data-place="rotas"]').tap();
     await scene.locator('.rotas-visit').waitFor();
     await page.evaluate(() => window.blacklaceImmersion.navigate('port/'));
@@ -64,7 +98,7 @@ try {
     await map.tap();
     await page.waitForFunction(() => new URL(document.querySelector('#scene').src).pathname.endsWith('/map'));
     assert.deepEqual(errors, []);
-    console.log('PASS', viewport, 'one camera control, Rotas tappable, coast reachable from port, map only at Observatory');
+    console.log('PASS', viewport, 'full illustrated booth, painted bell, compact dialog without HUD collisions, direct port entry and embedded onward routes');
     await context.close();
   }
   const moving=await browser.newContext({viewport:{width:820,height:360},hasTouch:true});
