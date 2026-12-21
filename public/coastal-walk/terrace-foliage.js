@@ -56,7 +56,8 @@ export function mountTerraceFoliage(world, stage) {
   const scale=Math.max(box.width/far.naturalWidth,box.height/far.naturalHeight);
   const iw=far.naturalWidth*scale,ih=far.naturalHeight*scale;
   const x=Number(stage.style.getPropertyValue('--x'))||0;
-  const px=scene==='moscovium-lower'?.67:scene==='moscovium-return'?Math.min(1,Math.max(0,.5+x*.45)):.5;
+  const originX=scene==='moscovium-lower'?.60:scene==='moscovium-terraces'?.54:.5;
+  const px=scene.startsWith('moscovium-')?Math.min(1,Math.max(0,originX+x*.40)):originX;
   const py=scene==='moscovium-lower'?.71:scene==='moscovium-return'?.53:.5;
   return [box.left-origin.left+(box.width-iw)*px+iw*u,box.top-origin.top+(box.height-ih)*py+ih*v];
  }
@@ -96,6 +97,7 @@ export function mountTerraceFoliage(world, stage) {
  document.addEventListener('visibilitychange',refresh);size();
  return {
   scene(id,light){scene=id;phase=light;projector=null;},
+  imagePoint:picture,
   project(fn,width,height){projector=fn;walkW=width;walkH=height;},
   state(snapshot,quiet){
    enabled=Boolean(ctx&&showsFoliageVision(scene,snapshot,quiet));

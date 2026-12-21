@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {applyCoastDetour,branchPlaces,coastDetour} from '../public/coastal-walk/detours.js';
 import {showsFoliageVision} from '../public/coastal-walk/terrace-foliage.js';
+import {centered,dwellStep} from '../public/coastal-walk/terrace-mushrooms.js';
 const mk=()=>({style:{},hidden:true,querySelector:()=>null});
 function paint(id){
  const args={prev:mk(),next:mk(),back:mk(),forward:mk(),side:mk()};
@@ -50,4 +51,15 @@ test('vegetation projections follow actual mushroom ingestion, not a prism or el
  assert.equal(showsFoliageVision('moscovium-terraces',{...active,mushrooms:0}),false);
  assert.equal(showsFoliageVision('moscovium-terraces',{...active,remaining:0}),false);
  assert.equal(showsFoliageVision('moscovium-terraces',active,true),false);
+});
+
+test('the second mushroom waits for a stable view and does not continually retrigger',()=>{
+ assert.equal(centered([50,42],100,100),true);
+ assert.equal(centered([8,42],100,100),false);
+ const first=dwellStep({since:null,latched:false},true,10);
+ assert.equal(dwellStep(first,true,1099).ignite,false);
+ const lit=dwellStep(first,true,1110);
+ assert.equal(lit.ignite,true);
+ assert.equal(dwellStep(lit,true,1700).ignite,false);
+ assert.deepEqual(dwellStep(lit,false,1800),{since:null,latched:false,ignite:false});
 });

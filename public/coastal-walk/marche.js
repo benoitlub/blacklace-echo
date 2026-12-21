@@ -52,9 +52,10 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   const y=Number(stage.style.getPropertyValue('--y'))||0
   const track=face.active&&!looking
   const overlook=leg==='moscovium-return'
+  const terraces=leg.startsWith('moscovium-')
   state.yaw+=((track?x*(overlook?.15:.087):0)-state.yaw)*k
   state.pitch+=((track?y*.052:0)-state.pitch)*k
-  state.panX+=((track?0:x*(overlook?440:48))-state.panX)*k
+  state.panX+=((track?0:x*(overlook?440:terraces?280:48))-state.panX)*k
   state.panY+=((track?0:y*28)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
   if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
