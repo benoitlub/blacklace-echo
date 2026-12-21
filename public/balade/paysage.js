@@ -24,9 +24,12 @@ export function getScene(i,phase='day'){
  if(loaded.has(url))return loaded.get(url)
  const image=new Image()
  image.src=url
- const ready=Promise.all([image.decode(),i?null:fetch(new URL('chemin.bin',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
+ const lanternNight=s.id==='lantern-path'&&phase==='night'
+ const ready=Promise.all([image.decode(),i||lanternNight?null:fetch(new URL('chemin.bin',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
   const depth=data&&data.byteLength===49179?new Uint8Array(data):null
-  return {...s,index:i,image,depth}
+  // The new image frames its steps further left and does not share the day depth map.
+  const nightPath={keys:[[760,655],[675,578],[624,528],[594,461],[581,370]],z:2.6}
+  return {...s,...(lanternNight?nightPath:{}),index:i,image,depth,lanternNight}
  }).catch(e=>{loaded.delete(url);throw e})
  loaded.set(url,ready)
  return ready
@@ -177,7 +180,7 @@ function accelerated(canvas){
    const points=[]
    for(let j=0;j<=96;j++)for(let i=0;i<=168;i++)points.push(i/168,j/96,...sample(s,i,j))
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW)
-   gl.uniform1i(loc.locationId,s.index)
+   gl.uniform1i(loc.locationId,s.lanternNight?-1:s.index)
    gl.uniform1f(loc.mood,calm?0:1)
    current=s
   }
@@ -305,7 +308,7 @@ function ambientLayer(canvas){
  return (scene,c,t,hardware)=>{
   const W=canvas.width,H=canvas.height,scale=W/c.w
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H)
-  if(scene.index===0&&!hardware){
+  if(scene.index===0&&!scene.lanternNight&&!hardware){
    g.globalCompositeOperation='lighter'
    for(const [u,v,r] of [[232,122,65],[319,193,52],[453,232,33],[851,522,43],[1278,566,73],[728,358,16]]){
     const d=sample(scene,Math.round(u*168/1536),Math.round(v*96/870))[0]

@@ -1,6 +1,6 @@
-import { paths, sidePaths, getScene, createPainter, clamp } from '../balade/paysage.js?v=mangrove-detour-1'
+import { paths, sidePaths, getScene, createPainter, clamp } from '../balade/paysage.js?v=masters-nuit-1'
 import { startSound, step } from '../balade/son.js?v=marche-continue-1'
-import { coastalAssets } from '../coastal-assets.js?v=mangrove-detour-1'
+import { coastalAssets } from '../coastal-assets.js?v=masters-nuit-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
@@ -103,7 +103,7 @@ export function mountWalk({world,stage,scenes,face,host}) {
   const index=stops.get(id)
   const sideWalk=index>=paths.length
   link.hidden=index===undefined||sideWalk||(!firstHold&&!reduced.matches)
-  if(index!==undefined&&!sideWalk)link.href='../balade/?depart='+encodeURIComponent(id)
+  if(index!==undefined&&!sideWalk)link.href='../balade/?depart='+encodeURIComponent(id)+(light==='night'?'&phase=night':'')
   update()
   if(index===undefined||firstHold||reduced.matches)return
   const i=scenes.findIndex(([key])=>key===id)

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { coastalAssets } from '../../public/coastal-assets.js';
 
@@ -14,16 +14,14 @@ describe('coastal scene resources', () => {
     }
   });
 
-  it('registers the reviewed masters without inventing depth or a lantern night variant', () => {
-    expect(coastalAssets['mushroom-garden']).toEqual({
-      day: { master: 'master.webp' }, night: { master: 'master.webp' },
-    });
-    expect(coastalAssets['lantern-path']).toEqual({ day: { master: 'master.webp' } });
-  });
-
-  it('uses only the reviewed day masters for the volcanic connection', () => {
-    expect(coastalAssets['volcanic-descent']).toEqual({ day: { master: 'master.webp' } });
-    expect(coastalAssets['celestial-plateau']).toEqual({ day: { master: 'master.webp' } });
+  it('uses separate day and night masters without declaring unproduced depth layers', () => {
+    for (const id of ['mushroom-garden', 'lantern-path', 'volcanic-descent', 'celestial-plateau'] as const) {
+      expect(coastalAssets[id]).toEqual({
+        day: { master: 'master.webp' }, night: { master: 'master.webp' },
+      });
+      const base = `public/assets/coastal-walk/${id}`;
+      expect(readFileSync(base + '/day/master.webp').equals(readFileSync(base + '/night/master.webp')), id).toBe(false);
+    }
   });
 
   it('does not request unproduced scenes', () => {
