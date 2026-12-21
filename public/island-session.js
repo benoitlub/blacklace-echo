@@ -28,6 +28,8 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     sceneBuses.clear();
   }
   const shared = {
+    get enabled() { return enabled; },
+    setEnabled(value) { enabled = Boolean(value); storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); sync(); },
     createSceneBus() {
       const gain = nature.createSceneBus?.();
       if (!gain) return null;
@@ -68,6 +70,6 @@ export function resolveIslandScene(value, base) {
   try { url = new URL(value, base); } catch { return null; }
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const path = url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'rotas-cote', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
+  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'cafe-birdy', 'rotas-cote', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
   return url;
 }
