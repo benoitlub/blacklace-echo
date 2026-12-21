@@ -74,3 +74,34 @@ export function applyCoastDetour(id,{prev,next,back,forward,side}, phase='day'){
     next.textContent=route.next[1]+' →';
   }
 }
+
+// Some touch browsers drop the click after a drag. Use a stationary release
+// for the terrace links only, and cancel its duplicate synthetic click.
+export function installTerraceTouch(stage, world) {
+  let press=null, handled=null;
+  const anchor=e=>e.target.closest?.('a.destination[href^="#"]');
+  const applies=a=>a&&(world.dataset.scene?.startsWith('moscovium-')||
+    (world.dataset.scene==='mushroom-garden'&&a.hash==='#moscovium-terraces'));
+  stage.addEventListener('pointerdown',e=>{
+    const a=anchor(e);
+    press=e.isPrimary&&e.pointerType!=='mouse'&&applies(a)?
+      {a,id:e.pointerId,x:e.clientX,y:e.clientY,hash:a.hash}:null;
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)press=null;
+  });
+  stage.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)press=null});
+  stage.addEventListener('pointerup',e=>{
+    const a=anchor(e),p=press;press=null;
+    if(!p||p.id!==e.pointerId||a!==p.a||!applies(a)||
+        Math.hypot(e.clientX-p.x,e.clientY-p.y)>8||a.hash!==p.hash)return;
+    e.preventDefault();
+    handled={a,until:performance.now()+400};
+    location.hash=p.hash;
+  });
+  stage.addEventListener('click',e=>{
+    if(e.detail&&handled?.a===anchor(e)&&performance.now()<handled.until){
+      e.preventDefault();e.stopImmediatePropagation();handled=null;
+    }
+  },true);
+}

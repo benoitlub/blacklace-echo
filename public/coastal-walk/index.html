@@ -59,7 +59,8 @@ const world=document.querySelector('#world'),stage=document.querySelector('#stag
 const lantern=createLanternParallax(world,stage);
 import {mountWalk} from './marche.js?v=terrasses-moscovium-1';
 import {mountNightDiscoveries} from '../night-discoveries.js?v=1';
-import {branchPlaces,applyCoastDetour} from './detours.js?v=terrasses-moscovium-1';
+import {branchPlaces,applyCoastDetour,installTerraceTouch} from './detours.js?v=terrasses-moscovium-1';
+installTerraceTouch(stage,world);
 const gaussianPilot=document.createElement('a');
 gaussianPilot.href='../grotte-splat/';
 gaussianPilot.textContent='Essai 3D de l’alcôve';
