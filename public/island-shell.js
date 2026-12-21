@@ -3,7 +3,7 @@ import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=grotte-splat-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=rotas-cote-1';
 
 import { installFaceParallax } from './face-parallax.js';
 

@@ -67,3 +67,5 @@ try {
     await context.close();
   }
 } finally { await browser.close(); }
+
+await import('./rotas-coastal-link-smoke.mjs');

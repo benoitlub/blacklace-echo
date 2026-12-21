@@ -18,3 +18,10 @@ test('from mangrove you can visit the other SATOR clearing and return either way
  assert.equal(coastDetour('furnace'),undefined);
  assert.ok(paint('furnace').side.hidden);
 });
+
+test('the coast has a separate route back to Rotas through the houses',()=>{
+ const entry=paint('coast');
+ assert.equal(entry.side.href,'../rotas-cote/?sens=retour');
+ assert.equal(entry.side.hidden,false);
+ assert.equal(entry.back.href,undefined,'Existing backward direction remains untouched');
+});
