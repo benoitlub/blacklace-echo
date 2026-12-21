@@ -117,7 +117,11 @@ try {
     assert.equal(await host.locator('#notice').isHidden(), true, 'garden uses a decoded scene, not its placeholder');
     await page.screenshot({path: `artifacts/mushroom-garden-${name}.png`,animations:'disabled',timeout:75000});
     await host.locator('#forward-marker').click();
-    const lantern = host.locator(`[data-layer="far"][src$="/lantern-path/${expectedPhase}/master.webp"]`);
+    const returnArt = expectedPhase === 'night' ? 'lantern-path' : 'lantern-return';
+    const lantern = host.locator(`[data-layer="far"][src$="/${returnArt}/${expectedPhase}/master.webp"]`);
+    await host.locator('#stage[data-walk-leg="lantern-return"]').waitFor();
+    assert.equal(await host.locator('#forward-marker').getAttribute('href'), '../port/');
+    assert.match(await host.locator('#film-walk').getAttribute('href'), /depart=lantern-return/);
     await lantern.waitFor();
     await lantern.evaluate(img => img.decode());
     assert.equal(await host.locator('#notice').isHidden(), true);
@@ -129,12 +133,12 @@ try {
     assert.equal(await host.locator('#film-walk').isHidden(), true, 'garden keeps its original navigation');
     await host.locator('#forward-marker').click();
     await host.locator('#film-walk').click();
-    await host.locator('#stage[data-scene="lantern-path"]').waitFor();
+    await host.locator('#stage[data-scene="lantern-return"]').waitFor();
     assert.equal(await host.locator('#son').isHidden(),true);
     assert.equal(await host.locator('#full').isHidden(),true);
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
-    await host.locator('#start').click();
+    await host.getByRole('button',{name:'Marche automatique',exact:true}).click();
     const walk = page.frames().find(f=>f.parentFrame() === page.mainFrame() && new URL(f.url()).pathname.endsWith('/balade/'));
     await walk.waitForFunction(() => Number(document.querySelector('#line').style.transform.match(/scaleX\((.+)\)/)?.[1]) > .012);
     await host.locator('#auto').click();
