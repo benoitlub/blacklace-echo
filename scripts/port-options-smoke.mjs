@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 });
 const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 try {
-  for (const viewport of [{ width: 820, height: 360 }, { width: 393, height: 851 }]) {
+  for (const viewport of [{ width: 820, height: 360 }, { width: 360, height: 820 }, { width: 393, height: 851 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: 'reduce' });
     await context.addInitScript(() => { Date.prototype.getHours = () => 23; });
     await context.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [] } }));
@@ -30,7 +30,7 @@ try {
     const art = booth.locator('#mj-art');
     const bell = booth.getByRole('button', {name:'Sonner à la guérite'});
     await art.evaluate(image => image.decode());
-    assert.match(await art.getAttribute('src'), /guerite-marie-jeanne\.webp$/);
+    assert.match(await art.getAttribute('src'), /guerite-marie-jeanne(?:-[A-Za-z0-9_-]+)?\.webp$/);
     const bellBox = await bell.boundingBox();
     const artBox = await art.boundingBox();
     assert.ok(bellBox && artBox && bellBox.width >= 44 && bellBox.height >= 44);
@@ -43,6 +43,7 @@ try {
     await page.touchscreen.tap(actual.x,actual.y);
     await scene.getByRole('region', {name:'Accueil de Marie Jeanne'}).waitFor();
     assert.match(await scene.locator('#dialogue').innerText(), /volcan/);
+    assert.equal(await scene.locator('.mj-speaker').innerText(), 'Marie-Jeanne');
     assert.equal(await art.isVisible(), true,'dialogue stays with the same illustration');
     const dock = await scene.locator('#mj-dock').boundingBox();
     const imageWithDialogue = await art.boundingBox();

@@ -70,7 +70,8 @@
   position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;
   width:auto;max-width:none;min-width:0;
 }
-#port #dialogue {margin:0;min-width:0;max-width:44ch;font-size:.83rem;line-height:1.3}
+#port #mj-dialogue-line {margin:0;min-width:0;max-width:44ch;font-size:.83rem;line-height:1.3}
+#port .mj-speaker {font-weight:650;color:#ffdea6;margin-right:.25em}
 #port .mj-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
 #port .mj-actions .pill {min-height:44px;padding:3px 7px;font-size:.75rem;line-height:1.16;text-align:center}
 @media(min-width:650px) {
@@ -78,5 +79,5 @@
 }
 @media(max-width:520px) {
   #port #mj-prompt,#port #welcome {width:100%}
-  #port #dialogue {font-size:.77rem;line-height:1.25}
+  #port #mj-dialogue-line {font-size:.77rem;line-height:1.25}
 }
