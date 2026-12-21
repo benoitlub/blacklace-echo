@@ -132,7 +132,7 @@ header.glass{background:none;border:0;box-shadow:none;backdrop-filter:none}.bran
 <main class="bl-inline-scene">
 <div class="frame">
 <header class="glass">
-  <div class="brand"><small>Blacklace Island</small><strong>Feuch Institute</strong><div class="brand-links"><a href="#hall">Hall</a><a href="../port/">Port</a><a href="../rotas/">Rotas</a><a href="../map">HoloMap</a></div></div>
+  <div class="brand"><small>Blacklace Island</small><strong>Feuch Institute</strong><div class="brand-links"><a href="#hall">Hall</a><a id="institute-parvis-return" href="../route-institut/#parvis" hidden>Retour au parvis</a><a href="../port/">Port</a><a href="../rotas/">Rotas</a><a href="../map">HoloMap</a></div></div>
 
 </header>
 <section class="stage" data-room="hall" tabindex="0" aria-label="Panorama. Bougez la souris, glissez le doigt ou utilisez les flèches pour regarder autour de vous.">
@@ -547,6 +547,8 @@ reduced.addEventListener('change', setMotionLabel);
 setMotionLabel();
 </script>
 <script type="module">
+const parvisReturn=document.querySelector('#institute-parvis-return');
+if(new URLSearchParams(location.search).get('from')==='parvis')parvisReturn.hidden=false;
 import {installFaceParallax} from '../face-parallax.js';
 const gyroButton=document.querySelector('#gyro');
 const button=document.createElement('button');button.type='button';button.textContent='◎ Visage';button.setAttribute('aria-pressed','false');

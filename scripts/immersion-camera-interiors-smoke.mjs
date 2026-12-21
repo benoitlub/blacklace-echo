@@ -95,7 +95,7 @@ try {
     await frame.getByRole('button', { name: 'Salon de thé', exact: true }).press('Enter');
     await frame.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).press('Enter');
     const assertImage = async name => {
-      await frame.locator(`img.rv-scene[src$="/${name}.webp"]`).evaluate(image => image.decode());
+      await frame.locator(`img.rv-scene:not([alt=""])[src$="/${name}.webp"]`).evaluate(image => image.decode());
     };
     await assertImage('tea-interior');
     if (camera) {
