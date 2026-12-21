@@ -23,16 +23,6 @@ try{
   if(reducedMotion==='reduce')assert.equal(await p.locator('#walk-surface').evaluate(x=>x.classList.contains('visible')),false);
   else await p.locator('#walk-surface.visible').waitFor();
 
-  const cdp=await cx.newCDPSession(p);
-  const xStart=Math.round(viewport.width*.2), y=Math.round(viewport.height*.65);
-  const swipedHash=new URL(p.url()).hash;
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:xStart,y}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xStart+100,y}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xStart+160,y}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  assert.equal(new URL(p.url()).hash,swipedHash,'one-finger drag stays on the same scene');
-  assert.ok(await p.locator('#stage').evaluate(s=>Number(s.style.getPropertyValue('--x'))>.08),'finger drag changes the view');
-  await cdp.detach();
   // The return is real and doesn't copy the branch into the main atlas.
   await p.locator('#back-marker').tap();
   await wait('mangrove');
@@ -47,6 +37,18 @@ try{
   await p.locator('#forward-marker').tap();
   await wait('sator');
   assert.equal(await p.locator('#steps a[href="#sator-hidden"]').count(),0);
+  await p.goto(base+'coastal-walk/#mangrove-inner');
+  await wait('mangrove-inner');
+  const cdp=await cx.newCDPSession(p);
+  const xStart=Math.round(viewport.width*.16), y=Math.round(viewport.height*.65);
+  const swipedHash=new URL(p.url()).hash;
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:xStart,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xStart+100,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xStart+160,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(new URL(p.url()).hash,swipedHash,'one-finger drag stays on the same scene');
+  assert.ok(await p.locator('#stage').evaluate(s=>Number(s.style.getPropertyValue('--x'))>.08),'finger drag changes the view');
+  await cdp.detach();
   assert.deepEqual(errors,[]);
   console.log('PASS détour '+name+' : mangrove ↔ palétuviers ↔ second dolmen → première clairière, avec retour');
   await cx.close();
