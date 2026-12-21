@@ -29,7 +29,7 @@
 }
 #port:is([data-phase="dock"],[data-phase="kiosk"]) #dock-path {display:flex}
 #port #dock-path .pill {min-height:44px;background:#071824e0}
-#port #dock-path :is(#walk-to-mj,#leave-kiosk) {display:none}
+#port #dock-path :where(#walk-to-mj,#leave-kiosk) {display:none}
 #port[data-phase="dock"] #walk-to-mj,#port[data-phase="kiosk"] #leave-kiosk {display:inline-flex}
 #port [data-place="marie-jeanne"] {--x:26%;--y:68%;--depth:1.5;padding:7px 10px;min-height:44px}
 #port [data-place="marie-jeanne"] strong {font:650 .75rem system-ui;letter-spacing:0}
