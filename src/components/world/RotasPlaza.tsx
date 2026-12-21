@@ -88,7 +88,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }, []);
   const [sceneId, setSceneId] = useState<SceneId>(() => {
     const room = new URLSearchParams(location.search).get("room");
-    return room === "librairie" ? "bookshop" : room === "boutiques" ? "shop" : "square";
+    return room === "librairie" ? "bookshop" : room === "boutiques" ? "shop" : room === "cote" ? "coast" : "square";
   });
   const effect = useCocktailPerception();
   const perception = effect?.intensity ?? "off";
@@ -210,10 +210,11 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   function go(id: SceneId) {
     if (id === sceneId) { reset(); return; }
-    if (id === "bookshop" || sceneId === "bookshop" || id === "shop" || sceneId === "shop") {
+    if (id === "bookshop" || sceneId === "bookshop" || id === "shop" || sceneId === "shop" || id === "coast" || sceneId === "coast") {
       const address = new URL(location.href);
       if (id === "bookshop") address.searchParams.set("room", "librairie");
       else if (id === "shop") address.searchParams.set("room", "boutiques");
+      else if (id === "coast") address.searchParams.set("room", "cote");
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
@@ -381,6 +382,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</>}
       </aside>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
+        {sceneId === "coast" && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}rotas-cote/`}>Longer les maisons blanches ↗</a>}
         {sceneId === "square" && !bookshopSignOnScreen && <button className="rv-shop-route rv-bookshop-route" type="button" onClick={() => go("bookshop")}>Librairie de Rotas</button>}
         {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
         {sceneId === "shop" && !shopDoorOnScreen && <button className="rv-shop-route" type="button" aria-label="Entrer dans la boutique" onClick={() => go("shop-interior")}>Entrer →</button>}
