@@ -1,0 +1,39 @@
+name: Marche du petit port et du loft
+on:
+  pull_request:
+    paths:
+      - 'public/petit-port-rotas/**'
+      - 'public/loft-natasha/**'
+      - 'public/natasha-loft-live.js'
+      - 'scripts/loft-natasha-marche-smoke.mjs'
+      - 'public/balade/paysage.js'
+      - 'scripts/petit-port-marche-smoke.mjs'
+      - '.github/workflows/petit-port-marche.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  promenade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Tester les gestes et l’aller-retour
+        run: |
+          site=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE/public" "$site/blacklace-echo"
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory "$site" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 10); do
+            curl -fsS http://127.0.0.1:8080/blacklace-echo/petit-port-rotas/index.html >/dev/null && break
+            sleep 1
+          done
+          node scripts/petit-port-marche-smoke.mjs
+          node scripts/loft-natasha-marche-smoke.mjs

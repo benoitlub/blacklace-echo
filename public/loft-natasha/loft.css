@@ -11,10 +11,23 @@ h1{font:normal clamp(1.1rem,3vw,1.55rem)/1.12 Georgia,serif;margin:0;padding:.65
 .control{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.42rem .8rem;border:1px solid #d5bb837d;border-radius:.65rem;background:#0d2229ee;color:inherit;font:inherit;text-decoration:none;cursor:pointer;text-align:center}
 a:focus-visible,button:focus-visible{outline:2px solid #fde8ad;outline-offset:3px}
 main{width:min(100%,37rem);margin-inline:auto;padding:.45rem .7rem max(.7rem,env(safe-area-inset-bottom))}
-#walk{text-align:center}
+.scene{touch-action:none}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+body[data-loft-frame="true"] #loft-vista{visibility:visible}
+#walk:not([hidden]){display:flex;align-items:center;justify-content:center;gap:.45rem}
+#steps{width:clamp(4rem,20vw,8rem);height:.25rem;accent-color:#efcf94}
+#pause-walk{min-width:44px}
+body[data-loft-walking="true"] :is(#forward,#conversation,#figure){display:none}
 #conversation{background:#0d2229e8;border:1px solid #d5bb8370;border-radius:.8rem;padding:.65rem .8rem}
 #conversation p{margin:0}
 #conversation p:empty{display:none}
 [data-loft-line]:not(:empty){margin-top:.25rem!important}
 [data-loft-choices]{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
 [data-loft-choices] .control{background:#234244}
+
+/* Dialogue libre de Natasha : même composant que Pépin, sans bloquer la manipulation du décor. */
+#natasha-free-dialogue:not([hidden]){margin-top:.55rem}
+#natasha-free-dialogue .bl-dialogue-input{display:flex;gap:.45rem}
+#natasha-free-dialogue input{flex:1;min-width:0;min-height:44px;padding:.55rem .65rem;color:#fff4de;background:#132e35;border:1px solid #d5bb837d;border-radius:.65rem;font:inherit}
+#natasha-free-dialogue button{min-width:44px;min-height:44px;color:#fff4de;background:#234244;border:1px solid #d5bb837d;border-radius:.65rem;font:inherit;cursor:pointer}
+#natasha-free-dialogue .bl-dialogue-status{display:block;margin-top:.25rem;color:#e8cfa3}

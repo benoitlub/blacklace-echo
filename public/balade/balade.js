@@ -1,4 +1,4 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=lantern-return-1'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=raccord-lanternes-2'
 import {startSound,toggle,step,environment,chime} from './son.js?v=marche-continue-1'
 import {coastalAssets} from '../coastal-assets.js?v=masters-nuit-1'
 import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'

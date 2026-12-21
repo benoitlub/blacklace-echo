@@ -1,12 +1,12 @@
-import {createPainter,clamp} from '../balade/paysage.js?v=masters-nuit-1';
+import {createPainter,clamp} from '../balade/paysage.js?v=raccord-lanternes-2';
 import {startSound,step} from '../balade/son.js?v=marche-continue-1';
 
 const rotas='../map?place=rotas&room=cote', coast='../coastal-walk/#coast';
 const duration=14;
 const returnTrip=new URLSearchParams(location.search).get('sens')==='retour';
 const route=returnTrip
- ? {id:'rotas-retour',name:'Retour vers Rotas',keys:[[728,566],[775,530],[827,465],[868,421],[880,394]],z:3.35,index:5,sea:.89,birds:.83,end:rotas}
- : {id:'rotas-maisons',name:'Les dernières maisons de Rotas',keys:[[766,572],[786,560],[837,512],[914,475],[968,416]],z:3.26,index:1,sea:.75,birds:.75,end:coast};
+ ? {id:'rotas-retour',name:'Retour vers Rotas',keys:[[728,566],[775,530],[827,465],[868,421],[880,394]],z:2.45,index:5,stableGeometry:true,sea:.89,birds:.83,end:rotas}
+ : {id:'rotas-maisons',name:'Les dernières maisons de Rotas',keys:[[766,572],[786,560],[837,512],[914,475],[968,416]],z:2.45,index:1,stableGeometry:true,waterMask:6,sea:.75,birds:.75,end:coast};
 const segment=new URLSearchParams(location.search).get('segment');
 const bay=new Image();
 bay.src='bay/master.webp';
