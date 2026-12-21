@@ -22,6 +22,17 @@ try{
   await wait('mangrove-inner');
   if(reducedMotion==='reduce')assert.equal(await p.locator('#walk-surface').evaluate(x=>x.classList.contains('visible')),false);
   else await p.locator('#walk-surface.visible').waitFor();
+
+  const cdp=await cx.newCDPSession(p);
+  const xStart=Math.round(viewport.width*.2), y=Math.round(viewport.height*.65);
+  const swipedHash=new URL(p.url()).hash;
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:xStart,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xStart+100,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xStart+160,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(new URL(p.url()).hash,swipedHash,'one-finger drag stays on the same scene');
+  assert.ok(await p.locator('#stage').evaluate(s=>Number(s.style.getPropertyValue('--x'))>.08),'finger drag changes the view');
+  await cdp.detach();
   // The return is real and doesn't copy the branch into the main atlas.
   await p.locator('#back-marker').tap();
   await wait('mangrove');

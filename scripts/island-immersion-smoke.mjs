@@ -138,7 +138,7 @@ try {
     assert.equal(await host.locator('#full').isHidden(),true);
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
-    await host.locator('#start').click();
+    await host.getByRole('button',{name:'Marche automatique',exact:true}).click();
     const walk = page.frames().find(f=>f.parentFrame() === page.mainFrame() && new URL(f.url()).pathname.endsWith('/balade/'));
     await walk.waitForFunction(() => Number(document.querySelector('#line').style.transform.match(/scaleX\((.+)\)/)?.[1]) > .012);
     await host.locator('#auto').click();
