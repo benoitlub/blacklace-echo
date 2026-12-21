@@ -63,7 +63,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
     const hour = Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
     const period = hour < 6 ? "late night" : hour < 11 ? "morning" : hour < 18 ? "day" : hour < 22 ? "evening" : "night";
     const rhythms: Record<string,string> = {
-      natasha: "Morning port and village; afternoon coast and social encounters; evening Max or Ludmila. Strong observable anomalies may attract her toward SATOR or other signal locations. She may also rest.",
+      natasha: "Morning port and village; afternoon coast and social encounters; evening Max or Ludmila. Strong observable anomalies may attract her toward SATOR or other signal locations. She may also rest. Collect island news and, in Rotas, use studio-session when actually editing or recording at the loft; a generic broadcast is not proof of studio location.",
       marty: "Daytime deliveries and encounters across the island; evening stories and filming; unusual signals may attract him to SATOR or Reboot.",
       slobodane: "Morning quiet nature; afternoon SATOR or Reboot; evening contemplation. Avoid crowds when possible.",
       nikolas: "Daytime experiments at Institute; evening music at Max or Ludmila; late-night unusual signals may attract him toward Fournaise.",

@@ -11,6 +11,7 @@ export function publicResidentProjection(state: WorldState, now = new Date(), ti
   const world = {hour,feuch,timeZone,cycle:state.cycle};
   const residents = Object.values(state.characters).map(character => resolveResident({
     id:character.id,place:character.place,occupation:character.occupation ?? null,
+    ...(character.id === "natasha" && character.place === "rotas" && character.occupation === "studio-session" ? { scene: "natasha-loft" } : {}),
     occupationSince:character.occupationSince ?? null,available:character.occupation !== 'rest',
   },world));
   return {world,residents};
