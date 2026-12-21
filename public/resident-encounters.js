@@ -50,7 +50,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   const chat=mountVisitorDialogue(composer,{character:()=>selected,place:currentPlace,onReply:text=>{reply.textContent=text;answers.set(selected,text);if(!inlineHost)reply.scrollIntoView({block:'nearest'});},endpoint:url?new URL('visitor-dialogue',url).href:undefined});
   function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
   function currentPlace(){return typeof place==='function'?place():place;}
-  function here(){return last?.residents.filter(row=>row.available&&row.place===currentPlace())||[];}
+  function here(){return last?.residents.filter(row=>row.available&&(row.id==='natasha'&&row.place==='rotas'&&row.scene==='natasha-loft'&&row.occupation==='studio-session'?row.scene:row.place)===currentPlace())||[];}
   function closePanel(restore=true){
     chat.reset();selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
     if(restore){render();const button=[...markers.children].find(node=>node.dataset.resident===opener?.dataset.resident);(showMarkers ? button : returnFocus?.())?.focus();}
