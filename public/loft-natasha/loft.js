@@ -1,4 +1,5 @@
 import {mountNatashaLoft} from '../natasha-loft-live.js';
+import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
 import {startSound,step as footfall} from '../balade/son.js?v=marche-continue-1';
 
@@ -13,6 +14,20 @@ const $=selector=>document.querySelector(selector);
 const root=$('#loft'), decor=$('#decor'), figure=$('#figure'), vista=$('#loft-vista');
 const walk=$('#walk'), back=$('#back'), forward=$('#forward'), progress=$('#steps'), pause=$('#pause-walk');
 const convo=$('#conversation'), endpoint=window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL;
+const freeTalk=$('#natasha-free-dialogue');
+const dialogueEndpoint='https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue';
+let dialogue=null;
+function updateFreeTalk(status){
+  const available=status==='here';freeTalk.hidden=!available;
+  if(available&&!dialogue){
+    dialogue=mountVisitorDialogue(freeTalk,{
+      character:()=> 'natasha',place:()=> 'rotas',endpoint:dialogueEndpoint,
+      onReply:(reply)=>{const line=$('[data-loft-line]');line.textContent=reply;
+        if(!figure.hidden)figure.src='assets/'+portraits.micro;
+      }
+    });
+  }else if(!available&&dialogue){dialogue.destroy();dialogue=null;}
+}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let stage, live, scene, painter, motion, raf=0, last, drag, ready=false, serial=0;
@@ -114,6 +129,8 @@ function sync(force=false){
   walk.hidden=stage==='interieur';convo.hidden=stage!=='interieur';
   if(step.next){
     forward.href=step.next;forward.textContent=step.action;
+  }
+  {
     const image=frames.get(stage);
     image.decode().then(()=>{
       if(current!==serial)return;
@@ -122,17 +139,18 @@ function sync(force=false){
       ready=true;
     }).catch(()=>{});
   }
-  live?.destroy();live=undefined;figure.hidden=true;
+  live?.destroy();live=undefined;updateFreeTalk('away');figure.hidden=true;
   if(stage==='interieur'){
     const present=(status,pose)=>{
       figure.hidden=status!=='here'&&status!=='busy';
       if(!figure.hidden)figure.src='assets/'+portraits[pose];
+      updateFreeTalk(status);
     };
     live=mountNatashaLoft(root,{endpoint,onPose:present});
   }
 }
 document.body.addEventListener('pointerdown',e=>{
-  if(!scene||reduced.matches||!e.isPrimary||e.button!==0||e.target.closest('button,a'))return;
+  if(!scene||reduced.matches||!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,select,form,[role="dialog"],#conversation'))return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:state.panX,panY:state.panY};
   document.body.setPointerCapture?.(e.pointerId);stopFrame();
 });
@@ -155,6 +173,6 @@ reduced.addEventListener('change',()=>{
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
 addEventListener('hashchange',()=>sync());
-addEventListener('pagehide',event=>{stopFrame();if(!event.persisted)live?.destroy();});
+addEventListener('pagehide',event=>{stopFrame();if(!event.persisted){live?.destroy();dialogue?.destroy();dialogue=null;}});
 addEventListener('pageshow',schedule);
 sync();
