@@ -33,7 +33,7 @@ export function attachNightParallax(world, stage) {
     }
   }
   async function load(scene) {
-    const base=new URL(`../metaverse/delivered/night-parallax/${scene}/`,import.meta.url);
+    const base=new URL(`../metaverse/night-parallax/${scene}/`,import.meta.url);
     const response=await fetch(new URL('delivery.json',base),{cache:'no-cache'});
     if(!response.ok)throw Error('Missing layer delivery');
     const info=await response.json();
