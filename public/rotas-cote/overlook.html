@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#153d41"><title>Belvédère de la baie · Blacklace Island</title>
+<link rel="stylesheet" href="overlook.css?v=1"></head>
+<body><main id="overlook" aria-labelledby="titre">
+  <div id="view" aria-label="Vue depuis le belvédère">
+    <div id="scene">
+      <img id="master" src="bay/master.webp" alt="Depuis le muret au-delà des maisons blanches de Rotas, la baie s’ouvre entre deux promontoires." fetchpriority="high">
+      <div id="back-group" class="plane" aria-hidden="true"><img id="back" alt=""><div id="surf"></div></div>
+      <img id="middle" class="plane" alt="" aria-hidden="true">
+      <img id="near" class="plane" alt="" aria-hidden="true">
+    </div>
+  </div>
+  <h1 id="titre">Le belvédère de la baie</h1>
+  <p id="look" aria-hidden="true" hidden>Glisser pour regarder la baie</p>
+  <button id="still" type="button" aria-pressed="false" hidden>Pause</button>
+  <nav aria-label="Directions"><a id="back-link" href="./?sens=retour&amp;segment=maisons">↶ Vers les maisons</a><a id="exit-link" href="../coastal-walk/#coast">Suivre le sentier →</a></nav>
+</main><script type="module" src="overlook.js?v=1"></script></body></html>
