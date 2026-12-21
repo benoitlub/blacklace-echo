@@ -65,6 +65,7 @@
     max(4px, env(safe-area-inset-bottom)) max(56px, calc(env(safe-area-inset-left) + 52px));
   border-top:1px solid #b68b5e85;background:#12292d;
 }
+#port #mj-present-portrait {width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #d5bb837d}
 #port #mj-prompt {margin:0;font-size:.81rem;text-align:center}
 #port #welcome {
   position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;
@@ -78,6 +79,6 @@
   #port #welcome {flex:1}
 }
 @media(max-width:520px) {
-  #port #mj-prompt,#port #welcome {width:100%}
+  #port #mj-prompt,#port #welcome {flex:1;min-width:0}
   #port #mj-dialogue-line {font-size:.77rem;line-height:1.25}
 }

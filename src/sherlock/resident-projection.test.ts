@@ -20,6 +20,19 @@ describe('shared public encounter context', () => {
     expect(Object.keys(projection)).toEqual(['world','residents']);
     expect(projection.world).not.toHaveProperty('hidden');
   });
+  it('confirms the booth only while Marie-Jeanne is on welcome duty at the port', () => {
+    const state=initialWorld([{id:'marie-jeanne',place:'port',occupation:'welcome'}]);
+    const project=()=>publicResidentProjection(state).residents[0];
+    expect(project()).toMatchObject({place:'port',scene:'marie-jeanne-booth',occupation:'welcome',available:true});
+    state.characters['marie-jeanne'].occupation='harbor-watch';
+    expect(project()).not.toHaveProperty('scene');
+    state.characters['marie-jeanne'].occupation='rest';
+    expect(project().available).toBe(false);
+    expect(project()).not.toHaveProperty('scene');
+    state.characters['marie-jeanne'].place='rotas';
+    state.characters['marie-jeanne'].occupation='tea-break';
+    expect(project()).not.toHaveProperty('scene');
+  });
   it('uses the configured time zone with a safe Paris fallback', () => {
     const state=initialWorld([]),date=new Date('2026-12-02T06:00:00Z');
     expect(publicResidentProjection(state,date,'UTC').world.hour).toBe(6);
