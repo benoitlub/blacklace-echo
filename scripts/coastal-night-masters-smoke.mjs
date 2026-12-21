@@ -9,9 +9,8 @@ try{
   ['paysage',{width:820,height:360},'reduce']
  ]){
   const c=await browser.newContext({viewport,reducedMotion:motion,hasTouch:true,isMobile:true});
-  await c.addInitScript(()=>{Date.prototype.getHours=()=>12;localStorage.setItem('blacklace-audio','off')});
-  let night=false;
-  await c.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-feuch',night}}));
+  await c.addInitScript(()=>{Date.prototype.getHours=()=>sessionStorage.getItem('test-night')==='1'?23:12;localStorage.setItem('blacklace-audio','off')});
+  await c.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal'}}));
   const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e)));
   const coast=base+'coastal-walk/';
   const master=(scene,phase)=>p.locator(`#world>.layer[data-layer="far"][src$="/${scene}/${phase}/master.webp"]:not([hidden])`);
@@ -29,7 +28,7 @@ try{
   await p.locator('#back-marker').tap();await check(stops[0],'day');
   await p.goto(coast+'?halte=1#lantern-path');await check(stops[2],'day');
   await p.locator('#world[data-lantern-delivered=true]').waitFor();
-  night=true;
+  await p.evaluate(()=>sessionStorage.setItem('test-night','1'));
   await p.goto(coast+'?halte=1#volcanic-descent');await check(stops[0],'night');
   await p.locator('#forward-marker').tap();await check(stops[1],'night');
   await p.locator('#back-marker').tap();await check(stops[0],'night');
