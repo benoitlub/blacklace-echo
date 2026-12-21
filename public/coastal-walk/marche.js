@@ -1,4 +1,4 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=veilleuses-1'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=lantern-return-1'
 import { startSound, step } from '../balade/son.js?v=marche-continue-1'
 import { coastalAssets } from '../coastal-assets.js?v=masters-nuit-1'
 
@@ -11,8 +11,8 @@ export function mountWalk({world,stage,scenes,face,host,projectNight}) {
  const surface=document.querySelector('#walk-surface')
  const bar=document.querySelector('#walk-progress')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- const stops=new Map([...paths,...sidePaths].map((p,i)=>[p.id,i]).filter(([id])=>id!=='lantern-return'))
- let paint,scene,state,raf=0,token=0,last,previousStep,place,phase,next
+ const stops=new Map([...paths,...sidePaths].map((p,i)=>[p.id,i]))
+ let paint,scene,state,raf=0,token=0,last,previousStep,place,leg,phase,next
  let running=false,paused=false,finished=false
  let firstHold=new URLSearchParams(location.search).get('halte')==='1'
  const originalHash=location.hash
@@ -95,26 +95,28 @@ export function mountWalk({world,stage,scenes,face,host,projectNight}) {
  }
  function resume(){if(!busy())play()}
  function refresh(){if(scene&&!running)draw(performance.now(),0)}
- function select(id,light){
-  if(place===id&&phase===light)return
-  const changed=id!==place
+ function select(id,light,animation=id){
+  if(place===id&&phase===light&&leg===animation)return
+  const changed=id!==place||leg!==animation
   if(location.hash!==originalHash)firstHold=false
   if(changed){paused=false;finished=false;reset()}
-  place=id;phase=light
+  place=id;phase=light;leg=animation
   const request=++token
   stop();scene=null
   surface.classList.remove('visible');projectNight?.(null)
-  const index=stops.get(id)
+  const index=stops.get(leg)
+  if(index===undefined)delete stage.dataset.walkLeg
+  else stage.dataset.walkLeg=leg
   const sideWalk=index>=paths.length
   link.hidden=index===undefined||sideWalk||(!firstHold&&!reduced.matches)
-  if(index!==undefined&&!sideWalk)link.href='../balade/?depart='+encodeURIComponent(id)+(light==='night'?'&phase=night':'')
+  if(index!==undefined&&!sideWalk)link.href='../balade/?depart='+encodeURIComponent(leg)+(light==='night'?'&phase=night':'')
   update()
   if(index===undefined||firstHold||reduced.matches)return
   const i=scenes.findIndex(([key])=>key===id)
   const following=scenes[i+1]?.[0]
   next=i>=0&&stops.has(following)?following:null
   const variant=key=>coastalAssets[key]?.[light]?.master?light:'day'
-  getScene(index,variant(id)).then(loaded=>{
+  getScene(index,variant(leg==='lantern-return'?'lantern-path':leg)).then(loaded=>{
    if(request!==token)return
    paint??=createPainter(document.querySelector('#walk-vista'),document.querySelector('#walk-air'))
    scene=loaded
@@ -130,7 +132,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight}) {
    surface.classList.remove('visible');projectNight?.(null)
   })
  }
- function preference(){const id=place;place=null;select(id,phase)}
+ function preference(){const id=place;place=null;select(id,phase,leg)}
  function visibility(){if(document.hidden)stop();else resume()}
  function leave(){stop()}
  function afterControl(){queueMicrotask(resume)}
