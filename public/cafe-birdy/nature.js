@@ -63,7 +63,7 @@ export function flying(on,restart=false){
  if(!active)return
  if(!atlas){
    atlas=new Image();atlas.onload=()=>{painted=true;clock=held?2.54:.33;begin=null;if(active)flight(clock)}
-   atlas.src='plumage.png';petal.src='baie.png'
+   atlas.src='plumage.webp';petal.src='baie.webp'
    petal.onload=()=>{if(active&&held)flight(clock)}
  }
  if(restart)clock=held?2.54:.20

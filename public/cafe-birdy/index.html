@@ -8,8 +8,8 @@
 <meta name="description" content="Rencontre Birdy, partage le chant d’un drôle d’oiseau et regarde les colibris butiner au-dessus de la baie de Blacklace.">
 <link rel="preload" href="aller.webp" as="image" fetchpriority="high">
 <link rel="icon" href="sun.svg">
-<link rel="stylesheet" href="style.css?v=birdy-bay-1">
-<script type="module" src="cafe.js?v=birdy-bay-1"></script>
+<link rel="stylesheet" href="style.css?v=birdy-creature-1">
+<script type="module" src="cafe.js?v=birdy-creature-1"></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -38,7 +38,7 @@
   </div></div>
   <div id="conversation">
     <div class="speaker"><h1>Birdy</h1><button id="past" class="round" aria-label="Relire la conversation" title="Relire la conversation" hidden><svg><use href="#history"/></svg></button>
-     <a class="pill" href="#balade">Redescendre</a>
+     <a class="pill sea-link" href="#baie">Vue sur mer</a><a class="pill" href="#balade">Redescendre</a>
     </div>
     <div class="birdy-beat"><p id="speech" aria-live="polite" tabindex="-1">Bienvenue sur ma terrasse.</p><button id="speech-next" type="button" class="beat-next" hidden>Suite ›</button></div>
     <div id="choices" class="birdy-options" role="group" aria-label="Tes réponses à Birdy, le jour"></div>
@@ -51,14 +51,14 @@
  </section>
  <section id="baie" aria-label="La baie depuis la terrasse" hidden>
   <div class="frame"><div id="panorama" class="plate"><canvas id="flight" width="1536" height="1024" aria-label="Un colibri butine l’hibiscus de la terrasse. Des oiseaux survolent la baie."></canvas><button id="bloom" aria-label="Observer le colibri sur l’hibiscus" title="Observer le colibri"></button></div></div>
-  <div class="bottom"><div><p class="eyebrow">Depuis la terrasse</p><h2>La baie <i>de Rotas</i></h2></div><div class="group"><button id="freeze" class="round" aria-label="Suspendre le vol"><svg><use href="#pause"/></svg></button><button class="pill" id="observe"><svg><use href="#leaf"/></svg>Le colibri</button><a class="gold" href="#balade"><svg><use href="#path"/></svg>La terrasse</a></div></div>
+  <div class="bottom"><div><p class="eyebrow">Depuis la terrasse</p><h2>La baie <i>de Rotas</i></h2></div><div class="group"><button id="freeze" class="round" aria-label="Suspendre le vol"><svg><use href="#pause"/></svg></button><button class="pill" id="observe"><svg><use href="#leaf"/></svg>Le colibri</button><a class="gold" href="#terrasse" id="bay-return">Retrouver Birdy</a></div></div>
  </section>
  <section id="comptoir" aria-label="Le comptoir du Café Birdy" hidden>
   <div id="machine">
-   
+   <button id="creature-device" type="button" aria-label="Découvrez Creature-Sync avec Birdy" title="Creature-Sync : demander à Birdy"><span class="signal" aria-hidden="true"></span></button>
    <button id="paper" aria-label="Lire le carnet de Birdy"></button>
   </div>
-  <div class="bottom"><div class="group"><a class="pill" href="#balade"><svg><use href="#path"/></svg>Redescendre</a><a class="gold" href="#terrasse">Parler à Birdy</a></div></div>
+  <div class="bottom"><div class="group"><a class="pill" href="#balade"><svg><use href="#path"/></svg>Redescendre</a><button class="pill" id="creature-open" type="button">Creature-Sync</button><a class="gold" href="#terrasse">Parler à Birdy</a></div></div>
  </section>
  <section id="sentier" aria-label="Le sentier côtier">
   <div class="frame"><div class="plate" id="coast"><a href="#raccord" id="step" title="Monter les marches" aria-label="Monter les marches"><span class="signal"></span></a></div></div>
@@ -87,7 +87,7 @@
  <div id="nightChoices" class="birdy-options" role="group" aria-label="Tes réponses à Birdy, le soir"></div>
  <details id="night-write" class="birdy-write"><summary aria-label="Écrire autre chose à Birdy">Écrire</summary><div id="nightChat" class="birdy-chat"></div></details>
  <div class="nightActions" role="group" aria-label="Musique et sortie">
- <a class="pill" href="#balade">Redescendre</a>
+ <a class="pill sea-link" href="#baie">Vue sur mer</a><a class="pill" href="#balade">Redescendre</a>
  </div></div>
  </section>
  <header>
@@ -99,6 +99,19 @@
    </nav>
  </header>
 </main>
+<dialog id="creature-console" aria-labelledby="creature-title">
+ <div class="creature-image" aria-hidden="true"><img id="creature-art" src="comptoir.webp" alt=""></div>
+ <div class="creature-dock">
+   <div class="creature-row"><h2 id="creature-title">Creature-Sync</h2><button id="creature-close" type="button" aria-label="Fermer la présentation">✕</button></div>
+   <p class="creature-speaker">Birdy <span id="creature-count"></span></p>
+   <p id="creature-speech" aria-live="polite"></p>
+   <div class="creature-actions">
+     <button id="creature-prev" type="button" hidden>Précédent</button>
+     <button id="creature-next" class="gold" type="button">Suite ›</button>
+     <a id="creature-launch" class="gold" target="_blank" rel="noopener noreferrer" href="https://benoitlub.github.io/Creature-sync/" hidden>Ouvrir Creature-Sync ↗</a>
+   </div>
+ </div>
+</dialog>
 <dialog id="book">
  <div class="heading"><span class="eyebrow" id="label">Carnet de Birdy</span><button class="round" id="shut" aria-label="Fermer"><svg><use href="#close"/></svg></button></div>
  <div id="content"></div>

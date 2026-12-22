@@ -65,8 +65,78 @@ try {
     }
   }
   assert.equal(await section.locator(hour===23?'#nightChoices button':'#choices button').count()>0,true);
+  const seaLink=section.getByRole('link',{name:'Vue sur mer',exact:true});
+  await seaLink.waitFor({state:'visible'});
+  assert.ok((await seaLink.boundingBox()).height>=44,'accessible touch target');
+  await seaLink.tap();
+  const bay=page.locator('#baie:not([hidden])');await bay.waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).hash,'#baie');
+  assert.equal(await bay.getAttribute('data-bay-phase'),hour===23?'night':'day');
+  assert.equal(await bay.locator('#flight').isVisible(),hour!==23);
+  assert.equal(await bay.locator('#observe').isVisible(),hour!==23);
+  assert.match(await bay.locator('#panorama').evaluate(e=>getComputedStyle(e).backgroundImage),hour===23?/nuit\.webp/:/baie\.webp/);
+  const decoded=await bay.locator('#panorama').evaluate(async(el,night)=>{
+    const path=getComputedStyle(el).backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1];
+    const img=new Image();img.src=path;await img.decode();
+    if(!night){const atlas=new Image();atlas.src=new URL('plumage.webp',location.href);await atlas.decode();return [img.naturalWidth,img.naturalHeight,atlas.naturalWidth,atlas.naturalHeight];}
+    return [img.naturalWidth,img.naturalHeight];
+  },hour===23);
+  assert.ok(decoded[0]>=1000&&decoded[1]>=600,'real sea art is loaded');
+  if(hour!==23)assert.deepEqual(decoded.slice(2),[1536,1024],'real transparent colibri atlas loaded');
+  await page.screenshot({path:'artifacts/birdy-bay-'+name+'-sea-stop.png',animations:'disabled'});
+  await bay.getByRole('link',{name:'Retrouver Birdy'}).tap();
+  await section.waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).hash,'#'+id);
+  assert.ok(await section.getByRole('link',{name:'Vue sur mer',exact:true}).isVisible());
+  // Back to the physical counter and open the explanation; no mic is started here.
+  await section.getByRole('link',{name:'Redescendre',exact:true}).click();
+  await page.goto(base+'cafe-birdy/?phase='+(hour===23?'night':'day')+'#comptoir');
+  const counter=page.locator('#comptoir:not([hidden])');await counter.waitFor({state:'visible'});
+  assert.equal(await counter.getAttribute('data-console-phase'),hour===23?'night':'day');
+  await counter.getByRole('button',{name:'Creature-Sync',exact:true}).tap();
+  const demo=page.getByRole('dialog',{name:'Creature-Sync',exact:true});await demo.waitFor({state:'visible'});
+  assert.match(await demo.locator('#creature-speech').innerText(),/écoute les sons du vivant/);
+  assert.match(await demo.locator('#creature-art').getAttribute('src'),hour===23?/creature-night\.webp/:/comptoir\.webp/);
+  await demo.locator('#creature-art').evaluate(async img=>{await img.decode();if(img.naturalWidth<1000)throw Error('missing scene photo')});
+  await page.screenshot({path:'artifacts/creature-'+name+'-intro.png',animations:'disabled'});
+  await demo.getByRole('button',{name:'Suite ›'}).tap();
+  assert.match(await demo.locator('#creature-speech').innerText(),/pas une vraie traduction scientifique/);
+  await demo.locator('#creature-art').evaluate(async img=>{await img.decode();if(img.naturalWidth<1000)throw Error('missing real device photo')});
+  await demo.getByRole('button',{name:'Suite ›'}).tap();
+  const launch=demo.getByRole('link',{name:'Ouvrir Creature-Sync ↗',exact:true});
+  assert.equal(await launch.getAttribute('href'),'https://benoitlub.github.io/Creature-sync/');
+  assert.equal(await launch.getAttribute('target'),'_blank');
+  await page.screenshot({path:'artifacts/creature-'+name+'-launch.png',animations:'disabled'});
+  await demo.getByRole('button',{name:'Fermer la présentation'}).tap();
+  assert.equal(await demo.isVisible(),false);assert.ok(await counter.isVisible());
   assert.deepEqual(errors,[]);
-  console.log('PASS Birdy views',name);
+  console.log('PASS Birdy views and Creature-Sync',name);
   await cx.close();
  }
+ // Embedded visitor path: shell hash changes and a return to the same table.
+ const shell=await b.newContext({viewport:{width:820,height:360},hasTouch:true,reducedMotion:'reduce'});
+ await shell.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','off');});
+ await shell.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-pause',night:false}}));
+ await shell.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[]}}));
+ const p=await shell.newPage();
+ await p.goto(base+'island/?qa=1#'+encodeURIComponent('cafe-birdy/?phase=day#terrasse'));
+ if(await p.locator('#enter').isVisible())await p.locator('#enter').tap();
+ const frame=p.frameLocator('#scene');
+ await frame.locator('#terrasse:not([hidden])').waitFor();
+ await frame.getByRole('link',{name:'Vue sur mer',exact:true}).tap();
+ await frame.locator('#baie:not([hidden])').waitFor();
+ assert.equal(await frame.locator('#baie').getAttribute('data-bay-phase'),'day');
+ await frame.getByRole('link',{name:'Retrouver Birdy',exact:true}).tap();
+ await frame.locator('#terrasse:not([hidden])').waitFor();
+ await p.goto(base+'island/?qa=1#'+encodeURIComponent('cafe-birdy/?phase=night#comptoir'));
+ if(await p.locator('#enter').isVisible())await p.locator('#enter').tap();
+ await frame.locator('#comptoir:not([hidden])').waitFor();
+ await frame.getByRole('button',{name:'Découvrez Creature-Sync avec Birdy'}).tap();
+ const demo=frame.getByRole('dialog',{name:'Creature-Sync',exact:true});await demo.waitFor();
+ await demo.getByRole('button',{name:'Suite ›'}).tap();
+ await demo.getByRole('button',{name:'Suite ›'}).tap();
+ assert.equal(await demo.getByRole('link',{name:'Ouvrir Creature-Sync ↗'}).getAttribute('href'),'https://benoitlub.github.io/Creature-sync/');
+ await demo.getByRole('button',{name:'Fermer la présentation'}).tap();
+ assert.ok(await frame.locator('#comptoir:not([hidden])').isVisible());
+ await shell.close();console.log('PASS Birdy embedded landscape table → bay → table; console hotspot and return');
 } finally {await b.close();}
