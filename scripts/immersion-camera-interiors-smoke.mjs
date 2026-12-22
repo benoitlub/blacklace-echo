@@ -118,10 +118,15 @@ try {
     await frame.locator('.rotas-visit[data-scene="eye-interior"]').waitFor();
     await assertImage('eye-interior');
     await frame.getByRole('button', { name: 'Orienter l’astrolabe', exact: true }).press('Enter');
-    const astrolabe = frame.locator('.rv-eye-astrolabe canvas');
+    const astrolabe = frame.getByRole('group',{name:'Astrolabe des trois regards'});
     await astrolabe.waitFor();
-    await astrolabe.evaluate(canvas => { for (let i=0;i<10;i++) canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); for(let i=0;i<5;i++) canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})); });
-    await frame.getByText('Une fréquence inconnue traverse les anneaux…').waitFor();
+    assert.equal(await frame.getByText('La vision sans coupole',{exact:true}).count(),0);
+    for(let i=0;i<2;i++) await astrolabe.press('ArrowLeft');
+    await astrolabe.press('ArrowDown');
+    for(let i=0;i<3;i++) await astrolabe.press('ArrowRight');
+    await astrolabe.press('ArrowDown');
+    for(let i=0;i<4;i++) await astrolabe.press('ArrowLeft');
+    await frame.getByText('La vision sans coupole',{exact:true}).waitFor();
     await page.screenshot({ path: `artifacts/eye-interior-${name}.png` });
     await frame.getByRole('button', { name: 'Fermer le détail' }).click();
     await frame.getByRole('button', { name: 'Consulter les archives' }).press('Enter');
