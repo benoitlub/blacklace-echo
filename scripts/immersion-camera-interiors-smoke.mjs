@@ -124,7 +124,14 @@ try {
     await page.screenshot({ path: `artifacts/eye-interior-${name}.png` });
     await frame.getByRole('button', { name: 'Consulter les archives' }).press('Enter');
     await frame.getByRole('button', { name: 'Comparer avec l’artefact' }).click();
-    await frame.getByRole('button', { name: 'Consigner l’indice' }).click();
+    const astrolabeCanvas = frame.locator('.rv-eye-astrolabe canvas');
+    await astrolabeCanvas.focus();
+    for (let i=0;i<2;i++) await astrolabeCanvas.press('ArrowLeft');
+    await astrolabeCanvas.press('ArrowDown');
+    for (let i=0;i<3;i++) await astrolabeCanvas.press('ArrowRight');
+    await astrolabeCanvas.press('ArrowDown');
+    for (let i=0;i<4;i++) await astrolabeCanvas.press('ArrowLeft');
+    await frame.getByText('La vision sans coupole').waitFor();
     await frame.getByRole('button', { name: 'Indice consigné ✓' }).waitFor();
     await frame.getByRole('button', { name: 'Fermer le détail' }).click();
     await frame.getByRole('button', { name: 'Vers les balcons' }).press('Enter');
