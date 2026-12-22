@@ -4,6 +4,9 @@ import {mkdir} from 'node:fs/promises';
 const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-webgl']});
 const screenshots=process.env.PANORAMA_SCREENSHOTS;
+async function mountFixture(scene){
+ await scene.locator('body').evaluate(async()=>{const {mountPanorama360}=await import(new URL('./panorama360.js?v=1',location.href));mountPanorama360(document.querySelector('#stage'),document.querySelector('#world'));});
+}
 if(screenshots)await mkdir(screenshots,{recursive:true});
 try{
  for(const [name,viewport,embedded,reducedMotion] of [
@@ -20,8 +23,10 @@ try{
   await page.goto(base+(embedded?'island/#'+encodeURIComponent(destination):destination));
   if(embedded)await page.locator('#enter').tap();
   const scene=embedded?page.frameLocator('#scene'):page;
-  const marker=scene.getByRole('button',{name:'Clairière du large',exact:true});
-  await scene.locator('#world[data-scene=sator]').waitFor();await marker.waitFor();
+  await scene.locator('#world[data-scene=sator] img[data-layer=far]:not([hidden])').waitFor();
+  assert.equal(await scene.locator('#sator-large-marker').count(),0,'no noncanonical POI in public SATOR');
+  await mountFixture(scene);
+  const marker=scene.getByRole('button',{name:'Étude sphérique (test)',exact:true});await marker.waitFor();
   const locationBefore=embedded?await scene.locator('body').evaluate(()=>location.hash):new URL(page.url()).hash;
   const markerRect=await marker.boundingBox();assert.ok(markerRect?.height>=44);
   await marker.tap();
@@ -57,7 +62,7 @@ try{
   assert.equal(await marker.isHidden(),true);
   if(!embedded){
    await page.goto(base+'coastal-walk/#sator');
-   await page.locator('#stage[data-walk="walking"]').waitFor();await marker.waitFor();
+   await page.locator('#stage[data-walk="walking"]').waitFor();await mountFixture(page);await marker.waitFor();
    await marker.tap();await view.waitFor();
    assert.equal(await page.locator('#stage').getAttribute('data-walk'),'paused','detour holds actual active walk');
    await view.getByRole('button',{name:'← Clairière SATOR',exact:true}).tap();
@@ -66,7 +71,7 @@ try{
    await page.locator('#stage[data-walk="walking"]').waitFor();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS SATOR 360',name,'touch, poles, seam, full rotation, voluntary return and next real walking leg');
+  console.log('PASS private SATOR study',name,'touch, poles, seam, full rotation, voluntary return and next real walking leg');
   await context.close();
  }
  const night=await browser.newContext({viewport:{width:393,height:851},hasTouch:true,reducedMotion:'reduce'});
@@ -74,6 +79,7 @@ try{
  await night.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{night:true,phase:'phase-signal'}}));
  await night.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[]}}));
  const p=await night.newPage();await p.goto(base+'coastal-walk/?halte=1#sator');await p.locator('#world[data-scene=sator] img[data-layer=far]:not([hidden])').waitFor();
- assert.equal(await p.locator('#sator-large-marker').isHidden(),true,'no daylight panorama offered at night');
+ assert.equal(await p.locator('#sator-large-marker').count(),0,'no noncanonical POI at night');
+ await mountFixture(p);assert.equal(await p.locator('#sator-large-marker').isHidden(),true,'test study remains hidden at night');
  await night.close();console.log('PASS night fallback: existing SATOR remains unchanged');
 }finally{await browser.close()}

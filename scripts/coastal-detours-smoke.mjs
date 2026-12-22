@@ -72,6 +72,7 @@ try{
     await p.locator('#stage[data-mushroom-touch="active"]').waitFor();await p.locator('#terrace-mushroom-fx:not([hidden])').waitFor();
     await p.locator('#island-bag').tap();await p.getByRole('button',{name:'Manger · Mycélium test',exact:true}).tap();
     await p.locator('#world[data-terrace-vision="on"]').waitFor();await p.locator('#terrace-foliage-vision:not([hidden])').waitFor();
+    await p.waitForFunction(()=>getComputedStyle(document.querySelector('#world img[data-layer="far"]')).filter==='none');
     assert.equal(await p.locator('#world img[data-layer="far"]').evaluate(el=>getComputedStyle(el).filter),'none');
   }
   await p.locator('#forward-marker').tap();await wait('moscovium-lower','moscovium-terraces');
