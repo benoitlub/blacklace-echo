@@ -1,6 +1,7 @@
 import {evening,eveningBrain} from './birdy-night.js?v=birdy-rythme-14'
 import {dayChoices} from './birdy-choices.mjs'
 import {dialogueBeats} from './birdy-beats.mjs'
+import {installCreatureConsole} from './creature-console.js?v=1'
 import {tableScene,phaseAt,refreshIslandClock} from './island-time.mjs'
 import {week,weekday,greeting} from './manche.js'
 import {mountVisitorDialogue} from './visitor-dialogue.js'
@@ -177,6 +178,7 @@ $('pico').onclick=()=>{
 }
 $('hello').onclick=()=>{if(mode)stopLesson();$('choices').querySelector('button').focus()}
 $('bloom').onclick=$('observe').onclick=()=>showBook(0)
+const creatureConsole=installCreatureConsole(phaseAt);
 let currentBayPhase;
 function updateBay(restart=false){
  const phase=phaseAt();
@@ -191,11 +193,13 @@ function route(){
  const requested=turns.includes(location.hash.slice(1))?location.hash.slice(1):'raccord'
  const next=tableScene(requested)
  if(next!==requested){location.replace('#'+next);return}
- if(next===current){if(next==='baie')updateBay();return}
+ if(next===current){if(next==='baie')updateBay();if(next==='comptoir')creatureConsole.sync();return}
+ creatureConsole.close();
  if($('book').open)$('book').close()
  if(mode)stopLesson()
  for(const id of turns)if(id!=='raccord')$(id).hidden=id!==(next==='raccord'?'balade':next)
  walk(next,current)
+ creatureConsole.sync();
  bayView.sync()
  const home=['balade','raccord','sentier','lisiere'].includes(next)
  $('nav').href=home?'#comptoir':'#balade'
