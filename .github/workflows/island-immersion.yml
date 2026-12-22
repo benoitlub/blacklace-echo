@@ -11,6 +11,7 @@ on:
       - 'src/styles/max-liberty.css'
       - 'public/assets/rotas/**'
       - 'scripts/immersion-camera-interiors-smoke.mjs'
+      - 'scripts/rotas-interiors-smoke.mjs'
       - 'public/aloisia-stage.js'
       - 'public/island-ambience.js'
       - 'public/island-nature.js'
@@ -112,6 +113,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/rotas-interiors-smoke.mjs
           node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
