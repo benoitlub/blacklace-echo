@@ -3,11 +3,11 @@ type Profile={greeting:string;topics:{label:string;reply:(context:SceneContext)=
 type SceneContext={hour:number;feuch:number};
 type SceneAction={label:string;path?:string;url?:string};
 export type SceneResident={actor:string;name:string;activity?:string;occupation?:string|null;encounter?:{activity:string}};
-type Props={place:string;residents:SceneResident[];context?:SceneContext;preferred?:string;onChoose?:(actor:string)=>void;greeting?:string;actions?:ReactNode;children?:ReactNode};
+type Props={place:string;residents:SceneResident[];context?:SceneContext;preferred?:string;onChoose?:(actor:string)=>void;greeting?:string;actions?:ReactNode;alwaysActions?:ReactNode;portraitFor?:(actor:string)=>string|undefined;children?:ReactNode};
 const base=import.meta.env.BASE_URL;
 function localAsset(name:string){return new URL(base+name,location.origin).href}
 const defaults={hour:12,feuch:0};
-export default function SceneDialogue({place,residents,context=defaults,preferred,onChoose,greeting,actions,children}:Props){
+export default function SceneDialogue({place,residents,context=defaults,preferred,onChoose,greeting,actions,alwaysActions,portraitFor,children}:Props){
  const [chosen,setChosen]=useState(preferred??"");
  const [profiles,setProfiles]=useState<Record<string,Profile>>({});
  const [actionFor,setActionFor]=useState<((id:string,row:SceneResident)=>SceneAction|null)>();
@@ -16,6 +16,7 @@ export default function SceneDialogue({place,residents,context=defaults,preferre
  const key=actor?place+":"+actor.actor:"";
  const host=useRef<HTMLDivElement>(null);
  const profile=actor?profiles[actor.actor]:null;
+ const portrait=actor?portraitFor?.(actor.actor):undefined;
  const action=actor?.encounter?actionFor?.(actor.actor,actor):null;
  useEffect(()=>{
   let alive=true;
@@ -40,6 +41,7 @@ export default function SceneDialogue({place,residents,context=defaults,preferre
    {line.key===key&&line.text ? line.text : actor ? profile?.greeting || (actor.actor===preferred&&greeting) || (actor.activity ? actor.name+" · "+actor.activity : "Vous pouvez parler à "+actor.name+".") : "Personne à qui parler ici pour le moment."}
   </p>
   {actor&&<div className="bl-inline-controls">
+   {portrait&&<img key={portrait} className="bl-inline-portrait" src={portrait} alt={actor.name} draggable={false}/>}
    {residents.length>1 ? <select aria-label="Avec qui parler" value={actor.actor} onChange={event=>{setChosen(event.target.value);onChoose?.(event.target.value)}}>
     {residents.map(r=><option key={r.actor} value={r.actor}>{r.name}</option>)}
    </select> : <strong className="bl-inline-speaker">{actor.name}</strong>}
@@ -48,7 +50,7 @@ export default function SceneDialogue({place,residents,context=defaults,preferre
     <option value="">Sujets</option>{profile.topics.map((topic,i)=><option value={i} key={topic.label}>{topic.label}</option>)}
    </select>}
   </div>}
-  {((actor?.actor===preferred&&actions)||action)&&<div className="bl-inline-actions">{actor?.actor===preferred&&actions}{action&&<a href={action.url||base+action.path} target={action.url?"_blank":undefined} rel={action.url?"noopener noreferrer":undefined}>{action.label}</a>}</div>}
+  {((actor?.actor===preferred&&actions)||action||alwaysActions)&&<div className="bl-inline-actions">{actor?.actor===preferred&&actions}{alwaysActions}{action&&<a href={action.url||base+action.path} target={action.url?"_blank":undefined} rel={action.url?"noopener noreferrer":undefined}>{action.label}</a>}</div>}
   {children}
  </section>;
 }
