@@ -1,8 +1,8 @@
 // Normalized crop windows on the published candidate artwork.
 // Separate from collectibles and the ingestion/vision effects.
 const layouts={
-  day:{touch:[.659,.508,.075,.042],gaze:[.445,.345,.056,.037]},
-  night:{touch:[.561,.252,.081,.047],gaze:[.506,.318,.041,.026]},
+  day:{touch:[[.659,.508,.075,.042],[.422,.573,.028,.018]],gaze:[.445,.345,.056,.037]},
+  night:{touch:[[.561,.252,.081,.047],[.506,.318,.041,.026],[.918,.475,.09,.045]],gaze:[.506,.318,.041,.026]},
 };
 export function centered(point,w,h){
   return w>0&&h>0&&Math.abs(point[0]/w-.5)<.15&&
@@ -27,7 +27,7 @@ export function mountTerraceMushrooms(world,stage,map){
     try{return Boolean(document.querySelector('#bag-dialog[open]')||(parent!==window&&parent.document.querySelector('#bag-dialog[open]')));}
     catch{return Boolean(document.querySelector('#bag-dialog[open]'));}
   };
-  let scene='',phase='day',raf=0,w=0,h=0,touched=-Infinity,seen=-Infinity,focus={since:null,latched:false},last=null;
+  let scene='',phase='day',raf=0,w=0,h=0,touched=-Infinity,seen=-Infinity,focus={since:null,latched:false},last=null,selectedCap=null,activeCap=null;
   const playing=()=>scene==='moscovium-terraces'||scene==='moscovium-lower';
   const unit=(x)=>Math.max(0,Math.min(1,x));
   function dimensions(){
@@ -39,8 +39,13 @@ export function mountTerraceMushrooms(world,stage,map){
   function frame(t){
     raf=0;
     if(document.hidden||!playing())return;
-    const layout=layouts[phase],hot=map(...layout.touch.slice(0,2)),watch=map(...layout.gaze.slice(0,2));
-    const valid=far&&!far.hidden&&far.naturalWidth&&hot[0]>28&&hot[0]<w-28&&hot[1]>55&&hot[1]<h-48;
+    const layout=layouts[phase];
+    const inView=point=>point[0]>26&&point[0]<w-26&&point[1]>26&&point[1]<h-34;
+    // Follow an actual visible mushroom, not a floating hotspot on a cropped-out cap.
+    const preferred=layout.touch.find(cap=>inView(map(...cap.slice(0,2))));
+    selectedCap=preferred??null;
+    const hot=map(...(selectedCap??layout.touch[0]).slice(0,2)),watch=map(...layout.gaze.slice(0,2));
+    const valid=far&&!far.hidden&&far.naturalWidth&&Boolean(selectedCap);
     button.hidden=!valid;
     if(valid){
       button.style.left=hot[0]+'px';button.style.top=hot[1]+'px';
@@ -61,14 +66,15 @@ export function mountTerraceMushrooms(world,stage,map){
     if(ctx&&visible){
       ctx.clearRect(0,0,w,h);
       if(a<1){
-        const [u,v,rx,ry]=layout.touch;
+        const [u,v,rx,ry]=activeCap??selectedCap??layout.touch[0];
+        const effectHot=map(u,v);
         const l=map(u-rx,v),r=map(u+rx,v),up=map(u,v-ry),dn=map(u,v+ry);
         const sx=Math.max(9,Math.abs(r[0]-l[0])/2),sy=Math.max(6,Math.abs(dn[1]-up[1])/2);
         if(!reduce.matches&&a<.45&&far?.naturalWidth){
           // A small local dip using only the photographed chapeau as a texture.
           // Keep the original cap visible behind it instead of bending the scene.
           const flex=Math.sin(Math.PI*a/.45);
-          ctx.save();ctx.translate(hot[0],hot[1]+sy*.16*flex);ctx.scale(1-.12*flex,1-.28*flex);
+          ctx.save();ctx.translate(effectHot[0],effectHot[1]+sy*.16*flex);ctx.scale(1-.12*flex,1-.28*flex);
           ctx.beginPath();ctx.ellipse(0,0,sx*.95,sy*.85,0,0,Math.PI*2);ctx.clip();
           ctx.globalAlpha=.72*flex;
           ctx.drawImage(far,(u-rx)*far.naturalWidth,(v-ry)*far.naturalHeight,
@@ -77,7 +83,7 @@ export function mountTerraceMushrooms(world,stage,map){
         }
         ctx.save();ctx.globalCompositeOperation='screen';
         if(reduce.matches){
-          ctx.globalAlpha=.42*(1-a);ctx.beginPath();ctx.arc(hot[0],hot[1],13,0,Math.PI*2);
+          ctx.globalAlpha=.42*(1-a);ctx.beginPath();ctx.arc(effectHot[0],effectHot[1],13,0,Math.PI*2);
           ctx.strokeStyle='#ffdea4';ctx.lineWidth=2;ctx.stroke();
         }else if(a>.11){
           const drift=(a-.11)/.89;
@@ -85,7 +91,7 @@ export function mountTerraceMushrooms(world,stage,map){
             const angle=i*2.39996;const range=drift*(18+(i%6)*7);
             ctx.globalAlpha=(1-drift)*(.45+(i%3)*.10);
             ctx.fillStyle=i%3?'#ffc68b':'#afffe4';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=6;
-            ctx.beginPath();ctx.arc(hot[0]+Math.cos(angle)*range,hot[1]-drift*(20+i%5*4)+Math.sin(angle)*range*.42,1.3+(i%3)*.48,0,Math.PI*2);ctx.fill();
+            ctx.beginPath();ctx.arc(effectHot[0]+Math.cos(angle)*range,effectHot[1]-drift*(20+i%5*4)+Math.sin(angle)*range*.42,1.3+(i%3)*.48,0,Math.PI*2);ctx.fill();
           }
         }
         ctx.restore();
@@ -111,7 +117,7 @@ export function mountTerraceMushrooms(world,stage,map){
     if(!playing()||document.hidden){cancelAnimationFrame(raf);raf=0;button.hidden=canvas.hidden=true;}
     else if(!raf)raf=requestAnimationFrame(frame);
   }
-  const touch=()=>{if(!button.hidden&&!bagOpen()&&!stage.classList.contains('no-night-flicker'))touched=performance.now();};
+  const touch=()=>{if(!button.hidden&&selectedCap&&!bagOpen()&&!stage.classList.contains('no-night-flicker')){activeCap=selectedCap;touched=performance.now();}};
   let press=null,suppress=0;
   button.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.pointerType!=='mouse')press={id:e.pointerId,x:e.clientX,y:e.clientY};});
   button.addEventListener('pointercancel',()=>{press=null;});
@@ -125,7 +131,7 @@ export function mountTerraceMushrooms(world,stage,map){
   return {
     select(id,light){
       if(id===scene&&phase===light)return;
-      scene=id;phase=light;touched=seen=-Infinity;focus={since:null,latched:false};last=null;
+      scene=id;phase=light;touched=seen=-Infinity;focus={since:null,latched:false};last=null;selectedCap=activeCap=null;
       stage.dataset.mushroomTouch=stage.dataset.mushroomGaze='idle';reconcile();
     },
     destroy(){scene='';reconcile();ro.disconnect();document.removeEventListener('visibilitychange',reconcile);canvas.remove();button.remove();},
