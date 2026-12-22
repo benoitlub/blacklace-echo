@@ -5,10 +5,10 @@ import { coastalAssets } from '../../public/coastal-assets.js';
 describe('coastal scene resources', () => {
   it('only declares files that exist at the served paths', () => {
     for (const [scene, phases] of Object.entries(coastalAssets)) {
-      const assetScene = 'assetScene' in phases ? phases.assetScene : scene;
+      const {assetScene = scene, ...variants} = phases as {assetScene?: string; day?: Record<string,string>; night?: Record<string,string>};
       expect(typeof assetScene).toBe('string');
       if (assetScene !== scene) expect(Object.prototype.hasOwnProperty.call(coastalAssets, assetScene)).toBe(true);
-      for (const [phase, files] of Object.entries(phases).filter(([phase]) => phase !== 'assetScene')) {
+      for (const [phase, files] of Object.entries(variants)) {
         expect(['day','night']).toContain(phase);
         for (const [depth, file] of Object.entries(files)) {
           expect(file).toBe(depth + '.webp');
