@@ -8,8 +8,8 @@
 <meta name="description" content="Rencontre Birdy, partage le chant d’un drôle d’oiseau et regarde les colibris butiner au-dessus de la baie de Blacklace.">
 <link rel="preload" href="aller.webp" as="image" fetchpriority="high">
 <link rel="icon" href="sun.svg">
-<link rel="stylesheet" href="style.css?v=birdy-cadrage-2">
-<script type="module" src="cafe.js?v=birdy-cadrage-2"></script>
+<link rel="stylesheet" href="style.css?v=birdy-bay-1">
+<script type="module" src="cafe.js?v=birdy-bay-1"></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -31,6 +31,7 @@
 <main id="world">
  <section id="terrasse" hidden aria-label="À la table de Birdy">
   <div class="frame"><div class="plate" id="tablePhoto" role="group" aria-label="Birdy dessine à sa table. Un oiseau fuchsia et turquoise s’est posé à côté d’elle.">
+    <canvas class="bay-weather" aria-hidden="true"></canvas>
     <button id="pico" aria-label="Écouter l’oiseau perché" title="Écouter l’oiseau perché"><span class="signal"></span></button>
     <button id="hello" aria-label="Parler à Birdy" title="Parler à Birdy"></button>
     <button id="sketch" aria-label="Feuilleter le carnet" title="Feuilleter le carnet"></button>
@@ -79,6 +80,7 @@
   </div>
  </section>
  <section hidden id="soiree" aria-label="Birdy le soir">
+ <div id="nightVista" aria-hidden="true"><canvas class="bay-weather"></canvas></div>
  <img id="eveningPose" src="pose0.webp" alt="Birdy en robe émeraude">
  <div class="nightTalk"><div class="eyebrow">Café Birdy · Après le coucher du soleil</div>
  <div class="birdy-beat"><p aria-live="polite" id="answer" tabindex="-1">Les oiseaux dorment.</p><button id="answer-next" type="button" class="beat-next" hidden>Suite ›</button></div>

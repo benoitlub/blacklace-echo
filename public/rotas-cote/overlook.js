@@ -1,3 +1,4 @@
+import {createBayWeather,inverseDepth} from '../bay-weather.js';
 const q=selector=>document.querySelector(selector);
 const root=q('#overlook'), view=q('#view'), master=q('#master'), still=q('#still');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,13 +17,20 @@ if(host){
   host.blacklaceSharedAudio?.music.setScene('coast');
 }
 const clamp=v=>Math.max(-1,Math.min(1,v));
-let depth=false,userPaused=false,x=0,y=0,pointer=null,detach;
+let depth=false,userPaused=false,x=0,y=0,pointer=null,detach,frame=0,last=0,time=0;
+const weather=createBayWeather(q('#bay-weather'));
+function animate(now){
+  if(!depth||reduced.matches||userPaused||document.hidden)return;
+  if(!last||now-last>=50){if(last)time+=Math.min(.1,(now-last)/1000);weather.draw(time);last=now;}
+  frame=requestAnimationFrame(animate);
+}
+function runWeather(){cancelAnimationFrame(frame);last=0;if(depth&&!reduced.matches&&!userPaused&&!document.hidden)frame=requestAnimationFrame(animate);}
 function draw(){
   const moving=depth&&!reduced.matches&&!userPaused;
   const px=moving?x:0,py=moving?y:0;
-  for(const [name,dx,dy] of [['far',6,3],['mid',15,9],['near',26,15]]){
-    root.style.setProperty('--'+name+'-x',px*dx+'px');
-    root.style.setProperty('--'+name+'-y',py*dy+'px');
+  for(const [name,[dx,dy]] of Object.entries(inverseDepth(px,py))){
+    root.style.setProperty('--'+name+'-x',dx+'px');
+    root.style.setProperty('--'+name+'-y',dy+'px');
   }
   root.dataset.paused=String(!moving||document.hidden);
 }
@@ -38,12 +46,12 @@ function sync(){
   still.hidden=!depth||reduced.matches;
   q('#look').hidden=!depth||reduced.matches;
   view.tabIndex=depth&&!reduced.matches?0:-1;
-  draw();
+  draw();runWeather();
 }
 still.onclick=()=>{
   userPaused=!userPaused;
   still.setAttribute('aria-pressed',String(userPaused));
-  still.textContent=userPaused?'Reprendre':'Pause';draw();
+  still.textContent=userPaused?'Reprendre':'Pause';draw();runWeather();
 };
 view.addEventListener('pointerdown',e=>{
   if(!depth||reduced.matches||userPaused||pointer!==null||(e.pointerType==='mouse'&&e.button!==0))return;
@@ -59,7 +67,7 @@ view.addEventListener('pointermove',e=>{
   }else return;
   draw();
 });
-for(const event of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null;});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(event,e=>{if(pointer?.id!==e.pointerId)return;pointer=null;if(event!=='lostpointercapture'&&view.hasPointerCapture(e.pointerId))view.releasePointerCapture(e.pointerId);});
 view.addEventListener('keydown',e=>{
   if(!depth||reduced.matches||userPaused)return;
   const keys={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.2],ArrowDown:[0,.2],Home:[-x,-y]};
@@ -67,9 +75,9 @@ view.addEventListener('keydown',e=>{
   e.preventDefault();x=clamp(x+keys[e.key][0]);y=clamp(y+keys[e.key][1]);draw();
 });
 reduced.addEventListener('change',sync);
-document.addEventListener('visibilitychange',draw);
+document.addEventListener('visibilitychange',()=>{draw();runWeather();});
 window.addEventListener('resize',fit);
-window.addEventListener('pagehide',e=>{if(!e.persisted)detach?.();});
+window.addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted)detach?.();});
 async function open(){
   await master.decode();
   if(reduced.matches){
@@ -81,6 +89,7 @@ async function open(){
   await Promise.all(layerNodes.map((img,i)=>{img.src='bay/'+paths[i]+'.webp';return img.decode();}));
   if(layerNodes.some(img=>img.naturalWidth!==master.naturalWidth||img.naturalHeight!==master.naturalHeight))return;
   depth=true;fit();sync();
+  void weather.source('bay/back.webp','overlook','bay/water-mask.webp').then(ok=>{if(ok&&!reduced.matches&&!userPaused)runWeather();});
   detach=host?.blacklaceSharedFace?.subscribe((fx,fy)=>{
     if(!host?.blacklaceSharedFace?.active||pointer!==null)return;
     x=clamp(fx);y=clamp(fy);draw();
