@@ -72,13 +72,17 @@ try {
     await popup.close();
     await page.locator('#resume-external').waitFor();
     await page.locator('#resume-external').click();
-    // Loss of feed reverts to Max; an authoritative empty list does the same.
+    // No one is invented when the feed fails or reports nobody here.
     offline=true;
     await scene.locator('body').evaluate(()=>window.dispatchEvent(new Event('hashchange')));
-    await maxDock.locator('.bl-inline-speaker').getByText('Max',{exact:true}).waitFor();
+    await maxDock.getByText('Personne à qui parler ici pour le moment.').waitFor();
+    assert.equal(await maxDock.getByRole('textbox').count(),0);
+    assert.equal(await maxDock.getByRole('button',{name:'Voir les cocktails'}).count(),1);
     offline=false;payload={...feed(12,0,'max'),residents:[]};
     await scene.locator('body').evaluate(()=>window.dispatchEvent(new Event('hashchange')));
-    await maxDock.locator('.bl-inline-speaker').getByText('Max',{exact:true}).waitFor();
+    await maxDock.getByText('Personne à qui parler ici pour le moment.').waitFor();
+    assert.equal(await maxDock.getByRole('textbox').count(),0);
+    assert.equal(await maxDock.getByRole('button',{name:'Voir les cocktails'}).count(),1);
     payload=feed(12,0,'max');delete payload.residents;
     await scene.locator('body').evaluate(()=>window.dispatchEvent(new Event('hashchange')));
     await maxPeople.locator('option[value="marty"]').waitFor({state:'attached'});
