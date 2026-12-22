@@ -8,8 +8,9 @@ try {
   for (const [width, height] of [[820,360], [393,851]]) {
     const context = await browser.newContext({viewport:{width,height}, reducedMotion:'reduce',isMobile:true,hasTouch:true,deviceScaleFactor:2});
     const cors={'access-control-allow-origin':'*'};
+    let fixturePlace='rotas';
     await context.route('**/api/sherlock/public-feed', route=>route.fulfill({
-      json:{world:{hour:16,feuch:0},entries:names.map(actor=>({id:'dock:'+actor,cycle:1,actor,kind:'waited',place:'rotas'})),residents:names.map(id=>({id,place:'rotas',available:true,occupation:null})),dialogues:[],signals:[]},
+      json:{world:{hour:16,feuch:0},entries:names.map(actor=>({id:'dock:'+actor,cycle:1,actor,kind:'waited',place:fixturePlace})),residents:names.map(id=>({id,place:fixturePlace,available:true,occupation:null})),dialogues:[],signals:[]},
       headers:cors
     }));
     let slowMarty, releaseMarty;
@@ -56,6 +57,7 @@ try {
     await rotas.getByText('Réponse de ludmila',{exact:true}).waitFor();
     assert.equal(await rotas.getByText('Réponse de marty',{exact:true}).count(),0,'wrong character must never be shown');
     assert.match(await rotas.innerText(),/Réplique écrite/i);
+    fixturePlace='max';
     await page.goto(base+'map?place=max');
     const max=page.getByRole('region',{name:'Dialogue du lieu'});
     await check(max);
