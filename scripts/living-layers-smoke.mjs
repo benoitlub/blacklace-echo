@@ -34,7 +34,12 @@ try {
         assert.equal(await maxVisit.getAttribute('data-quiet'),'false');
       }
       await tablet.waitFor({state:'visible'});
-      if(await tablet.getAttribute('aria-expanded')!=='true')await tablet.click({noWaitAfter:true});
+      if(await tablet.getAttribute('aria-expanded')!=='true'){
+        // Desktop keyboard activation is a legitimate path even when live effects
+        // continuously repaint the large viewport; mobile/landscape still use pointer clicks.
+        if(width>=1200) await tablet.press('Enter');
+        else await tablet.click({noWaitAfter:true});
+      }
       await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
       await page.getByRole('button', { name: label, exact: true }).click({noWaitAfter:true});
       const drink=page.getByRole('button', { name: '🍸 Boire' });
