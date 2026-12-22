@@ -41,12 +41,16 @@ try {
         else await tablet.click({noWaitAfter:true});
       }
       await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
-      await page.getByRole('button', { name: label, exact: true }).click({noWaitAfter:true});
+      const choice=page.getByRole('button', { name: label, exact: true });
+      await choice.waitFor({state:'visible'});
+      if(width>=1200)await choice.press('Enter');
+      else await choice.click({noWaitAfter:true});
       const drink=page.getByRole('button', { name: '🍸 Boire' });
       await drink.waitFor({state:'visible'});
       // This action updates React state, not the URL. Assert the real effect below
       // rather than waiting on an unrelated media/navigation event.
-      await drink.click({noWaitAfter:true});
+      if(width>=1200)await drink.press('Enter');
+      else await drink.click({noWaitAfter:true});
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
       await motif.waitFor();
@@ -85,7 +89,12 @@ try {
       await page.mouse.click(width-5, Math.round(height*.46));
       assert.equal(await visit.getAttribute('data-quiet'),'false');
     }
-    await page.locator('.max-beach-marker').click();
+    const beachMarker=page.locator('.max-beach-marker');
+    await beachMarker.waitFor({state:'visible'});
+    // The GPU-rendered surface can continuously repaint the desktop marker.
+    // Activate via the real keyboard route at desktop size; retain pointer coverage on both mobiles.
+    if(width>=1200) await beachMarker.press('Enter');
+    else await beachMarker.click({noWaitAfter:true});
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.locator('.max-world--plage [data-vision-motif="cosmique"]').waitFor();

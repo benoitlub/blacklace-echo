@@ -42,7 +42,7 @@ export function projectPanorama(source,w,h,yaw,pitch,out){
   }
  }
 }
-export function mountPanorama360(stage,world,{scene='sator',asset='../assets/panorama360/sator-large/day.webp',label='Clairière du large',returnLabel='Clairière SATOR',yawDegrees=-90}={}){
+export function mountPanorama360(stage,world,{scene='sator',asset='../assets/panorama360/sator-large/day.webp',label='Étude sphérique (test)',returnLabel='Clairière SATOR',yawDegrees=-90}={}){
  const doc=stage.ownerDocument,win=doc.defaultView,far=world.querySelector('img[data-layer="far"]');
  if(!far)return null;
  const marker=doc.createElement('button');marker.type='button';marker.id='sator-large-marker';marker.className='destination';marker.textContent=label+' ↗';marker.hidden=true;
@@ -89,7 +89,7 @@ export function mountPanorama360(stage,world,{scene='sator',asset='../assets/pan
    }
    if(serial!==loadToken||!available()||disposed)return;
    yaw=degrees(yawDegrees);pitch=0;view.showModal();canvas.focus({preventScroll:true});view.querySelector('.panorama-hint').hidden=false;requestPaint();
-  }catch{marker.textContent='Clairière du large indisponible';win.setTimeout(()=>{if(!disposed)marker.textContent=label+' ↗'},2500)}
+  }catch{marker.textContent='Panorama indisponible';win.setTimeout(()=>{if(!disposed)marker.textContent=label+' ↗'},2500)}
   finally{if(serial===loadToken)marker.disabled=false}
  }
  function change(dx,dy){yaw=wrapYaw(yaw+dx);pitch=clamp(pitch+dy,-Math.PI/2,Math.PI/2);requestPaint()}
@@ -106,6 +106,5 @@ export function mountPanorama360(stage,world,{scene='sator',asset='../assets/pan
  win.addEventListener('pagehide',e=>{if(!e.persisted)destroy()});
  return {destroy};
 }
-if(typeof document!=='undefined'){
- const stage=document.querySelector('#stage'),world=document.querySelector('#world');if(stage&&world)mountPanorama360(stage,world);
-}
+// No published POI until canonical day AND night panoramas have been reviewed.
+// A browser test may mount the study explicitly; the island never mounts it automatically.

@@ -1,5 +1,17 @@
-# Clairière du large — SATOR, pilote sphérique réversible
-- Source privée Metaverse Creator #65, opération SATOR : ZIP d'origine SHA256 `339103e3d339fb66304df1534aa3d05be99cfb3dd3560b835d62d53543f5c0f8`; panorama extrait `day.webp` (1536 × 768, longitude centrale nord, SHA256 `36b6d4b6a7097ca392fd5d0c2b9f53ca5526dccaec6b0c78d0acbbb606d4d2aa`).
-- Les six faces du ZIP ont été inspectées : nord mer, est sentier/arbre, sud végétation, ouest dolmen SATOR, zénith arbres, nadir sol. Le panorama est une synthèse sphérique, pas une capture de la clairière actuelle. La clairière canonique a une pierre gravée verticale et une cascade/arc au loin : elle est conservée. Le pilote est un belvédère/détour nommé **Clairière du large**, accessible par un repère discret de SATOR ; retour à la même étape puis marche normale. Aucun remplacement du décor ni modification des directions existantes.
-- La coupure gauche/droite de la source est modérée (RGB moyen mesuré sur pixels extrêmes 17,84/255, P90 40,67/255). Le lecteur effectue un raccord local de huit pixels mêlant seulement les pixels originaux, puis échantillonne la sphère avec longitude circulaire. Aucun fichier source n'est modifié. Le rendu CPU ne nécessite pas WebGL, capteur ou caméra. Pas d'animation automatique ni d'effet lumineux ; tactile, clavier et mouvement réduit fonctionnent.
-- Jour uniquement : aucun faux décor nocturne. Le candidat chemin des lanternes #65 a une coupure plus marquée (mesure manifeste 21,37/P90 48,42) et des escaliers/baie différents du vrai passage des lanternes. Il reste privé à raccorder et valider avant publication, de même que les autres candidats.
+# SATOR — étude sphérique non publiée
+Le lecteur 360° reste réutilisable et testé. L'étude diurne de dolmen n'est pas la clairière SATOR de Blacklace: son entrée publique est retirée. Ne pas remplacer le monolithe ni inventer de destination.
+## Contrôle du 22 décembre
+Dix études, toutes en 1536 × 768 et une seule lumière par lieu. Comparaison visuelle des masters actuellement en service et des panoramas/faces; écart brut moyen au raccord horizontal (RGB 0–255).
+| Lieu | Écart | Concordance |
+|---|---:|---|
+| Sentier côtier | 14,85 | Sentier et versant différents, côte déplacée |
+| Fournaise | 9,35 | Ruines sèches au lieu du bassin et des sources |
+| Institut | 20,35 | Architecture/patio différents du parvis ocre |
+| Lanternes | 16,58 | Escalier latéral et baie au lieu de l'escalier frontal |
+| Max Liberty | 16,31 | Même intention, bar et mobilier proches; axes à recaler, pas de paire jour/nuit |
+| Champignons | 20,89 | Cascade ajoutée, chemin et relief déplacés |
+| Port | 12,77 | Quai opposé et guérite turquoise, pas l'arrivée canonique |
+| Reboot | 20,75 | Cascade proche mais largeur, rochers, sentier différents |
+| Rotas | 11,48 | Fontaines et architecture différentes, nuit seule |
+| SATOR | 17,84 | Dolmen au lieu de monolithe vertical, mer au lieu de cascade et arche |
+Aucun raccord n'est validé pour production jour/nuit. Max Liberty est le meilleur candidat à reprendre avec les références frontales conservées. Les vrais décors SATOR de jour/nuit sont inchangés. Nouveau panorama demandé: même monolithe gravé, escalier à droite, arche, coupole et cascade au loin; géométrie cohérente sur les deux éclairages, 360° × 180°, aucune invention. Ne pas étirer une image plate ni appliquer un filtre sombre.
