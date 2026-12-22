@@ -11,11 +11,20 @@ on:
       - 'src/styles/max-liberty.css'
       - 'public/assets/rotas/**'
       - 'scripts/immersion-camera-interiors-smoke.mjs'
+      - 'scripts/rotas-interiors-smoke.mjs'
       - 'public/aloisia-stage.js'
+      - 'public/island-ambience.js'
+      - 'public/island-nature.js'
+      - 'public/living-scene.js'
+      - 'src/test/island-ambience.test.ts'
+      - 'scripts/aloisia-local-smoke.mjs'
       - 'public/resident-*.js'
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'scripts/panorama360.test.mjs'
+      - 'scripts/panorama360-smoke.mjs'
+      - 'public/assets/panorama360/**'
       - 'public/cafe-birdy/**'
       - 'public/route-institut/**'
       - 'scripts/route-institut-smoke.mjs'
@@ -78,7 +87,7 @@ permissions:
 jobs:
   continuity:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,8 +113,12 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/rotas-interiors-smoke.mjs
+          node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
+          node --test scripts/panorama360.test.mjs
+          node scripts/panorama360-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-sherlock-clips-smoke.mjs

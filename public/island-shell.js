@@ -1,10 +1,10 @@
-import { mountPresence } from './island-presence.js?v=pilot-1';
+import { mountPresence } from './island-presence.js?v=pilot-2';
 import { createCollectionSession } from './collection-session.js?v=pepin-roll-2';
 import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=presence-pilot-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=presence-pilot-2';
 
 import { count, installSettings } from './anonymous-traffic.js?v=visitor-counts-v1';
 import { installFaceParallax } from './face-parallax.js';
@@ -92,6 +92,7 @@ frame.addEventListener('load', () => {
   const syncCameraButton = () => {
     const hash=frame.contentWindow.location.hash;
     document.documentElement.toggleAttribute('data-birdy-table',atCafe && ['#terrasse','#soiree'].includes(hash));
+    document.documentElement.toggleAttribute('data-observatory',url.pathname===new URL('coastal-walk/',base).pathname && hash==='#observatory');
     faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(hash)) || Boolean(port && port.dataset.phase !== 'explore');
   };
   syncCameraButton();
@@ -126,11 +127,11 @@ frame.addEventListener('load', () => {
     if (resolveIslandScene(next.href, base)) { event.preventDefault(); navigate(next.href); }
   }, true);
   const child = frame.contentWindow;
-  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); if(atCafe)syncCameraButton();});
-  child.addEventListener('popstate', () => remember(new URL(child.location.href)));
+  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); syncCameraButton();});
+  child.addEventListener('popstate', () => {remember(new URL(child.location.href));syncCameraButton();});
   for (const method of ['pushState', 'replaceState']) {
     const original = child.history[method].bind(child.history);
-    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); };
+    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); syncCameraButton(); };
   }
 });
 window.addEventListener('popstate', fromAddress);

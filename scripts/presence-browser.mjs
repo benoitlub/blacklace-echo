@@ -23,6 +23,14 @@ try{
  await q.locator('#presence-link').waitFor({state:'visible'});
  await p.locator('#presence-close').click();await q.locator('#presence-close').click();
  await p.locator('#enter').click();await q.locator('#enter').click();
+ for(const page of [p,q]){
+  const button=page.locator('#presence-toggle');const box=await button.boundingBox();
+  assert.ok(box&&box.width>=44&&box.height>=44,'accessible 44px group control');
+  for(const ctl of ['#full','#face-tool','#sound','#island-bag','#island-calm']){
+   const other=page.locator(ctl);if(!await other.isVisible())continue;
+   const b=await other.boundingBox();assert.ok(!b||box.x+box.width<=b.x||b.x+b.width<=box.x||box.y+box.height<=b.y||b.y+b.height<=box.y,'group control must not cover '+ctl);
+  }
+ }
  await p.getByText('André',{exact:true}).waitFor();await q.getByText('Benoît',{exact:true}).waitFor();
  await q.locator('#presence-medallions .presence-medallion').waitFor({state:'visible'});
  await p.locator('#presence-medallions .presence-medallion').waitFor({state:'visible'});

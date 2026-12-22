@@ -30,3 +30,9 @@ le capteur d'orientation existant reste facultatif et demande une permission
 uniquement après un clic explicite.
 
 Validation et limites : voir `docs/LE-SEUIL-VALIDATION.md`.
+
+## Raccord guérite
+- Candidat extérieur canonique de Metaverse Creator #60 : `public/assets/port/guerite-mj-exterieur-jour.png` (PNG 1024 × 576, SHA256 8445728da5c413f133e5aee1beb0b37ee00510deba08ef86f3d2d017b5fa95c2).
+- Posture originale transparente Marie-Jeanne (PNG 1672 × 941, SHA256 637ec1996ae953a33177efa1fb83a88ff3cae191dcd33d976c7586631a57c535), séparée du décor.
+- Le visiteur débarque, marche, découvre le seuil extérieur, puis entre volontairement. En attendant le rendu nocturne de cette même architecture, le seuil nocturne conserve le véritable panorama de nuit du port et un accès explicite ; aucun filtre ni image diurne la nuit.
+- Marie-Jeanne est affichée uniquement lorsque le flux public Sherlock confirme le lieu, la scène de guérite, l'activité accueil et la disponibilité. Sans confirmation, le comptoir est vide et la conversation indisponible. Le joueur peut demeurer en attente, sortir ou explorer.

@@ -23,6 +23,18 @@ html[data-birdy-table] #island-bag, html[data-birdy-table] #island-calm{
 #bl-anon-settings{position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:max-content;max-width:min(400px,calc(100% - 24px));padding:5px 9px;border:1px solid #ffe9b744;border-radius:10px;background:#10282bed;color:#ffe9b7;font:12px system-ui}
 #bl-anon-settings summary{cursor:pointer;opacity:.8}#bl-anon-settings[open]{font-size:14px;padding:12px}#bl-anon-settings p{margin:8px 0}
 html[data-visitor-entered] #bl-anon-settings{top:max(8px,env(safe-area-inset-top));bottom:auto}
+/* The narrow observatory console occupies the top-left/top-middle. Reserve a
+   compact, reachable settings slot below the other right-edge shell controls. */
+@media(max-width:559px){
+ html[data-observatory] #bl-anon-settings:not([open]){
+  top:calc(max(12px,env(safe-area-inset-top)) + 104px);left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;
+  transform:none;padding:0;width:44px;height:44px;border-radius:50%;
+ }
+ html[data-observatory] #bl-anon-settings:not([open]) summary{display:grid;place-items:center;min-height:44px;list-style:none;font-size:20px;opacity:1}
+ html[data-observatory] #bl-anon-settings:not([open]) summary::-webkit-details-marker{display:none}
+ html[data-observatory] #bl-anon-settings:not([open]) summary span{display:none}
+ html[data-observatory] #bl-anon-settings:not([open]) summary::after{content:'ⓘ'}
+}
 </style></head><body>
 <iframe id="scene" title="Blacklace Island" allow="camera; fullscreen; autoplay"></iframe>
 <button id="full" class="tool" aria-label="Activer le plein écran" aria-pressed="false">⛶</button>
@@ -30,8 +42,8 @@ html[data-visitor-entered] #bl-anon-settings{top:max(8px,env(safe-area-inset-top
 <button id="resume-external" hidden>Reprendre les ambiances de l’île</button>
 <p id="status" role="status" hidden></p>
 <button id="enter">Entrer sur Blacklace Island</button>
-<details id="bl-anon-settings"><summary>Statistiques anonymes</summary>
+<details id="bl-anon-settings"><summary aria-label="Statistiques anonymes"><span>Statistiques anonymes</span></summary>
 <p>Facultatif. Blacklace compte les entrées et quelques actions par jour. Ni identifiant, ni parcours personnel, ni texte de conversation n’est conservé.</p>
 <label><input id="bl-anon-opt-in" type="checkbox" autocomplete="off"> Participer à la mesure anonyme</label><p id="bl-anon-qa" hidden>Visite de test : aucun comptage.</p></details>
-<script type="module" src="../island-shell.js?v=presence-pilot-1"></script>
+<script type="module" src="../island-shell.js?v=presence-pilot-2"></script>
 </body></html>

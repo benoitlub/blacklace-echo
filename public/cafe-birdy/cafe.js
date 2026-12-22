@@ -1,23 +1,27 @@
 import {evening,eveningBrain} from './birdy-night.js?v=birdy-rythme-14'
 import {dayChoices} from './birdy-choices.mjs'
 import {dialogueBeats} from './birdy-beats.mjs'
-import {tableScene,refreshIslandClock} from './island-time.mjs'
+import {installCreatureConsole} from './creature-console.js?v=1'
+import {tableScene,phaseAt,refreshIslandClock} from './island-time.mjs'
 import {week,weekday,greeting} from './manche.js'
 import {mountVisitorDialogue} from './visitor-dialogue.js'
 import {brain,lines,pages} from './birdy.js?v=birdy-rythme-14'
-import {flying,noise,whistle,birdcall} from './nature.js?v=birdy-cote-1'
+import {flying,noise,whistle,birdcall} from './nature.js?v=birdy-bay-2'
 const $=id=>document.getElementById(id)
 let day=weekday(),today=day
+const bayView=installBayView(()=>'manche'+day+'.webp')
 function dress(i){
  day=i
  $('terrasse').style.setProperty('--birdy-table-photo','url(manche'+i+'.webp)')
+ bayView.sync()
  $('tablePhoto').setAttribute('aria-label','Birdy et Biscotte, '+week[i][0]+'. '+week[i][2])
 }
 dress(day)
 const birdy=brain(()=>day),recall=[['Birdy',lines.welcome[0]]]
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
 import {walk} from './walk.js?v=birdy-cote-1'
-const turns=['raccord','lisiere','soiree','balade','terrasse','comptoir','sentier']
+import {installBayView} from './bay-view.js'
+const turns=['raccord','lisiere','soiree','balade','terrasse','baie','comptoir','sentier']
 const names=['Sol','La','Si'],song=[0,2,1]
 let current,answer=[],timers=[],mode=false,lastPage=1,seen=false
 function button(label,act,symbol){
@@ -174,20 +178,34 @@ $('pico').onclick=()=>{
 }
 $('hello').onclick=()=>{if(mode)stopLesson();$('choices').querySelector('button').focus()}
 $('bloom').onclick=$('observe').onclick=()=>showBook(0)
+const creatureConsole=installCreatureConsole(phaseAt);
+let currentBayPhase;
+function updateBay(restart=false){
+ const phase=phaseAt();
+ if(!restart&&currentBayPhase===phase)return;
+ currentBayPhase=phase;
+ $('baie').dataset.bayPhase=phase;
+ const night=phase==='night';
+ for(const id of ['flight','freeze','observe','bloom'])$(id).hidden=night;
+ flying(!night,true);
+}
 function route(){
  const requested=turns.includes(location.hash.slice(1))?location.hash.slice(1):'raccord'
  const next=tableScene(requested)
  if(next!==requested){location.replace('#'+next);return}
- if(next===current)return
+ if(next===current){if(next==='baie')updateBay();if(next==='comptoir')creatureConsole.sync();return}
+ creatureConsole.close();
  if($('book').open)$('book').close()
  if(mode)stopLesson()
  for(const id of turns)if(id!=='raccord')$(id).hidden=id!==(next==='raccord'?'balade':next)
  walk(next,current)
+ creatureConsole.sync();
+ bayView.sync()
  const home=['balade','raccord','sentier','lisiere'].includes(next)
  $('nav').href=home?'#comptoir':'#balade'
  $('nav').querySelector('span').textContent=home?'Comptoir':'Terrasse'
  $('nav').querySelector('use').setAttribute('href',home?'#coffee':'#path')
- flying(next==='baie',true)
+ if(next==='baie')updateBay(true);else flying(false);
  if(current==='baie'&&next==='terrasse'&&!seen){
    seen=true;say(birdy.go('colibri'),'Je viens de regarder la baie.')
  }

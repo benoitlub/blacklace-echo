@@ -1,4 +1,4 @@
-type PortPhase = 'crossing' | 'berth' | 'step' | 'dock' | 'walking' | 'kiosk';
+type PortPhase = 'crossing' | 'berth' | 'step' | 'dock' | 'walking' | 'exterior';
 type Sound = 'berth' | 'step' | 'bell';
 type SceneBus = {gain: GainNode; playing(): boolean; release(): void};
 type IslandWindow = Window & {blacklaceSharedAudio?: {createSceneBus(): SceneBus | null}};
@@ -36,7 +36,7 @@ export function installDocking({root,reduced,setPhase,status}:{
   let bus: SceneBus|null=null;
   const clips = new Map<Sound,AudioBuffer>();
   const sources = new Set<AudioBufferSourceNode>();
-  const curves = { crossing:'Sur l’eau, en approche de Porsa Rotas.', berth:'Le bateau accoste.', step:'Premier pas sur le ponton.', dock:'Vous voilà sur l’île.', walking:'En longeant le ponton vers la guérite.', kiosk:'À la guérite de Marie-Jeanne.' } as const;
+  const curves = { crossing:'Sur l’eau, en approche de Porsa Rotas.', berth:'Le bateau accoste.', step:'Premier pas sur le ponton.', dock:'Vous voilà sur l’île.', walking:'En longeant le ponton vers la guérite.', exterior:'À la guérite de Marie-Jeanne.' } as const;
 
   function sound(kind: Sound) {
     // The parent owns sound consent and mute. The scene never starts audio itself.
@@ -68,7 +68,7 @@ export function installDocking({root,reduced,setPhase,status}:{
     cancelAnimationFrame(frame); active=null; beat=null; last=0;
     for(const source of sources){try{source.stop();}catch{}}
   }
-  function finish(phase:'dock'|'kiosk') {
+  function finish(phase:'dock'|'exterior') {
     // No cancellation of the short creak tail when the landing completes normally.
     cancelAnimationFrame(frame);active=null;last=0;
     pose(0,0,0,0);status.textContent=curves[phase];mark(phase);
@@ -80,7 +80,7 @@ export function installDocking({root,reduced,setPhase,status}:{
     if(active==='kiosk') {
       const t=smooth(elapsed/1100);
       pose(5*t,Math.sin(t*Math.PI)*.42,0,0);
-      if(t>=1){finish('kiosk');return;}
+      if(t>=1){finish('exterior');return;}
     } else {
       const t=smooth(elapsed/3350);
       const drop=elapsed<3350?0:smooth((elapsed-3350)/630);
@@ -97,12 +97,12 @@ export function installDocking({root,reduced,setPhase,status}:{
   function begin(action:'approach'|'kiosk') {
     cancel(); elapsed=0; active=action;
     prop('--landing-list',0);
-    if(reduced.matches){finish(action==='approach'?'dock':'kiosk');return;}
+    if(reduced.matches){finish(action==='approach'?'dock':'exterior');return;}
     mark(action==='approach'?'crossing':'walking');
     frame=requestAnimationFrame(tick);
   }
   function skip(){cancel();prop('--landing-list',0);finish('dock');}
-  function preference(){if(reduced.matches&&active) {const end=active==='approach'?'dock':'kiosk';cancel();finish(end);}}
+  function preference(){if(reduced.matches&&active) {const end=active==='approach'?'dock':'exterior';cancel();finish(end);}}
   const leave=(event:PageTransitionEvent)=>{if(!event.persisted){cancel();reduced.removeEventListener('change',preference);bus?.release();}};
   reduced.addEventListener('change',preference);
   window.addEventListener('pagehide',leave);

@@ -13,7 +13,7 @@ export function mountPresence({frame,base}){
   history.replaceState(null,'','#'+encodeURIComponent(at));
  }
  const root=document.createElement('section');root.id='blacklace-presence';
- root.innerHTML=`<button id="presence-toggle" type="button" aria-expanded="false">Rencontrer un proche</button>
+ root.innerHTML=`<button id="presence-toggle" type="button" aria-label="Rencontrer un proche" title="Rencontrer un proche" aria-expanded="false">♙</button>
  <div id="presence-panel" hidden><h2>Une visite ensemble</h2><p>Sur invitation privée, votre prénom et votre portrait sont visibles aux proches qui se trouvent au même endroit. Aucun compte, historique ni suivi en solo.</p>
  <label>Prénom <input id="presence-name" maxlength="32" autocomplete="off"></label>
  <label>Portrait facultatif <input id="presence-photo" type="file" accept="image/*"></label>
@@ -23,9 +23,10 @@ export function mountPresence({frame,base}){
  <p id="presence-status" role="status"></p><button id="presence-close" type="button">Fermer</button></div>`;
  document.body.append(root);
  const style=document.createElement('style');style.textContent=`
- #blacklace-presence{position:fixed;z-index:24;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));color:#ffe8b7;font:14px system-ui}
+ #blacklace-presence{position:fixed;z-index:24;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px);color:#ffe8b7;font:14px system-ui}
  #blacklace-presence button,#blacklace-presence input{font:inherit;color:inherit;background:#173236;border:1px solid #ffe8b766;border-radius:10px;padding:8px;max-width:100%;box-sizing:border-box}
- #presence-panel{background:#10282bf5;border:1px solid #ffe8b766;border-radius:14px;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - 82px);overflow:auto;padding:12px;box-sizing:border-box;margin-top:8px}
+ #presence-toggle{width:44px;height:44px;min-height:44px;border-radius:50%!important;padding:0!important;font-size:23px!important;background:#10282b88!important}
+ #presence-panel{position:absolute;right:0;bottom:52px;background:#10282bf5;border:1px solid #ffe8b766;border-radius:14px;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - 130px);overflow:auto;padding:12px;box-sizing:border-box;margin-top:8px}
  #presence-panel label,#presence-panel small{display:block;margin:10px 0}#presence-panel input{width:100%;display:block}#presence-panel h2{margin:0;font:20px Georgia}
  #presence-panel p{margin:10px 0}#presence-panel button{margin:3px;cursor:pointer}
  #presence-medallions{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
