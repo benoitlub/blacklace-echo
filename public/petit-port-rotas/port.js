@@ -156,3 +156,13 @@ addEventListener('resize',resume);
 reduced.addEventListener('change',resume);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(frame);frame=0;last=0}else{if(walk&&hiddenAt)walk.start+=performance.now()-hiddenAt;hiddenAt=0;resume()}});
 load(places[id].art).then(loaded=>{scene=loaded;state.f=places[id].f;fallback.src=loaded.image.src;fallback.alt=places[id].title;title.textContent=places[id].title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();resume()}).catch(()=>{status.textContent='Le petit port ne peut pas se charger.';stage.dataset.walk='error'});
+
+// The social pilot projects portraits through the existing coastal camera.
+window.blacklacePresenceAnchor=slot=>{
+ if(!scene||!cam||stage.dataset.walk!=='idle')return null;
+ const anchors={sortie:[.47,.65],descente:[.48,.65],approche:[.49,.62],quai:[.57,.64],abords:[.59,.61],terrasse:[.55,.65],retour:[.50,.65]};
+ const [u,v]=anchors[id];
+ const rect=stage.getBoundingClientRect();
+ const [x,y]=projectScenePoint(scene,cam,u+(slot%4-1.5)*.045,v+Math.floor(slot/4)*.06,rect.width,rect.height);
+ return [rect.left+x,rect.top+y];
+};
