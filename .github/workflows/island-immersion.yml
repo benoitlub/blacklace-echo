@@ -23,6 +23,9 @@ on:
       - 'scripts/birdy-raccord-smoke.mjs'
       - 'scripts/coastal-detours.test.mjs'
       - 'scripts/coastal-detours-smoke.mjs'
+      - 'scripts/panorama360.test.mjs'
+      - 'scripts/panorama360-smoke.mjs'
+      - 'public/assets/panorama360/**'
       - 'public/balade/**'
       - 'public/collection-*.js'
       - 'public/liquid-scenery.js'
@@ -104,6 +107,8 @@ jobs:
           done
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
+          node --test scripts/panorama360.test.mjs
+          node scripts/panorama360-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
