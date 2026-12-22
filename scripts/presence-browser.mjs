@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
-const root='http://127.0.0.1:8080/blacklace-echo/island/?qa=1';
+const production=process.env.PRESENCE_TEST_PRODUCTION==='1';
+const root=production?'https://benoitlub.github.io/blacklace-echo/island/?qa=1':'http://127.0.0.1:8080/blacklace-echo/island/?qa=1';
 const dest='#'+encodeURIComponent('petit-port-rotas/index.html?scene=quai&phase=day');
 const a=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),b=await browser.newContext({viewport:{width:844,height:390},reducedMotion:'reduce'});
 try{
  const p=await a.newPage(),q=await b.newPage();
  let visitorRequests=0, presenceRequests=0;
- for(const page of [p,q]){await page.route('**/api/sherlock/visitor-count',route=>route.abort());page.on('request',req=>{if(req.url().includes('/api/sherlock/visitor-count'))visitorRequests++;if(req.url().includes(':8789'))presenceRequests++;});}
+ for(const page of [p,q]){await page.route('**/api/sherlock/visitor-count',route=>route.abort());page.on('request',req=>{if(req.url().includes('/api/sherlock/visitor-count'))visitorRequests++;if(req.url().includes(':8789')||req.url().includes('blacklace-presence.benoitlubert.workers.dev'))presenceRequests++;});}
  await p.goto(root+dest);await p.locator('#presence-toggle').waitFor();
  assert.equal(presenceRequests,0,'solo must not contact worker');
  await p.locator('#presence-toggle').click();
@@ -46,4 +47,8 @@ try{
  await p.locator('#presence-medallions .presence-medallion').waitFor({state:'detached'});
  assert.equal(visitorRequests,0,'QA must not count visits');
  console.log('2 independent browser contexts, actual Worker sockets; portrait/landscape, join, walk apart, walk back, leave, QA no traffic: OK');
+}catch(error){
+ // The production QA invite is a temporary private capability. Never print it in public CI.
+ if(production){console.error(String(error).replace(/[a-f0-9]{64}/g,'[private test token]'));process.exitCode=1;}
+ else throw error;
 }finally{await browser.close();}
