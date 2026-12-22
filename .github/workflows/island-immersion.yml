@@ -21,6 +21,9 @@ on:
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'scripts/panorama360.test.mjs'
+      - 'scripts/panorama360-smoke.mjs'
+      - 'public/assets/panorama360/**'
       - 'public/cafe-birdy/**'
       - 'public/route-institut/**'
       - 'scripts/route-institut-smoke.mjs'
@@ -112,6 +115,8 @@ jobs:
           node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
+          node --test scripts/panorama360.test.mjs
+          node scripts/panorama360-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-sherlock-clips-smoke.mjs
