@@ -85,7 +85,12 @@ try {
       await page.mouse.click(width-5, Math.round(height*.46));
       assert.equal(await visit.getAttribute('data-quiet'),'false');
     }
-    await page.locator('.max-beach-marker').click();
+    const beachMarker=page.locator('.max-beach-marker');
+    await beachMarker.waitFor({state:'visible'});
+    // The GPU-rendered surface can continuously repaint the desktop marker.
+    // Activate via the real keyboard route at desktop size; retain pointer coverage on both mobiles.
+    if(width>=1200) await beachMarker.press('Enter');
+    else await beachMarker.click({noWaitAfter:true});
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.locator('.max-world--plage [data-vision-motif="cosmique"]').waitFor();
