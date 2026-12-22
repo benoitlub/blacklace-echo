@@ -250,14 +250,31 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     <button id="walk-to-mj" class="pill" type="button">Marcher vers la guérite →</button>
     <button id="explore" class="pill" type="button">Explorer le port ↗</button>
   </section>
+  <section id="mj-exterior" aria-label="Devant la guérite de Marie-Jeanne" hidden>
+    <div id="mj-exterior-view">
+      <img id="mj-exterior-art" src="../public/assets/port/guerite-mj-exterieur-jour.png" width="1024" height="576"
+        loading="lazy" decoding="async" alt="La guérite turquoise et sa porte sur le chemin du port, face au volcan.">
+      <img id="mj-exterior-art-night" src="../public/assets/port/guerite-mj-exterieur-nuit.png" width="1024" height="576"
+        loading="lazy" decoding="async" alt="La guérite turquoise éclairée par les lanternes sous la lune, face au volcan.">
+      <button id="mj-door" class="pill" type="button" aria-label="Entrer dans la guérite">Entrer ↗</button>
+    </div>
+    <footer id="mj-exterior-dock">
+      <button id="mj-night-door" class="pill" type="button">Entrer dans la guérite ↗</button>
+      <button id="mj-back-pontoon" class="pill" type="button">← Revenir au ponton</button>
+      <button id="mj-exterior-explore" class="pill" type="button">Explorer le port ↗</button>
+    </footer>
+  </section>
   <section id="mj-scene" aria-label="Guérite de Marie-Jeanne" hidden>
     <div id="mj-view">
       <img id="mj-art" src="../public/port/guerite-marie-jeanne.webp" width="1672" height="941"
         loading="lazy" decoding="async" alt="L’intérieur de la guérite : une carte et une radio à gauche, une fenêtre ouverte sur Porsa Rotas à droite et la sonnette dorée sur le comptoir.">
-      <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"></button>
+      <div id="mj-actor-plane" hidden><img id="mj-at-desk" src="../public/assets/port/marie-jeanne-comptoir.png" width="1672" height="941" loading="lazy" alt="Marie-Jeanne derrière son comptoir">
+        <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"></button>
+      </div>
     </div>
     <footer id="mj-dock">
-      <p id="mj-prompt">Sonnez pour appeler Marie-Jeanne.</p>
+      <p id="mj-prompt" aria-live="polite">Sherlock ne confirme pas sa présence.</p>
+      <button id="talk-mj" class="pill" type="button" hidden>Parler à Marie-Jeanne</button>
       <section id="welcome" role="region" aria-label="Accueil de Marie Jeanne" hidden>
         <p id="mj-dialogue-line"><strong class="mj-speaker">Marie-Jeanne</strong> <span id="dialogue" aria-live="polite" aria-atomic="true"></span></p>
         <div class="mj-actions">
@@ -266,7 +283,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
         </div>
       </section>
       <nav class="mj-actions" aria-label="Sortir de la guérite">
-        <button id="leave-kiosk" class="pill" type="button">← Revenir au ponton</button>
+        <button id="leave-kiosk" class="pill" type="button">← Sortir de la guérite</button>
         <button id="mj-explore" class="pill" type="button">Explorer le port</button>
       </nav>
     </footer>

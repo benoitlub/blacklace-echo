@@ -5,23 +5,31 @@ import { coastalAssets } from '../../public/coastal-assets.js';
 describe('coastal scene resources', () => {
   it('only declares files that exist at the served paths', () => {
     for (const [scene, phases] of Object.entries(coastalAssets)) {
-      for (const [phase, files] of Object.entries(phases)) {
+      const assetScene = 'assetScene' in phases ? phases.assetScene : scene;
+      expect(typeof assetScene).toBe('string');
+      if (assetScene !== scene) expect(Object.prototype.hasOwnProperty.call(coastalAssets, assetScene)).toBe(true);
+      for (const [phase, files] of Object.entries(phases).filter(([phase]) => phase !== 'assetScene')) {
+        expect(['day','night']).toContain(phase);
         for (const [depth, file] of Object.entries(files)) {
           expect(file).toBe(depth + '.webp');
-          expect(existsSync(`public/assets/coastal-walk/${scene}/${phase}/${file}`), `${scene}/${phase}/${file}`).toBe(true);
+          expect(existsSync(`public/assets/coastal-walk/${assetScene}/${phase}/${file}`), `${scene}/${phase}/${file}`).toBe(true);
         }
       }
     }
   });
 
   it('uses separate day and night masters without declaring unproduced depth layers', () => {
-    for (const id of ['mushroom-garden', 'lantern-path', 'volcanic-descent', 'celestial-plateau'] as const) {
+    for (const id of ['mushroom-garden', 'lantern-path', 'volcanic-descent', 'celestial-plateau', 'moscovium-terraces', 'moscovium-return'] as const) {
       expect(coastalAssets[id]).toEqual({
         day: { master: 'master.webp' }, night: { master: 'master.webp' },
       });
       const base = `public/assets/coastal-walk/${id}`;
       expect(readFileSync(base + '/day/master.webp').equals(readFileSync(base + '/night/master.webp')), id).toBe(false);
     }
+  });
+
+  it('reuses the actual terrace master for the lower step, without fabricated depth layers', () => {
+    expect(coastalAssets['moscovium-lower']).toEqual({assetScene:'moscovium-terraces',day:{master:'master.webp'},night:{master:'master.webp'}});
   });
 
   it('does not request unproduced scenes', () => {

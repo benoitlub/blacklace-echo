@@ -24,10 +24,33 @@ try {
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+    const maxVisit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
+    // The real contemplative mode can hide the tablet between cocktails.
+    // Wake it exactly as a visitor would, then await the specific UI state.
     const choose = async (label, vision) => {
-      await page.locator('.max-tablet-hotspot').click();
-      await page.getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('button', { name: '🍸 Boire' }).click();
+      const tablet = page.locator('.max-tablet-hotspot');
+      if(await maxVisit.getAttribute('data-quiet')==='true'){
+        await page.mouse.click(width-5, Math.round(height*.46));
+        assert.equal(await maxVisit.getAttribute('data-quiet'),'false');
+      }
+      await tablet.waitFor({state:'visible'});
+      if(await tablet.getAttribute('aria-expanded')!=='true'){
+        // Desktop keyboard activation is a legitimate path even when live effects
+        // continuously repaint the large viewport; mobile/landscape still use pointer clicks.
+        if(width>=1200) await tablet.press('Enter');
+        else await tablet.click({noWaitAfter:true});
+      }
+      await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
+      const choice=page.getByRole('button', { name: label, exact: true });
+      await choice.waitFor({state:'visible'});
+      if(width>=1200)await choice.press('Enter');
+      else await choice.click({noWaitAfter:true});
+      const drink=page.getByRole('button', { name: '🍸 Boire' });
+      await drink.waitFor({state:'visible'});
+      // This action updates React state, not the URL. Assert the real effect below
+      // rather than waiting on an unrelated media/navigation event.
+      if(width>=1200)await drink.press('Enter');
+      else await drink.click({noWaitAfter:true});
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
       await motif.waitFor();
@@ -66,7 +89,12 @@ try {
       await page.mouse.click(width-5, Math.round(height*.46));
       assert.equal(await visit.getAttribute('data-quiet'),'false');
     }
-    await page.locator('.max-beach-marker').click();
+    const beachMarker=page.locator('.max-beach-marker');
+    await beachMarker.waitFor({state:'visible'});
+    // The GPU-rendered surface can continuously repaint the desktop marker.
+    // Activate via the real keyboard route at desktop size; retain pointer coverage on both mobiles.
+    if(width>=1200) await beachMarker.press('Enter');
+    else await beachMarker.click({noWaitAfter:true});
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.locator('.max-world--plage [data-vision-motif="cosmique"]').waitFor();

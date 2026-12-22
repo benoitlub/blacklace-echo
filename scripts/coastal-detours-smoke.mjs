@@ -53,4 +53,35 @@ try{
   console.log('PASS détour '+name+' : mangrove ↔ palétuviers ↔ second dolmen → première clairière, avec retour');
   await cx.close();
  }
+
+ for(const [phase,viewport] of [['day',{width:851,height:393}],['night',{width:851,height:393}],['day',{width:393,height:851}],['night',{width:393,height:851}]]){
+  const cx=await browser.newContext({viewport,isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
+  await cx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;localStorage.setItem('blacklace-audio','off');
+    localStorage.setItem('blacklace.finds.v1',JSON.stringify({smoke:{name:'Mycélium test',kind:'mushroom',scene:'test'}}));}, phase==='day'?12:23);
+  await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:phase==='night'}}));
+  await cx.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[]}}));
+  const p=await cx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  const wait=async(id,asset=id)=>{const world=p.locator('#world[data-scene="'+id+'"]');await world.waitFor();
+   const far=world.locator('img[data-layer="far"]:not([hidden])');await far.waitFor();await far.evaluate(i=>i.decode());
+   assert.ok((await far.getAttribute('src')).endsWith('/'+asset+'/'+phase+'/master.webp'));
+   return world;};
+  await p.goto(base+'coastal-walk/?halte=1#mushroom-garden');await wait('mushroom-garden');
+  await p.locator('#branch-marker').tap();await wait('moscovium-terraces');
+  if(viewport.width>viewport.height){
+    const touch=p.locator('#terrace-touch-mushroom');await touch.waitFor({state:'visible'});await touch.tap();
+    await p.locator('#stage[data-mushroom-touch="active"]').waitFor();await p.locator('#terrace-mushroom-fx:not([hidden])').waitFor();
+    await p.locator('#island-bag').tap();await p.getByRole('button',{name:'Manger · Mycélium test',exact:true}).tap();
+    await p.locator('#world[data-terrace-vision="on"]').waitFor();await p.locator('#terrace-foliage-vision:not([hidden])').waitFor();
+    assert.equal(await p.locator('#world img[data-layer="far"]').evaluate(el=>getComputedStyle(el).filter),'none');
+  }
+  await p.locator('#forward-marker').tap();await wait('moscovium-lower','moscovium-terraces');
+  await p.locator('#back-marker').tap();await wait('moscovium-terraces');
+  await p.locator('#forward-marker').tap();await wait('moscovium-lower','moscovium-terraces');
+  await p.locator('#forward-marker').tap();await wait('moscovium-return');
+  await p.locator('#forward-marker').tap();await wait('mushroom-garden');
+  assert.equal(await p.locator('#steps a[href="#moscovium-terraces"]').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS terraces '+phase+' '+viewport.width+'×'+viewport.height+': route, return, genuine artwork, touch and foliage in landscape');
+  await cx.close();
+ }
 }finally{await browser.close();}

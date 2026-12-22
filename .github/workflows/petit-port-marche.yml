@@ -8,6 +8,8 @@ on:
       - 'scripts/loft-natasha-marche-smoke.mjs'
       - 'public/balade/paysage.js'
       - 'scripts/petit-port-marche-smoke.mjs'
+      - 'scripts/petit-port-footsteps.test.mjs'
+      - 'public/balade/son.js'
       - '.github/workflows/petit-port-marche.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +25,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm install
+      - run: node --test scripts/petit-port-footsteps.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: Tester les gestes et l’aller-retour
         run: |

@@ -1,3 +1,4 @@
+import { countTraffic } from "@/blacklace/anonymous-traffic";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
@@ -24,14 +25,45 @@ const drinks: Cocktail[] = [
 ];
 const BAR_PLANES = maxLibertyFront.layers.map(({file,depth}) => [file,depth] as const);
 const asset = (file: string) => `${import.meta.env.BASE_URL}assets/rotas/max-liberty/${file}`;
+const residentPhotos: Record<string,string> = {
+  max: "encounters/max.jpg", marty: "encounters/marty.jpg", natasha: "encounters/natasha.png",
+};
+const portraitFor=(actor:string)=>residentPhotos[actor]?asset(residentPhotos[actor]):undefined;
+const clips = {
+  preparation: { file:"encounters/max-preparation.webm",label:"Max prépare un cocktail" },
+  agrumes: { file:"encounters/cocktail-agrumes.webm",label:"Les agrumes sur le comptoir" },
+  lueur: { file:"encounters/cocktail-luminescent.webm",label:"Un verre luminescent" },
+} as const;
+type MaxClip = keyof typeof clips;
 
 export default function MaxLiberty({ onBack }: Props) {
+  useEffect(() => countTraffic("max/view"), []);
   const [planes,setPlanes]=useState<readonly (readonly [string,number])[]>(BAR_PLANES);
   useEffect(()=>{const controller=new AbortController();void fetch(import.meta.env.BASE_URL+"metaverse/hybrid-review.json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(value=>{const next=reviewedLayers(value);if(next&&!controller.signal.aborted)setPlanes(next);}).catch(()=>{});return()=>controller.abort();},[]);
   const [tablet, setTablet] = useState(false);
   const [present,setPresent]=useState<SceneResident[]>([]);
   const [dialogueContext,setDialogueContext]=useState<{hour:number;feuch:number}>();
-  const hosts:SceneResident[]=[{actor:"max",name:"Max"}, ...present.filter(row=>row.actor!=="max")];
+  // Only the authoritative, available residents at this place may speak.
+  const maxHere = present.some(row=>row.actor==="max");
+  const [clip,setClip]=useState<MaxClip|null>(null);
+  const clipClose=useRef<HTMLButtonElement>(null);
+  const clipOpener=useRef<HTMLElement|null>(null);
+  function openClip(id:MaxClip, opener?:HTMLElement) {
+    if(id==="preparation"&&!maxHere)return;
+    clipOpener.current=opener??null;
+    setTablet(false);setClip(id);
+  }
+  function closeClip(restore=true) {
+    setClip(null);
+    if(restore)requestAnimationFrame(()=>{
+      if(clipOpener.current?.isConnected)clipOpener.current.focus();
+      else visit.current?.querySelector<HTMLButtonElement>(".max-tablet-hotspot")?.focus();
+    });
+  }
+  useEffect(()=>{
+    // A lost feed or a move must remove Max's clip immediately, not just his label.
+    if(!maxHere)setClip(value=>value==="preparation"?null:value);
+  },[maxHere]);
   const [full, setFull] = useState(false);
   const visit = useRef<HTMLElement>(null);
   useEffect(()=>{const sync=()=>setFull(Boolean(document.fullscreenElement));const restore=()=>{if(window.parent===window&&sessionStorage.getItem('blacklace-fullscreen')==='on'&&!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener('pointerdown',restore,{once:true});document.addEventListener("fullscreenchange",sync);sync();return ()=>{document.removeEventListener("fullscreenchange",sync);document.removeEventListener("pointerdown",restore);};},[]);
@@ -40,6 +72,8 @@ export default function MaxLiberty({ onBack }: Props) {
   const effect = useCocktailPerception();
   const activeDrink = drinks.find(drink => drink.vision === effect?.vision);
   const [scene, setScene] = useState<"bar" | "plage">("bar");
+  const shownClip = scene==="bar"&&clip&&(clip!=="preparation"||maxHere)?clip:null;
+  useEffect(()=>{if(shownClip)clipClose.current?.focus();},[shownClip]);
   const [radioOpen, setRadioOpen] = useState(false);
   const [radioPower, setRadioPower] = useState(false);
   const [audioStage, setAudioStage] = useState<{ holdAmbience(): () => void } | null>(null);
@@ -87,6 +121,7 @@ export default function MaxLiberty({ onBack }: Props) {
   const stopEffect = () => setCocktailPerception("off");
 
   function sip(index: number) {
+    countTraffic("max/cocktail");
     setSelected(index);
     setCocktailPerception(intensity, undefined, drinks[index].vision);
     setDialogueLine(2);
@@ -156,13 +191,13 @@ export default function MaxLiberty({ onBack }: Props) {
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet}
-      onClick={() => { setRadioOpen(false); setRadioPower(false); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
+      onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
     {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet}
-      onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
-      onPower={() => { setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
-    {scene === "bar" && !tablet && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Nikolas — écouter la playlist Blacklace sur Spotify">♫ Nikolas · DJ set ↗</a>}
+      onOpen={() => { if (!radioPower) countTraffic("max/radio-on"); setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
+      onPower={() => { if (!radioPower) countTraffic("max/radio-on"); setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
+    {scene === "bar" && !tablet && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Mix enregistré de Nikolas — écouter la playlist Blacklace sur Spotify">♫ Mix de Nikolas ↗</a>}
     <div className="max-counter-stage">
       <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
@@ -179,12 +214,26 @@ export default function MaxLiberty({ onBack }: Props) {
           <strong>{drinks[selected].name}</strong><span>{drinks[selected].note}</span>
           <button onClick={() => sip(selected)}>🍸 Boire</button>
         </div>
+        {scene==="bar"&&<div className="max-clip-options" aria-label="Observer le comptoir">
+          <button onClick={event=>openClip("agrumes",event.currentTarget)}>Observer les agrumes</button>
+          <button onClick={event=>openClip("lueur",event.currentTarget)}>Observer le verre lumineux</button>
+        </div>}
       </div>}
     </div>
+    {shownClip&&<div className="max-clip-stage" role="region" aria-label={clips[shownClip].label}
+      onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();closeClip();}}}>
+      <video key={shownClip} className="max-encounter-clip" src={asset(clips[shownClip].file)}
+        aria-label={clips[shownClip].label} autoPlay muted playsInline preload="none"
+        onEnded={()=>closeClip()} onError={()=>closeClip()}/>
+      <button ref={clipClose} type="button" className="max-clip-close" onClick={()=>closeClip()} aria-label="Retour au décor">×</button>
+    </div>}
     </div>
-    <SceneDialogue place="max" residents={hosts} context={dialogueContext} preferred="max" greeting={dialogue[dialogueLine]} actions={<>
+    <SceneDialogue place="max" residents={present} context={dialogueContext} preferred="max" portraitFor={portraitFor}
+      greeting={dialogue[dialogueLine]} actions={<>
       {dialogueLine < 2 && <button type="button" onClick={()=>setDialogueLine(value=>value+1)}>Continuer →</button>}
+    </>} alwaysActions={<>
       <button type="button" onClick={()=>{setTablet(value=>!value);setDialogueLine(1);}}>{tablet?"Fermer les cocktails":"Voir les cocktails"}</button>
+      {maxHere&&scene==="bar"&&<button type="button" onClick={event=>openClip("preparation",event.currentTarget)}>Voir la préparation</button>}
     </>}/>
   </section>;
 }

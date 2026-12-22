@@ -14,7 +14,7 @@
   scale:1.16; transform-origin:50% 62%; transition:opacity 1.3s;
 }
 #port[data-phase="quay"] {--boat-shift:9;--landing-lift:2.7}
-#port:is([data-phase="berth"],[data-phase="step"],[data-phase="walking"],[data-phase="dock"],[data-phase="kiosk"]) .start {display:none}
+#port:is([data-phase="berth"],[data-phase="step"],[data-phase="walking"],[data-phase="dock"],[data-phase="exterior"],[data-phase="kiosk"]) .start {display:none}
 #port:is([data-phase="berth"],[data-phase="step"],[data-phase="walking"]) .topbar .skip-intro {display:inline-flex!important}
 #port #landing-status {
   position:absolute;z-index:10;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;
@@ -80,4 +80,57 @@
 @media(max-width:520px) {
   #port #mj-prompt,#port #welcome {width:100%}
   #port #mj-dialogue-line {font-size:.77rem;line-height:1.25}
+}
+
+/* Separate day/night masters. The original harbour and a footer entrance remain
+   available if the nocturnal art has not loaded or fails to decode. */
+#port #mj-exterior {
+  position:absolute;inset:0;z-index:24;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;
+  color:#ffeccc;--door-x:73%;--door-y:57%;
+}
+#port #mj-exterior-view {position:relative;min-width:0;min-height:0;overflow:hidden}
+#port :is(#mj-exterior-art,#mj-exterior-art-night) {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--door-x) var(--door-y);
+}
+#port #mj-door {
+  position:absolute;left:var(--door-x);top:var(--door-y);translate:-50% -50%;
+  min-width:90px;min-height:44px;background:#071824dc;color:#ffeccc;
+}
+#port #mj-exterior-dock {
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;min-height:48px;
+  padding:4px max(56px,calc(env(safe-area-inset-right) + 52px)) max(4px,env(safe-area-inset-bottom)) max(56px,calc(env(safe-area-inset-left) + 52px));
+  border-top:1px solid #b68b5e85;background:#12292d;
+}
+#port #mj-exterior-dock .pill,#port #talk-mj {min-height:44px;padding:3px 7px;font-size:.75rem;line-height:1.16}
+#port :is(#mj-exterior-art-night,#mj-night-door) {display:none}
+#port[data-night="true"] :is(#mj-exterior-art,#mj-door) {display:none}
+#port[data-night="true"][data-night-art-ready="true"] :is(#mj-exterior-art-night,#mj-door) {display:block}
+#port[data-night="true"][data-night-art-ready="true"] #mj-exterior {--door-x:74%}
+#port[data-night="true"]:not([data-night-art-ready="true"]) #mj-night-door {display:inline-flex}
+#port[data-phase="exterior"] .title-rig {display:none}
+#port[data-phase="exterior"] #fallback-title {display:none}
+
+/* The transparent original is placed in the same intrinsic artwork space.
+   Cropping is synchronized to the master, so it remains on the counter. */
+#port #mj-view {container-type:size}
+#port #mj-scene {--crop-x:var(--bell-x);--crop-y:var(--bell-y)}
+#port #mj-scene[data-presence="here"] {--crop-y:30%}
+#port #mj-art {object-position:var(--crop-x) var(--crop-y)}
+#port #mj-actor-plane {
+  position:absolute;pointer-events:none;
+  width:max(100cqw,177.6833cqh);height:max(100cqh,56.2799cqw);
+  left:var(--crop-x);top:var(--crop-y);
+  translate:calc(-1 * var(--crop-x)) calc(-1 * var(--crop-y));
+}
+#port #mj-at-desk {
+  position:absolute;width:55%;height:auto;left:21%;top:22%;pointer-events:none;
+}
+#port #mj-actor-plane #ring-mj {pointer-events:auto}
+#port #talk-mj {display:none}
+@media (orientation:portrait) {
+  #port #mj-scene[data-presence="here"] {--crop-x:49%;--crop-y:var(--bell-y)}
+  #port #mj-scene[data-presence="here"] #ring-mj {display:none}
+  #port #mj-scene[data-presence="here"] #talk-mj:not([hidden]) {display:inline-flex}
+  #port #mj-prompt {flex:1;min-width:0}
+  #port #welcome {flex:0 0 100%;min-width:0}
 }
