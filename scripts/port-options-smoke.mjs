@@ -8,9 +8,9 @@ const browser = await chromium.launch({
 });
 const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 try {
-  for (const viewport of [{ width: 820, height: 360 }, { width: 360, height: 820 }, { width: 393, height: 851 }]) {
+  for (const viewport of [{ width: 820, height: 360 }, { width: 360, height: 820 }, { width: 393, height: 851 }, { width: 851, height: 393 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: 'reduce' });
-    const night = viewport.width === 360;
+    const night = viewport.width === 360 || viewport.width === 851;
     await context.addInitScript(hour => { Date.prototype.getHours = () => hour; }, night ? 23 : 12);
     const resident={id:'marie-jeanne',place:'port',scene:'marie-jeanne-booth',occupation:'welcome',available:true};
     let feed = { entries: [], residents: [resident] }, offline=false;
@@ -31,12 +31,24 @@ try {
     const outside=scene.getByRole('region',{name:'Devant la guérite de Marie-Jeanne'});
     await outside.waitFor();
     assert.equal(await scene.locator('#mj-scene').isHidden(),true,'do not enter automatically');
-    const door=outside.locator(night?'#mj-night-door':'#mj-door');
-    assert.equal(await door.isVisible(),true);
-    if(!night) {
+    const door=outside.locator('#mj-door');
+    if(night) {
+      await scene.locator('#port[data-night-art-ready="true"]').waitFor();
+      const art=outside.locator('#mj-exterior-art-night');
+      await art.evaluate(image=>image.decode());
+      assert.equal(await art.isVisible(),true,'real nocturnal artwork is visible');
+      assert.match(await art.getAttribute('src'),/guerite-mj-exterieur-nuit/);
+      assert.equal(await outside.locator('#mj-exterior-art').isHidden(),true,'no daylight art at night');
+      assert.equal(await outside.locator('#mj-night-door').isHidden(),true,'no redundant footer entrance when artwork is present');
+    } else {
       await outside.locator('#mj-exterior-art').evaluate(image=>image.decode());
       assert.equal(await outside.locator('#mj-exterior-art').isVisible(),true);
-    } else assert.equal(await outside.locator('#mj-exterior-art').isHidden(),true,'no daylight art at night');
+      assert.equal(await outside.locator('#mj-exterior-art-night').isHidden(),true,'no nighttime art by day');
+    }
+    await door.waitFor();
+    assert.equal(await door.isVisible(),true);
+    const doorBox=await door.boundingBox();
+    assert.ok(doorBox && doorBox.width>=44 && doorBox.height>=44 && doorBox.x>=0 && doorBox.x+doorBox.width<=viewport.width+1);
     if(process.env.PORT_SCREENSHOTS) await page.screenshot({path:process.env.PORT_SCREENSHOTS+'/outside-'+viewport.width+'.png'});
     await door.tap();
     await scene.locator('#port[data-phase="kiosk"]').waitFor();
@@ -202,4 +214,21 @@ try {
   await skipPort.locator('#port[data-phase="dock"]').waitFor();
   await skipPort.getByRole('button',{name:'Marcher vers la guérite →'}).waitFor();
   await fast.close();
+  const failedArt=await browser.newContext({viewport:{width:360,height:820},hasTouch:true,reducedMotion:'reduce'});
+  await failedArt.addInitScript(()=>{Date.prototype.getHours=()=>23;});
+  await failedArt.route('**/*guerite-mj-exterieur-nuit*.png',route=>route.abort());
+  const fallbackPage=await failedArt.newPage();
+  await fallbackPage.goto(base+'port/');
+  const fallbackPort=fallbackPage.frameLocator('#scene');
+  await fallbackPort.locator('#skip').tap();
+  await fallbackPort.locator('#walk-to-mj').tap();
+  await fallbackPort.locator('#port[data-phase="exterior"]').waitFor();
+  const fallbackDoor=fallbackPort.locator('#mj-night-door');
+  await fallbackDoor.waitFor();
+  assert.equal(await fallbackPort.locator('#mj-exterior-art').isHidden(),true);
+  assert.equal(await fallbackPort.locator('#mj-exterior-art-night').isHidden(),true);
+  await fallbackDoor.tap();
+  await fallbackPort.locator('#port[data-phase="kiosk"]').waitFor();
+  console.log('PASS nocturnal art unavailable: no daylight flash, fallback harbour and door remain usable');
+  await failedArt.close();
 } finally { await browser.close(); }

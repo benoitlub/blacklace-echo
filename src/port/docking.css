@@ -82,14 +82,14 @@
   #port #mj-dialogue-line {font-size:.77rem;line-height:1.25}
 }
 
-/* One separate threshold: daylight's genuine painted exterior and original
-   night harbour until the same exterior has a true night render. */
+/* Separate day/night masters. The original harbour and a footer entrance remain
+   available if the nocturnal art has not loaded or fails to decode. */
 #port #mj-exterior {
   position:absolute;inset:0;z-index:24;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;
   color:#ffeccc;--door-x:73%;--door-y:57%;
 }
 #port #mj-exterior-view {position:relative;min-width:0;min-height:0;overflow:hidden}
-#port #mj-exterior-art {
+#port :is(#mj-exterior-art,#mj-exterior-art-night) {
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--door-x) var(--door-y);
 }
 #port #mj-door {
@@ -102,9 +102,11 @@
   border-top:1px solid #b68b5e85;background:#12292d;
 }
 #port #mj-exterior-dock .pill,#port #talk-mj {min-height:44px;padding:3px 7px;font-size:.75rem;line-height:1.16}
-#port #mj-night-door {display:none}
+#port :is(#mj-exterior-art-night,#mj-night-door) {display:none}
 #port[data-night="true"] :is(#mj-exterior-art,#mj-door) {display:none}
-#port[data-night="true"] #mj-night-door {display:inline-flex}
+#port[data-night="true"][data-night-art-ready="true"] :is(#mj-exterior-art-night,#mj-door) {display:block}
+#port[data-night="true"][data-night-art-ready="true"] #mj-exterior {--door-x:74%}
+#port[data-night="true"]:not([data-night-art-ready="true"]) #mj-night-door {display:inline-flex}
 #port[data-phase="exterior"] .title-rig {display:none}
 #port[data-phase="exterior"] #fallback-title {display:none}
 
