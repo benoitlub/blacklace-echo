@@ -146,6 +146,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [depthReady, setDepthReady] = useState(false);
   const [foundMosaic, setFoundMosaic] = useState(false);
   const [journalClue, setJournalClue] = useState(false);
+  const [eyeGaze, setEyeGaze] = useState(()=>{try{return localStorage.getItem('blacklace:eye-three-gazes')==='found'}catch{return false}});
+  const revealEye=()=>{setEyeGaze(true);try{localStorage.setItem('blacklace:eye-three-gazes','found')}catch{/* private mode */}};
   const [marketInspected, setMarketInspected] = useState(false);
   const [servedTea, setServedTea] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -421,7 +423,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             ? "À retrouver sur la place — " + visibleResidents.map(row => row.name).join(", ")
             : "Aucune autre rencontre annoncée pour le moment."}</p>
           <button type="button" onClick={() => go("square")}>Retrouver la place</button>
-        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "tea-flyer" && <a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a>}{selected.id === "eye-flyer" && <a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a>}{selected.id === "eye-instrument" && <EyeAstrolabe />}{selected.id === "tea-copper" && <div className="rv-interaction">
+        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "tea-flyer" && <a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a>}{selected.id === "eye-flyer" && <a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a>}{selected.id === "eye-instrument" && <EyeAstrolabe revealed={eyeGaze} onReveal={revealEye} />}{selected.id === "tea-copper" && <div className="rv-interaction">
           <button type="button" className="rv-relic-turn" aria-label="Tourner la théière" onClick={() => setRelicAngle(a => (a + 1) % 4)}>
             <svg viewBox="0 0 80 67" aria-hidden="true">
               <ellipse cx="41" cy="42" rx="20" ry="15" fill="#aa681f" stroke="#ffe0a6" strokeWidth="2" />
@@ -443,7 +445,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
         {sceneId === "shop" && !shopDoorOnScreen && <button className="rv-shop-route" type="button" aria-label="Entrer dans la boutique" onClick={() => go("shop-interior")}>Entrer →</button>}
         {sceneId === "shop-interior" && <button className="rv-shop-route" type="button" aria-label="← Rue des boutiques" onClick={() => go("shop")}>← Rue</button>}
-        {(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
+        {(foundMosaic || marketInspected || journalClue || eyeGaze) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}{eyeGaze && " · Secret des trois regards"}</span>}
         <details className="rv-paths">
           <summary>⌁ Chemins</summary>
           <nav className="rv-stops" aria-label="Étapes de la promenade">{sceneId === "square" && hasRotas3d && <a className="rv-shop-route" style={{minHeight:44,display:"inline-flex",alignItems:"center"}} href={`${import.meta.env.BASE_URL}${ROTAS_VISIT}`}>Rotas en 3D →</a>}{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}

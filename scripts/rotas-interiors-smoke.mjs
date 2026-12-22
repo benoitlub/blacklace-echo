@@ -34,6 +34,17 @@ try {
     };
     await find('Entrer dans la Maison de l’Œil').tap();
     const eye = await verify('eye-interior');
+    // Puzzle and fragment are independent. Tap ring selectors and accessible rotation controls.
+    await find('Orienter l’astrolabe').press('Enter');
+    assert.equal(await scene.getByText('La vision sans coupole',{exact:true}).count(),0);
+    for (const [ring,dir,count] of [[1,'gauche',2],[2,'droite',3],[3,'gauche',4]]) {
+      await find('Choisir l’anneau '+ring).tap();for(let i=0;i<count;i++)await find('Tourner à '+dir).tap();
+    }
+    await scene.getByText('La vision sans coupole',{exact:true}).waitFor();
+    await find('Fermer le détail').tap();
+    await find('Orienter l’astrolabe').press('Enter');
+    await scene.getByText('La vision sans coupole',{exact:true}).waitFor();
+    await find('Fermer le détail').tap();
     await openBag(page);
     const getFilter = img => getComputedStyle(img).filter;
     await eye.evaluate(async img => {for(let n=0;n<80&&!getComputedStyle(img).filter.includes('blacklace-liquid-1');n++) await new Promise(r=>setTimeout(r,50));});
