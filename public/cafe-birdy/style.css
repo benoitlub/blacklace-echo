@@ -435,3 +435,10 @@ html[data-island-embedded=true] #world > header {
 .creature-actions :is(a,button){min-height:44px;padding:6px 12px;font-size:.82rem}
 @media(orientation:portrait){#creature-console .creature-dock{left:10px;right:10px;width:auto;max-height:43dvh}#creature-console .creature-image{bottom:31dvh}#creature-console[data-creature-step="0"] #creature-art{object-fit:contain}}
 @media(orientation:landscape) and (max-height:450px){#creature-console .creature-dock{max-height:61dvh;max-width:48vw}#creature-console[data-creature-step]:not([data-creature-step="0"]) .creature-image{left:45vw}}
+
+/* On a wide screen the explanation sits beside the illustration, never over Birdy's face or the console. */
+@media(orientation:landscape){
+ #creature-console[data-creature-step="0"] .creature-image{inset:0 43vw 0 0}
+ #creature-console[data-creature-step="0"] #creature-art{object-fit:contain}
+ #creature-console[data-creature-step="0"] .creature-dock{width:min(390px,41vw);left:auto;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+}
