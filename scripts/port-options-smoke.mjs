@@ -11,7 +11,8 @@ try {
   for (const viewport of [{ width: 820, height: 360 }, { width: 360, height: 820 }, { width: 393, height: 851 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: 'reduce' });
     await context.addInitScript(() => { Date.prototype.getHours = () => 23; });
-    await context.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [] } }));
+    let feed = { entries: [], residents: [{id:'marie-jeanne', place:'port', scene:'marie-jeanne-booth', occupation:'welcome', available:true}] };
+    await context.route('**/api/sherlock/public-feed', route => route.fulfill({ json: feed }));
     await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-signal', night: true } }));
     const page = await context.newPage();
     const errors = [];
@@ -29,6 +30,8 @@ try {
     const booth = scene.getByRole('region', {name:'Guérite de Marie-Jeanne'});
     const art = booth.locator('#mj-art');
     const bell = booth.getByRole('button', {name:'Sonner à la guérite'});
+    await bell.waitFor();
+    assert.equal(await scene.locator('#mj-present-portrait').isVisible(),true);
     await art.evaluate(image => image.decode());
     assert.match(await art.getAttribute('src'), /guerite-marie-jeanne(?:-[A-Za-z0-9_-]+)?\.webp$/);
     const bellBox = await bell.boundingBox();
@@ -71,8 +74,24 @@ try {
     assert.equal(await scene.locator('.port-tools, #face-toggle, #tracking-toggle, #recenter, .lowerbar').count(), 0);
     assert.equal(await scene.getByRole('link', {name:'Carte secondaire'}).count(), 0);
     assert.equal(await scene.getByRole('link', {name:'Balade ciné'}).isVisible(), true);
+    feed = {entries:[],residents:[{id:'marie-jeanne',place:'rotas',occupation:'tea-break',available:true}]};
     await scene.getByRole('button',{name:'Guérite de Marie-Jeanne'}).tap();
-    await scene.getByRole('button',{name:'Sonner à la guérite'}).waitFor();
+    await scene.locator('#mj-scene[data-presence="away"]').waitFor();
+    assert.equal(await bell.isHidden(),true);
+    assert.equal(await scene.locator('#mj-present-portrait').isHidden(),true);
+    assert.equal(await scene.locator('#welcome').isHidden(),true);
+    assert.match(await scene.locator('#mj-prompt').innerText(),/n’est pas à la guérite/);
+    feed = {entries:[],residents:[{id:'marie-jeanne',place:'port',scene:'marie-jeanne-booth',occupation:'welcome',available:true}]};
+    await booth.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await bell.waitFor();
+    await bell.tap();
+    await booth.locator('#welcome').waitFor();
+    feed = { entries: [] }; // Signal missing: no cached or inferred presence.
+    await booth.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await booth.locator('#mj-prompt').waitFor();
+    assert.match(await booth.locator('#mj-prompt').innerText(),/Sherlock ne confirme pas/);
+    assert.equal(await booth.locator('#welcome').isHidden(),true);
+
     await scene.locator('#mj-explore').tap();
     await scene.locator('[data-place="rotas"]').tap();
     await scene.locator('.rotas-visit').waitFor();

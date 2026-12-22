@@ -254,10 +254,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     <div id="mj-view">
       <img id="mj-art" src="../public/port/guerite-marie-jeanne.webp" width="1672" height="941"
         loading="lazy" decoding="async" alt="L’intérieur de la guérite : une carte et une radio à gauche, une fenêtre ouverte sur Porsa Rotas à droite et la sonnette dorée sur le comptoir.">
-      <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"></button>
+      <button id="ring-mj" class="mj-bell-anchor" hidden type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"></button>
     </div>
     <footer id="mj-dock">
-      <p id="mj-prompt">Sonnez pour appeler Marie-Jeanne.</p>
+      <img id="mj-present-portrait" src="../public/port/marie-jeanne.webp" width="410" height="397" loading="lazy" decoding="async" alt="" hidden>
+      <p id="mj-prompt" role="status">Sherlock ne confirme pas sa présence.</p>
       <section id="welcome" role="region" aria-label="Accueil de Marie Jeanne" hidden>
         <p id="mj-dialogue-line"><strong class="mj-speaker">Marie-Jeanne</strong> <span id="dialogue" aria-live="polite" aria-atomic="true"></span></p>
         <div class="mj-actions">
