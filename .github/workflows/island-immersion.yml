@@ -12,6 +12,11 @@ on:
       - 'public/assets/rotas/**'
       - 'scripts/immersion-camera-interiors-smoke.mjs'
       - 'public/aloisia-stage.js'
+      - 'public/island-ambience.js'
+      - 'public/island-nature.js'
+      - 'public/living-scene.js'
+      - 'src/test/island-ambience.test.ts'
+      - 'scripts/aloisia-local-smoke.mjs'
       - 'public/resident-*.js'
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
@@ -78,7 +83,7 @@ permissions:
 jobs:
   continuity:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,6 +109,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
