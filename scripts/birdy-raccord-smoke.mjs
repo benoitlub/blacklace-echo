@@ -26,7 +26,8 @@ try {
    await scene.locator('#enter-without-camera').tap();
    await scene.getByRole('button',{name:'Marcher vers la guérite →'}).tap();
    await scene.locator('#mj-exterior').waitFor();
-   await scene.locator(night?'#mj-night-door':'#mj-door').tap();
+   if(night) await scene.locator('#port[data-night-art-ready="true"]').waitFor();
+   await scene.locator('#mj-door').tap();
    await scene.locator(viewport.width>viewport.height?'#ring-mj':'#talk-mj').tap();
    await scene.locator('#close-mj').tap();
    await scene.locator('#leave-kiosk').tap();

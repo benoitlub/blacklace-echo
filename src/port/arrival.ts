@@ -15,6 +15,7 @@ const welcomeCard = get('welcome') as HTMLElement;
 const booth = get('mj-scene');
 const exterior = get('mj-exterior');
 const exteriorArt = get('mj-exterior-art') as HTMLImageElement;
+const nightExteriorArt = get('mj-exterior-art-night') as HTMLImageElement;
 const talk = get('talk-mj');
 const actor = get('mj-actor-plane');
 let presence: BoothPresence = 'unknown';
@@ -46,7 +47,7 @@ function setPhase(next: string) {
     get('walk-to-mj').focus({ preventScroll: true });
   }
   if (next === 'exterior') {
-    get(root.dataset.night === 'true' ? 'mj-night-door' : 'mj-door').focus({ preventScroll: true });
+    get(root.dataset.night === 'true' && root.dataset.nightArtReady !== 'true' ? 'mj-night-door' : 'mj-door').focus({ preventScroll: true });
   }
   if (next === 'kiosk') {
     get('leave-kiosk').focus({ preventScroll: true });
@@ -78,7 +79,17 @@ function embark(cameraAllowed: boolean) {
 get('enter').onclick = () => embark(true);
 get('enter-without-camera').onclick = () => embark(false);
 get('skip').onclick = docking.skip;
-function walkToMj() { exteriorArt.loading = 'eager'; boothArt.loading = 'eager'; docking.walk(); }
+function updateNightExterior() {
+  const ready = nightExteriorArt.complete && nightExteriorArt.naturalWidth > 0;
+  root.dataset.nightArtReady = String(ready);
+  if (ready && phase === 'exterior' && root.dataset.night === 'true' && document.activeElement === get('mj-night-door')) {
+    get('mj-door').focus({ preventScroll: true });
+  }
+}
+nightExteriorArt.addEventListener('load', updateNightExterior);
+nightExteriorArt.addEventListener('error', updateNightExterior);
+updateNightExterior();
+function walkToMj() { exteriorArt.loading = 'eager'; nightExteriorArt.loading = 'eager'; boothArt.loading = 'eager'; docking.walk(); }
 get('walk-to-mj').onclick = walkToMj;
 function enterBooth() {
   if (phase !== 'exterior') return;
