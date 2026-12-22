@@ -116,6 +116,19 @@ export const coastalAssets = {
       "near": "near.webp"
     }
   },
+  "moscovium-terraces": {
+    "day": {"master":"master.webp"},
+    "night": {"master":"master.webp"}
+  },
+  "moscovium-lower": {
+    "assetScene": "moscovium-terraces",
+    "day": {"master":"master.webp"},
+    "night": {"master":"master.webp"}
+  },
+  "moscovium-return": {
+    "day": {"master":"master.webp"},
+    "night": {"master":"master.webp"}
+  },
   "mushroom-garden": {
     "day": {
       "master": "master.webp"

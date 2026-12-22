@@ -1,10 +1,10 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=raccord-lanternes-2'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=terrasses-moscovium-1'
 import { startSound, step } from '../balade/son.js?v=marche-continue-1'
-import { coastalAssets } from '../coastal-assets.js?v=masters-nuit-1'
+import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
-export function mountWalk({world,stage,scenes,face,host,projectNight}) {
+export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoliage}) {
  const controls=document.querySelector('#walk-controls')
  const pause=document.querySelector('#walk-pause')
  const link=document.querySelector('#film-walk')
@@ -51,14 +51,18 @@ export function mountWalk({world,stage,scenes,face,host,projectNight}) {
   const x=Number(stage.style.getPropertyValue('--x'))||0
   const y=Number(stage.style.getPropertyValue('--y'))||0
   const track=face.active&&!looking
-  state.yaw+=((track?x*.087:0)-state.yaw)*k
+  const overlook=leg==='moscovium-return'
+  const terraces=leg.startsWith('moscovium-')
+  state.yaw+=((track?x*(overlook?.15:.087):0)-state.yaw)*k
   state.pitch+=((track?y*.052:0)-state.pitch)*k
-  state.panX+=((track?0:x*48)-state.panX)*k
+  state.panX+=((track?0:x*(overlook?440:terraces?280:48))-state.panX)*k
   state.panY+=((track?0:y*28)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
-  if(scene.lanternNight){
+  if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
    const w=surface.clientWidth,h=surface.clientHeight
-   projectNight?.((u,v)=>projectScenePoint(scene,cam,u,v,w,h))
+   const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);
+   if(scene.lanternNight)projectNight?.(project);
+   else projectFoliage?.(project,w,h);
   }
   bar.style.transform='scaleX('+state.f+')'
  }
