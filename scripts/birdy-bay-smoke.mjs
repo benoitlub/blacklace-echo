@@ -88,8 +88,29 @@ try {
   await section.waitFor({state:'visible'});
   assert.equal(new URL(page.url()).hash,'#'+id);
   assert.ok(await section.getByRole('link',{name:'Vue sur mer',exact:true}).isVisible());
+  // Back to the physical counter and open the explanation; no mic is started here.
+  await section.getByRole('link',{name:'Redescendre',exact:true}).click();
+  await page.goto(base+'cafe-birdy/?phase='+(hour===23?'night':'day')+'#comptoir');
+  const counter=page.locator('#comptoir:not([hidden])');await counter.waitFor({state:'visible'});
+  assert.equal(await counter.getAttribute('data-console-phase'),hour===23?'night':'day');
+  await counter.getByRole('button',{name:'Creature-Sync',exact:true}).tap();
+  const demo=page.getByRole('dialog',{name:'Creature-Sync',exact:true});await demo.waitFor({state:'visible'});
+  assert.match(await demo.locator('#creature-speech').innerText(),/écoute les sons du vivant/);
+  assert.match(await demo.locator('#creature-art').getAttribute('src'),hour===23?/creature-night\.webp/:/comptoir\.webp/);
+  await demo.locator('#creature-art').evaluate(async img=>{await img.decode();if(img.naturalWidth<1000)throw Error('missing scene photo')});
+  await page.screenshot({path:'artifacts/creature-'+name+'-intro.png',animations:'disabled'});
+  await demo.getByRole('button',{name:'Suite ›'}).tap();
+  assert.match(await demo.locator('#creature-speech').innerText(),/pas une vraie traduction scientifique/);
+  await demo.locator('#creature-art').evaluate(async img=>{await img.decode();if(img.naturalWidth<1000)throw Error('missing real device photo')});
+  await demo.getByRole('button',{name:'Suite ›'}).tap();
+  const launch=demo.getByRole('link',{name:'Ouvrir Creature-Sync ↗',exact:true});
+  assert.equal(await launch.getAttribute('href'),'https://benoitlub.github.io/Creature-sync/');
+  assert.equal(await launch.getAttribute('target'),'_blank');
+  await page.screenshot({path:'artifacts/creature-'+name+'-launch.png',animations:'disabled'});
+  await demo.getByRole('button',{name:'Fermer la présentation'}).tap();
+  assert.equal(await demo.isVisible(),false);assert.ok(await counter.isVisible());
   assert.deepEqual(errors,[]);
-  console.log('PASS Birdy views',name);
+  console.log('PASS Birdy views and Creature-Sync',name);
   await cx.close();
  }
  // Embedded visitor path: shell hash changes and a return to the same table.
@@ -107,5 +128,15 @@ try {
  assert.equal(await frame.locator('#baie').getAttribute('data-bay-phase'),'day');
  await frame.getByRole('link',{name:'Retrouver Birdy',exact:true}).tap();
  await frame.locator('#terrasse:not([hidden])').waitFor();
- await shell.close();console.log('PASS Birdy embedded landscape table → bay → table');
+ await p.goto(base+'island/?qa=1#'+encodeURIComponent('cafe-birdy/?phase=night#comptoir'));
+ if(await p.locator('#enter').isVisible())await p.locator('#enter').tap();
+ await frame.locator('#comptoir:not([hidden])').waitFor();
+ await frame.getByRole('button',{name:'Découvrez Creature-Sync avec Birdy'}).tap();
+ const demo=frame.getByRole('dialog',{name:'Creature-Sync',exact:true});await demo.waitFor();
+ await demo.getByRole('button',{name:'Suite ›'}).tap();
+ await demo.getByRole('button',{name:'Suite ›'}).tap();
+ assert.equal(await demo.getByRole('link',{name:'Ouvrir Creature-Sync ↗'}).getAttribute('href'),'https://benoitlub.github.io/Creature-sync/');
+ await demo.getByRole('button',{name:'Fermer la présentation'}).tap();
+ assert.ok(await frame.locator('#comptoir:not([hidden])').isVisible());
+ await shell.close();console.log('PASS Birdy embedded landscape table → bay → table; console hotspot and return');
 } finally {await b.close();}

@@ -409,3 +409,29 @@ html[data-island-embedded=true] #world > header {
 #conversation .speaker .sea-link,.nightTalk .nightActions .sea-link{min-height:44px;border:1px solid #e8c9877d;background:#153b31b8;padding:4px 10px;color:var(--gold);font-size:.77rem}
 #baie[data-bay-phase=night] #panorama{background-image:url(nuit.webp);left:50%;transform:translate(-50%,-32%)}
 #baie #bay-return{min-height:44px}
+
+/* Creature-Sync is a physical console at the counter. */
+#creature-device{position:absolute;left:23%;top:33%;width:51%;height:28%;border-radius:8%;color:var(--gold);touch-action:manipulation;}
+#creature-device .signal{left:50%;top:87%}
+#comptoir[data-console-phase=night] #machine{width:min(100vw,150dvh);aspect-ratio:3/2;background:url(creature-night.webp) center/cover}
+#comptoir[data-console-phase=night]::before{background-image:url(creature-night.webp)}
+#comptoir[data-console-phase=night] #creature-device{left:17%;top:56%;width:28%;height:24%}
+#comptoir[data-console-phase=night] #paper{display:none}
+#creature-open{min-height:44px}
+#creature-console{position:fixed;inset:0;padding:0;margin:auto;max-width:none;max-height:none;width:100vw;height:100dvh;border:0;border-radius:0;background:#111f1c;color:var(--cream);overflow:hidden}
+#creature-console::backdrop{background:#102820d9}
+#creature-console .creature-image{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#24453a,#0c1a18)}
+#creature-art{width:100%;height:100%;object-fit:contain;display:block}
+#creature-console[data-creature-step="0"] #creature-art{object-fit:cover}
+#creature-console[data-creature-step="0"][data-console-phase=day] #creature-art{object-fit:contain}
+#creature-console .creature-dock{position:absolute;left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(10px,env(safe-area-inset-bottom));width:min(390px,48vw);background:#102820ee;border:1px solid #e8c9877b;border-radius:13px;padding:8px 12px;box-shadow:0 6px 25px #0006;max-height:48dvh;overflow:auto}
+#creature-console .creature-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#creature-title{font:600 clamp(17px,2.4vw,25px)/1.1 DM,system-ui,sans-serif}
+#creature-close{width:44px;height:44px;border-radius:50%;flex:none}
+.creature-speaker{font:600 .75rem DM,system-ui,sans-serif;color:var(--gold);margin:0 0 2px}
+#creature-count{margin-left:7px;opacity:.72}
+#creature-speech{font:400 clamp(14px,1.9vw,18px)/1.3 DM,system-ui,sans-serif;min-height:2.6em;margin:3px 0 4px}
+.creature-actions{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.creature-actions :is(a,button){min-height:44px;padding:6px 12px;font-size:.82rem}
+@media(orientation:portrait){#creature-console .creature-dock{left:10px;right:10px;width:auto;max-height:43dvh}#creature-console .creature-image{bottom:31dvh}#creature-console[data-creature-step="0"] #creature-art{object-fit:contain}}
+@media(orientation:landscape) and (max-height:450px){#creature-console .creature-dock{max-height:61dvh;max-width:48vw}#creature-console[data-creature-step]:not([data-creature-step="0"]) .creature-image{left:45vw}}
