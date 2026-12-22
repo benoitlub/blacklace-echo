@@ -5,6 +5,7 @@ import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
 import { createIslandSession, resolveIslandScene } from './island-session.js?v=birdy-institut-baie-1';
 
+import { count, installSettings } from './anonymous-traffic.js?v=visitor-counts-v1';
 import { installFaceParallax } from './face-parallax.js';
 
 const frame = document.querySelector('#scene');
@@ -14,6 +15,7 @@ const full = document.querySelector('#full');
 const status = document.querySelector('#status');
 const resume = document.querySelector('#resume-external');
 let entered = false;
+installSettings(document, window, () => { if (entered) count("island/entry"); });
 const faceButton=document.createElement('button');
 faceButton.hidden=true;
 let portPhaseObserver;
@@ -145,6 +147,9 @@ document.addEventListener('fullscreenchange', () => {
 function enterIsland() {
   if (entered) return;
   entered = true;
+  count("island/entry");
+  document.documentElement.setAttribute("data-visitor-entered", "");
+  document.querySelector("#bl-anon-settings").open = false;
   document.querySelector('#enter').hidden = true;
   if (!document.fullscreenElement) void toggleFullscreen();
   void session.start().catch(() => report('Touchez le bouton musical pour reprendre le son.'));
