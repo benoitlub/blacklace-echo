@@ -17,6 +17,8 @@ const source = {
   natasha: notion("2d1391197253809eb0ccff665d0ff528"),
   marty: notion("35b391197253804d9c4df7fee6497b03"),
   nikolas: notion("2d139119725380efa346f979d200e17a"),
+  birdy: "https://github.com/benoitlub/blacklace-echo/tree/main/public/cafe-birdy",
+  pepin: "https://github.com/benoitlub/blacklace-echo/tree/main/public/feuch-rolls",
   ludmila: notion("2d139119725380fbb4dee5bb97703985"),
 };
 const fact = (id: string, text: string, subjectIds: string[], sourceUrl: string, sourceTitle: string,
@@ -38,6 +40,14 @@ export const CHARACTER_BIOS: Readonly<Record<string, CharacterBio>> = {
   nikolas: { id: "nikolas", name: "Nikolas", sourceUrl: source.nikolas, facts: [
     fact("nikolas.family", "Frère de Natasha.", ["nikolas", "natasha"], source.nikolas, "Nikolas", "relationship"),
     fact("nikolas.music", "DJ associé au son et à la Fournaise.", ["nikolas"], source.grimoire, "Grimoire"),
+  ] },
+  birdy: { id: "birdy", name: "Birdy", sourceUrl: source.birdy, facts: [
+    fact("birdy.role", "Birdy tient son café sur le sentier côtier et aime observer les oiseaux. Elle reste enthousiaste, positive et un peu naïve.", ["birdy"], source.birdy, "Café Birdy / canon Benoît 22-12"),
+    fact("birdy.explore", "Elle souhaite pouvoir quitter sa terrasse pour observer les animaux, sans que cela ferme la visite du décor.", ["birdy"], source.birdy, "Café Birdy / canon Benoît 22-12"),
+  ] },
+  pepin: { id: "pepin", name: "Pépin", sourceUrl: source.pepin, facts: [
+    fact("pepin.role", "Pépin est le seul employé de la boutique Feuch Rolls à Rotas, comique et chaleureux.", ["pepin"], source.pepin, "Feuch Rolls / canon Benoît 22-12"),
+    fact("pepin.absence", "Il peut s’absenter de la boutique : Sherlock doit confirmer les rencontres et non le décor.", ["pepin"], source.pepin, "Feuch Rolls / canon Benoît 22-12"),
   ] },
   ludmila: { id: "ludmila", name: "Ludmila", sourceUrl: source.ludmila, facts: [
     fact("ludmila.club", "Gardienne du Club Rouge, DJ et curatrice d'expériences perceptives.", ["ludmila"], source.ludmila, "Ludmila"),

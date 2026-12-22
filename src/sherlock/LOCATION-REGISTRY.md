@@ -25,12 +25,20 @@ Ces équivalences sont enregistrées dans [location-identities.ts](./location-id
 - **La Fournaise du Feuch (volcan/cratère)** : le noeud `fournaise` actuel reste le volcan ; les grandes fêtes du cratère sont distinctes du café et Nikolas officie comme DJ lorsqu'il s'y trouve réellement et que Sherlock confirme l'activité.
 - Le café ne devient une destination de Sherlock qu'après emplacement, accès et retour à pied vérifiés ; pas de présence, de marqueur public ni d'événement fictif dans un lieu non livré.
 
+## Habitants supplémentaires à raccorder (22 décembre 2026)
+
+- **Birdy** : propriétaire du Café Birdy, terrasse sur le sentier côtier ; passionnée d'oiseaux et d'observations naturalistes, optimiste. Lieu de référence `birdy-cafe` ; la promenade de la côte et le café sont visitables. Ajouter ultérieurement un déplacement autorisé entre la terrasse et le sentier, des occupations de service/observation et l'état d'absence.
+- **Pépin** : seul employé de la boutique Feuch Rolls, Rotas ; lieu de référence `feuch-rolls`. Ajouter ultérieurement ses occupations de service, repos, visite ou rencontre et son départ/retour. Il peut s'absenter ; le décor doit rester visitable.
+- Ces deux personnages sont connus du registre, mais aucune présence, heure, position HoloMap ou mouvement ne doit être fabriqué. Ne pas élargir le cast et le graphe Sherlock avant le raccord exact des lieux et des dialogues à la présence. La présence devra être confirmée par le flux public moderne.
+
 ## Inventaire à vérifier
 
 Statuts : **lore** = mention documentaire vérifiée ou apport explicite de Benoît ; **3D** = non auditée ; **interaction** = non auditée. « Non auditée » ne signifie pas « absente ». Les sous-zones ne sont pas des destinations distinctes par défaut.
 
 | ID proposé | Lieu / sous-zone | Personnage ou fonction | Provenance | Lore | 3D | Interaction |
 | --- | --- | --- | --- | --- | --- | --- |
+| birdy-cafe | Café Birdy | Birdy, oiseaux, terrasse sur sentier côtier | Benoît 22/12 | oui | livré | visite existante ; présence Sherlock à raccorder |
+| feuch-rolls | Boutique Feuch Rolls | Pépin, seul employé | Benoît 22/12 | oui | livré | visite existante ; présence Sherlock à raccorder |
 | beach-bar | Bar de la plage = Max Liberty | Max, accueil | Benoît ; Lieux ; Bible | oui | non auditée | non auditée |
 | seawall | Digue et peintures de Marty = route côtière | Marty, art et indices | Benoît ; Lieux | oui | non auditée | non auditée |
 | institute | Feuch Institute | projets, archives, soutien | Benoît ; Lieux ; Bible ; Feuch Lab | oui | non auditée | non auditée |

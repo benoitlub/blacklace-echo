@@ -2,6 +2,8 @@
 export type Resident = { id: string; name: string; role: string; places: string[]; note: string };
 export type WorldLocation = { id: string; name: string; residents: string[]; detail: string; image?: string; existingRoute?: string };
 export const residents: Resident[] = [
+  { id:"birdy",name:"Birdy",role:"Café, observation des oiseaux",places:["birdy-cafe"],note:"Terrasse du sentier côtier ; déplacements et disponibilité Sherlock à raccorder." },
+  { id:"pepin",name:"Pépin",role:"Vendeur de la boutique Feuch Rolls",places:["feuch-rolls"],note:"Seul employé, peut s’absenter ; déplacements et présence Sherlock à raccorder." },
   { id:"marie-jeanne",name:"Marie Jeanne",role:"Accueil des visiteurs",places:["port"],note:"Le parcours commence au port avec Marie Jeanne." },
   { id:"natasha",name:"Natasha",role:"Diffusion, boutique et studio",places:["rotas","natasha-loft"],note:"Loft, podcast/YouTube et signal Blacklace." },
   { id:"marty",name:"Marty",role:"Artiste et réalisateur",places:["seawall","marty-studio","sator"],note:"Peintures de la digue et tournages Moscomiul Break." },
@@ -16,6 +18,8 @@ export const residents: Resident[] = [
   { id:"aloisia",name:"Aloisia",role:"Mémoire et signal de l'île",places:["aloisia-cave"],note:"Cœur sous-marin ; ne pas assimiler à un PNJ ordinaire." },
 ];
 export const worldLocations: WorldLocation[] = [
+  {id:"birdy-cafe",name:"Café Birdy",residents:["birdy"],detail:"Terrasse du sentier côtier ; présence dynamique à raccorder."},
+  {id:"feuch-rolls",name:"Boutique Feuch Rolls",residents:["pepin"],detail:"À Rotas ; présence dynamique à raccorder."},
   {id:"port",name:"Port de Porsa Rotas",residents:["marie-jeanne"],detail:"Point de départ du parcours.",existingRoute:"/map"},
   {id:"rotas",name:"Place de Rotas",residents:["natasha"],detail:"Maison de l’Œil, salon de thé, boutique, échoppes et fontaine.",existingRoute:"/map"},
   {id:"max",name:"Bar de la plage · Max Liberty",residents:["max"],detail:"Ambiance Moscomiul.",existingRoute:"/map"},
