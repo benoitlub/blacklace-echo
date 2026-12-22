@@ -1,0 +1,40 @@
+name: Presence pilot
+on:
+  pull_request:
+    paths:
+      - public/island-presence*
+      - public/island-shell.js
+      - public/island-session.js
+      - public/island/index.html
+      - public/petit-port-rotas/**
+      - src/presence/**
+      - wrangler.presence.toml
+      - scripts/presence-*
+      - .github/workflows/presence-pilot.yml
+permissions:
+  contents: read
+jobs:
+  local-presence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test scripts/presence-protocol.test.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Two real private visits (local only)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx --yes wrangler@4.177.0 dev --local --config wrangler.presence.toml --port 8789 --ip 127.0.0.1 --var PRESENCE_ORIGIN:http://127.0.0.1:8080 > /tmp/worker.log 2>&1 & wr=$!
+          npm run preview -- --host 127.0.0.1 --port 8080 > /tmp/presence-preview.log 2>&1 & pr=$!
+          trap 'kill "$wr" "$pr" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            curl -fs http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && curl -s -o /dev/null http://127.0.0.1:8789/ && break
+            sleep 2
+          done
+          node scripts/presence-browser.mjs || { cat /tmp/worker.log; exit 1; }

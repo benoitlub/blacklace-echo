@@ -70,6 +70,6 @@ export function resolveIslandScene(value, base) {
   try { url = new URL(value, base); } catch { return null; }
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const path = url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'cafe-birdy', 'route-institut', 'rotas-cote', 'rotas-cote/overlook.html', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
+  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'cafe-birdy', 'route-institut', 'rotas-cote', 'petit-port-rotas', 'petit-port-rotas/index.html', 'rotas-cote/overlook.html', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
   return url;
 }

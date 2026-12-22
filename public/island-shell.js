@@ -1,15 +1,17 @@
+import { mountPresence } from './island-presence.js?v=pilot-1';
 import { createCollectionSession } from './collection-session.js?v=pepin-roll-2';
 import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=birdy-institut-baie-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=presence-pilot-1';
 
 import { count, installSettings } from './anonymous-traffic.js?v=visitor-counts-v1';
 import { installFaceParallax } from './face-parallax.js';
 
 const frame = document.querySelector('#scene');
 const base = new URL('../', location.href);
+const presence = mountPresence({frame,base});
 const sound = document.querySelector('#sound');
 const full = document.querySelector('#full');
 const status = document.querySelector('#status');
@@ -45,6 +47,7 @@ const collectionTimer = setInterval(() => {
 }, 250);
 function relative(url) { return url.pathname.slice(base.pathname.length) + url.search + url.hash; }
 function remember(url, push = false) {
+  presence.sync(url);
   const hash = '#' + encodeURIComponent(relative(url));
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
 }
@@ -147,6 +150,7 @@ document.addEventListener('fullscreenchange', () => {
 function enterIsland() {
   if (entered) return;
   entered = true;
+  presence.enter();
   count("island/entry");
   document.documentElement.setAttribute("data-visitor-entered", "");
   document.querySelector("#bl-anon-settings").open = false;
