@@ -50,3 +50,10 @@ jobs:
           cat health.json
           grep -q '"service":"sherlock"' health.json
           grep -Eq '^(200|503)$' status.txt
+      - name: Verify anonymous counter using a separate test code
+        run: |
+          set -euo pipefail
+          base=https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-count
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://benoitlub.github.io' -H 'Content-Type: text/plain' --data 'qa/probe' "$base")" = 204
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://benoitlub.github.io' "$base")" = 405
+          echo 'Anonymous QA counter works; public reads remain disabled.'

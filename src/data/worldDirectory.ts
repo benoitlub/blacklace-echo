@@ -2,11 +2,13 @@
 export type Resident = { id: string; name: string; role: string; places: string[]; note: string };
 export type WorldLocation = { id: string; name: string; residents: string[]; detail: string; image?: string; existingRoute?: string };
 export const residents: Resident[] = [
+  { id:"birdy",name:"Birdy",role:"Café, observation des oiseaux",places:["birdy-cafe"],note:"Terrasse du sentier côtier ; déplacements et disponibilité Sherlock à raccorder." },
+  { id:"pepin",name:"Pépin",role:"Vendeur de la boutique Feuch Rolls",places:["feuch-rolls"],note:"Seul employé, peut s’absenter ; déplacements et présence Sherlock à raccorder." },
   { id:"marie-jeanne",name:"Marie Jeanne",role:"Accueil des visiteurs",places:["port"],note:"Le parcours commence au port avec Marie Jeanne." },
   { id:"natasha",name:"Natasha",role:"Diffusion, boutique et studio",places:["rotas","natasha-loft"],note:"Loft, podcast/YouTube et signal Blacklace." },
   { id:"marty",name:"Marty",role:"Artiste et réalisateur",places:["seawall","marty-studio","sator"],note:"Peintures de la digue et tournages Moscomiul Break." },
   { id:"max",name:"Max Liberty",role:"Bar de la plage",places:["max"],note:"Le comptoir et les conversations du littoral." },
-  { id:"nikolas",name:"Nikolas",role:"Créateur",places:["nikolas-lab"],note:"Ses créations sont présentées au Feuch Lab." },
+  { id:"nikolas",name:"Nikolas",role:"Créateur, musicien et DJ",places:["nikolas-lab","fournaise-cafe","fournaise"],note:"Feuch Lab, café La Fournaise et grandes fêtes du cratère ; les présences réelles dépendent de Sherlock." },
   { id:"slobodane",name:"Slobodane",role:"Jardin",places:["slobodane-garden"],note:"Son jardin fait partie des lieux à explorer." },
   { id:"ludmila",name:"Ludmila",role:"Club et expériences perceptives",places:["ludmila"],note:"Le yacht secret est une zone distincte à documenter." },
   { id:"lolo",name:"Lolo",role:"Laboratoire",places:["lolo-lab"],note:"Laboratoire de Lolo." },
@@ -16,6 +18,8 @@ export const residents: Resident[] = [
   { id:"aloisia",name:"Aloisia",role:"Mémoire et signal de l'île",places:["aloisia-cave"],note:"Cœur sous-marin ; ne pas assimiler à un PNJ ordinaire." },
 ];
 export const worldLocations: WorldLocation[] = [
+  {id:"birdy-cafe",name:"Café Birdy",residents:["birdy"],detail:"Terrasse du sentier côtier ; présence dynamique à raccorder."},
+  {id:"feuch-rolls",name:"Boutique Feuch Rolls",residents:["pepin"],detail:"À Rotas ; présence dynamique à raccorder."},
   {id:"port",name:"Port de Porsa Rotas",residents:["marie-jeanne"],detail:"Point de départ du parcours.",existingRoute:"/map"},
   {id:"rotas",name:"Place de Rotas",residents:["natasha"],detail:"Maison de l’Œil, salon de thé, boutique, échoppes et fontaine.",existingRoute:"/map"},
   {id:"max",name:"Bar de la plage · Max Liberty",residents:["max"],detail:"Ambiance Moscomiul.",existingRoute:"/map"},
@@ -27,7 +31,8 @@ export const worldLocations: WorldLocation[] = [
   {id:"feuch-cave",name:"Grotte du Feuch",residents:["feuch"],detail:"Zone du Feuch."},
   {id:"reboot",name:"Cascade Reboot",residents:["fee-belette"],detail:"Cascade de la Fée Belette.",existingRoute:"/map"},
   {id:"belette-meadow",name:"Prairie de la Fée Belette",residents:["fee-belette"],detail:"Zone naturelle."},
-  {id:"fournaise",name:"Fournaise et cratère",residents:["feuch"],detail:"Cratère et scène de rave.",existingRoute:"/map"},
+  {id:"fournaise",name:"Cratère du Feuch",residents:["feuch","nikolas"],detail:"Cratère et grandes fêtes ; Nikolas est le DJ officiel quand Sherlock le confirme.",existingRoute:"/map"},
+  {id:"fournaise-cafe",name:"La Fournaise · café musical",residents:["nikolas"],detail:"À ouvrir en périphérie de Rotas ; distinct du cratère."},
   {id:"ludmila",name:"Club Ludmila",residents:["ludmila"],detail:"Expériences perceptives ; yacht secret à part.",existingRoute:"/map"},
   {id:"hanging-forest",name:"Forêt suspendue",residents:[],detail:"Exploration."},
   {id:"mangrove",name:"Mangrove",residents:[],detail:"Exploration."},

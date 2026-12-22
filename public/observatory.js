@@ -11,10 +11,10 @@ const tools=document.createElement('div');tools.className='observatory-tools';to
 panel.append(heading,status,nav,output);root.append(tools,panel);stage.append(root);
 const tabs={residents:'Habitants',dialogues:'Conversations',entries:'Événements',signals:'Anomalies',bulletin:'BNN24'};
 const names={'marie-jeanne':'Marie-Jeanne',natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',lolo:'Lolo',nikolas:'Nikolas',ludmila:'Ludmila',max:'Max'};
-const places={port:'Port de Rotas',rotas:'Rotas',max:'Max Liberty',ludmila:'Club Ludmila',sator:'SATOR',institute:'Institut du Feuch',fournaise:'Fournaise',reboot:'Cascade du Reboot',observatoire:'Observatoire'};
+const places={port:'Port de Rotas',rotas:'Rotas',max:'Max Liberty',ludmila:'Le Miracle',sator:'SATOR',institute:'Institut du Feuch',fournaise:'Cratère du Feuch',reboot:'Cascade du Reboot',observatoire:'Observatoire'};
 const occupations={rest:'Repos',chat:'Discussion',work:'Travail',broadcast:'Diffusion',dj:'Musique',meditate:'Méditation',deliver:'Livraison',cocktails:'Cocktails',gateway:'Gateway',welcome:'Accueil','harbor-watch':'Veille du port','tea-break':'Pause thé','exchange-news':'Échange de nouvelles'};
 const topics={discovery:'Découverte',party:'Fête',investigation:'Enquête',experiment:'Expérience',disagreement:'Désaccord'};
-const name=x=>names[x]??String(x??'');const place=x=>places[x]??String(x??'');
+const name=x=>names[x]??String(x??'');const place=x=>places[x]??String(x??'');const residentPlace=e=>e.available===true&&e.id==='natasha'&&e.scene==='natasha-loft'&&e.place==='rotas'&&e.occupation==='studio-session'?'Loft de Natasha':e.available===true&&e.id==='marie-jeanne'&&e.scene==='marie-jeanne-booth'&&e.place==='port'&&e.occupation==='welcome'?'Guérite de Marie-Jeanne':place(e.place);
 let selected='dialogues',data=null,controller=null,timer=null,lastRead=null,stale=false;
 function item(title,body,meta){const a=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p'),s=document.createElement('small');h.textContent=title;p.textContent=body;s.textContent=meta??'';a.append(h,p,s);return a}
 function show(){output.replaceChildren();if(!data){output.textContent='Aucune donnée reçue.';return}
@@ -22,7 +22,7 @@ let rows=Array.isArray(data[selected])?data[selected]:[];
 if(selected==='entries')rows=rows.filter(e=>!String(e.id).startsWith('presence:'));
 if(!rows.length){output.textContent=selected==='bulletin'?'Aucun bulletin narratif enregistré. BNN24 attend des événements confirmés.':'Aucune donnée enregistrée dans ce canal.';return}
 for(const e of rows.slice(-40).reverse()){
- let a;if(selected==='residents')a=item(name(e.id),place(e.place)+' · '+(occupations[e.occupation]??e.occupation??'Occupation non renseignée'),e.available?'Disponible':'Disponibilité non confirmée');
+ let a;if(selected==='residents')a=item(name(e.id),residentPlace(e)+' · '+(occupations[e.occupation]??e.occupation??'Occupation non renseignée'),e.available?'Disponible':'Disponibilité non confirmée');
  else if(selected==='dialogues')a=item(name(e.speaker),String(e.text??''),place(e.place)+' · Cycle '+e.cycle);
  else if(selected==='entries'){const body=e.kind==='met'?(e.actors??[]).map(name).join(' rencontre '):e.kind==='moved'?name(e.actor)+' : '+place(e.from)+' → '+place(e.to):name(e.actor)+' · '+place(e.place);a=item('Cycle '+e.cycle,body,e.kind==='met'?'Rencontre':e.kind==='moved'?'Déplacement':'Présence / occupation');}
  else if(selected==='signals')a=item(place(e.place),String(e.trace??'Signal enregistré'),'Intensité : '+(e.intensity??'non renseignée'));

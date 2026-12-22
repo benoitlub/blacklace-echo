@@ -19,8 +19,14 @@ migrations_dir = "src/sherlock/migrations"
 # Visitor requests are bounded and fail closed if Qwen is not selected.
 [vars]
 VISITOR_DIALOGUE_ENABLED = "true"
+VISITOR_COUNTS_ENABLED = "true"
 
 [[ratelimits]]
 name = "VISITOR_DIALOGUE_LIMIT"
 namespace_id = "20261213"
 simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "VISITOR_COUNTS_LIMIT"
+namespace_id = "20261219"
+simple = { limit = 120, period = 60 }

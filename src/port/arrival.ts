@@ -3,6 +3,7 @@ import { installFaceParallax } from './face-parallax.js';
 import { installNavigation } from './navigation.js';
 import { installDocking } from './docking';
 import { MARIE_JEANNE_WELCOME } from '../sherlock/arrival';
+import { boothPresence, BOOTH_MESSAGES, type BoothPresence } from './booth-presence';
 
 const root = document.querySelector<HTMLElement>('#port')!;
 const get = (id: string) => document.getElementById(id)!;
@@ -12,24 +13,45 @@ const landmarks = document.querySelector<HTMLElement>('.landmarks')!;
 const dockCard = get('dock-path') as HTMLElement;
 const welcomeCard = get('welcome') as HTMLElement;
 const booth = get('mj-scene');
+const exterior = get('mj-exterior');
+const exteriorArt = get('mj-exterior-art') as HTMLImageElement;
+const talk = get('talk-mj');
+const actor = get('mj-actor-plane');
+let presence: BoothPresence = 'unknown';
+let presenceTimer = 0;
 const boothArt = get('mj-art') as HTMLImageElement;
 const bell = get('ring-mj');
 const prompt = get('mj-prompt');
+function syncBooth() {
+  const here = presence === 'here';
+  booth.dataset.presence = presence;
+  prompt.textContent = BOOTH_MESSAGES[presence];
+  prompt.hidden = phase === 'welcome';
+  bell.hidden = !here || phase === 'welcome';
+  talk.hidden = !here || phase === 'welcome';
+  actor.hidden = !here;
+}
 const status = get('landing-status');
 function setPhase(next: string) {
   phase = next;
   root.dataset.phase = next;
   landmarks.inert = next !== 'explore';
   dockCard.inert = next !== 'dock';
+  exterior.hidden = next !== 'exterior';
   booth.hidden = next !== 'kiosk' && next !== 'welcome';
   welcomeCard.hidden = next !== 'welcome';
-  prompt.hidden = next === 'welcome';
-  bell.hidden = next === 'welcome';
+  syncBooth();
   if (next === 'dock') {
     sessionStorage.setItem('blacklace-port-arrived', 'yes');
     get('walk-to-mj').focus({ preventScroll: true });
   }
-  if (next === 'kiosk') bell.focus({ preventScroll: true });
+  if (next === 'exterior') {
+    get(root.dataset.night === 'true' ? 'mj-night-door' : 'mj-door').focus({ preventScroll: true });
+  }
+  if (next === 'kiosk') {
+    get('leave-kiosk').focus({ preventScroll: true });
+    void refreshResidents();
+  }
   if (next === 'welcome') {
     line = 0; updateLine(); get('next').focus({ preventScroll: true });
   }
@@ -56,15 +78,28 @@ function embark(cameraAllowed: boolean) {
 get('enter').onclick = () => embark(true);
 get('enter-without-camera').onclick = () => embark(false);
 get('skip').onclick = docking.skip;
-function walkToMj() { boothArt.loading = 'eager'; docking.walk(); }
+function walkToMj() { exteriorArt.loading = 'eager'; boothArt.loading = 'eager'; docking.walk(); }
 get('walk-to-mj').onclick = walkToMj;
-bell.onclick = () => { docking.sound('bell'); setPhase('welcome'); };
+function enterBooth() {
+  if (phase !== 'exterior') return;
+  applyPresence('unknown');
+  setPhase('kiosk');
+}
+get('mj-door').onclick = get('mj-night-door').onclick = enterBooth;
+get('mj-back-pontoon').onclick = () => setPhase('dock');
+function greet() {
+  if (phase !== 'kiosk' || presence !== 'here') return;
+  docking.sound('bell');
+  setPhase('welcome');
+}
+bell.onclick = talk.onclick = greet;
 get('next').onclick = () => { if (line < MARIE_JEANNE_WELCOME.length - 1) { line++; updateLine(); } else setPhase('kiosk'); };
 get('close-mj').onclick = () => setPhase('kiosk');
-get('leave-kiosk').onclick = () => setPhase('dock');
+get('leave-kiosk').onclick = () => setPhase('exterior');
 function explorePort() { docking.cancel(); setPhase('explore'); }
 get('explore').onclick = explorePort;
 get('mj-explore').onclick = explorePort;
+get('mj-exterior-explore').onclick = explorePort;
 const mj = get('mj-landmark');
 mj.onclick = walkToMj;
 function syncIslandLight() {
@@ -110,7 +145,8 @@ root.onpointerup = root.onpointercancel = () => { pointer = undefined; };
 window.onkeydown = e => {
   if (e.key !== 'Escape') return;
   if (phase === 'welcome') setPhase('kiosk');
-  else if (phase === 'kiosk') setPhase('dock');
+  else if (phase === 'kiosk') setPhase('exterior');
+  else if (phase === 'exterior') setPhase('dock');
   else if (['quay','crossing','berth','step','walking'].includes(phase)) docking.skip();
 };
 landmarks.inert = true; dockCard.inert = true;
@@ -120,13 +156,24 @@ if (window.parent !== window && sessionStorage.getItem('blacklace-port-arrived')
 // Only project verified inhabitants onto the existing places. Movement remains
 // authoritative in Sherlock and its existing Rotas/HoloMap renderer.
 const endpoint = import.meta.env.VITE_SHERLOCK_PUBLIC_FEED_URL;
-let poll = 0;
+let poll = 0, checking = false;
+function applyPresence(next: BoothPresence) {
+  clearTimeout(presenceTimer);
+  presence = next;
+  if (next === 'here') presenceTimer = window.setTimeout(() => applyPresence('unknown'), 25000);
+  if (phase === 'welcome' && presence !== 'here') setPhase('kiosk');
+  else syncBooth();
+}
 async function refreshResidents() {
-  if (!endpoint || document.hidden) return;
+  if (!endpoint || document.hidden || checking) return;
+  checking = true;
   try {
     const response = await fetch(endpoint, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error('Sherlock unavailable');
-    const entries = parsePublicFeed(await response.json());
+    const payload: unknown = await response.json();
+    if (document.hidden) { applyPresence('unknown'); return; }
+    const entries = parsePublicFeed(payload);
+    applyPresence(boothPresence(payload));
     const inhabitants = new Map<string, {place: string; moving: boolean}>();
     for (const entry of entries) {
       if (entry.kind === 'waited') inhabitants.set(entry.actor, {place: entry.place, moving: false});
@@ -138,7 +185,17 @@ async function refreshResidents() {
       residents.textContent = [...inhabitants].filter(([,value]) => value.place === landmark.dataset.place)
         .map(([name, value]) => `${name === 'marie-jeanne' ? 'Marie Jeanne' : name}${value.moving ? ' · en route' : ''}`).join(' · ');
     }
-  } catch { document.querySelectorAll('.residents').forEach(element => element.textContent = ''); }
+  } catch { applyPresence('unknown'); document.querySelectorAll('.residents').forEach(element => element.textContent = ''); }
+  finally { checking = false; }
 }
 if (endpoint) { void refreshResidents(); poll = window.setInterval(refreshResidents, 15000); }
-window.addEventListener('pagehide', () => { clearInterval(poll);  });
+function resumeResidents() {
+  if (document.hidden) applyPresence('unknown');
+  else if (endpoint) void refreshResidents();
+}
+document.addEventListener('visibilitychange', resumeResidents);
+window.addEventListener('pagehide', () => { clearTimeout(presenceTimer); applyPresence('unknown'); clearInterval(poll); });
+window.addEventListener('pageshow', event => {
+  if (event.persisted && endpoint) { clearInterval(poll); poll = window.setInterval(refreshResidents, 15000); resumeResidents(); }
+});
+syncBooth();
