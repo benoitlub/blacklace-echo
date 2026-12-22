@@ -5,7 +5,7 @@ import {tableScene,phaseAt,refreshIslandClock} from './island-time.mjs'
 import {week,weekday,greeting} from './manche.js'
 import {mountVisitorDialogue} from './visitor-dialogue.js'
 import {brain,lines,pages} from './birdy.js?v=birdy-rythme-14'
-import {flying,noise,whistle,birdcall} from './nature.js?v=birdy-cote-1'
+import {flying,noise,whistle,birdcall} from './nature.js?v=birdy-bay-2'
 const $=id=>document.getElementById(id)
 let day=weekday(),today=day
 const bayView=installBayView(()=>'manche'+day+'.webp')

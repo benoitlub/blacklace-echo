@@ -74,8 +74,16 @@ try {
   assert.equal(await bay.getAttribute('data-bay-phase'),hour===23?'night':'day');
   assert.equal(await bay.locator('#flight').isVisible(),hour!==23);
   assert.equal(await bay.locator('#observe').isVisible(),hour!==23);
-  assert.match(await bay.locator('#panorama').evaluate(e=>getComputedStyle(e).backgroundImage),hour===23?/nuit\\.webp/:/baie\\.png/);
-  await page.screenshot({path:'artifacts/birdy-bay-'+name+'-sea-stop.png'});
+  assert.match(await bay.locator('#panorama').evaluate(e=>getComputedStyle(e).backgroundImage),hour===23?/nuit\.webp/:/baie\.webp/);
+  const decoded=await bay.locator('#panorama').evaluate(async(el,night)=>{
+    const path=getComputedStyle(el).backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1];
+    const img=new Image();img.src=path;await img.decode();
+    if(!night){const atlas=new Image();atlas.src=new URL('plumage.webp',location.href);await atlas.decode();return [img.naturalWidth,img.naturalHeight,atlas.naturalWidth,atlas.naturalHeight];}
+    return [img.naturalWidth,img.naturalHeight];
+  },hour===23);
+  assert.ok(decoded[0]>=1000&&decoded[1]>=600,'real sea art is loaded');
+  if(hour!==23)assert.deepEqual(decoded.slice(2),[1536,1024],'real transparent colibri atlas loaded');
+  await page.screenshot({path:'artifacts/birdy-bay-'+name+'-sea-stop.png',animations:'disabled'});
   await bay.getByRole('link',{name:'Retrouver Birdy'}).tap();
   await section.waitFor({state:'visible'});
   assert.equal(new URL(page.url()).hash,'#'+id);
@@ -84,4 +92,20 @@ try {
   console.log('PASS Birdy views',name);
   await cx.close();
  }
+ // Embedded visitor path: shell hash changes and a return to the same table.
+ const shell=await b.newContext({viewport:{width:820,height:360},hasTouch:true,reducedMotion:'reduce'});
+ await shell.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','off');});
+ await shell.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-pause',night:false}}));
+ await shell.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[]}}));
+ const p=await shell.newPage();
+ await p.goto(base+'island/?qa=1#'+encodeURIComponent('cafe-birdy/?phase=day#terrasse'));
+ if(await p.locator('#enter').isVisible())await p.locator('#enter').tap();
+ const frame=p.frameLocator('#scene');
+ await frame.locator('#terrasse:not([hidden])').waitFor();
+ await frame.getByRole('link',{name:'Vue sur mer',exact:true}).tap();
+ await frame.locator('#baie:not([hidden])').waitFor();
+ assert.equal(await frame.locator('#baie').getAttribute('data-bay-phase'),'day');
+ await frame.getByRole('link',{name:'Retrouver Birdy',exact:true}).tap();
+ await frame.locator('#terrasse:not([hidden])').waitFor();
+ await shell.close();console.log('PASS Birdy embedded landscape table → bay → table');
 } finally {await b.close();}

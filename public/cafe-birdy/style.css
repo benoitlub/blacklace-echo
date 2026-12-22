@@ -19,7 +19,7 @@ main>section{position:absolute;inset:0;isolation:isolate;overflow:hidden;animati
 .frame{inset:0;container-type:size;z-index:-3}
 .plate{width:max(100cqw,150cqh);aspect-ratio:3/2;left:50%;top:32%;transform:translate(-50%,-32%);background-size:cover}
 #tablePhoto{background-image:url(terrasse.webp)}
-#panorama{background-image:url(baie.png);left:40%;transform:translate(-40%,-32%)}
+#panorama{background-image:url(baie.webp);left:40%;transform:translate(-40%,-32%)}
 #coast{width:max(100cqw,176.552cqh);aspect-ratio:1536/870;background-image:url(../assets/coastal-walk/coast/day/master.webp);left:0;top:34%;transform:translateY(-34%)}
 #flight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #pico,#hello,#bloom,#step,#sketch,#paper,#glass{position:absolute;display:block;border-radius:20%}
