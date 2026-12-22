@@ -35,14 +35,14 @@ export default function EyeAstrolabe({onReveal,revealed=false}:Props){
    const band=new THREE.Mesh(new THREE.TorusGeometry(radius,.032,12,96),brass);
    const marker=new THREE.Mesh(new THREE.SphereGeometry(.068,14,10),gold);
    marker.position.set(0,radius,.06);
-   pivot.add(band,marker);pivot.rotation.z=turns*STEP;group.add(pivot);return pivot;
+   pivot.add(band,marker);pivot.rotation.z=revealed?0:turns*STEP;group.add(pivot);return pivot;
   });
   const iris=new THREE.Mesh(new THREE.IcosahedronGeometry(.18,2),blue);iris.position.z=.09;group.add(iris);
   scene.add(new THREE.HemisphereLight(0xffe6bc,0x275360,2));
   const light=new THREE.DirectionalLight(0xfff1d0,2.4);light.position.set(-2,3,5);scene.add(light);
-  const angles=START.map(n=>n*STEP);
+  const angles=START.map(n=>revealed?0:n*STEP);
   const normalized=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
-  let chosen=0,dragging=false,prevX=0,frameId=0,done=false,dead=false;
+  let chosen=0,dragging=false,prevX=0,frameId=0,done=revealed,dead=false;\n  if(revealed)iris.material=gold;
   const canvas=renderer.domElement;
   canvas.tabIndex=0;
   canvas.setAttribute("role","img");
