@@ -387,3 +387,20 @@ html[data-island-embedded=true] #world > header {
 @media (orientation:landscape) and (max-height:450px) {
  #conversation,.nightTalk {max-height:45dvh}
 }
+
+/* Inverse optical parallax for the two stationary views, independent of the walk. */
+.bay-weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tablePhoto,#nightVista,#eveningPose{touch-action:none}
+#terrasse #conversation,#soiree .nightTalk{touch-action:pan-y}
+#terrasse #tablePhoto{transform:translateX(calc(-50% + var(--bay-near-x,0px))) translateY(var(--bay-near-y,0px)) scale(1.032)}
+#soiree{container-type:size;background:#15202b url(nuit.webp) center/cover}
+#nightVista{position:absolute;left:50%;top:50%;width:max(100cqw,150cqh);aspect-ratio:3/2;background:url(nuit.webp) center/cover;transform:translate(calc(-50% + var(--bay-near-x,0px)),calc(-50% + var(--bay-near-y,0px))) scale(1.032)}
+#eveningPose{transform:translateX(calc(-50% + var(--bay-pose-x,0px)))}
+@media(orientation:portrait){#terrasse #tablePhoto{transform:translateX(calc(-61.5% + var(--bay-near-x,0px))) translateY(var(--bay-near-y,0px)) scale(1.032)}}
+@media(prefers-reduced-motion:reduce){
+ .bay-weather{display:none}
+ #terrasse #tablePhoto{transform:translateX(-50%)}
+ #nightVista{transform:translate(-50%,-50%) scale(1)}
+ #eveningPose{transform:translateX(-50%)}
+}
+@media(prefers-reduced-motion:reduce) and (orientation:portrait){#terrasse #tablePhoto{transform:translateX(-61.5%)}}

@@ -8,15 +8,18 @@ import {brain,lines,pages} from './birdy.js?v=birdy-rythme-14'
 import {flying,noise,whistle,birdcall} from './nature.js?v=birdy-cote-1'
 const $=id=>document.getElementById(id)
 let day=weekday(),today=day
+const bayView=installBayView(()=>'manche'+day+'.webp')
 function dress(i){
  day=i
  $('terrasse').style.setProperty('--birdy-table-photo','url(manche'+i+'.webp)')
+ bayView.sync()
  $('tablePhoto').setAttribute('aria-label','Birdy et Biscotte, '+week[i][0]+'. '+week[i][2])
 }
 dress(day)
 const birdy=brain(()=>day),recall=[['Birdy',lines.welcome[0]]]
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
 import {walk} from './walk.js?v=birdy-cote-1'
+import {installBayView} from './bay-view.js'
 const turns=['raccord','lisiere','soiree','balade','terrasse','comptoir','sentier']
 const names=['Sol','La','Si'],song=[0,2,1]
 let current,answer=[],timers=[],mode=false,lastPage=1,seen=false
@@ -183,6 +186,7 @@ function route(){
  if(mode)stopLesson()
  for(const id of turns)if(id!=='raccord')$(id).hidden=id!==(next==='raccord'?'balade':next)
  walk(next,current)
+ bayView.sync()
  const home=['balade','raccord','sentier','lisiere'].includes(next)
  $('nav').href=home?'#comptoir':'#balade'
  $('nav').querySelector('span').textContent=home?'Comptoir':'Terrasse'
