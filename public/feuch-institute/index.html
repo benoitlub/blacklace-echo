@@ -500,7 +500,12 @@ async function receiveAloisiaAmbience() {
     const signal = await response.json();
     if (['phase-signal','phase-feuch','phase-reboot','phase-sator'].includes(signal.phase) &&
         typeof signal.night === 'boolean' && typeof signal.unstable === 'boolean') {
-      setAmbience(signal.night, signal.unstable);
+      if(signal.scope==='local'){
+        const h=new Date().getHours();
+        setAmbience(h<7||h>=19,signal.zone==='institute'&&signal.unstable);
+      }else if(signal.phase==='phase-signal'){
+        const h=new Date().getHours();setAmbience(h<7||h>=19,false);
+      }else setAmbience(signal.night, signal.unstable);
     }
   } catch { /* keep last displayed ambience while Worker is unavailable */ }
 }

@@ -32,8 +32,11 @@ jobs:
           test "$code" = 200
           jq -e --arg id "$session_id" '.sessionId == $id and (.decisions | any(.source == "octopus"))' after.json >/dev/null
 
-          code=$(curl -sS -o feed.json -w '%{http_code}' "$base/api/sherlock/public-feed")
+          code=$(curl -sS -o feed.json -w '%{http_code}' -H "Origin: https://benoitlub.github.io" "$base/api/sherlock/public-feed")
           test "$code" = 200
           cat feed.json
           jq -e '.entries | length > 0' feed.json >/dev/null
           echo "PASS: public Sherlock session cycled and feed contains an Octopus-backed event"
+          curl -fsS "$base/api/aloisia/ambience" > ambience.json
+          jq -e '.scope=="local" and (.worldCycle|type)=="number" and (.source=="aloisia-qwen" or .source=="aloisia-world-signals")' ambience.json >/dev/null
+          echo "PASS: Aloisia intervention recorded by the public world cycle"

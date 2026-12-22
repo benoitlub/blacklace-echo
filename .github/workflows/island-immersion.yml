@@ -12,10 +12,18 @@ on:
       - 'public/assets/rotas/**'
       - 'scripts/immersion-camera-interiors-smoke.mjs'
       - 'public/aloisia-stage.js'
+      - 'public/island-ambience.js'
+      - 'public/island-nature.js'
+      - 'public/living-scene.js'
+      - 'src/test/island-ambience.test.ts'
+      - 'scripts/aloisia-local-smoke.mjs'
       - 'public/resident-*.js'
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'scripts/panorama360.test.mjs'
+      - 'scripts/panorama360-smoke.mjs'
+      - 'public/assets/panorama360/**'
       - 'public/cafe-birdy/**'
       - 'public/route-institut/**'
       - 'scripts/route-institut-smoke.mjs'
@@ -23,9 +31,6 @@ on:
       - 'scripts/birdy-raccord-smoke.mjs'
       - 'scripts/coastal-detours.test.mjs'
       - 'scripts/coastal-detours-smoke.mjs'
-      - 'scripts/panorama360.test.mjs'
-      - 'scripts/panorama360-smoke.mjs'
-      - 'public/assets/panorama360/**'
       - 'public/balade/**'
       - 'public/collection-*.js'
       - 'public/liquid-scenery.js'
@@ -70,6 +75,8 @@ on:
       - 'scripts/rotas-boutique-smoke.mjs'
       - 'scripts/resident-encounters-smoke.mjs'
       - 'scripts/dialogue-dock-smoke.mjs'
+      - 'scripts/max-sherlock-clips-smoke.mjs'
+      - 'src/components/world/SceneDialogue.tsx'
       - 'public/sherlock-caption.css'
       - 'public/slobodane-refuge.js'
       - 'src/components/world/VisitorDialogue.tsx'
@@ -105,12 +112,14 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
           node --test scripts/panorama360.test.mjs
           node scripts/panorama360-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
+          node scripts/max-sherlock-clips-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
