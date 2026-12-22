@@ -1,43 +1,103 @@
 import {useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 
-export default function EyeAstrolabe(){
- const host=useRef<HTMLDivElement>(null);
+// The painted hall already contains the plinth and the underlying armillary sculpture.
+// This renderer replaces the old floating overlay, without moving or redrawing the hall.
+type Props={onReveal?:()=>void,revealed?:boolean};
+const START=[2,-3,4] as const;
+const STEP=Math.PI/6;
+const CLUE="Les trois regards se sont alignés : la vision montre un hall ouvert sur le ciel, sans coupole. Ce n'est pas une preuve de son passé.";
+export default function EyeAstrolabe({onReveal,revealed=false}:Props){
+ const host=useRef<HTMLDivElement>(null),onRevealRef=useRef(onReveal);
+ onRevealRef.current=onReveal;
  const [failed,setFailed]=useState(false);
- const [resonance,setResonance]=useState(false);
+ const [active,setActive]=useState(0);
+ const [aligned,setAligned]=useState(revealed);
+ const [hint,setHint]=useState("Trois marques. Un seul regard. Faites coïncider les marques en haut des anneaux.");
+ useEffect(()=>{if(revealed)setAligned(true);},[revealed]);
  useEffect(()=>{
   const el=host.current;if(!el)return;
   let renderer:THREE.WebGLRenderer;
-  try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{setFailed(true);return;}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  el.appendChild(renderer.domElement);
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,30);
-  camera.position.set(0,0,6);
+  try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});}catch{setFailed(true);return;}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  el.prepend(renderer.domElement);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,20);
+  camera.position.set(0,0,5.2);
   const group=new THREE.Group();scene.add(group);
-  const brass=new THREE.MeshStandardMaterial({color:0xc9a45b,metalness:.65,roughness:.36});
-  const blue=new THREE.MeshStandardMaterial({color:0x39c8b7,emissive:0x124b48,roughness:.3});
-  const rings=[0,1,2].map((i)=>{
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(1-i*.17,.035,12,96),brass);
-   ring.rotation.set(i*.65,i*.85,0);group.add(ring);return ring;
+  const brass=new THREE.MeshStandardMaterial({color:0xd9ac5d,metalness:.65,roughness:.36});
+  const gold=new THREE.MeshStandardMaterial({color:0xf7dda0,metalness:.45,roughness:.22,emissive:0x28200c});
+  const blue=new THREE.MeshStandardMaterial({color:0x1d8f8c,metalness:.18,roughness:.35,emissive:0x123d44});
+  const base=new THREE.Mesh(new THREE.CircleGeometry(1.02,80),new THREE.MeshBasicMaterial({color:0x153d40,transparent:true,opacity:.93}));
+  base.position.z=-.12;group.add(base);
+  const frame=new THREE.Mesh(new THREE.TorusGeometry(1.015,.042,12,100),brass);group.add(frame);
+  const rings=START.map((turns,i)=>{
+   const pivot=new THREE.Group();const radius=.84-i*.22;
+   const band=new THREE.Mesh(new THREE.TorusGeometry(radius,.032,12,96),brass);
+   const marker=new THREE.Mesh(new THREE.SphereGeometry(.068,14,10),gold);
+   marker.position.set(0,radius,.06);
+   pivot.add(band,marker);pivot.rotation.z=turns*STEP;group.add(pivot);return pivot;
   });
-  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.25,1),blue);group.add(core);
-  scene.add(new THREE.HemisphereLight(0xffe6ba,0x334a60,2));
-  const light=new THREE.DirectionalLight(0xfff1d0,3);light.position.set(2,3,4);scene.add(light);
-  let dragging=false,lastX=0,lastY=0,frame=0,aligned=false;
-  const checkAlignment=()=>{const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));const match=Math.abs(angle(group.rotation.y-Math.PI/2))<.22 && Math.abs(angle(group.rotation.x-Math.PI/4))<.22;if(match&&!aligned){aligned=true;setResonance(true);blue.emissive.setHex(0x39c8b7);window.dispatchEvent(new CustomEvent("blacklace:artifact-resonance",{detail:{artifact:"eye-astrolabe",place:"rotas",observation:"Les anneaux émettent une lueur turquoise."}}));}};
+  const iris=new THREE.Mesh(new THREE.IcosahedronGeometry(.18,2),blue);iris.position.z=.09;group.add(iris);
+  scene.add(new THREE.HemisphereLight(0xffe6bc,0x275360,2));
+  const light=new THREE.DirectionalLight(0xfff1d0,2.4);light.position.set(-2,3,5);scene.add(light);
+  const angles=START.map(n=>n*STEP);
+  const normalized=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
+  let chosen=0,dragging=false,prevX=0,frameId=0,done=false,dead=false;
   const canvas=renderer.domElement;
-  canvas.style.touchAction="none";canvas.style.cursor="grab";
-  canvas.tabIndex=0;canvas.setAttribute("aria-label","Astrolabe : faire glisser ou utiliser les flèches pour orienter les anneaux");
-  const down=(e:PointerEvent)=>{e.stopPropagation();dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);};
-  const move=(e:PointerEvent)=>{if(!dragging)return;e.stopPropagation();group.rotation.y+=(e.clientX-lastX)*.012;group.rotation.x+=(e.clientY-lastY)*.012;lastX=e.clientX;lastY=e.clientY;checkAlignment();};
+  canvas.tabIndex=0;
+  canvas.setAttribute("role","img");
+  canvas.setAttribute("aria-label","Astrolabe des trois regards : flèches gauche droite pour tourner, haut bas pour choisir l’anneau");
+  canvas.style.touchAction="none";
+  const paint=()=>renderer.render(scene,camera);
+  const choose=(n:number)=>{chosen=(n+3)%3;setActive(chosen);};
+  const rotate=(delta:number)=>{
+   if(done)return;
+   angles[chosen]+=delta;
+   rings[chosen].rotation.z=angles[chosen];
+   paint();
+   if(angles.every(a=>Math.abs(normalized(a))<.12)){
+    done=true;iris.material=gold;setAligned(true);setHint(CLUE);
+    onRevealRef.current?.();
+    window.dispatchEvent(new CustomEvent("blacklace:artifact-resonance",{
+     detail:{artifact:"eye-three-gazes",place:"eye-interior",observation:CLUE}
+    }));
+   }
+  };
+  const down=(e:PointerEvent)=>{if(e.button!==0)return;e.stopPropagation();dragging=true;prevX=e.clientX;canvas.setPointerCapture(e.pointerId);canvas.focus();};
+  const move=(e:PointerEvent)=>{if(!dragging)return;e.stopPropagation();rotate((e.clientX-prevX)*.013);prevX=e.clientX;};
   const up=(e:PointerEvent)=>{e.stopPropagation();dragging=false;};
-  const key=(e:KeyboardEvent)=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();e.stopPropagation();group.rotation.y+=(e.key==="ArrowRight"? .15:e.key==="ArrowLeft"?-.15:0);group.rotation.x+=(e.key==="ArrowDown"? .15:e.key==="ArrowUp"?-.15:0);checkAlignment();};
-  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);canvas.addEventListener("keydown",key);
-  const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  const key=(e:KeyboardEvent)=>{
+   const keys=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","a","A","d","D"];
+   if(!keys.includes(e.key))return;e.preventDefault();e.stopPropagation();
+   if(e.key==="ArrowUp")choose(chosen-1);
+   else if(e.key==="ArrowDown")choose(chosen+1);
+   else rotate(["ArrowRight","d","D"].includes(e.key)?STEP:-STEP);
+  };
+  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);
+  canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);
+  canvas.addEventListener("keydown",key);\n  const selectEvent=(e:Event)=>choose((e as CustomEvent<number>).detail);el.addEventListener("eye:select",selectEvent);
+  const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();paint();};
   const observer=new ResizeObserver(resize);observer.observe(el);resize();
   const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const tick=()=>{if(!calm&&!dragging)rings[1].rotation.z+=.003;renderer.render(scene,camera);frame=requestAnimationFrame(tick);};tick();
-  return()=>{cancelAnimationFrame(frame);observer.disconnect();rings.forEach(r=>r.geometry.dispose());core.geometry.dispose();brass.dispose();blue.dispose();renderer.dispose();canvas.remove();};
+  const animate=()=>{if(dead)return;if(!calm&&!dragging&&!done){iris.rotation.y+=.004;paint();}frameId=requestAnimationFrame(animate);};
+  if(!calm)animate();
+  return()=>{dead=true;cancelAnimationFrame(frameId);observer.disconnect();
+   canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);
+   canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",up);
+   canvas.removeEventListener("keydown",key);el.removeEventListener("eye:select",selectEvent);
+   scene.traverse(obj=>{if(obj instanceof THREE.Mesh)obj.geometry.dispose();});
+   brass.dispose();gold.dispose();blue.dispose();(base.material as THREE.Material).dispose();
+   renderer.dispose();canvas.remove();
+  };
  },[]);
- return <div ref={host} className="rv-eye-astrolabe" onClick={e=>e.stopPropagation()}>{resonance&&<span className="rv-eye-resonance" role="status">Une fréquence inconnue traverse les anneaux…</span>}{failed&&<span>Astrolabe indisponible sur cet appareil.</span>}</div>;
+ return <div ref={host} className="rv-eye-astrolabe" onClick={e=>e.stopPropagation()}>
+  <div className="rv-eye-controls" aria-label="Choisir l’anneau à tourner">
+   {[0,1,2].map(n=><button type="button" key={n} className={n===active?"is-active":""}
+      aria-label={`Choisir l’anneau ${n+1}`} aria-pressed={n===active}
+      onClick={e=>{e.stopPropagation();setActive(n);host.current?.querySelector("canvas")?.focus();
+       host.current?.dispatchEvent(new CustomEvent("eye:select",{detail:n}));}}>{n+1}</button>)}
+  </div>
+  <span className="rv-eye-hint" role="status">{failed?"Astrolabe 3D indisponible sur cet appareil.":hint}</span>
+  {aligned&&<div className="rv-eye-vision" role="status"><strong>La vision sans coupole</strong><span>Des arcades ouvertes sur les étoiles, à la place du grand dôme. Vestige ou souvenir inventé ?</span></div>}
+ </div>;
 }
