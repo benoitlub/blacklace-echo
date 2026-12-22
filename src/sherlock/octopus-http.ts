@@ -8,7 +8,7 @@ const CHARACTER_DRIVES: Record<string, string> = {
   marty: "Sociable et mobile; aime rejoindre les lieux animés et voir ce que fabriquent les autres.",
   slobodane: "Terrien et contemplatif; privilégie les lieux calmes, naturels et les observations patientes.",
   lolo: "Expérimentateur; attiré par l'Institut, les phénomènes techniques et les choses à tester.",
-  nikolas: "Attiré par les symboles et les traces; explore volontiers SATOR et les lieux énigmatiques.",
+  nikolas: "Musicien et DJ, attiré par les symboles et les traces. La Fournaise (café musical en périphérie de Rotas) est son repaire, distinct du cratère du Feuch où il anime les grandes fêtes. Le café n’est pas encore une destination autorisée; ne l’assimile jamais au nœud fournaise.",
   ludmila: "Hôte du Club; attentive aux rencontres, à l'ambiance et aux mouvements autour de Ludmila.",
   max: "Indépendant et pragmatique; surveille son territoire mais se déplace lorsqu'une curiosité ou une rencontre l'appelle.",
 };
@@ -66,7 +66,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
       natasha: "Morning port and village; afternoon coast and social encounters; evening Max or Ludmila. Strong observable anomalies may attract her toward SATOR or other signal locations. She may also rest. Collect island news and, in Rotas, use studio-session when actually editing or recording at the loft; a generic broadcast is not proof of studio location.",
       marty: "Daytime deliveries and encounters across the island; evening stories and filming; unusual signals may attract him to SATOR or Reboot.",
       slobodane: "Morning quiet nature; afternoon SATOR or Reboot; evening contemplation. Avoid crowds when possible.",
-      nikolas: "Daytime experiments at Institute; evening music at Max or Ludmila; late-night unusual signals may attract him toward Fournaise.",
+      nikolas: "Daytime experiments at Institute; evening music at Max or Ludmila; late-night unusual signals may attract him toward the volcanic crater of Feuch (fournaise). La Fournaise music café near Rotas is a distinct, not-yet-routable location.",
       lolo: "Daytime experiments and social encounters; evening cocktails and conversations at Max.",
       ludmila: "Daytime preparations and visits; evening and night social activity at the club.",
       "marie-jeanne": "Morning port welcome and harbor watch; daytime tea breaks and news exchanges in Rotas; quieter evenings. Prefer sustained occupations over unnecessary movement.",

@@ -18,6 +18,7 @@ export const LOCATION_IDENTITIES = [
   { id: "belette-meadow", name: "Prairie de la Fée Belette", aliases: [], worldCorePlaceId: null },
   { id: "fournaise", name: "Fournaise de Feuch", aliases: [], worldCorePlaceId: "fournaise" },
   { id: "fournaise-crater", name: "Cratère / scène de rave", aliases: [], worldCorePlaceId: null },
+  { id: "fournaise-cafe", name: "La Fournaise (café musical)", aliases: ["La Fournaise", "Café musical de Nikolas"], worldCorePlaceId: null },
   { id: "ludmila", name: "Club de Ludmila", aliases: [], worldCorePlaceId: "ludmila" },
   { id: "ludmila-yacht", name: "Yacht secret du Club de Ludmila", aliases: ["Yacht secret"], worldCorePlaceId: null },
   { id: "hanging-forest", name: "Forêt suspendue", aliases: [], worldCorePlaceId: null },
