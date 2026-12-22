@@ -19,6 +19,12 @@ Source de l'inventaire : liste fournie par Benoît le 26 septembre 2026. Les lie
 
 Ces équivalences sont enregistrées dans [location-identities.ts](./location-identities.ts). Elles ne prouvent ni proximité physique ni chemin praticable. Le graphe des routes confirmées reste vide ; le graphe S-001 reste inchangé.
 
+## Précision canonique de Benoît (22 décembre 2026)
+
+- **La Fournaise (café musical)** : lieu distinct, en périphérie de Rotas, dans un secteur apprécié de Nikolas ; mission Metaverse Creator #86. ID proposé `fournaise-cafe` (non activé). Ne pas l'assimiler au noeud `fournaise`.
+- **La Fournaise du Feuch (volcan/cratère)** : le noeud `fournaise` actuel reste le volcan ; les grandes fêtes du cratère sont distinctes du café et Nikolas officie comme DJ lorsqu'il s'y trouve réellement et que Sherlock confirme l'activité.
+- Le café ne devient une destination de Sherlock qu'après emplacement, accès et retour à pied vérifiés ; pas de présence, de marqueur public ni d'événement fictif dans un lieu non livré.
+
 ## Inventaire à vérifier
 
 Statuts : **lore** = mention documentaire vérifiée ou apport explicite de Benoît ; **3D** = non auditée ; **interaction** = non auditée. « Non auditée » ne signifie pas « absente ». Les sous-zones ne sont pas des destinations distinctes par défaut.
@@ -35,7 +41,8 @@ Statuts : **lore** = mention documentaire vérifiée ou apport explicite de Beno
 | feuch-cave | Grotte du Feuch | Feuch | Benoît | oui | non auditée | non auditée |
 | belette-waterfall | Cascade de la Fée Belette = Cascade Reboot | Fée Belette | Benoît | oui | non auditée | non auditée |
 | belette-meadow | Prairie de la Fée Belette | Fée Belette | Benoît | oui | non auditée | non auditée |
-| fournaise | Fournaise de Feuch | Feuch, rave | Benoît ; Lieux | oui | non auditée | non auditée |
+| fournaise | Fournaise de Feuch (volcan) | Feuch, grandes fêtes, Nikolas DJ | Benoît ; Lieux ; précision 22/12 | oui | non auditée | non auditée |
+| fournaise-cafe | La Fournaise (café musical) | Nikolas, soirées musicales, périphérie de Rotas | Benoît 22/12 ; mission #86 | oui | non livré | non livré |
 | fournaise-crater | Cratère / scène de rave | sous-zone Fournaise | Benoît ; Lieux | oui | non auditée | non auditée |
 | ludmila-club | Club de Ludmila | Ludmila, expériences perceptives | Benoît ; Lieux | oui | non auditée | non auditée |
 | ludmila-secret | Yacht secret du Club de Ludmila | Ludmila | Benoît | oui (correction confirmée) | non auditée | non auditée |
@@ -55,7 +62,7 @@ Port de Porsa Rotas, village de Rotas, boutique Pro.Hibited, disquaire, auberge 
 
 `id`, `displayName`, `aliases`, `parentId?`, `characterIds`, `sourceUrls`, `loreStatus`, `sceneStatus`, `interactionStatus`, `unitySceneRef?`, `assetRefs[]`, `worldCorePlaceId?`, `reviewNotes[]`.
 
-Ne pas injecter les 21 entrées dans `PlaceId` par simple extension : le graphe S-001 ne possède que neuf nœuds de simulation abstraits. Les quatre équivalences ci-dessus sont validées ; valider séparément les chemins. Ne pas rendre publics les secrets narratifs via le bundle client. Les statuts de paiement, d'accès premium et de NFT restent non vérifiés.
+Ne pas injecter les entrées dans `PlaceId` par simple extension : le graphe S-001 ne possède que neuf nœuds de simulation abstraits. Les quatre équivalences ci-dessus sont validées ; valider séparément les chemins. Ne pas rendre publics les secrets narratifs via le bundle client. Les statuts de paiement, d'accès premium et de NFT restent non vérifiés.
 
 ## Prochaine vérification technique
 
