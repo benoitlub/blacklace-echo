@@ -42,7 +42,8 @@ export default function EyeAstrolabe({onReveal,revealed=false}:Props){
   const light=new THREE.DirectionalLight(0xfff1d0,2.4);light.position.set(-2,3,5);scene.add(light);
   const angles=START.map(n=>revealed?0:n*STEP);
   const normalized=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
-  let chosen=0,dragging=false,prevX=0,frameId=0,done=revealed,dead=false;\n  if(revealed)iris.material=gold;
+  let chosen=0,dragging=false,prevX=0,frameId=0,done=revealed,dead=false;
+  if(revealed)iris.material=gold;
   const canvas=renderer.domElement;
   canvas.tabIndex=0;
   canvas.setAttribute("role","img");
@@ -75,7 +76,8 @@ export default function EyeAstrolabe({onReveal,revealed=false}:Props){
   };
   canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);
   canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);
-  canvas.addEventListener("keydown",key);\n  const selectEvent=(e:Event)=>choose((e as CustomEvent<number>).detail);el.addEventListener("eye:select",selectEvent);
+  canvas.addEventListener("keydown",key);
+  const selectEvent=(e:Event)=>choose((e as CustomEvent<number>).detail);el.addEventListener("eye:select",selectEvent);
   const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();paint();};
   const observer=new ResizeObserver(resize);observer.observe(el);resize();
   const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
