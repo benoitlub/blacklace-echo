@@ -41,12 +41,16 @@ try {
         else await tablet.click({noWaitAfter:true});
       }
       await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
-      await page.getByRole('button', { name: label, exact: true }).click({noWaitAfter:true});
+      const choice=page.getByRole('button', { name: label, exact: true });
+      await choice.waitFor({state:'visible'});
+      if(width>=1200)await choice.press('Enter');
+      else await choice.click({noWaitAfter:true});
       const drink=page.getByRole('button', { name: '🍸 Boire' });
       await drink.waitFor({state:'visible'});
       // This action updates React state, not the URL. Assert the real effect below
       // rather than waiting on an unrelated media/navigation event.
-      await drink.click({noWaitAfter:true});
+      if(width>=1200)await drink.press('Enter');
+      else await drink.click({noWaitAfter:true});
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
       await motif.waitFor();
