@@ -65,6 +65,21 @@ try {
     }
   }
   assert.equal(await section.locator(hour===23?'#nightChoices button':'#choices button').count()>0,true);
+  const seaLink=section.getByRole('link',{name:'Vue sur mer',exact:true});
+  await seaLink.waitFor({state:'visible'});
+  assert.ok((await seaLink.boundingBox()).height>=44,'accessible touch target');
+  await seaLink.tap();
+  const bay=page.locator('#baie:not([hidden])');await bay.waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).hash,'#baie');
+  assert.equal(await bay.getAttribute('data-bay-phase'),hour===23?'night':'day');
+  assert.equal(await bay.locator('#flight').isVisible(),hour!==23);
+  assert.equal(await bay.locator('#observe').isVisible(),hour!==23);
+  assert.match(await bay.locator('#panorama').evaluate(e=>getComputedStyle(e).backgroundImage),hour===23?/nuit\\.webp/:/baie\\.png/);
+  await page.screenshot({path:'artifacts/birdy-bay-'+name+'-sea-stop.png'});
+  await bay.getByRole('link',{name:'Retrouver Birdy'}).tap();
+  await section.waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).hash,'#'+id);
+  assert.ok(await section.getByRole('link',{name:'Vue sur mer',exact:true}).isVisible());
   assert.deepEqual(errors,[]);
   console.log('PASS Birdy views',name);
   await cx.close();

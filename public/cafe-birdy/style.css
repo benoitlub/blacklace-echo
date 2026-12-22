@@ -404,3 +404,8 @@ html[data-island-embedded=true] #world > header {
  #eveningPose{transform:translateX(-50%)}
 }
 @media(prefers-reduced-motion:reduce) and (orientation:portrait){#terrasse #tablePhoto{transform:translateX(-61.5%)}}
+
+/* Encore une halte, pas un écran de navigation : accès discret depuis les deux tables. */
+#conversation .speaker .sea-link,.nightTalk .nightActions .sea-link{min-height:44px;border:1px solid #e8c9877d;background:#153b31b8;padding:4px 10px;color:var(--gold);font-size:.77rem}
+#baie[data-bay-phase=night] #panorama{background-image:url(nuit.webp);left:50%;transform:translate(-50%,-32%)}
+#baie #bay-return{min-height:44px}
