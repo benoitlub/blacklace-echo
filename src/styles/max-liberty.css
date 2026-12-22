@@ -197,3 +197,15 @@
 .max-beach-radio-panel iframe { display: block; border: 0; border-radius: 12px; height: clamp(126px, 36svh, 352px); }
 .max-beach-radio-panel :focus-visible, .max-beach-radio-control:focus-visible, .max-beach-radio-power:focus-visible { outline: 2px solid #fff4d7; outline-offset: 3px; }
 .max-beach-radio-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* Only the current resident has a small portrait in the existing dialogue row. */
+.max-visit .bl-inline-portrait {flex:none;width:36px;height:36px;object-fit:cover;object-position:center 25%;border-radius:50%;border:1px solid #e8c68a88}
+.max-visit .max-clip-options {display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.max-visit .max-clip-options button {min-height:44px;background:#10282bda;color:#ffe9b7;border:1px solid #d5be8d88;border-radius:8px;padding:4px 10px}
+.max-clip-stage {position:absolute;inset:0;z-index:25;display:grid;place-items:center;background:rgba(7,18,24,.82);touch-action:auto}
+.max-encounter-clip {width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;display:block}
+.max-clip-close {position:absolute;right:12px;top:12px;min-width:44px;min-height:44px;color:#ffe9b7;background:#10282beb;border:1px solid #e8c68a88;border-radius:50%;font:26px system-ui}
+@media (orientation:landscape) and (max-height:520px) {
+  .max-visit .bl-inline-conversation:has(.bl-inline-actions) {grid-template-columns: minmax(0,1fr)}
+  .max-visit .bl-inline-conversation:has(.bl-inline-actions) .bl-inline-actions {width:100%;flex-wrap:wrap}
+}

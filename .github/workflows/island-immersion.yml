@@ -67,6 +67,8 @@ on:
       - 'scripts/rotas-boutique-smoke.mjs'
       - 'scripts/resident-encounters-smoke.mjs'
       - 'scripts/dialogue-dock-smoke.mjs'
+      - 'scripts/max-sherlock-clips-smoke.mjs'
+      - 'src/components/world/SceneDialogue.tsx'
       - 'public/sherlock-caption.css'
       - 'public/slobodane-refuge.js'
       - 'src/components/world/VisitorDialogue.tsx'
@@ -106,6 +108,7 @@ jobs:
           node scripts/coastal-detours-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
+          node scripts/max-sherlock-clips-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
