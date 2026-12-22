@@ -1,13 +1,13 @@
-import {createPainter,projectScenePoint,clamp} from '../balade/paysage.js?v=petit-port-marche-2';
-import {startSound,step} from '../balade/son.js?v=marche-continue-1';
+import {createPainter,projectScenePoint,clamp} from '../balade/paysage.js?v=petit-port-marche-3';
+import {startSound,step} from '../balade/son.js?v=port-level-1';
 
 // Each stopping point is a position on one of the published photographs. The
 // same coastal camera moves between positions before changing photograph.
 const photographs={
- sortie:{keys:[[765,535],[765,520],[768,500],[770,480],[775,455]],z:1.0,water:[[.24,.58],[.28,.58],[.28,.63],[.24,.63]]},
- quai:{keys:[[765,505],[770,500],[780,495],[790,485],[800,475]],z:.8,water:[[.34,.64],[.43,.64],[.45,.69],[.34,.70]]},
- terrasse:{keys:[[760,490],[765,490],[770,485],[775,480],[780,475]],z:.7,water:[[.02,.55],[.11,.55],[.11,.62],[.02,.62]]},
- retour:{keys:[[765,505],[760,500],[755,495],[750,490],[745,485]],z:.7,water:[[.79,.71],[.94,.71],[.94,.76],[.79,.76]]}
+ sortie:{keys:[[765,548],[775,527],[798,492],[826,450],[858,405]],z:2.4,water:[[.24,.58],[.28,.58],[.28,.63],[.24,.63]]},
+ quai:{keys:[[765,521],[789,502],[827,485],[871,455],[899,421]],z:2.25,water:[[.34,.64],[.43,.64],[.45,.69],[.34,.70]]},
+ terrasse:{keys:[[760,506],[769,484],[792,467],[809,441],[820,419]],z:2.1,water:[[.02,.55],[.11,.55],[.11,.62],[.02,.62]]},
+ retour:{keys:[[765,530],[748,508],[724,480],[700,447],[677,417]],z:2.2,water:[[.79,.71],[.94,.71],[.94,.76],[.79,.76]]}
 };
 // Coordinates are in the photographed scene; projectScenePoint keeps markers
 // on the same paving stones while the shared coastal camera moves or turns.
@@ -20,6 +20,13 @@ const places={
  terrasse:{title:'Sous les arcades',art:'terrasse',f:0,links:[['abords','Revenir au quai',.65,.69],['retour','Continuer vers les lanternes',.72,.59]]},
  retour:{title:'Le chemin du retour',art:'retour',f:0,links:[['quai','Rejoindre le quai',.53,.61],['approche','Remonter vers Rotas',.46,.53],['lanternes','Revenir vers les lanternes',.60,.68]]}
 };
+// Aim for the far end of the photographed section before changing images.
+const passageEnd={
+ 'sortie:rotas':.29,'approche:quai':.98,'quai:approche':.30,'quai:retour':.39,
+ 'quai:loft':.28,'abords:terrasse':.79,'terrasse:abords':.29,'terrasse:retour':.36,
+ 'retour:quai':.34,'retour:approche':.30,'retour:lanternes':.38
+};
+const STEP_RATE=1.68,STEP_LEVEL=.62,FULL_PATH_MS=7100;
 const exits={rotas:'../map?place=rotas&room=cote',lanternes:'../coastal-walk/index.html#lantern-path',loft:'../loft-natasha/'};
 const params=new URLSearchParams(location.search),requested=params.get('phase');
 const readPlace=(query=new URLSearchParams(location.search))=>Object.hasOwn(places,query.get('scene'))?query.get('scene'):'sortie';
@@ -74,7 +81,19 @@ function project(){
 function draw(now,dt){state.panX=panX;state.panY=panY;cam=paint(scene,state,now/1000,dt);project()}
 function loop(now){
  frame=0;const dt=last?Math.min((now-last)/1000,.1):0;last=now;
- if(walk){const t=clamp((now-walk.start)/walk.duration);const smooth=t*t*(3-2*t);state.f=walk.from+(walk.to-walk.from)*smooth;panX=walk.panX*(1-smooth)+walk.lookX;panY=walk.panY*(1-smooth)+walk.lookY;state.phase=t*walk.duration/1000*Math.PI*1.68;state.motion=Math.sin(Math.PI*t);if(walk.audible&&state.phase>.49+steps*Math.PI){step();steps++}
+ if(walk){
+  const t=clamp((now-walk.start)/walk.duration);
+  const smooth=t*t*(3-2*t);
+  // Like the sentier, keep most of the projected travel close to a steady pace.
+  // Time the footsteps by actual progress, not the time spent easing at a stop.
+  const progress=t*.78+smooth*.22;
+  state.f=walk.from+(walk.to-walk.from)*progress;
+  panX=walk.panX*(1-smooth)+walk.lookX;panY=walk.panY*(1-smooth)+walk.lookY;
+  state.phase=progress*walk.duration/1000*Math.PI*STEP_RATE;
+  state.motion=clamp(Math.min(t,1-t)*9);
+  if(walk.audible&&state.phase>.49+steps*Math.PI){
+   step(STEP_LEVEL);steps=1+Math.floor((state.phase-.49)/Math.PI);
+  }
   if(t===1){const finished=walk;walk=null;state.motion=0;draw(now,dt);finish(finished.target);return}
  }
  draw(now,dt);if(walk||!reduced.matches)frame=requestAnimationFrame(loop);
@@ -82,11 +101,13 @@ function loop(now){
 function resume(){if(scene&&!frame&&!document.hidden){last=0;frame=requestAnimationFrame(loop)}}
 async function finish(target,fromHistory=false){
  if(exits[target]){location.href=exits[target];return}
- const token=++revision,old=scene,next=places[target];
+ const token=++revision,old=scene,next=places[target],crossing=old?.id!=='petit-port-'+next.art;
+ // Capture the last painted frame before yielding; the WebGL buffer can clear on the next composite.
+ if(old&&crossing&&!fromHistory&&!reduced.matches)snapshotFrame();
  try{
   const loaded=await load(next.art);if(token!==revision)return;
-  if(old!==loaded)snapshotFrame();id=target;scene=loaded;state.f=next.f;state.phase=0;panX=panY=0;fallback.src=loaded.image.src;fallback.alt=next.title;title.textContent=next.title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();if(!fromHistory)setURL(id);draw(performance.now(),0);if(old!==loaded)fadeFrame();resume();
- }catch{stage.dataset.walk='idle';status.textContent='Le décor suivant ne se charge pas. Réessayez.';showMarkers();resume()}
+  id=target;scene=loaded;state.f=next.f;state.phase=0;if(crossing||fromHistory)panX=panY=0;fallback.src=loaded.image.src;fallback.alt=next.title;title.textContent=next.title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();if(!fromHistory)setURL(id);draw(performance.now(),0);if(crossing)fadeFrame();resume();
+ }catch{fadeFrame();stage.dataset.walk='idle';status.textContent='Le décor suivant ne se charge pas. Réessayez.';showMarkers();resume()}
 }
 function go(target){
  if(walk||stage.dataset.walk!=='idle')return;
@@ -95,10 +116,10 @@ function go(target){
  if(audible&&!reduced.matches)startSound(true);
  steps=0;markers.replaceChildren();stage.dataset.walk='walking';
  const destination=places[target],same=destination&&destination.art===places[id].art;
- const retreat=target==='approche'||target==='descente'||target==='sortie'||target==='rotas';
- const end=same?destination.f:(retreat&&state.f>=.2?state.f-.20:clamp(state.f+.20));
+ const end=same?destination.f:passageEnd[id+':'+target];
+ if(destination&&!same)void load(destination.art).catch(()=>{});
  if(reduced.matches){state.f=end;draw(performance.now(),0);finish(target);return}
- walk={target,audible,from:state.f,to:end,panX,panY,lookX:0,lookY:0,start:performance.now(),duration:2300};resume();
+ walk={target,audible,from:state.f,to:end,panX,panY,lookX:0,lookY:0,start:performance.now(),duration:Math.max(1450,Math.abs(end-state.f)*FULL_PATH_MS)};resume();
 }
 let suppressClick=false;
 stage.addEventListener('pointerdown',e=>{

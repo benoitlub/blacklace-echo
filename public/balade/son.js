@@ -57,8 +57,9 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)engine.suspend().catch(()=>{})
  else if(enabled)startSound()
 })
-export function step(){
- if(engine&&audible())play('pas'+(sequence++%4),.52+Math.random()*.15,.91+Math.random()*.19)
+// The route may lower its own footsteps without changing the shared sound bus.
+export function step(level=1){
+ if(engine&&audible())play('pas'+(sequence++%4),(.52+Math.random()*.15)*Math.max(0,Math.min(1,level)),.91+Math.random()*.19)
 }
 export function environment(i,s,f,dt){
  if(!engine||!audible())return
