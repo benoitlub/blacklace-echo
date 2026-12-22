@@ -5,6 +5,7 @@ import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
 import { createIslandSession, resolveIslandScene } from './island-session.js?v=birdy-institut-baie-1';
 
+import { count, installSettings } from './anonymous-traffic.js?v=visitor-counts-v1';
 import { installFaceParallax } from './face-parallax.js';
 
 const frame = document.querySelector('#scene');
@@ -14,6 +15,7 @@ const full = document.querySelector('#full');
 const status = document.querySelector('#status');
 const resume = document.querySelector('#resume-external');
 let entered = false;
+installSettings(document, window, () => { if (entered) count("island/entry"); });
 const faceButton=document.createElement('button');
 faceButton.hidden=true;
 let portPhaseObserver;
@@ -87,6 +89,7 @@ frame.addEventListener('load', () => {
   const syncCameraButton = () => {
     const hash=frame.contentWindow.location.hash;
     document.documentElement.toggleAttribute('data-birdy-table',atCafe && ['#terrasse','#soiree'].includes(hash));
+    document.documentElement.toggleAttribute('data-observatory',url.pathname===new URL('coastal-walk/',base).pathname && hash==='#observatory');
     faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(hash)) || Boolean(port && port.dataset.phase !== 'explore');
   };
   syncCameraButton();
@@ -121,11 +124,11 @@ frame.addEventListener('load', () => {
     if (resolveIslandScene(next.href, base)) { event.preventDefault(); navigate(next.href); }
   }, true);
   const child = frame.contentWindow;
-  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); if(atCafe)syncCameraButton();});
-  child.addEventListener('popstate', () => remember(new URL(child.location.href)));
+  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); syncCameraButton();});
+  child.addEventListener('popstate', () => {remember(new URL(child.location.href));syncCameraButton();});
   for (const method of ['pushState', 'replaceState']) {
     const original = child.history[method].bind(child.history);
-    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); };
+    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); syncCameraButton(); };
   }
 });
 window.addEventListener('popstate', fromAddress);
@@ -145,6 +148,9 @@ document.addEventListener('fullscreenchange', () => {
 function enterIsland() {
   if (entered) return;
   entered = true;
+  count("island/entry");
+  document.documentElement.setAttribute("data-visitor-entered", "");
+  document.querySelector("#bl-anon-settings").open = false;
   document.querySelector('#enter').hidden = true;
   if (!document.fullscreenElement) void toggleFullscreen();
   void session.start().catch(() => report('Touchez le bouton musical pour reprendre le son.'));

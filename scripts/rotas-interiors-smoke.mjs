@@ -1,0 +1,84 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+
+const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined,
+  args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const openBag = async (bagPage) => {
+  await bagPage.locator('#island-bag').tap();
+  await bagPage.getByRole('button',{name:'Manger · Mycélium test'}).tap();
+};
+try {
+  for (const [phase, width, height, embedded] of [['day',393,851,false],['night',851,393,true]]) {
+    const context = await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+    await context.addInitScript(hour => {
+      const current = new Date();
+      current.setHours(hour,0,0,0);
+      Date.prototype.getHours = () => hour;
+      const key = 'blacklace.finds.v1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({smoke:{name:'Mycélium test',kind:'mushroom',scene:'test'}}));
+    }, phase === 'night' ? 22 : 14);
+    await context.route('**/api/aloisia/ambience', r => r.fulfill({json:{phase:'phase-feuch',night:phase === 'night'}}));
+    await context.route('**/api/sherlock/public-feed', r => r.fulfill({json:{entries:[],residents:[]}}));
+    const page = await context.newPage();
+    await page.goto(embedded ? base+'island/#map%3Fplace%3Drotas' : base+'map?place=rotas');
+    const scene = embedded ? page.frameLocator('#scene') : page;
+    if (embedded) { await scene.locator('.rotas-visit').waitFor(); await page.locator('#enter').tap(); }
+    const find = name => scene.getByRole('button',{name,exact:true});
+    const verify = async name => {
+      const view = scene.locator(`.rotas-visit[data-scene="${name}"]`);
+      const master = view.locator('img.rv-scene:not([alt=""])');
+      await master.evaluate(img => img.decode());
+      assert.ok((await master.getAttribute('src')).endsWith(`/${name}${phase === 'night' ? '-night':''}.webp`));
+      return master;
+    };
+    await find('Entrer dans la Maison de l’Œil').tap();
+    const eye = await verify('eye-interior');
+    // Puzzle and fragment are independent. Tap ring selectors and accessible rotation controls.
+    await find('Orienter l’astrolabe').press('Enter');
+    assert.equal(await scene.getByText('La vision sans coupole',{exact:true}).count(),0);
+    for (const [ring,dir,count] of [[1,'gauche',2],[2,'droite',3],[3,'gauche',4]]) {
+      await find('Choisir l’anneau '+ring).tap();for(let i=0;i<count;i++)await find('Tourner à '+dir).tap();
+    }
+    await scene.getByText('La vision sans coupole',{exact:true}).waitFor();
+    await find('Fermer le détail').tap();
+    await find('Orienter l’astrolabe').press('Enter');
+    await scene.getByText('La vision sans coupole',{exact:true}).waitFor();
+    await find('Fermer le détail').tap();
+    await openBag(page);
+    const getFilter = img => getComputedStyle(img).filter;
+    await eye.evaluate(async img => {for(let n=0;n<80&&!getComputedStyle(img).filter.includes('blacklace-liquid-1');n++) await new Promise(r=>setTimeout(r,50));});
+    assert.match(await eye.evaluate(getFilter), /blacklace-liquid-1/);
+    await find('Examiner le fragment sous les rouleaux').tap();
+    await find('Tourner le fragment').tap();
+    await find('Tourner le fragment').tap();
+    await find('Tourner le fragment').tap();
+    await find('Consigner l’indice').tap();
+    await find('Fermer le détail').tap();
+    await scene.locator('.rv-viewport').press('ArrowRight');
+    await scene.locator('.rv-viewport').press('ArrowRight');
+    await find('Déplier le feuillet des archives').tap();
+    assert.match(await scene.getByRole('link',{name:/Découvrir les séances/}).getAttribute('href'),/#seances$/);
+    await find('Fermer le détail').tap();
+    await find('Retour à la place').press('Enter');
+    await find('Salon de thé').press('Enter');
+    await find('Entrer dans le salon de thé').press('Enter');
+    const tea = await verify('tea-interior');
+    assert.match(await tea.evaluate(getFilter), /blacklace-liquid-1/);
+    const viewport = scene.locator('.rv-viewport');
+    await viewport.press('Home');
+    for(let i=0;i<4;i++) await viewport.press('ArrowLeft');
+    await find('Soulever le coin du papier').tap();
+    assert.match(await scene.getByRole('link',{name:/Trouver la boutique/}).getAttribute('href'),/\/feuch-rolls\/$/);
+    await find('Fermer le détail').tap();
+    await find('Examiner la théière de cuivre').tap();
+    await find('Tourner la théière').tap();
+    await find('Tourner la théière').tap();
+    await scene.getByText('une voile traverse une baie', {exact:false}).waitFor();
+    await find('Fermer le détail').tap();
+    await find('Retour aux terrasses').press('Enter');
+    await scene.locator('.rotas-visit[data-scene="tea"]').waitFor();
+    console.log(`PASS ${phase}: décor, fragment, flyers, théière, retour; ${embedded?'effet partagé':'effet direct'}`);
+    await context.close();
+  }
+} finally { await browser.close(); }

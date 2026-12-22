@@ -35,7 +35,7 @@ export function describeWorldEntry(entry: PublicWorldEntry): { name: string; tex
   };
   const places: Record<string, string> = {
     port: "Port Porsa Rotas", rotas: "Rotas", max: "Max Liberty", ludmila: "Club Ludmila",
-    sator: "SATOR", institute: "Feuch Institute", fournaise: "Fournaise", reboot: "Cascade Reboot",
+    sator: "SATOR", institute: "Feuch Institute", fournaise: "Cratère du Feuch", reboot: "Cascade Reboot",
     observatoire: "Observatoire",
   };
   if (entry.kind === "met") {
@@ -61,4 +61,29 @@ export function parsePublicSignals(payload: unknown): PublicWorldSignal[] {
       (s.source === undefined || typeof s.source === "string") &&
       (s.mood === undefined || typeof s.mood === "string");
   });
+}
+
+
+/** Precise scene labels only where the authoritative public resident projection
+ * confirms both occupation and availability. Keep map pin at the existing coarse
+ * world anchor until real coordinates are confirmed. Never infer a scene. */
+export function confirmedResidentScenes(payload: unknown): Record<string,{place:string;label:string;cycle:number}> {
+  if(!payload||typeof payload!=="object")return {};
+  const data=payload as {residents?:unknown;world?:{cycle?:unknown}};
+  const cycle=data.world?.cycle;
+  if(typeof cycle!=="number"||!Number.isSafeInteger(cycle)||cycle<1||!Array.isArray(data.residents))return {};
+  const scenes:Record<string,{place:string;label:string;cycle:number}>=Object.create(null);
+  const seen=new Set<string>(),duplicates=new Set<string>();
+  for(const raw of data.residents){
+    if(!raw||typeof raw!=="object")continue;
+    const r=raw as Record<string,unknown>;
+    if(typeof r.id!=="string")continue;
+    if(seen.has(r.id)){duplicates.add(r.id);continue;}
+    seen.add(r.id);
+    if(r.available!==true)continue;
+    if(r.id==="natasha"&&r.place==="rotas"&&r.scene==="natasha-loft"&&r.occupation==="studio-session")scenes[r.id]={place:"rotas",label:"Loft de Natasha",cycle};
+    if(r.id==="marie-jeanne"&&r.place==="port"&&r.scene==="marie-jeanne-booth"&&r.occupation==="welcome")scenes[r.id]={place:"port",label:"Guérite de Marie-Jeanne",cycle};
+  }
+  for(const id of duplicates)delete scenes[id];
+  return scenes;
 }

@@ -7,12 +7,15 @@ import { createOctopusHttpExecutor } from "./octopus-http";
 import { loadDialogues, appendDialogue } from "./dialogue-persistence";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
-import { decideAloisiaAmbience } from "./aloisia-decision";
+import { refreshIntervention } from "./aloisia-interventions";
 import { visitorDialogue } from "./visitor-dialogue";
+import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentProjection } from "./resident-projection";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
+  VISITOR_COUNTS_ENABLED?: string;
+  VISITOR_COUNTS_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
   SHERLOCK_API_TOKEN?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
@@ -43,6 +46,9 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 export default {
   async fetch(request: Request, env: SherlockBindings): Promise<Response> {
     const url = new URL(request.url);
+    if (isVisitorCount(url.pathname)) {
+      return collectVisitorCount(request, env.SHERLOCK_DB, env.VISITOR_COUNTS_ENABLED === "true", env.VISITOR_COUNTS_LIMIT);
+    }
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "sherlock", status: env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? "configured" : "unavailable" },
         env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? 200 : 503);
@@ -70,15 +76,8 @@ export default {
       try {
         const session = await loadSession(env.SHERLOCK_DB, env.SHERLOCK_PUBLIC_SESSION_ID);
         if (!session) return json({ error: "World session unavailable" }, 503);
-        const decision = decideAloisiaAmbience(session.state);
-        const presets: Record<string, [number, number]> = {
-          "phase-signal": [0,0], "phase-feuch": [0,1],
-          "phase-reboot": [1,1], "phase-sator": [1,0],
-        };
-        const [night, unstable] = presets[decision.phase];
-        await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
-          .bind(decision.phase,night,unstable,decision.source).run();
-        return json({ ...decision, night: Boolean(night), unstable: Boolean(unstable) });
+        const decision = await refreshIntervention(env.SHERLOCK_DB, session.state, env.OCTOPUS?.fetch.bind(env.OCTOPUS) as typeof fetch | undefined, true);
+        return json({ decision, status: decision ? "saved" : "unchanged" });
       } catch { return json({ error: "Aloisia decision unavailable" }, 503); }
     }
     // Public, shared ambience state; D1 is the sole source of truth.
@@ -96,9 +95,9 @@ export default {
       if (!env.SHERLOCK_DB) return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
       if (request.method === "GET") {
         try {
-          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,updated_at FROM aloisia_ambience WHERE singleton=1").first();
+          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,zone,world_cycle,updated_at FROM aloisia_ambience WHERE singleton=1").first();
           if (!record) return new Response(JSON.stringify({ error: "Ambience uninitialized" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
-          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, scope: record.world_cycle == null ? "global" : "local", zone: record.zone ?? null, worldCycle: record.world_cycle ?? null, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
         } catch { return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } }); }
       }
       if (request.method === "PUT") {
@@ -112,9 +111,9 @@ export default {
             "phase-sator": { night: 1, unstable: 0 },
           };
           if (typeof input.phase !== "string" || !Object.prototype.hasOwnProperty.call(presets, input.phase) ||
-              typeof input.source !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.source)) return json({ error: "Invalid ambience command" }, 400);
+              typeof input.source !== "string" || ["aloisia-qwen","aloisia-world-signals"].includes(input.source) || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.source)) return json({ error: "Invalid ambience command" }, 400);
           const preset = presets[input.phase];
-          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
+          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,zone=NULL,world_cycle=NULL,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
             .bind(input.phase,preset.night,preset.unstable,input.source).run();
           return new Response(JSON.stringify({ phase: input.phase, ...{ night: Boolean(preset.night), unstable: Boolean(preset.unstable) } }), { headers: { "content-type": "application/json", ...cors } });
         } catch { return json({ error: "Ambience update failed" }, 503); }
@@ -244,6 +243,15 @@ export default {
         const actors = Object.keys(session.state.characters).sort();
         const actorId = actors[session.state.cycle % actors.length];
         const result = await commitOctopusCycle(db, sessionId, actorId, executor);
+        // A genuine cycle in the public island is the sole automatic trigger.
+        // An unavailable ambience service must never turn a committed cycle into a retry.
+        let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";
+        if (sessionId === env.SHERLOCK_PUBLIC_SESSION_ID) {
+          try {
+            const intervention = await refreshIntervention(db, result.state, env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch);
+            aloisiaStatus = intervention ? "saved" : "unchanged";
+          } catch { aloisiaStatus = "unavailable"; }
+        }
         // A completed world cycle is never rolled back because dialogue generation failed.
         // Generate at most one canonical dialogue per verified encounter; D1 primary key
         // also prevents duplicate commits under concurrent requests.
@@ -265,7 +273,7 @@ export default {
             }
           }
         } catch { dialogueStatus = "unavailable"; }
-        return json({ ...result, dialogueStatus });
+        return json({ ...result, dialogueStatus, aloisiaStatus });
       } catch (error) {
         const message = errorMessage(error);
         const status = message === "Session not found" ? 404 : /Stale cycle|UNIQUE constraint/i.test(message) ? 409 : 502;
