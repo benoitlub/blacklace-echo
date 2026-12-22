@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "scene": "celestial-plateau",
+  "phase": "night",
+  "width": 1672,
+  "height": 941,
+  "maxShiftPixels": 6,
+  "files": [
+    {
+      "file": "01-layer.webp",
+      "sha256": "e69d6fd94d73a662bdd8c98159786aff5b6c46cc65fdb4c3bcfd6d4addac92cb"
+    },
+    {
+      "file": "02-layer.webp",
+      "sha256": "ca6791e14df6a6a4a2a077f460db71482cfab78f774f080208e7588eab068148"
+    },
+    {
+      "file": "03-layer.webp",
+      "sha256": "240c4ea745ddca07445793e34aab119cec41f2df6a813e17e31f520809b9d92f"
+    },
+    {
+      "file": "04-layer.webp",
+      "sha256": "e3f2bdac3baf555929fb94992c1f5743031cc92634ef87935630d19aff39a005"
+    },
+    {
+      "file": "05-layer.webp",
+      "sha256": "1f789d706a95118357299d42f3f52f77a7ca0920d0eee808d4e3232fda6c7900"
+    }
+  ]
+}
