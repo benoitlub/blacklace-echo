@@ -9,10 +9,13 @@ import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
 import { decideAloisiaAmbience } from "./aloisia-decision";
 import { visitorDialogue } from "./visitor-dialogue";
+import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentProjection } from "./resident-projection";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
+  VISITOR_COUNTS_ENABLED?: string;
+  VISITOR_COUNTS_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
   SHERLOCK_API_TOKEN?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
@@ -43,6 +46,9 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 export default {
   async fetch(request: Request, env: SherlockBindings): Promise<Response> {
     const url = new URL(request.url);
+    if (isVisitorCount(url.pathname)) {
+      return collectVisitorCount(request, env.SHERLOCK_DB, env.VISITOR_COUNTS_ENABLED === "true", env.VISITOR_COUNTS_LIMIT);
+    }
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "sherlock", status: env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? "configured" : "unavailable" },
         env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? 200 : 503);
