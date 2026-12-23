@@ -59,6 +59,7 @@ async function test(width,height,reducedMotion='no-preference'){
   assert.equal(await page.locator('#pause-walk').isHidden(),true);
   await page.locator('#forward').tap();
   await page.waitForURL('**/#interieur');
+  await page.locator('body[data-loft-stage=interieur]').waitFor();
   await verifyChristmas(page);
   await page.locator('#figure[src$="lit-ses-notes.png"]').waitFor();
   await page.locator('[data-loft-topic=news]').tap();
