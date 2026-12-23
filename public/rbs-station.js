@@ -35,13 +35,17 @@ export function mountRbsStation(host,{site,night=false,x=.5,y=.7,height=.23,cove
  const large=doc.createElement('img');large.alt='Borne originale de résonance Fée Belette RBS';large.draggable=false;
  const actions=doc.createElement('div');actions.className='actions';
  const open=doc.createElement('a');open.href=link;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Commencer le Sable sonore ↗';
- const close=doc.createElement('button');close.type='button';close.textContent='Retour au décor';close.addEventListener('click',()=>dialog.close());
+ const close=doc.createElement('button');close.type='button';close.textContent='Retour au décor';
+ function clearInteraction(){host.removeAttribute('data-interacting');button.setAttribute('aria-expanded','false');if(button.isConnected)button.focus()}
+ function closeStation(){if(dialog.open)dialog.close();clearInteraction()}
+ close.addEventListener('click',closeStation);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();closeStation()});
  actions.append(open,close);dialog.append(title,large,actions);doc.body.append(dialog);host.append(button);
  function setPhase(n){phase=Boolean(n);host.dataset.phase=phase?'night':'day';picture.src=source(site,phase);if(dialog.open)large.src=picture.src;}
  setPhase(night);
  button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('pointerup',e=>e.stopPropagation());
  button.addEventListener('click',e=>{e.stopPropagation();if(dialog.open)return;large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()});
- dialog.addEventListener('close',()=>{host.removeAttribute('data-interacting');button.setAttribute('aria-expanded','false');if(button.isConnected)button.focus()});
+ dialog.addEventListener('close',()=>{if(!dialog.open)clearInteraction()});
  let observer;
  if(cover){host.dataset.cover=site;const scene=host.parentElement;const [iw,ih,overscan]=cover;const update=()=>{const {clientWidth:w,clientHeight:h}=scene;if(!w||!h)return;const scale=Math.max(w/iw,h/ih)*overscan;host.style.left=((w-iw*scale)/2+iw*scale*x)+'px';host.style.top=((h-ih*scale)/2+ih*scale*y)+'px';host.style.setProperty('--rbs-height',ih*scale*height+'px')};observer=new ResizeObserver(update);observer.observe(scene);update()}
  return {setPhase,destroy:()=>{observer?.disconnect();dialog.remove();host.removeAttribute('data-interacting');button.remove();}};
