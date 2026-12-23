@@ -170,7 +170,8 @@ try {
     await host.locator('#stage[data-scene="sator"]').waitFor();
     await host.locator('#signature').click();
     await host.locator('#port[data-phase="explore"]').waitFor();
-    await host.locator('.film-walk').click();
+    assert.equal(await host.locator('.film-walk').count(),0,'no cinematic shortcut at the port');
+    await page.evaluate(()=>window.blacklaceImmersion.navigate('balade/'));
     await host.locator('#stage[data-scene="lantern-path"]').waitFor();
     assert.equal(await page.evaluate(() => window.shellToken),token);
     console.log('PASS Balade ciné · '+name);
