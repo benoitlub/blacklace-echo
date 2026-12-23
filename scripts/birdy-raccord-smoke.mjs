@@ -31,9 +31,14 @@ try {
    await scene.locator(viewport.width>viewport.height?'#ring-mj':'#talk-mj').tap();
    await scene.locator('#close-mj').tap();
    await scene.locator('#leave-kiosk').tap();
-   await scene.locator('#mj-back-pontoon').tap();
-   await scene.locator('#explore').tap();
-   await scene.getByRole('button',{name:'Sentier côtier',exact:true}).tap();
+   await scene.locator('#mj-exterior-explore').tap();
+   assert.equal(await scene.locator('.landmark[data-place="coast"]').count(),0);
+   await scene.locator('[data-place="rotas"]').tap();
+   await scene.locator('.rotas-visit').waitFor();
+   await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
+   await scene.getByRole('link',{name:'Longer les maisons blanches ↗',exact:true}).tap();
+   await scene.getByRole('link',{name:/Découvrir la baie/}).tap();
+    await scene.getByRole('link',{name:/Suivre le sentier/}).tap();
    await scene.locator('#world[data-scene="coast"]').waitFor();
   }
   const birdy=scene.getByRole('link',{name:'Café Birdy',exact:true});

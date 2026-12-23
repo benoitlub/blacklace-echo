@@ -89,8 +89,9 @@ try {
         return Math.abs(Number(port.style.getPropertyValue('--px'))) > .025;
       });
     }
-    await frame.locator('#explore').waitFor({ timeout: 15000 });
-    await frame.locator('#explore').press('Enter');
+    await frame.locator('#walk-to-mj').waitFor({ timeout: 15000 });
+    await frame.locator('#walk-to-mj').press('Enter');
+    await frame.locator('#mj-exterior-explore').press('Enter');
     await frame.locator('[data-place=rotas]').press('Enter');
     await frame.getByRole('button', { name: 'Salon de thé', exact: true }).press('Enter');
     await frame.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).press('Enter');

@@ -31,8 +31,16 @@ try {
     await host.locator('#enter-without-camera').click();
     await page.waitForFunction(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running'));
     const token = await page.evaluate(() => window.shellToken = crypto.randomUUID());
-    await host.locator('#explore').click();
-    await host.locator('[data-place="max"]').click();
+    assert.equal(await host.locator('#explore,.landmark[data-place="max"],.landmark[data-place="institute"],.landmark[data-place="sator"],.landmark[data-place="coast"]').count(),0);
+    await host.locator('#walk-to-mj').click();
+    await host.locator('#mj-exterior-explore').click();
+    await host.locator('[data-place="rotas"]').click();
+    await host.locator('.rotas-visit').waitFor();
+    await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
+    await host.getByRole('link',{name:/Longer les maisons blanches/}).click();
+    await host.getByRole('link',{name:/Découvrir la baie/}).click();
+    await host.getByRole('link',{name:/Suivre le sentier/}).click();
+    await host.locator('#back-marker').click();
     await host.locator('.max-visit').waitFor();
     assert.ok((await page.locator('#scene').getAttribute('src')).includes('map?place=max'));
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true, 'fullscreen survives port → Max Liberty');
