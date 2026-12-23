@@ -1,4 +1,3 @@
-import { countTraffic } from "@/blacklace/anonymous-traffic";
 import { readRotasReceipt, ROTAS_VISIT } from "@/metaverse/rotas-delivery.mjs";
 import { appLinks } from "@/blacklace/data";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
@@ -133,7 +132,6 @@ type Camera = { zoom: number; x: number; y: number };
 const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
-  useEffect(() => { if (!entering) countTraffic("rotas/view"); }, [entering]);
   const [hasRotas3d, setHasRotas3d] = useState(false);
   useEffect(() => {
     const request = new AbortController();

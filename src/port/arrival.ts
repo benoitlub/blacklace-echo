@@ -33,6 +33,21 @@ function syncBooth() {
   actor.hidden = !here;
 }
 const status = get('landing-status');
+let boardRequest = 0;
+async function refreshEntranceBoard() {
+  const request = ++boardRequest;
+  try {
+    const url = new URL(import.meta.env.BASE_URL + "anonymous-traffic.js?v=ardoise-1", window.location.origin).href;
+    const {readEntranceTotal,formatEntranceTotal} = await import(/* @vite-ignore */ url);
+    const total = await readEntranceTotal();
+    if (request !== boardRequest) return;
+    const label = total === null ? "Compteur des entrées indisponible" : total + " entrées sur les 30 derniers jours, non uniques";
+    for (const board of document.querySelectorAll<SVGElement>('.mj-visitor-board')) {
+      board.querySelector('.mj-visitor-value')!.textContent = formatEntranceTotal(total);
+      board.setAttribute('aria-label', label);
+    }
+  } catch { /* leave the neutral dash, never invent a count */ }
+}
 function setPhase(next: string) {
   phase = next;
   root.dataset.phase = next;
@@ -47,6 +62,7 @@ function setPhase(next: string) {
     get('walk-to-mj').focus({ preventScroll: true });
   }
   if (next === 'exterior') {
+    void refreshEntranceBoard();
     get(root.dataset.night === 'true' && root.dataset.nightArtReady !== 'true' ? 'mj-night-door' : 'mj-door').focus({ preventScroll: true });
   }
   if (next === 'kiosk') {

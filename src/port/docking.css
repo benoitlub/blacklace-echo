@@ -146,3 +146,17 @@
 #port #mj-noel-night .mj-noel-bulb {animation:mj-noel-glimmer 5.2s ease-in-out infinite alternate;animation-delay:var(--bulb-delay,0s)}
 @keyframes mj-noel-glimmer {from{opacity:.54}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#port .mj-noel-garland * {animation:none!important}}
+
+/* The chalkboard shares the precise image cover/crop of the painted façade. */
+#port .mj-visitor-board {
+ display:none;position:absolute;pointer-events:none;
+ width:max(100cqw,177.7778cqh);height:max(100cqh,56.25cqw);
+ left:var(--door-x);top:var(--door-y);translate:calc(-1 * var(--door-x)) calc(-1 * var(--door-y));
+ color:#f1e7ce;
+}
+#port[data-night="false"][data-day-art-ready="true"] #mj-visitor-day,
+#port[data-night="true"][data-night-art-ready="true"] #mj-visitor-night {display:block}
+#port .mj-visitor-board text {fill:currentColor;font-family:"Comic Sans MS","Segoe Print",cursive;paint-order:stroke;stroke:#e6dec6;stroke-width:.12px;}
+#port .mj-visitor-caption{font-size:10px;font-weight:600}
+#port .mj-visitor-value{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+#port .mj-visitor-period{font-size:6px;opacity:.8}

@@ -1,33 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allowed, count, installSettings, qaMode } from "../public/anonymous-traffic.js";
-const KEY="blacklace-anonymous-counts-opt-in";
-const store=()=>{const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)}};
-const fixture=()=>{const sent=[];const b={location:{href:"https://benoitlub.github.io/blacklace-echo/island/"},navigator:{},localStorage:store(),sessionStorage:store(),fetch:(url,opts)=>{sent.push({url,...opts});return Promise.resolve()}};return {b,sent}};
-test("no opt-in, DNT and GPC never send; request contains only fixed event",()=>{
+import { allowed, count, qaMode, readEntranceTotal, formatEntranceTotal } from "../public/anonymous-traffic.js";
+const fixture=()=>{const sent=[];const b={location:{href:"https://benoitlub.github.io/blacklace-echo/island/"},navigator:{},get localStorage(){throw Error("no storage access")},get sessionStorage(){throw Error("no storage access")},fetch:(url,opts)=>{sent.push({url,...opts});return Promise.resolve({ok:true,json:async()=>({entries:2})})}};return {b,sent}};
+test("entrance is counted once without approval, cookies or metadata",async()=>{
  const {b,sent}=fixture();
- count("island/entry",b);assert.equal(sent.length,0);
- b.localStorage.setItem(KEY,"yes");b.navigator.doNotTrack="1";
- count("max/radio-on",b);assert.equal(sent.length,0);
- b.navigator.doNotTrack="0";b.navigator.globalPrivacyControl=true;
- count("max/radio-on",b);assert.equal(sent.length,0);
- b.navigator.globalPrivacyControl=false;
- count("arbitrary text",b);count("qa/probe",b);assert.equal(sent.length,0);
- count("max/radio-on",b);
- assert.equal(sent.length,1);assert.equal(sent[0].body,"max/radio-on");assert.equal(sent[0].credentials,"omit");assert.equal(sent[0].referrerPolicy,"no-referrer");
+ assert.equal(allowed(b),true);
+ await count("island/entry",b);await count("island/entry",b);
+ for(const name of ["max/radio-on","refuge/dialogue","qa/probe","arbitrary text"])count(name,b);
+ assert.equal(sent.length,1);assert.equal(sent[0].body,"island/entry");assert.equal(sent[0].credentials,"omit");assert.equal(sent[0].referrerPolicy,"no-referrer");
+ assert.equal(await readEntranceTotal(b),2);assert.equal(sent[1].method,"GET");assert.equal(formatEntranceTotal(2),"0002");
+ assert.equal(formatEntranceTotal(0),"0000");assert.equal(formatEntranceTotal(null),"—");
 });
-test("QA suppression stays in the same tab, not in ordinary storage",()=>{
- const {b,sent}=fixture();b.localStorage.setItem(KEY,"yes");b.location.href+="?qa=1";
- assert.equal(qaMode(b),true);assert.equal(allowed(b),false);count("max/cocktail",b);
- b.location.href="https://benoitlub.github.io/blacklace-echo/map";
- assert.equal(allowed(b),false);count("max/cocktail",b);assert.equal(sent.length,0);
- assert.equal(b.localStorage.getItem(KEY),"yes");
+test("QA in shell and iframe, GPC and DNT block writes, without storage",()=>{
+ const {b,sent}=fixture();const {b:child}=fixture();child.parent=b;
+ b.location.href+="?qa=1";assert.equal(qaMode(b),true);assert.equal(qaMode(child),true);
+ count("island/entry",b);count("island/entry",child);
+ b.location.href="https://benoitlub.github.io/blacklace-echo/island/";
+ b.navigator.doNotTrack="1";count("island/entry",b);
+ b.navigator.doNotTrack="0";b.navigator.globalPrivacyControl=true;count("island/entry",b);
+ assert.equal(sent.length,0);
 });
-test("entry counted once; checkbox may be revoked without any identity",()=>{
- const {b,sent}=fixture();const listeners={};class Input{checked=false;disabled=false;addEventListener(k,v){listeners[k]=v}};
- b.HTMLInputElement=Input;const input=new Input();const doc={querySelector:s=>s==="#bl-anon-opt-in"?input:null};
- installSettings(doc,b,()=>count("island/entry",b));assert.equal(input.checked,false);
- input.checked=true;listeners.change();count("island/entry",b);assert.equal(sent.length,1);
- input.checked=false;listeners.change();assert.equal(allowed(b),false);
- count("max/cocktail",b);assert.equal(sent.length,1);
+test("a failed read is visibly unavailable, never a fabricated zero",async()=>{
+ const {b}=fixture();b.fetch=async()=>({ok:false});
+ assert.equal(await readEntranceTotal(b),null);assert.equal(formatEntranceTotal(null),"—");
 });
