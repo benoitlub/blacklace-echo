@@ -105,4 +105,49 @@ try {
     console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop, Pépin and return`);
     await context.close();
   }
+  // Test the actual Pépin scene in the island shell (including the alternate portrait),
+  // not a detached overlay. Both date boundaries and reduced-motion are covered.
+  for (const [label, viewport, month, day, visible, reducedMotion] of [
+    ['Noël portrait', {width:393,height:851}, 11,21,true,'no-preference'],
+    ['Épiphanie paysage', {width:851,height:393}, 0,6,true,'reduce'],
+    ['Avant Noël', {width:393,height:851},11,20,false,'no-preference'],
+    ['Après Noël', {width:393,height:851},0,7,false,'no-preference'],
+  ]) {
+    const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion});
+    await context.addInitScript(({month,day})=>{
+      Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>day;
+    },{month,day});
+    const page=await context.newPage();
+    await page.goto(base+'island/?qa=1#feuch-rolls%2F');
+    const scene=page.frameLocator('#scene');
+    const garland=scene.locator('#pepin-noel');
+    await garland.waitFor({state:'attached'});
+    await page.locator('#enter').tap();
+    const master=scene.locator('#counter');
+    await master.evaluate(img=>img.decode());
+    assert.equal(await garland.isVisible(),visible);
+    if(visible){
+      const align=await garland.evaluate(el=>{
+        const a=el.getBoundingClientRect(),b=document.querySelector('#counter').getBoundingClientRect();
+        return {same:Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)<1,pointer:getComputedStyle(el).pointerEvents,width:a.width};
+      });
+      assert.equal(align.same,true);
+      assert.equal(align.pointer,'none');
+      assert.ok(align.width>0);
+      assert.equal(await garland.locator('.pepin-noel-bulb').first().evaluate(el=>getComputedStyle(el).animationName),reducedMotion==='reduce'?'none':'pepin-noel-glimmer');
+      await scene.getByRole('button',{name:'Tu l’as testée ?',exact:true}).tap();
+      const shrug=scene.locator('#shrug');
+      await shrug.waitFor({state:'visible'});
+      await shrug.evaluate(img=>img.decode());
+      assert.equal(await garland.isVisible(),true);
+      assert.equal(await garland.evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector('#shrug').getBoundingClientRect();return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)<1;}),true);
+      await scene.getByRole('button',{name:'Son labo'}).tap();
+      assert.equal(await garland.isVisible(),false);
+      await scene.getByRole('button',{name:'Comptoir'}).tap();
+      await garland.waitFor();
+      await page.screenshot({path:'artifacts/pepin-noel-'+(viewport.width>viewport.height?'landscape':'portrait')+'.png'});
+    }
+    await context.close();
+    console.log('PASS Pépin guirlandes : '+label);
+  }
 } finally { await browser.close(); }

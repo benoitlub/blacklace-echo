@@ -134,3 +134,15 @@
   #port #mj-prompt {flex:1;min-width:0}
   #port #welcome {flex:0 0 100%;min-width:0}
 }
+
+/* Christmas lights are registered to the 1024×576 exterior art, not to the HUD. */
+#port #mj-exterior-view {container-type:size}
+#port .mj-noel-garland {
+  display:none;position:absolute;pointer-events:none;width:max(100cqw,177.7778cqh);height:max(100cqh,56.25cqw);
+  left:var(--door-x);top:var(--door-y);translate:calc(-1 * var(--door-x)) calc(-1 * var(--door-y));opacity:.76;
+}
+#port[data-christmas="true"][data-night="false"][data-day-art-ready="true"] #mj-noel-day {display:block}
+#port[data-christmas="true"][data-night="true"][data-night-art-ready="true"] #mj-noel-night {display:block;opacity:1}
+#port #mj-noel-night .mj-noel-bulb {animation:mj-noel-glimmer 5.2s ease-in-out infinite alternate;animation-delay:var(--bulb-delay,0s)}
+@keyframes mj-noel-glimmer {from{opacity:.54}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#port .mj-noel-garland * {animation:none!important}}
