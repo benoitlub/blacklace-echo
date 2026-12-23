@@ -74,12 +74,12 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 }
 
 /* Dialogue is a page row next to the scene, never a layer over it. */
-.bl-inline-layout{display:grid!important;grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
+.bl-inline-layout{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
 .bl-inline-scene{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate}
 .bl-inline-scene [data-live-dialogue-box]{position:absolute!important;bottom:8px!important;z-index:39!important}
 .bl-inline-conversation{
  box-sizing:border-box;position:static!important;min-width:0;margin:0;padding:4px max(52px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(52px,env(safe-area-inset-left));
- display:grid;gap:2px;color:#fff0d0;background:#081c23;border-top:1px solid #e8c68a55;text-align:center;
+ display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;gap:2px;color:#fff0d0;background:#081c23;border-top:1px solid #e8c68a55;text-align:center;
  font:14px/1.35 system-ui,sans-serif;
 }
 .bl-inline-conversation[hidden]{display:none!important}
@@ -90,11 +90,12 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 .bl-inline-conversation button,.bl-inline-conversation select{cursor:pointer}
 .bl-inline-conversation :focus-visible{outline:2px solid #fff3bf;outline-offset:-2px}
 .bl-inline-line{min-width:0;max-height:2.7em;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;color:#fff0d0!important;margin:0;font:clamp(13px,1.8vw,16px)/1.35 Georgia,serif}
-.bl-inline-controls,.bl-inline-actions{display:flex;align-items:center;justify-content:center;gap:4px;width:min(760px,100%);margin:0 auto}
+.bl-inline-controls,.bl-inline-actions{display:flex;align-items:center;justify-content:center;gap:4px;width:min(760px,100%);min-width:0;max-width:100%;margin:0 auto}
 .bl-inline-controls :is(select,.bl-inline-speaker){flex:0 1 auto;min-width:0;max-width:36%}
 .bl-inline-speaker{color:#e8c68a;font:700 13px system-ui,sans-serif}
 .bl-inline-composer{flex:1;min-width:0}
-.bl-inline-composer .bl-dialogue-input{width:100%;padding:0 2px}
+.bl-inline-composer .bl-dialogue-input{width:100%;min-width:0;max-width:100%;padding:0 2px}
+.bl-inline-composer .bl-dialogue-status{overflow-wrap:anywhere}
 .bl-inline-actions{flex-wrap:wrap}
 .bl-inline-actions a{display:inline-flex;align-items:center}
 .bl-inline-tea span{color:#e8c68a;font-weight:700}
@@ -102,6 +103,11 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 @media(max-width:559px){
  .bl-inline-conversation{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
  .bl-inline-layout{padding-bottom:var(--bl-inline-shell-clearance,0px)}
+ /* Keep the composer clear of the parent's presence button above the audio button. */
+ .bl-inline-layout[data-island-embedded=true]>.bl-inline-conversation{padding-right:max(56px,calc(48px + env(safe-area-inset-right)))}
+ .bl-inline-controls:has(.bl-inline-topic):not(:has(.bl-inline-portrait)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .bl-inline-controls:has(.bl-inline-topic):not(:has(.bl-inline-portrait)) :is(select,.bl-inline-speaker){width:100%;max-width:100%}
+ .bl-inline-controls:has(.bl-inline-topic):not(:has(.bl-inline-portrait)) .bl-inline-composer{grid-column:1/-1;grid-row:2}
 }
 @media(orientation:landscape) and (max-height:520px) and (min-width:560px){
  .bl-inline-conversation:has(.bl-inline-actions){grid-template-columns:minmax(0,1fr) auto}

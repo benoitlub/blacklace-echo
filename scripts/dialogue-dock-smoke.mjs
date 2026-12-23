@@ -28,16 +28,19 @@ try {
       await input.waitFor();
       // The async resident feed can resize the row. Read every rectangle in
       // the same layout snapshot instead of mixing pre/post-composer states.
-      const {bounds,scene,field,position} = await panel.evaluate(panel=>{
+      const {bounds,scene,field,position,horizontal} = await panel.evaluate(panel=>{
         const rect=el=>{const r=el?.getBoundingClientRect();return r&&{y:r.y,height:r.height};};
         let scene=panel.previousElementSibling;
         while(scene&&!scene.classList.contains('bl-inline-scene'))scene=scene.previousElementSibling;
-        return {bounds:rect(panel),scene:rect(scene),field:rect(panel.querySelector('input[aria-label="Votre message"],textarea[aria-label="Votre message"]')),position:getComputedStyle(panel).position};
+        const nodes=[panel, panel.querySelector('.bl-inline-line'), panel.querySelector('.bl-inline-controls'), panel.querySelector('input[aria-label="Votre message"],textarea[aria-label="Votre message"]'),panel.querySelector('button[aria-label="Envoyer le message"]')].filter(Boolean);
+        const horizontal=nodes.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};});
+        return {bounds:rect(panel),scene:rect(scene),field:rect(nodes[3]),position:getComputedStyle(panel).position,horizontal};
       });
       assert.ok(scene && scene.y+scene.height <= bounds.y+1,'scene and dialogue must not overlap');
       assert.ok(bounds.y >= height * .53, JSON.stringify(bounds));
       assert.ok(height-bounds.y-bounds.height <= 3, JSON.stringify(bounds));
       assert.equal(['absolute','fixed'].includes(position),false,'dialogue is an ordinary layout row');
+      assert.ok(horizontal.every(r=>r.left>=-1&&r.right<=width+1&&r.width>0),JSON.stringify(horizontal));
       assert.ok(field && field.y >= bounds.y && field.y+field.height <= bounds.y+bounds.height, 'composer stays in view');
     };
     await page.goto(base+'map?place=rotas');
@@ -57,6 +60,32 @@ try {
     await rotas.getByText('Réponse de ludmila',{exact:true}).waitFor();
     assert.equal(await rotas.getByText('Réponse de marty',{exact:true}).count(),0,'wrong character must never be shown');
     assert.match(await rotas.innerText(),/Réplique écrite/i);
+    if(width<560){
+      await context.addInitScript(()=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>14;});
+      // Exact entry used on Android, with both shell controls present.
+      const embedded=await context.newPage();
+      await embedded.goto(base+'island/?qa=1#map%3Fplace%3Drotas');
+      const frame=embedded.frameLocator('#scene');
+      await frame.locator('.rv-christmas').waitFor();
+      await embedded.locator('#enter').tap();
+      const p=frame.getByRole('region',{name:'Dialogue du lieu'});
+      const send=p.getByRole('button',{name:'Envoyer le message'});
+      await send.waitFor();
+      const line=p.locator('.bl-inline-line');
+      for(const el of [p,line,p.getByRole('textbox',{name:'Votre message'}),send]){
+        const b=await el.boundingBox();assert.ok(b&&b.x>=0&&b.x+b.width<=width+1,'portrait: no horizontal clipping '+JSON.stringify(b));
+      }
+      const presence=await embedded.locator('#presence-toggle').boundingBox();
+      const sendBox=await send.boundingBox();
+      assert.ok(presence&&sendBox&&(sendBox.x+sendBox.width<=presence.x+1||sendBox.y+sendBox.height<=presence.y+1),'presence must not cover send');
+      assert.equal(await frame.locator('.rv-hotspot.rv-bookshop-door').isVisible(),false);
+      const library=frame.getByRole('button',{name:'Librairie de Rotas',exact:true});
+      await library.tap();await frame.locator('.rv-bookshop').waitFor();
+      await frame.getByRole('button',{name:'← La place',exact:true}).tap();
+      await frame.locator('.rv-christmas').waitFor();
+      await embedded.close();
+      console.log('PASS Rotas embedded portrait: dialogue, send, tree and library');
+    }
     fixturePlace='max';
     await page.goto(base+'map?place=max');
     const max=page.getByRole('region',{name:'Dialogue du lieu'});
