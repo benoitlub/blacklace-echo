@@ -31,3 +31,13 @@
 @keyframes sl-look{0%,20%{transform:translate(-19px,2px)}65%,100%{transform:translate(25px,-3px)}}
 @media(max-height:500px){.sl-host{top:54%}.sl-status{bottom:11%;font-size:12px}.sl-menu{padding:12px}.sl-menu h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.sl-vision,.sl-vision *{animation:none!important}}
+
+/* Rustic seasonal copper strands, registered to the cabin's middle WebP (1536 × 870). */
+.sl-refuge-noel{position:absolute;inset:-5%;width:110%;height:110%;overflow:hidden;pointer-events:none;transform:translate(calc(var(--x,0)*5px),calc(var(--y,0)*3px));opacity:.85}
+.sl-noel-halo{opacity:.25}
+.sl-refuge-noel[data-phase=night]{opacity:1}
+.sl-refuge-noel[data-phase=night] .sl-noel-halo{opacity:.46}
+.sl-refuge-noel[data-phase=night] .sl-noel-bulb{animation:sl-noel-glimmer 5.2s ease-in-out infinite alternate}
+@keyframes sl-noel-glimmer{from{opacity:.7}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sl-refuge-noel{transform:none}.sl-noel-bulb{animation:none!important}}
+#stage.no-night-flicker .sl-noel-bulb{animation:none!important}

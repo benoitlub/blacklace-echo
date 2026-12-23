@@ -105,4 +105,45 @@ try {
     console.log(`PASS ${width}×${height}: Rotas, Max et refuge hors décor, destination correcte et réponses isolées`);
     await context.close();
   }
+  // Authentic public shell, exact cabin reference layers, both orientations and light phases.
+  for(const [width,height] of [[360,820],[820,360]]) {
+    for(const phase of ['day','night']){
+      const reduced=width<500;
+      const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion:reduced?'reduce':'no-preference'});
+      await context.addInitScript(hour=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>hour;}, phase==='day'?14:22);
+      await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',scope:'local'},headers:{'access-control-allow-origin':'*'}}));
+      await context.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{residents:[],entries:[]},headers:{'access-control-allow-origin':'*'}}));
+      const page=await context.newPage();
+      await page.goto(base+'island/?qa=1#'+encodeURIComponent('coastal-walk/?halte=1#refuge'));
+      const shell=page.frameLocator('#scene');
+      await shell.locator('#world[data-scene="refuge"]').waitFor();
+      await page.locator('#enter').tap();
+      const garland=shell.locator('.sl-refuge-noel');
+      await garland.waitFor();
+      const state=await garland.evaluate(svg=>{
+        const mid=svg.parentElement.querySelector('[data-layer="middle"]'),a=svg.getBoundingClientRect(),b=mid.getBoundingClientRect();
+        const world=svg.parentElement.getBoundingClientRect();
+        const visible=[...svg.querySelectorAll('.sl-noel-bulb')].filter(g=>{
+          const p=new DOMPoint(0,3).matrixTransform(g.getScreenCTM());
+          return p.x>world.left&&p.x<world.right&&p.y>world.top&&p.y<world.bottom;
+        }).length;
+        return {phase:svg.dataset.phase,registered:Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1,pointer:getComputedStyle(svg).pointerEvents,animation:getComputedStyle(svg.querySelector('.sl-noel-bulb')).animationName,visible,natural:mid.naturalWidth===1536&&mid.naturalHeight===870};
+      });
+      assert.equal(state.phase,phase);
+      assert.ok(state.registered&&state.natural&&state.visible>=3&&state.pointer==='none',JSON.stringify(state));
+      assert.equal(state.animation,phase==='night'&&!reduced?'sl-noel-glimmer':'none');
+      await shell.locator('#back-marker').tap();
+      await shell.locator('#world[data-scene="forest"]').waitFor();
+      assert.equal(await garland.count(),0,'decorations must not follow to the forest');
+      await context.close();
+    }
+  }
+  const offseason=await browser.newContext({viewport:{width:360,height:820}});
+  await offseason.addInitScript(()=>{Date.prototype.getMonth=()=>0;Date.prototype.getDate=()=>7;Date.prototype.getHours=()=>14;});
+  const offpage=await offseason.newPage();
+  await offpage.goto(base+'coastal-walk/?halte=1#refuge');
+  await offpage.locator('#world img[data-layer="middle"]:not([hidden])').waitFor();
+  assert.equal(await offpage.locator('.sl-refuge-noel').count(),0);
+  await offseason.close();
+  console.log('PASS refuge Noël : décor aligné jour/nuit en portrait/paysage, retrait à la sortie et hors saison');
 } finally { await browser.close(); }
