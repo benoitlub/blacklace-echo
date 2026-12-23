@@ -18,3 +18,31 @@ export function resolveIslandAmbience(payload,hour=new Date().getHours(),scene='
   const night=phase!=='phase-signal'&&typeof payload?.night==='boolean'?payload.night:localNight;
   return {phase,night};
 }
+
+// Art-direction only: derive motion knobs from the existing narrative phase.
+// This is not a forecast and does not invent a separate autonomous state.
+export const islandMotionProfiles=Object.freeze({
+  'phase-signal':Object.freeze({wind:1,sea:1,cloud:1,light:1,particles:1}),
+  'phase-feuch':Object.freeze({wind:1.55,sea:1.42,cloud:1.35,light:1.18,particles:1.45}),
+  'phase-reboot':Object.freeze({wind:.55,sea:.62,cloud:.48,light:.85,particles:.65}),
+  'phase-sator':Object.freeze({wind:.82,sea:.80,cloud:.65,light:1.28,particles:1.10}),
+});
+export function resolveIslandMotion(payload,hour=new Date().getHours(),scene=''){
+  const {phase,night}=resolveIslandAmbience(payload,hour,scene);
+  return {phase,night,...islandMotionProfiles[phase]};
+}
+// Consumers use the existing aggregate ambience endpoint and never send visits.
+export function watchIslandMotion(scene,onMotion){
+  let alive=true,controller=null,timer=0;
+  async function sync(){
+    if(!alive||document.hidden||controller)return;
+    controller=new AbortController();let payload;
+    const timeout=setTimeout(()=>controller?.abort(),6000);
+    try{const r=await fetch('https://blacklace-sherlock.benoitlubert.workers.dev/api/aloisia/ambience',{cache:'no-store',signal:controller.signal});if(r.ok)payload=await r.json();}catch{}finally{clearTimeout(timeout);controller=null;}
+    if(alive)onMotion(resolveIslandMotion(payload,undefined,typeof scene==='function'?scene():scene));
+  }
+  function resume(){if(!document.hidden)void sync();}
+  onMotion(resolveIslandMotion(undefined,undefined,typeof scene==='function'?scene():scene));
+  void sync();timer=setInterval(sync,30000);document.addEventListener('visibilitychange',resume);
+  return ()=>{alive=false;clearInterval(timer);controller?.abort();document.removeEventListener('visibilitychange',resume);};
+}
