@@ -86,7 +86,27 @@ function christmasInRotas(date: Date) {
     (date.getMonth() === 0 && date.getDate() <= 6);
 }
 const CHRISTMAS_TREE = `${import.meta.env.BASE_URL}assets/rotas/rotas-christmas-tree.webp`;
-function RotasChristmasTree() {
+const CHRISTMAS_PARCELS = [
+  { title:"Le paquet turquoise", from:"Birdy", note:"Une plume bleue, et un billet : « Cette année j’ai appris aux colibris à chanter Noël. Ils ont surtout appris à voler mes brioches. Joyeuse semaine-manche ! »" },
+  { title:"Le paquet ambré", from:"Max", note:"Une carte de Max Liberty : « Pour les amis de passage : un jus d’hibiscus, mangue et citron vert, à partager devant le coucher du soleil. »" },
+  { title:"Le paquet violet", from:"Marty", note:"Une cassette miniature, étiquetée : « Face A : les vagues. Face B : les vagues, mais en techno. Pour écouter le silence, retourne-la une troisième fois. »" }
+] as const;
+function RotasFestiveLights({night}:{night:boolean}) {
+  const trails = [
+    {path:"M 270 433 Q 310 420 340 461 Q 352 510 371 552",bulbs:[[270,433],[289,428],[312,435],[333,450],[341,470],[349,497],[358,525],[371,552]]},
+    {path:"M 665 263 Q 679 303 684 343 Q 697 399 690 456",bulbs:[[665,263],[674,284],[679,306],[684,333],[690,361],[695,390],[695,421],[690,456]]},
+    {path:"M 904 217 Q 925 263 919 313 Q 931 363 924 412",bulbs:[[904,217],[913,237],[920,263],[921,289],[919,313],[927,339],[930,365],[924,389],[924,412]]},
+    {path:"M 673 710 Q 751 754 861 719",bulbs:[[673,710],[692,720],[716,729],[741,736],[768,737],[794,735],[819,730],[841,724],[861,719]]}
+  ];
+  return <svg className="rv-noel-lights" data-night={night} viewBox="0 0 1536 1152" preserveAspectRatio="none" aria-hidden="true">
+    {trails.map((trail,i)=><g key={i}><path d={trail.path} fill="none" stroke="#998052" strokeWidth="1.5" opacity=".8"/>
+      {trail.bulbs.map(([x,y],j)=><g key={j} className="rv-noel-bulb" style={{animationDelay:`${-(j+i)*.37}s`}}><circle cx={x} cy={y} r="5.8" fill="#ffb951" opacity=".36"/><circle cx={x} cy={y} r="2.4" fill="#ffe5a7"/><circle cx={x-.4} cy={y-.6} r="1.15" fill="#fffdf0"/></g>)}</g>)}
+    {night&&<g className="rv-noel-aloisia" data-holiday-stars="true">
+      {[[483,37,4],[525,58,3],[599,19,3],[647,47,5],[719,21,3],[1033,21,4],[1122,32,3]].map(([x,y,r],i)=><g key={i} style={{animationDelay:`${-i*.6}s`}} transform={`translate(${x} ${y})`}><circle r={r*2.7} fill="#b9a2ff" opacity=".13"/><path d={`M0 ${-r*2} L${r*.45} ${-r*.45} L${r*2} 0 L${r*.45} ${r*.45} L0 ${r*2} L${-r*.45} ${r*.45} L${-r*2} 0 L${-r*.45} ${-r*.45}Z`} fill="#fff0d6"/></g>)}
+    </g>}
+  </svg>;
+}
+function RotasChristmasTree({onParcels}:{onParcels:()=>void}) {
   return <div className="rv-christmas" aria-label="Sapin de Noël de Blacklace">
     <svg aria-hidden="true" width="0" height="0" style={{position:"absolute"}}><defs><filter id="rv-christmas-star-key" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2.2 1.6 -1.8 0 -0.26"/></filter></defs></svg>
     <i className="rv-christmas-shadow" aria-hidden="true"/>
@@ -96,6 +116,14 @@ function RotasChristmasTree() {
       {[[50,7.8],[34,27],[63,31],[51,43],[26,52],[68,59],[35,72],[61,78]].map(([x,y],i) =>
         <i key={i} className="rv-christmas-light" aria-hidden="true" style={{left:x+"%",top:y+"%",animationDelay:`${-i*.67}s`}}/>)}
     </div>
+    <button type="button" className="rv-christmas-gifts" aria-label="Ouvrir les cadeaux sous le sapin" title="Cadeaux de Noël" onClick={onParcels}>
+      <svg viewBox="0 0 112 58" aria-hidden="true">
+        <ellipse cx="55" cy="50" rx="50" ry="6" fill="#102e24" opacity=".38"/>
+        <g transform="translate(6 10) rotate(-8 18 20)"><path d="M3 9 31 9 36 15 36 35 3 35Z" fill="#316e68" stroke="#153c37" strokeWidth="1.5"/><path d="M3 9 31 9 36 15 8 15Z" fill="#64a49c"/><path d="M16 9H21V35H16Z" fill="#e1bf76"/><path d="M3 19H36V23H3Z" fill="#d2a95b"/><path d="M18 10Q5 -2 9 5Q15 9 18 10Q28 -2 29 5Q24 10 18 10" fill="none" stroke="#ffe0a2" strokeWidth="1.7"/></g>
+        <g transform="translate(39 16)"><path d="M3 9H34L39 16V35H3Z" fill="#9b663d" stroke="#5a3827" strokeWidth="1.5"/><path d="M3 9H34L39 16H8Z" fill="#bf975e"/><path d="M17 9H22V35H17Z" fill="#f2dca6"/><path d="M3 20H39V24H3Z" fill="#e8c67d"/><path d="M20 10Q8 0 8 5Q15 11 20 10Q29 -2 31 6Q26 10 20 10" fill="none" stroke="#f8e2b1" strokeWidth="1.7"/></g>
+        <g transform="translate(77 6) rotate(7 15 18)"><path d="M2 9H27L32 16V33H2Z" fill="#635071" stroke="#342942" strokeWidth="1.5"/><path d="M2 9H27L32 16H7Z" fill="#8b76a1"/><path d="M14 9H19V33H14Z" fill="#e8bf83"/><path d="M2 19H32V23H2Z" fill="#dbb473"/><path d="M16 10Q5 -2 6 5Q10 10 16 10Q26 -1 27 5Q22 10 16 10" fill="none" stroke="#ffe7ab" strokeWidth="1.7"/></g>
+      </svg>
+    </button>
   </div>;
 }
 const PEPIN_SHOP = `${import.meta.env.BASE_URL}feuch-rolls/`;
@@ -137,6 +165,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [camera, setCamera] = useState<Camera>({ zoom: 1, x: .5, y: .5 });
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [selected, setSelected] = useState<Stop | null>(null);
+  const [giftIndex,setGiftIndex] = useState<number|null>(null);
   const [christmas] = useState(() => christmasInRotas(new Date()));
   const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
   const interior = sceneId === "eye-interior" || sceneId === "tea-interior";
@@ -385,7 +414,10 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           }} />
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
-          {christmas && sceneId === "square" && !imageLoading && !imageError && <RotasChristmasTree />}
+          {christmas && sceneId === "square" && !imageLoading && !imageError && <>
+            <RotasFestiveLights night={night}/>
+            <RotasChristmasTree onParcels={()=>{setGiftIndex(null);setSelected({id:"christmas-parcels",label:"Les cadeaux du sapin",x:64,y:75,description:"Trois paquets ont été déposés cette nuit. Ils portent tous un petit mot, mais aucun destinataire."});requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>(".rv-note-close")?.focus());}}/>
+          </>}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
           {sceneId === "tea-interior" && !imageLoading && !imageError && (
             <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
@@ -443,7 +475,10 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             ? "À retrouver sur la place — " + visibleResidents.map(row => row.name).join(", ")
             : "Aucune autre rencontre annoncée pour le moment."}</p>
           <button type="button" onClick={() => go("square")}>Retrouver la place</button>
-        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "tea-flyer" && <a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a>}{selected.id === "eye-flyer" && <a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a>}{selected.id === "eye-instrument" && <EyeAstrolabe revealed={eyeGaze} onReveal={revealEye} />}{selected.id === "tea-copper" && <div className="rv-interaction">
+        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "christmas-parcels" && <div className="rv-festive-parcels">
+          <div className="rv-interaction">{CHRISTMAS_PARCELS.map((parcel,i)=><button key={parcel.title} type="button" aria-pressed={giftIndex===i} onClick={()=>setGiftIndex(i)}>{parcel.title}</button>)}</div>
+          {giftIndex!==null&&<div role="status" className="rv-festive-letter"><strong>De : {CHRISTMAS_PARCELS[giftIndex].from}</strong><p>{CHRISTMAS_PARCELS[giftIndex].note}</p></div>}
+        </div>}{selected.id === "tea-flyer" && <a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a>}{selected.id === "eye-flyer" && <a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a>}{selected.id === "eye-instrument" && <EyeAstrolabe revealed={eyeGaze} onReveal={revealEye} />}{selected.id === "tea-copper" && <div className="rv-interaction">
           <button type="button" className="rv-relic-turn" aria-label="Tourner la théière" onClick={() => setRelicAngle(a => (a + 1) % 4)}>
             <svg viewBox="0 0 80 67" aria-hidden="true">
               <ellipse cx="41" cy="42" rx="20" ry="15" fill="#aa681f" stroke="#ffe0a6" strokeWidth="2" />

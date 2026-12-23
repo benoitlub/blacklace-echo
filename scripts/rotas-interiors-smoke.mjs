@@ -41,6 +41,15 @@ try {
     assert.ok(treeAsset.width>0 && treeAsset.clip.startsWith('polygon('));
     assert.equal(treeAsset.pointer,'none');
     assert.ok(treeAsset.rect.right>0 && treeAsset.rect.left<width && treeAsset.rect.top<height);
+    const lights=scene.locator('.rv-noel-lights');await lights.waitFor();
+    assert.equal(await scene.locator('[data-holiday-stars=true]').count(),phase==='night'?1:0);
+    const gift=find('Ouvrir les cadeaux sous le sapin');await gift.tap();
+    await find('Le paquet turquoise').tap();await scene.getByText('De : Birdy',{exact:true}).waitFor();
+    await find('Le paquet ambré').tap();await scene.getByText('De : Max',{exact:true}).waitFor();
+    await find('Le paquet violet').tap();await scene.getByText('De : Marty',{exact:true}).waitFor();
+    await find('Fermer le détail').tap();
+    assert.equal(await scene.locator('.rv-christmas').count(),1);
+    console.log('PASS Noël cadeaux : trois secrets, lumières jour/nuit, retour au sapin');
     await find('Entrer dans la Maison de l’Œil').tap();
     assert.equal(await tree.count(),0);
     const eye = await verify('eye-interior');
@@ -123,6 +132,6 @@ try {
   await off.addInitScript(() => {Date.prototype.getMonth=()=>0;Date.prototype.getDate=()=>7;});
   const page=await off.newPage();await page.goto(base+'map?place=rotas');
   await page.locator('.rotas-visit[data-scene="square"] img.rv-scene:not([alt=""])').evaluate(img=>img.decode());
-  assert.equal(await page.locator('.rv-christmas').count(),0);
+  assert.equal(await page.locator('.rv-christmas,.rv-noel-lights,.rv-christmas-gifts').count(),0);
   await off.close();console.log('PASS sapin de Noël : visible en saison, absent après le 6 janvier, navigation préservée');
 } finally { await browser.close(); }

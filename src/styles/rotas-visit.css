@@ -320,3 +320,16 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
  .rotas-visit[data-scene="square"]:has(.rv-christmas) .rv-footer>.rv-bookshop-seasonal{display:inline-flex}
  .rotas-visit[data-scene="square"]:has(.rv-christmas) .rv-footer{max-width:calc(100% - 88px);flex-wrap:wrap}
 }
+
+/* Christmas decoration follows the existing image coordinates, never the HUD. */
+.rv-noel-lights{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.72}
+.rv-noel-lights[data-night=true]{opacity:1}
+.rv-noel-lights[data-night=true] :is(.rv-noel-bulb,.rv-noel-aloisia>g){animation:rv-noel-glimmer 5.2s ease-in-out infinite alternate}
+@keyframes rv-noel-glimmer{from{opacity:.52}to{opacity:1}}
+.rotas-visit .rv-christmas-gifts{position:absolute;z-index:3;left:50%;top:84%;width:48%;min-width:44px;height:auto;min-height:44px;aspect-ratio:112/58;transform:translate(-50%,-12%);background:transparent!important;border:0!important;padding:0!important;box-shadow:none;pointer-events:auto;cursor:pointer}
+.rv-christmas-gifts svg{width:100%;height:100%;display:block;filter:drop-shadow(1px 2px 2px #1a2e2866)}
+.rotas-visit:has(.rv-note) .rv-christmas-gifts{visibility:hidden}
+.rv-festive-letter{margin-top:8px;padding:12px;border:1px solid #dfc18c77;border-radius:10px;background:#1a3b3b;color:#fff4d8}
+.rv-festive-letter strong{color:#e6cf99}
+.rv-festive-parcels button[aria-pressed=true]{background:#e8d5a7;color:#12332e}
+@media(prefers-reduced-motion:reduce){.rv-noel-lights *{animation:none!important}}
