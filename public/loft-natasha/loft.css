@@ -31,3 +31,8 @@ body[data-loft-walking="true"] :is(#forward,#conversation,#figure){display:none}
 #natasha-free-dialogue input{flex:1;min-width:0;min-height:44px;padding:.55rem .65rem;color:#fff4de;background:#132e35;border:1px solid #d5bb837d;border-radius:.65rem;font:inherit}
 #natasha-free-dialogue button{min-width:44px;min-height:44px;color:#fff4de;background:#234244;border:1px solid #d5bb837d;border-radius:.65rem;font:inherit;cursor:pointer}
 #natasha-free-dialogue .bl-dialogue-status{display:block;margin-top:.25rem;color:#e8cfa3}
+
+/* Seasonal copy of the exact décor, with identical cover crop. The immersive
+   painter samples the same canvas; never float lights over a moving view. */
+.scene #loft-christmas{visibility:visible;object-fit:cover;object-position:45% 50%;pointer-events:none}
+body[data-loft-frame="true"] #loft-christmas{visibility:hidden}

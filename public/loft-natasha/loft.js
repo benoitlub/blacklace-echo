@@ -32,7 +32,67 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let stage, live, scene, painter, motion, raf=0, last, drag, ready=false, serial=0;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,motion:0,phase:0,intro:0};
-const frames=new Map();
+// The lights are drawn directly into a temporary copy of each original photograph.
+ // This keeps their anchors on the bougainvillea, timber and window even when
+ // the immersive painter pans or zooms. No decorations are added to the masters.
+const festiveAnchors=Object.freeze({
+  approche:[
+    [[802,204],[795,243],[786,282],[772,321],[763,358],[748,397],[744,432],[733,462]],
+    [[850,242],[893,232],[934,222],[976,205],[1019,190],[1062,174],[1100,172]],
+    [[1148,239],[1162,274],[1165,311],[1158,345],[1155,383],[1149,421],[1144,455]]
+  ],
+  seuil:[
+    [[481,73],[467,112],[457,152],[447,190],[440,229],[425,262],[419,301],[411,342],[401,377]],
+    [[785,545],[786,505],[787,465],[789,425],[789,385],[790,345],[797,304],[809,267],[829,231],[851,202],[880,178],[912,161]],
+    [[1209,116],[1223,155],[1236,193],[1241,233],[1246,270],[1242,308],[1244,348],[1235,385],[1225,421]]
+  ],
+  interieur:[
+    [[790,237],[808,205],[830,171],[854,141],[882,112],[914,89],[947,68],[980,53],[1018,38]],
+    [[1212,28],[1251,37],[1288,51],[1324,69],[1355,91],[1386,118],[1414,150]]
+  ]
+});
+const christmasNow=(date=new Date())=>(date.getMonth()===11&&date.getDate()>=21)||(date.getMonth()===0&&date.getDate()<=6);
+function decorateImage(id,image){
+  if(!christmasNow()||!festiveAnchors[id])return image;
+  try {
+    const canvas=document.createElement('canvas');
+    canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+    const c=canvas.getContext('2d');if(!c)return image;
+    c.drawImage(image,0,0);
+    c.scale(canvas.width/1672,canvas.height/941);
+    c.lineCap='round';c.lineJoin='round';
+    for(const strand of festiveAnchors[id]){
+      c.beginPath();c.moveTo(...strand[0]);
+      for(let j=1;j<strand.length;j++){
+        const [x,y]=strand[j],next=strand[j+1];
+        if(next)c.quadraticCurveTo(x,y,(x+next[0])/2,(y+next[1])/2);
+        else c.lineTo(x,y);
+      }
+      c.lineWidth=1.5;c.strokeStyle='#80673bba';c.stroke();
+      for(const [x,y] of strand){
+        const halo=c.createRadialGradient(x,y,0,x,y,10);
+        halo.addColorStop(0,'#ffe7aab0');halo.addColorStop(.4,'#ffc45c65');halo.addColorStop(1,'#ffb34e00');
+        c.fillStyle=halo;c.fillRect(x-10,y-10,20,20);
+        c.beginPath();c.arc(x,y,3.8,0,Math.PI*2);c.fillStyle='#ffdda0';c.fill();
+        c.beginPath();c.arc(x-.55,y-.65,1.7,0,Math.PI*2);c.fillStyle='#fff9e3';c.fill();
+      }
+    }
+    canvas.id='loft-christmas';canvas.setAttribute('aria-hidden','true');
+    return canvas;
+  }catch{return image;} // Holiday decoration never blocks the original route.
+}
+const frames=new Map(),preparedFrames=new Map();
+function prepareFrame(id){
+  if(!preparedFrames.has(id)){
+    const original=frames.get(id);
+    preparedFrames.set(id,original.decode().then(()=>decorateImage(id,original)));
+  }
+  return preparedFrames.get(id);
+}
+function showStaticFrame(image){
+  $('#loft-christmas')?.remove();
+  if(image instanceof HTMLCanvasElement){$('#decor').after(image);}
+}
 for(const [id,conf] of Object.entries(stages)){
   const image=new Image();
   image.src='assets/'+conf.image+'.webp';
@@ -87,9 +147,9 @@ function tick(t){
 }
 async function start(id,destination,reverse=false){
   if(motion||reduced.matches)return;
-  const current=++serial, conf=stages[id], image=frames.get(id);
+  const current=++serial, conf=stages[id];
   try{
-    await image.decode();
+    const image=await prepareFrame(id);
     if(current!==serial||document.hidden||reduced.matches)return;
     scene={...conf,id,image,index:23,stableGeometry:true};
     Object.assign(state,{f:reverse?1:0,panX:0,panY:0,phase:0,motion:0});
@@ -123,6 +183,7 @@ function sync(force=false){
   if(next===stage&&!force)return;
   const step=stages[next], current=++serial;
   stop();stage=next;ready=false;scene=undefined;
+  $('#loft-christmas')?.remove();
   document.body.dataset.loftStage=stage;document.body.dataset.loftFrame='false';
   back.href=step.previous;back.textContent=step.back;
   decor.src='assets/'+step.image+'.webp';decor.classList.remove('arrive');void decor.offsetWidth;decor.classList.add('arrive');
@@ -131,9 +192,9 @@ function sync(force=false){
     forward.href=step.next;forward.textContent=step.action;
   }
   {
-    const image=frames.get(stage);
-    image.decode().then(()=>{
+    prepareFrame(stage).then(image=>{
       if(current!==serial)return;
+      showStaticFrame(image);
       scene={...step,id:stage,image,index:23,stableGeometry:true};
       Object.assign(state,{f:0,panX:0,panY:0,phase:0,motion:0});
       ready=true;
