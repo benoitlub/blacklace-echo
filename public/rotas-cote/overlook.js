@@ -1,3 +1,4 @@
+import {watchIslandMotion} from "../island-ambience.js";
 import {createBayWeather,inverseDepth} from '../bay-weather.js';
 const q=selector=>document.querySelector(selector);
 const root=q('#overlook'), view=q('#view'), master=q('#master'), still=q('#still');
@@ -19,6 +20,7 @@ if(host){
 const clamp=v=>Math.max(-1,Math.min(1,v));
 let depth=false,userPaused=false,x=0,y=0,pointer=null,detach,frame=0,last=0,time=0;
 const weather=createBayWeather(q('#bay-weather'));
+const stopMotion=watchIslandMotion('coast',motion=>weather.setMotion(motion));
 function animate(now){
   if(!depth||reduced.matches||userPaused||document.hidden)return;
   if(!last||now-last>=50){if(last)time+=Math.min(.1,(now-last)/1000);weather.draw(time);last=now;}
@@ -77,7 +79,7 @@ view.addEventListener('keydown',e=>{
 reduced.addEventListener('change',sync);
 document.addEventListener('visibilitychange',()=>{draw();runWeather();});
 window.addEventListener('resize',fit);
-window.addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted)detach?.();});
+window.addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted){detach?.();stopMotion();}});
 async function open(){
   await master.decode();
   if(reduced.matches){
