@@ -42,7 +42,8 @@ function imageMask(w,h,img){
 }
 export function createBayWeather(canvas){
   const g=canvas.getContext('2d',{alpha:true});let picture,profile,stage,masks={},generation=0,ready=false,w=0,h=0;
-  let points=[];
+  let points=[],target={wind:1,sea:1,cloud:1,light:1},motion={...target},cloudClock=0,seaClock=0,previous=null;
+  function setMotion(value){for(const key of Object.keys(target)){const next=Number(value?.[key]);target[key]=Number.isFinite(next)?clamp(next,.35,1.8):1;}}
   function clear(){if(g)g.clearRect(0,0,canvas.width,canvas.height);}
   async function source(url,key,waterMask){
     const token=++generation;ready=false;delete canvas.dataset.weatherReady;clear();
@@ -84,20 +85,24 @@ export function createBayWeather(canvas){
   }
   function draw(seconds,{x=0,y=0,animate=true}={}){
     if(!ready||!g)return;
-    clear();const t=animate?seconds:0;
+    clear();const dt=previous===null?0:clamp(seconds-previous,0,.2);previous=seconds;
+    for(const key of Object.keys(motion))motion[key]+=(target[key]-motion[key])*(1-Math.exp(-dt*1.3));
+    if(animate){cloudClock+=dt*motion.cloud;seaClock+=dt*motion.sea;}
+    const tc=animate?cloudClock:0,t=animate?seaClock:0;
+    canvas.dataset.motionCloud=motion.cloud.toFixed(2);canvas.dataset.motionSea=motion.sea.toFixed(2);
     const fx=clamp(x,-12,12)*w/1000,fy=clamp(y,-8,8)*h/700;
     if(masks.depth)layer(masks.depth,fx,fy);
     // Actual cloud texture moves very slowly. The sky mask never crosses the horizon.
-    const cloud=animate?Math.sin(t/29)*w*.009:0;
+    const cloud=animate?Math.sin(tc/29)*w*.009*motion.wind:0;
     if(animate||fx||fy)layer(masks.sky,fx+cloud,fy*.5);
     if(animate||fx||fy){
-      layer(masks.water,fx*.79+Math.sin(t*.61)*w*.0009,fy*.65+Math.cos(t*.56)*h*.00075,(b)=>{
+      layer(masks.water,fx*.79+Math.sin(t*.61)*w*.0009,fy*.65+Math.sin(t*.43)*h*.0012*motion.sea,(b)=>{
         if(!animate)return;
         b.globalCompositeOperation='screen';
         for(const v of points){
           const glint=Math.max(0,Math.sin(t*v.speed+v.phase))**4;
           if(glint<.03)continue;
-          const rw=v.size*(profile.night?1.12:1)*(1+v.y/h),a=glint*(.16+v.lum*.30);
+          const rw=v.size*(profile.night?1.12:1)*(1+v.y/h),a=glint*(.16+v.lum*.30)*motion.light;
           const cx=v.x+fx*.79+Math.sin(t*.68+v.phase)*w*.0016,cy=v.y+fy*.65+Math.cos(t*.52+v.phase)*h*.001;
           const glow=b.createLinearGradient(cx-rw,cy,cx+rw,cy);
           const rgb=profile.night?'205,227,255':'255,249,210';
@@ -109,5 +114,5 @@ export function createBayWeather(canvas){
     }
   }
   function invalidate(){generation++;ready=false;delete canvas.dataset.weatherReady;clear();}
-  return {source,draw,clear,invalidate};
+  return {source,draw,clear,invalidate,setMotion};
 }

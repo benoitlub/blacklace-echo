@@ -1,3 +1,4 @@
+import {watchIslandMotion} from "../island-ambience.js";
 import {createBayWeather} from '../bay-weather.js';
 const $=id=>document.getElementById(id);
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
@@ -6,6 +7,7 @@ export function installBayView(daySource){
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const canvases=[day.querySelector('.bay-weather'),night.querySelector('.bay-weather')];
   const painters=canvases.map(createBayWeather);
+  const stopMotion=watchIslandMotion("coast",motion=>painters.forEach(p=>p.setMotion(motion)));
   const loaded=['',''];let current=-1,frame=0,last=0,drag=null,lookX=0,lookY=0,headX=0,headY=0,shared;
   try{if(parent!==window)shared=parent.blacklaceSharedFace;}catch{}
   function apply(){
@@ -84,7 +86,7 @@ export function installBayView(daySource){
   const disconnect=shared?.subscribe((x,y)=>{headX=x;headY=y;if(!drag&&current>=0)apply();});
   media.addEventListener('change',sync);window.addEventListener('resize',sync);
   document.addEventListener('visibilitychange',sync);
-  addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted)disconnect?.();});
+  addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted){disconnect?.();stopMotion();}});
   addEventListener('pageshow',sync);
   return {sync};
 }

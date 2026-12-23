@@ -53,6 +53,15 @@ try {
     await tap(door);
     await visit.and(page.locator('[data-scene="shop-interior"]')).waitFor();
     await page.locator('img.rv-scene').first().evaluate(img => img.decode());
+    const terminal=page.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});
+    await terminal.waitFor();
+    await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();if(loaded.naturalWidth!==1024)throw Error('wrong source');});
+    await terminal.press('Enter');
+    const games=page.getByRole('dialog',{name:'Borne de jeux Blacklace'});
+    await games.waitFor();
+    assert.equal(await games.getByRole('link').count(),4);
+    for(const a of await games.getByRole('link').all()){assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.getAttribute('href')).startsWith('https://benoitlub.github.io/'));}
+    await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
     const video = page.getByLabel('Vidéo de Natasha');
     assert.equal(await video.evaluate(v => v.autoplay), false);
     await page.waitForFunction(() => {

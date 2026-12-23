@@ -45,13 +45,15 @@ try {
       const choice=page.getByRole('button', { name: label, exact: true });
       await choice.waitFor({state:'visible'});
       if(width>=1200)await choice.press('Enter');
-      else await choice.click({noWaitAfter:true});
+      else await choice.click();
+      await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
+      await page.locator('.max-holo-selection strong').getByText(label,{exact:true}).waitFor();
       const drink=page.getByRole('button', { name: '🍸 Boire' });
       await drink.waitFor({state:'visible'});
       // This action updates React state, not the URL. Assert the real effect below
       // rather than waiting on an unrelated media/navigation event.
       if(width>=1200)await drink.press('Enter');
-      else await drink.click({noWaitAfter:true});
+      else await drink.click();
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
       await motif.waitFor();
