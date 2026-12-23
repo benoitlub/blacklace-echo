@@ -22,6 +22,8 @@ on:
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'public/rotas-cote/**'
+      - 'scripts/rotas-coastal-link-smoke.mjs'
       - 'scripts/panorama360.test.mjs'
       - 'scripts/panorama360-smoke.mjs'
       - 'public/assets/panorama360/**'
