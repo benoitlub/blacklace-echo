@@ -90,10 +90,11 @@ try {
       });
     }
     await frame.locator('#walk-to-mj').waitFor({ timeout: 15000 });
-    await frame.locator('#walk-to-mj').press('Enter');
-    await frame.locator('#mj-exterior-explore').press('Enter');
-    await frame.locator('[data-place=rotas]').press('Enter');
-    await frame.getByRole('button', { name: 'Salon de thé', exact: true }).press('Enter');
+    await frame.locator('#walk-to-mj').click();
+    await frame.locator('#mj-exterior-explore').click();
+    await frame.locator('[data-place=rotas]').click();
+    await frame.locator('.rotas-visit').waitFor();
+    await frame.getByRole('button', { name: 'Salon de thé', exact: true }).click();
     await frame.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).press('Enter');
     const assertImage = async name => {
       await frame.locator(`img.rv-scene:not([alt=""])[src$="/${name}.webp"]`).evaluate(image => image.decode());
