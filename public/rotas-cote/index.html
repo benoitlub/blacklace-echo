@@ -5,15 +5,17 @@
 <link rel="stylesheet" href="passage.css?v=1">
 </head><body>
 <main id="promenade" data-route="aller" aria-label="Le chemin des dernières maisons">
-  <img id="paysage-fixe" src="rotas-maisons.webp" alt="Maisons blanches, bougainvilliers et petit chemin de pierre qui longe la mer" fetchpriority="high">
+  <img id="paysage-fixe"  alt="Maisons blanches, bougainvilliers et petit chemin de pierre qui longe la mer" fetchpriority="high">
+  <script>document.getElementById("paysage-fixe").src=(new URLSearchParams(location.search).get("sens")==="retour"?"rotas-retour":"rotas-maisons")+".webp";</script>
   <canvas id="vista" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas>
   <h1 id="titre">Les dernières maisons de Rotas</h1>
   <button id="pause" type="button" aria-label="Suspendre la marche" hidden>Ⅱ</button>
   <nav aria-label="Directions">
     <a id="demi-tour" href="?sens=retour">↶ Demi-tour</a>
+    <a id="vue-baie" href="overlook.html?sens=retour" hidden>Observer la baie</a>
     <a id="sortie" href="../coastal-walk/#coast">Suivre le sentier →</a>
   </nav>
 </main>
-<script type="module" src="passage.js?v=3"></script>
+<script type="module" src="passage.js?v=retour-pied-1"></script>
 </body></html>
 

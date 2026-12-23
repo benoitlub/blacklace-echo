@@ -8,7 +8,10 @@ test('overlook is an optional bidirectional route confined to Rotas coast',async
  const js=await readFile(new URL('overlook.js',dir),'utf8');
  const css=await readFile(new URL('overlook.css',dir),'utf8');
  assert.match(p,/const duration=14/);
- assert.match(p,/location.replace\('overlook.html\?sens=retour'\)/);
+ assert.doesNotMatch(p,/location\.(replace|assign)|location\.href\s*=/);
+ assert.match(p,/optionalBay\.hidden=false/);
+ const entry=await readFile(new URL('index.html',dir),'utf8');
+ assert.match(entry,/id="vue-baie" href="overlook\.html\?sens=retour" hidden/);
  assert.match(p,/bay.decode\(\).then/);
  assert.match(h,/href="..\/coastal-walk\/#coast"/);
  assert.match(js,/sens=retour&segment=maisons/);
