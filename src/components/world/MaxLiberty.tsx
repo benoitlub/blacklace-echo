@@ -71,8 +71,11 @@ export default function MaxLiberty({ onBack }: Props) {
   const [selected, setSelected] = useState(1);
   const effect = useCocktailPerception();
   const activeDrink = drinks.find(drink => drink.vision === effect?.vision);
-  const [scene, setScene] = useState<"bar" | "plage">("bar");
-  const shownClip = scene==="bar"&&clip&&(clip!=="preparation"||maxHere)?clip:null;
+  const [scene, setScene] = useState<"bar" | "plage" | "comptoir">("bar");
+  const [encounterActor,setEncounterActor] = useState<string>();
+  useEffect(()=>{if(encounterActor&&!present.some(row=>row.actor===encounterActor))setEncounterActor(undefined);},[present,encounterActor]);
+  const meetingResidents = scene==="comptoir" ? present.filter(row=>row.actor===encounterActor) : scene==="bar" ? present : [];
+  const shownClip = scene!=="plage"&&clip&&(clip!=="preparation"||maxHere)?clip:null;
   useEffect(()=>{if(shownClip)clipClose.current?.focus();},[shownClip]);
   const [radioOpen, setRadioOpen] = useState(false);
   const [radioPower, setRadioPower] = useState(false);
@@ -163,7 +166,7 @@ export default function MaxLiberty({ onBack }: Props) {
       style={cocktailStyle(effect?.vision, perception)} aria-hidden="true">
       <div className="max-backdrop" />
       {!missing && <div className="max-set">
-        <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
+        <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : scene==="comptoir" ? "bar-comptoir-ancien.webp":"bar-plage.webp")}
           alt="" onError={() => setMissing(true)} />
         {scene === "plage" && intensity !== "off" && <img className="bl-beach-life bl-owner-glow" src={asset("bar-plage-owner-glow.webp")} data-vision-motif={effect?.vision} data-perception={perception} alt="" draggable={false}/>}
         {scene === "bar" && planes.flatMap(([file, depth], index) => {
@@ -195,9 +198,14 @@ export default function MaxLiberty({ onBack }: Props) {
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet}
-      onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
+      onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setEncounterActor(undefined); setMissing(false); }}>
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
+    {scene==="bar"&&!tablet&&<button type="button" className="max-scene-switch max-meeting-marker" onClick={()=>{setScene("comptoir");setMissing(false);setEncounterActor(undefined);setClip(null);}}>S’installer au comptoir</button>}
+    {scene==="comptoir"&&!tablet&&<div className="max-meeting-choices" aria-label="Rencontres au comptoir">
+      {present.map(row=><button type="button" key={row.actor} onClick={()=>setEncounterActor(row.actor)} aria-pressed={encounterActor===row.actor}>S’asseoir avec {row.name}</button>)}
+      {!present.length&&<span>Une place au calme.</span>}
+    </div>}
     {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet}
       onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
       onPower={() => { setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
@@ -210,7 +218,7 @@ export default function MaxLiberty({ onBack }: Props) {
       {tablet && <div className="max-hologram" aria-label="Cocktails holographiques">
         <div className="max-holo-track">
           {drinks.map((drink,i) => <button key={drink.name} className={selected === i ? "max-holo-glass chosen" : "max-holo-glass"} aria-pressed={selected === i} onClick={() => setSelected(i)}>
-            <span className={`max-glass max-glass--${drink.vision}`} aria-hidden="true"><span className="max-glass-liquid" /></span>
+            {drink.vision==="cosmique"?<img className="max-real-glass" src={asset("encounters/cocktail-tasse-cuivre.webp")} alt="" draggable={false}/>:<span className={`max-glass max-glass--${drink.vision}`} aria-hidden="true"><span className="max-glass-liquid" /></span>}
             <span className="max-glass-name">{drink.name}</span>
           </button>)}
         </div>
@@ -218,6 +226,7 @@ export default function MaxLiberty({ onBack }: Props) {
           <strong>{drinks[selected].name}</strong><span>{drinks[selected].note}</span>
           <button onClick={() => sip(selected)}>🍸 Boire</button>
         </div>
+        <details className="max-original-menu"><summary>Créations du Max Liberty</summary><div><figure><img src={asset("encounters/breuvage-de-feuch-affiche.webp")} alt="Breuvage de Feuch"/></figure><figure><img src={asset("encounters/cocktail-crane.webp")} alt="Cocktail du Max Liberty dans un verre crâne"/></figure></div></details>
         {scene==="bar"&&<div className="max-clip-options" aria-label="Observer le comptoir">
           <button onClick={event=>openClip("agrumes",event.currentTarget)}>Observer les agrumes</button>
           <button onClick={event=>openClip("lueur",event.currentTarget)}>Observer le verre lumineux</button>
@@ -232,12 +241,12 @@ export default function MaxLiberty({ onBack }: Props) {
       <button ref={clipClose} type="button" className="max-clip-close" onClick={()=>closeClip()} aria-label="Retour au décor">×</button>
     </div>}
     </div>
-    <SceneDialogue place="max" residents={present} context={dialogueContext} preferred="max" portraitFor={portraitFor}
+    <SceneDialogue key={scene+":"+(encounterActor??"")} place="max" residents={meetingResidents} context={dialogueContext} preferred={encounterActor??"max"} portraitFor={portraitFor}
       greeting={dialogue[dialogueLine]} actions={<>
       {dialogueLine < 2 && <button type="button" onClick={()=>setDialogueLine(value=>value+1)}>Continuer →</button>}
     </>} alwaysActions={<>
       <button type="button" onClick={()=>{setTablet(value=>!value);setDialogueLine(1);}}>{tablet?"Fermer les cocktails":"Voir les cocktails"}</button>
-      {maxHere&&scene==="bar"&&<button type="button" onClick={event=>openClip("preparation",event.currentTarget)}>Voir la préparation</button>}
+      {maxHere&&(scene==="bar"||scene==="comptoir"&&encounterActor==="max")&&<button type="button" onClick={event=>openClip("preparation",event.currentTarget)}>Voir la préparation</button>}
     </>}/>
   </section>;
 }
