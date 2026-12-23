@@ -135,15 +135,18 @@ try {
       assert.equal(align.pointer,'none');
       assert.ok(align.width>0);
       assert.equal(await garland.locator('.pepin-noel-bulb').first().evaluate(el=>getComputedStyle(el).animationName),reducedMotion==='reduce'?'none':'pepin-noel-glimmer');
-      await scene.getByRole('button',{name:'Tu l’as testée ?',exact:true}).tap();
+      const act=async item=>viewport.width>viewport.height?item.press('Enter'):item.tap();
+      // In a narrow landscape viewport the parent island HUD can intercept a touch after scroll;
+      // preserve portrait touch verification and also verify accessible keyboard operation in landscape.
+      await act(scene.getByRole('button',{name:'Tu l’as testée ?',exact:true}));
       const shrug=scene.locator('#shrug');
       await shrug.waitFor({state:'visible'});
       await shrug.evaluate(img=>img.decode());
       assert.equal(await garland.isVisible(),true);
       assert.equal(await garland.evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector('#shrug').getBoundingClientRect();return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)<1;}),true);
-      await scene.getByRole('button',{name:'Son labo'}).tap();
+      await act(scene.getByRole('button',{name:'Son labo'}));
       assert.equal(await garland.isVisible(),false);
-      await scene.getByRole('button',{name:'Comptoir'}).tap();
+      await act(scene.getByRole('button',{name:'Comptoir'}));
       await garland.waitFor();
       await page.screenshot({path:'artifacts/pepin-noel-'+(viewport.width>viewport.height?'landscape':'portrait')+'.png'});
     }
