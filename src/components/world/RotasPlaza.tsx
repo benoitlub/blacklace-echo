@@ -85,7 +85,8 @@ function christmasInRotas(date: Date) {
   return (date.getMonth() === 11 && date.getDate() >= 21) ||
     (date.getMonth() === 0 && date.getDate() <= 6);
 }
-const CHRISTMAS_TREE = `${import.meta.env.BASE_URL}assets/rotas/rotas-christmas-tree.webp`;
+// The same original artwork is embedded at build time; a failed standalone image request must not erase the tree.
+import CHRISTMAS_TREE from "virtual:rotas-christmas-tree";
 const CHRISTMAS_PARCELS = [
   { title:"Le paquet turquoise", from:"Birdy", note:"Une plume bleue, et un billet : « Cette année j’ai appris aux colibris à chanter Noël. Ils ont surtout appris à voler mes brioches. Joyeuse semaine-manche ! »" },
   { title:"Le paquet ambré", from:"Max", note:"Une carte de Max Liberty : « Pour les amis de passage : un jus d’hibiscus, mangue et citron vert, à partager devant le coucher du soleil. »" },

@@ -20,6 +20,8 @@ try {
       const key = 'blacklace.finds.v1';
       if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({smoke:{name:'Mycélium test',kind:'mushroom',scene:'test'}}));
     }, phase === 'night' ? 22 : 14);
+    // Simulate the real report: the original standalone WebP is unavailable.
+    await context.route('**/assets/rotas/rotas-christmas-tree.webp*', r => r.fulfill({status:404,body:'missing'}));
     await context.route('**/api/aloisia/ambience', r => r.fulfill({json:{phase:'phase-feuch',night:phase === 'night'}}));
     await context.route('**/api/sherlock/public-feed', r => r.fulfill({json:{entries:[],residents:[]}}));
     const page = await context.newPage();
@@ -39,6 +41,8 @@ try {
     const foliage = tree.locator('img.rv-christmas-foliage');
     const treeAsset = await foliage.evaluate(async img => {await img.decode(); return {width:img.naturalWidth,clip:getComputedStyle(img).clipPath,pointer:getComputedStyle(img).pointerEvents,rect:img.getBoundingClientRect().toJSON()};});
     assert.ok(treeAsset.width>0 && treeAsset.clip.startsWith('polygon('));
+    assert.match(await foliage.getAttribute('src'), /^data:image\/webp;base64,/);
+    await tree.locator('img.rv-christmas-star').evaluate(img=>img.decode());
     assert.equal(treeAsset.pointer,'none');
     assert.ok(treeAsset.rect.right>0 && treeAsset.rect.left<width && treeAsset.rect.top<height);
     const lights=scene.locator('.rv-noel-lights');await lights.waitFor();
@@ -101,6 +105,27 @@ try {
     console.log(`PASS ${phase}: décor, fragment, flyers, théière, retour; ${embedded?'effet partagé':'effet direct'}`);
     await context.close();
   }
+  // Match Benoît’s Android screenshot: portrait, embedded island, bad standalone asset.
+  const portrait = await browser.newContext({viewport:{width:360,height:820},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+  await portrait.addInitScript(()=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>23;Date.prototype.getHours=()=>14;});
+  await portrait.route('**/assets/rotas/rotas-christmas-tree.webp*',r=>r.abort());
+  await portrait.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{entries:[],residents:[]}}));
+  const portraitPage=await portrait.newPage();
+  await portraitPage.goto(base+'island/?qa=1#map%3Fplace%3Drotas');
+  const portraitScene=portraitPage.frameLocator('#scene');
+  const portraitTree=portraitScene.locator('.rv-christmas');
+  await portraitTree.waitFor();
+  await portraitPage.locator('#enter').tap();
+  const actualImage=portraitTree.locator('.rv-christmas-foliage');
+  const visible=await actualImage.evaluate(async img=>{await img.decode();const box=img.getBoundingClientRect();return {width:img.naturalWidth,left:box.left,right:box.right,top:box.top,bottom:box.bottom};});
+  assert.ok(visible.width>0 && visible.right>0 && visible.left<360 && visible.top<820 && visible.bottom>0);
+  await portraitScene.getByRole('button',{name:'Ouvrir les cadeaux sous le sapin'}).tap();
+  await portraitScene.getByRole('button',{name:'Le paquet turquoise'}).tap();
+  await portraitScene.getByText('De : Birdy',{exact:true}).waitFor();
+  await portraitScene.getByRole('button',{name:'Fermer le détail'}).tap();
+  await actualImage.evaluate(img=>img.decode());
+  await portrait.close();
+  console.log('PASS sapin Android portrait : œuvre originale décodée malgré la coupure de la source, cadeau et retour');
   // A real decoded music bus and the natural ambience must play together in the public shell.
   const festive = await browser.newContext({viewport:{width:851,height:393},isMobile:true,hasTouch:true});
   await festive.addInitScript(()=>{
