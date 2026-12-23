@@ -15,6 +15,8 @@ try {
       const current = new Date();
       current.setHours(hour,0,0,0);
       Date.prototype.getHours = () => hour;
+      Date.prototype.getMonth = () => 11;
+      Date.prototype.getDate = () => 24;
       const key = 'blacklace.finds.v1';
       if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({smoke:{name:'Mycélium test',kind:'mushroom',scene:'test'}}));
     }, phase === 'night' ? 22 : 14);
@@ -32,7 +34,15 @@ try {
       assert.ok((await master.getAttribute('src')).endsWith(`/${name}${phase === 'night' ? '-night':''}.webp`));
       return master;
     };
+    const tree = scene.locator('.rv-christmas');
+    await tree.waitFor({state:'visible'});
+    const foliage = tree.locator('img.rv-christmas-foliage');
+    const treeAsset = await foliage.evaluate(async img => {await img.decode(); return {width:img.naturalWidth,clip:getComputedStyle(img).clipPath,pointer:getComputedStyle(img).pointerEvents,rect:img.getBoundingClientRect().toJSON()};});
+    assert.ok(treeAsset.width>0 && treeAsset.clip.startsWith('polygon('));
+    assert.equal(treeAsset.pointer,'none');
+    assert.ok(treeAsset.rect.right>0 && treeAsset.rect.left<width && treeAsset.rect.top<height);
     await find('Entrer dans la Maison de l’Œil').tap();
+    assert.equal(await tree.count(),0);
     const eye = await verify('eye-interior');
     // Puzzle and fragment are independent. Tap ring selectors and accessible rotation controls.
     await find('Orienter l’astrolabe').press('Enter');
@@ -61,6 +71,7 @@ try {
     assert.match(await scene.getByRole('link',{name:/Découvrir les séances/}).getAttribute('href'),/#seances$/);
     await find('Fermer le détail').tap();
     await find('Retour à la place').press('Enter');
+    await tree.waitFor({state:'visible'});
     await find('Salon de thé').press('Enter');
     await find('Entrer dans le salon de thé').press('Enter');
     const tea = await verify('tea-interior');
@@ -81,4 +92,10 @@ try {
     console.log(`PASS ${phase}: décor, fragment, flyers, théière, retour; ${embedded?'effet partagé':'effet direct'}`);
     await context.close();
   }
+  const off = await browser.newContext({viewport:{width:851,height:393},isMobile:true,hasTouch:true});
+  await off.addInitScript(() => {Date.prototype.getMonth=()=>0;Date.prototype.getDate=()=>7;});
+  const page=await off.newPage();await page.goto(base+'map?place=rotas');
+  await page.locator('.rotas-visit[data-scene="square"] img.rv-scene:not([alt=""])').evaluate(img=>img.decode());
+  assert.equal(await page.locator('.rv-christmas').count(),0);
+  await off.close();console.log('PASS sapin de Noël : visible en saison, absent après le 6 janvier, navigation préservée');
 } finally { await browser.close(); }
