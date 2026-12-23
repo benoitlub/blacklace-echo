@@ -26,7 +26,7 @@ function style(doc){
 }
 export function mountRbsStation(host,{site,night=false,x=.5,y=.7,height=.23,cover}={}){
  if(!Object.hasOwn(phases,site))throw Error('Unknown RBS station');
- const doc=host.ownerDocument;style(doc);host.classList.add('bl-rbs-station');host.dataset.site=site;host.setAttribute('data-interacting','');host.style.left=x*100+'%';host.style.top=y*100+'%';host.style.setProperty('--rbs-height',height*100+'%');
+ const doc=host.ownerDocument;style(doc);host.classList.add('bl-rbs-station');host.dataset.site=site;host.style.left=x*100+'%';host.style.top=y*100+'%';host.style.setProperty('--rbs-height',height*100+'%');
  let phase=night;
  const button=doc.createElement('button');button.type='button';button.setAttribute('aria-label','Ouvrir la borne Fée Belette');button.setAttribute('aria-expanded','false');
  const picture=doc.createElement('img');picture.alt='';picture.draggable=false;button.append(picture);
@@ -40,9 +40,9 @@ export function mountRbsStation(host,{site,night=false,x=.5,y=.7,height=.23,cove
  function setPhase(n){phase=Boolean(n);host.dataset.phase=phase?'night':'day';picture.src=source(site,phase);if(dialog.open)large.src=picture.src;}
  setPhase(night);
  button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('pointerup',e=>e.stopPropagation());
- button.addEventListener('click',e=>{e.stopPropagation();if(dialog.open)return;large.src=picture.src;dialog.showModal();button.setAttribute('aria-expanded','true');close.focus()});
- dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');if(button.isConnected)button.focus()});
+ button.addEventListener('click',e=>{e.stopPropagation();if(dialog.open)return;large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()});
+ dialog.addEventListener('close',()=>{host.removeAttribute('data-interacting');button.setAttribute('aria-expanded','false');if(button.isConnected)button.focus()});
  let observer;
  if(cover){host.dataset.cover=site;const scene=host.parentElement;const [iw,ih,overscan]=cover;const update=()=>{const {clientWidth:w,clientHeight:h}=scene;if(!w||!h)return;const scale=Math.max(w/iw,h/ih)*overscan;host.style.left=((w-iw*scale)/2+iw*scale*x)+'px';host.style.top=((h-ih*scale)/2+ih*scale*y)+'px';host.style.setProperty('--rbs-height',ih*scale*height+'px')};observer=new ResizeObserver(update);observer.observe(scene);update()}
- return {setPhase,destroy:()=>{observer?.disconnect();dialog.remove();button.remove();}};
+ return {setPhase,destroy:()=>{observer?.disconnect();dialog.remove();host.removeAttribute('data-interacting');button.remove();}};
 }

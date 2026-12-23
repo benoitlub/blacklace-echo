@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
+      - run: npm install
       - run: npm ci --prefix tools/grotte-splat && npm run build --prefix tools/grotte-splat
       - run: npx tsc --noEmit -p tsconfig.app.json && npm run build
       - run: npx playwright install --with-deps chromium

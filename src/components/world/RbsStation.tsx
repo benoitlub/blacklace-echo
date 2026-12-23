@@ -8,5 +8,5 @@ export default function RbsStation({night}:{night:boolean}){
    }).catch(console.warn);
    return()=>{active=false;instance?.destroy()};
  },[night]);
- return <div ref={ref} data-interacting />;
+ return <div ref={ref} />;
 }
