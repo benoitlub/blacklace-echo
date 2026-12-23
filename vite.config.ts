@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { readFileSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
@@ -18,6 +19,16 @@ export default defineConfig(({ mode }) => ({
   },
 
   plugins: [
+    {
+      name: "blacklace-embedded-christmas-tree",
+      resolveId(id) { return id === "virtual:rotas-christmas-tree" ? "\0" + id : undefined; },
+      load(id) {
+        if (id !== "\0virtual:rotas-christmas-tree") return;
+        const source = path.resolve(__dirname, "public/assets/rotas/rotas-christmas-tree.webp");
+        this.addWatchFile(source);
+        return `export default ${JSON.stringify("data:image/webp;base64," + readFileSync(source).toString("base64"))};`;
+      },
+    },
     {
       name: "blacklace-public-sherlock-config",
       generateBundle() {
