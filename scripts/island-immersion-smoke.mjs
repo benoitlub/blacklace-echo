@@ -42,7 +42,7 @@ try {
     await host.getByRole('link',{name:/Suivre le sentier/}).click();
     await host.locator('#back-marker').click();
     await host.locator('.max-visit').waitFor();
-    assert.ok((await page.locator('#scene').getAttribute('src')).includes('map?place=max'));
+    await page.waitForFunction(()=>{const frame=document.querySelector('#scene');if(!frame?.src)return false;const url=new URL(frame.src,location.href);return url.pathname.replace(/\/$/,'').endsWith('/map')&&url.searchParams.get('place')==='max';});
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true, 'fullscreen survives port → Max Liberty');
     await host.locator('.max-beach-marker').click();
     await host.locator('.max-master').evaluate(img => img.decode());
