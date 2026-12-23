@@ -37,11 +37,11 @@ export default function BeachRadio({ powered, open, controlsHidden, onOpen, onHi
   }, []);
 
   const {width, height} = dimensions;
-  // Counter line registered against the 948×1536 beach artwork, including its cover crop.
-  const scale = Math.max(width / 948, height / 1536);
-  const imageWidth = 948 * scale, imageHeight = 1536 * scale;
+  // Counter line registered against the 1672×941 owner beach artwork, including its cover crop.
+  const scale = Math.max(width / 1672, height / 941);
+  const imageWidth = 1672 * scale, imageHeight = 941 * scale;
   const anchorX = (width - imageWidth) / 2 + imageWidth * (.28 + .42 * position);
-  const anchorY = (height - imageHeight) * (width > height ? .73 : .50) + imageHeight * (.669 + .101 * position);
+  const anchorY = (height - imageHeight) * .50 + imageHeight * (.76 - .09 * position);
   const margin = Math.min(87, width * .23);
   const style = {
     "--radio-x": width ? `${clamp(anchorX, margin, width - margin)}px` : "54%",

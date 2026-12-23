@@ -34,6 +34,7 @@ try {
         assert.equal(await maxVisit.getAttribute('data-quiet'),'false');
       }
       await tablet.waitFor({state:'visible'});
+      const hit=await tablet.boundingBox(); assert.ok(hit&&hit.height>=44&&hit.x>=0&&hit.x+hit.width<=width&&hit.y>=0&&hit.y+hit.height<=height,'tablet reachable in both orientations');
       if(await tablet.getAttribute('aria-expanded')!=='true'){
         // Desktop keyboard activation is a legitimate path even when live effects
         // continuously repaint the large viewport; mobile/landscape still use pointer clicks.
@@ -79,8 +80,12 @@ try {
     await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
       selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84));
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.max-set')).filter.includes('max-cocktail-flow'));
-    assert.equal(await page.locator('#max-cocktail-flow feDisplacementMap').getAttribute('scale'),'13');
+    assert.equal(await page.locator('.max-set').evaluate(el=>getComputedStyle(el).filter),'none','no global scene distortion');
+    assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'max-fresco-clouds');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await page.locator('.bl-fresco-life').count(),3,'three other surfaces retain their own plane');
     assert.equal(await page.locator('.max-tablet-hotspot').evaluate(el=>getComputedStyle(el).filter),'none');
     if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
     // One tap on the décor wakes the controls if contemplative mode has hidden them.
