@@ -80,6 +80,24 @@ const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", bookshop: "Librairie", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
   "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques", "shop-interior": "Boutique Pro.Hibited",
 };
+// The same physical decoration stays on the square throughout the Christmas season.
+function christmasInRotas(date: Date) {
+  return (date.getMonth() === 11 && date.getDate() >= 21) ||
+    (date.getMonth() === 0 && date.getDate() <= 6);
+}
+const CHRISTMAS_TREE = `${import.meta.env.BASE_URL}assets/rotas/rotas-christmas-tree.webp`;
+function RotasChristmasTree() {
+  return <div className="rv-christmas" aria-label="Sapin de Noël de Blacklace">
+    <svg aria-hidden="true" width="0" height="0" style={{position:"absolute"}}><defs><filter id="rv-christmas-star-key" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2.2 1.6 -1.8 0 -0.26"/></filter></defs></svg>
+    <i className="rv-christmas-shadow" aria-hidden="true"/>
+    <div className="rv-christmas-prop">
+      <img className="rv-christmas-foliage" src={CHRISTMAS_TREE} alt="Sapin enchanté, yeux lumineux, coquillages et lanternes" draggable={false}/>
+      <img className="rv-christmas-star" src={CHRISTMAS_TREE} alt="" aria-hidden="true" draggable={false}/>
+      {[[50,7.8],[34,27],[63,31],[51,43],[26,52],[68,59],[35,72],[61,78]].map(([x,y],i) =>
+        <i key={i} className="rv-christmas-light" aria-hidden="true" style={{left:x+"%",top:y+"%",animationDelay:`${-i*.67}s`}}/>)}
+    </div>
+  </div>;
+}
 const PEPIN_SHOP = `${import.meta.env.BASE_URL}feuch-rolls/`;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
@@ -119,6 +137,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [camera, setCamera] = useState<Camera>({ zoom: 1, x: .5, y: .5 });
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [selected, setSelected] = useState<Stop | null>(null);
+  const [christmas] = useState(() => christmasInRotas(new Date()));
   const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
   const interior = sceneId === "eye-interior" || sceneId === "tea-interior";
   const [missingNightArt, setMissingNightArt] = useState<SceneId | null>(null);
@@ -366,6 +385,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           }} />
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
+          {christmas && sceneId === "square" && !imageLoading && !imageError && <RotasChristmasTree />}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
           {sceneId === "tea-interior" && !imageLoading && !imageError && (
             <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
