@@ -38,6 +38,13 @@ try {
   }
   assert.equal(await p.locator('#exit-link').getAttribute('href'),'../coastal-walk/#coast');
   await p.goto(base+'rotas-cote/?sens=retour');
+  await p.locator('#promenade[data-route=retour]').waitFor();
+  await p.locator('#paysage-fixe').evaluate(im=>im.decode());
+  assert.equal(await p.locator('#paysage-fixe').getAttribute('src'),'rotas-retour.webp');
+  await p.locator('#vue-baie').waitFor();
+  await p.waitForTimeout(1200);
+  assert.match(p.url(),/rotas-cote\/\?sens=retour$/,'return never jumps to the bay');
+  await p.locator('#vue-baie').tap();
   await p.waitForURL(/overlook\.html\?sens=retour/);
   assert.match(await p.locator('#exit-link').getAttribute('href'),/segment=maisons/);
   assert.deepEqual(errors,[]);

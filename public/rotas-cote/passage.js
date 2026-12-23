@@ -7,12 +7,13 @@ const returnTrip=new URLSearchParams(location.search).get('sens')==='retour';
 const route=returnTrip
  ? {id:'rotas-retour',name:'Retour vers Rotas',keys:[[728,566],[775,530],[827,465],[868,421],[880,394]],z:2.45,index:5,stableGeometry:true,sea:.89,birds:.83,end:rotas}
  : {id:'rotas-maisons',name:'Les dernières maisons de Rotas',keys:[[766,572],[786,560],[837,512],[914,475],[968,416]],z:2.45,index:1,stableGeometry:true,waterMask:6,sea:.75,birds:.75,end:coast};
-const segment=new URLSearchParams(location.search).get('segment');
 const bay=new Image();
 bay.src='bay/master.webp';
 bay.decode().then(()=>{
-  if(returnTrip && segment!=='maisons'){location.replace('overlook.html?sens=retour');return;}
-  if(!returnTrip){
+  if(returnTrip){
+    const optionalBay=document.querySelector('#vue-baie');
+    optionalBay.hidden=false;
+  }else{
     end.href='overlook.html';
     end.textContent='Découvrir la baie →';
   }
@@ -21,7 +22,7 @@ const image=document.querySelector('#paysage-fixe'), stage=document.querySelecto
 const pause=document.querySelector('#pause'), end=document.querySelector('#sortie'), turn=document.querySelector('#demi-tour');
 stage.dataset.route=returnTrip?'retour':'aller';
 if(returnTrip) image.alt='Escalier côtier fleuri, lanternes et plage du village à l’horizon';
-image.src=route.id+'.webp';
+if(image.getAttribute('src')!==route.id+'.webp')image.src=route.id+'.webp';
 document.querySelector('#titre').textContent=route.name;
 end.href=route.end;
 end.textContent=returnTrip?'Revenir à Rotas →':'Suivre le sentier →';
