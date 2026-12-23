@@ -42,7 +42,9 @@ try {
     await host.getByRole('link',{name:/Suivre le sentier/}).click();
     await host.locator('#back-marker').click();
     await host.locator('.max-visit').waitFor();
-    await page.waitForFunction(()=>{const frame=document.querySelector('#scene');if(!frame?.src)return false;const url=new URL(frame.src,location.href);return url.pathname.replace(/\/$/,'').endsWith('/map')&&url.searchParams.get('place')==='max';});
+    // The iframe's src attribute is only its last explicit assignment; React and native
+    // history changes can navigate the live document without changing that attribute.
+    await page.waitForFunction(()=>{const frame=document.querySelector('#scene');try{const url=new URL(frame.contentWindow.location.href);const shell=new URL(decodeURIComponent(location.hash.slice(1)),location.origin+location.pathname.replace(/island\/$/,'').replace(/island\/index\.html$/,''));return url.pathname.replace(/\/$/,'').endsWith('/map')&&url.searchParams.get('place')==='max'&&shell.pathname===url.pathname&&shell.searchParams.get('place')==='max';}catch{return false;}});
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true, 'fullscreen survives port → Max Liberty');
     await host.locator('.max-beach-marker').click();
     await host.locator('.max-master').evaluate(img => img.decode());

@@ -3,6 +3,7 @@ import { appLinks } from "@/blacklace/data";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import RotasShopSignal from "./RotasShopSignal";
 import GameTerminal from "./GameTerminal";
+import RbsStation from "./RbsStation";
 import RotasBookshop from "./RotasBookshop";
 import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
@@ -432,6 +433,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             </button>
           )}
           {sceneId === "shop-interior" && !imageLoading && !imageError && <><RotasShopSignal /><GameTerminal /></>}
+          {sceneId === "shop" && !imageLoading && !imageError && <RbsStation night={night}/>}
           {sceneId === "shop" && (
             <a href={PEPIN_SHOP} className="rv-pepin-sign" aria-label="Feuch Rolls chez Pépin"
               title="Feuch Rolls · Entrer chez Pépin">

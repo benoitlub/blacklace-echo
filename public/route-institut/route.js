@@ -1,3 +1,4 @@
+import {mountRbsStation} from '../rbs-station.js';
 import {resolveIslandAmbience} from '../island-ambience.js';
 import {assetFor, normalizeStop, STOPS, routeIsReady, nextStep, ROTAS_STAIRS} from './contract.mjs?v=2';
 const $=id=>document.getElementById(id);
@@ -64,10 +65,11 @@ stage.addEventListener('keydown',e=>{
  const y=e.key==='ArrowDown'?-24:e.key==='ArrowUp'?24:0;
  if(x||y){e.preventDefault();camera.panX=clamp(camera.panX+x,-510,510);camera.panY=clamp(camera.panY+y,-260,260);paint();}
 });
-let cachedPainter;
+let cachedPainter,station,stationHost;
+function clearStation(){station?.destroy();stationHost?.remove();station=stationHost=null;}
 async function render(){
  const token=++serial;
- stop=normalizeStop(location.hash.slice(1));look=null;stopWalk();
+ stop=normalizeStop(location.hash.slice(1));look=null;stopWalk();clearStation();
  const info=STOPS.find(s=>s.id===stop);const light=resolveIslandAmbience(payload).night;
  night=light;title.textContent=info.title;scene=null;updateControls();
  const img=new Image();img.src=assetFor(stop,light);
@@ -84,6 +86,7 @@ async function render(){
   stage.querySelectorAll('canvas').forEach(x=>{x.hidden=false});
   try{if(!cachedPainter){const mod=await import('../balade/paysage.js');if(token!==serial)return;cachedPainter=mod.createPainter($('vista'),$('air'));}draw=cachedPainter; }catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
  }else stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});
+ if(stop==='parvis'){stationHost=document.createElement('div');stage.insertBefore(stationHost,stage.querySelector('.foot'));station=mountRbsStation(stationHost,{site:'institut',night:light,x:.48,y:.73,height:.25,cover:[1536,864,1.09]});}
  updateControls();paint();
 }
 let live=false, checking=false;
