@@ -1,7 +1,6 @@
 import type { D1Database } from "./persistence";
 
-const ALLOWED = new Set(["island/entry", "rotas/view", "max/view",
-  "max/radio-on", "max/cocktail", "refuge/view", "refuge/dialogue", "qa/probe"]);
+const ALLOWED = new Set(["island/entry", "qa/probe"]);
 const PATH = "/api/sherlock/visitor-count";
 const HOST = "https://benoitlub.github.io";
 
@@ -30,8 +29,17 @@ export async function collectVisitorCount(request: Request, db: D1Database | und
   if (request.headers.get("origin") !== HOST) return new Response(null, {status:403,headers});
   const cors = {...headers,"access-control-allow-origin":HOST};
   const reply = (status: number) => new Response(null,{status,headers:cors});
-  if (request.method !== "POST") return reply(405);
   if (!enabled || !db || !limiter) return reply(503);
+  // A single coarse rolling aggregate is public; no daily data, other events or identities.
+  if (request.method === "GET") {
+    try {
+      if (!(await limiter.limit({key:"blacklace-entrance-counter-read"})).success) return reply(429);
+      const row = await db.prepare("SELECT COALESCE(SUM(n), 0) AS entries FROM visitor_daily_counts WHERE event = 'island/entry' AND day >= date('now', '-29 days')").first<{entries:number}>();
+      if (!row || !Number.isSafeInteger(row.entries) || row.entries < 0) return reply(503);
+      return new Response(JSON.stringify({entries:row.entries}),{status:200,headers:{...cors,"content-type":"application/json"}});
+    } catch { return reply(503); }
+  }
+  if (request.method !== "POST") return reply(405);
   if (request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1") return reply(204);
   if (!/^text\/plain(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return reply(415);
   if (Number(request.headers.get("content-length") || 0) > 32) return reply(413);

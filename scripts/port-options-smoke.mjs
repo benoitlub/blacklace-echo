@@ -16,6 +16,15 @@ try {
     let feed = { entries: [], residents: [resident] }, offline=false;
     await context.route('**/api/sherlock/public-feed', route => offline ? route.fulfill({status:503,json:{error:'offline'}}) : route.fulfill({ json: feed }));
     await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-signal', night } }));
+    let actualEntries=1;
+    await context.route('**/api/sherlock/visitor-count', async route=>{
+      const req=route.request();
+      if(req.method()==='POST'){
+        assert.equal(req.postData(),'island/entry');actualEntries++;
+        return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});
+      }
+      return route.fulfill({json:{entries:actualEntries},headers:{'access-control-allow-origin':'*'}});
+    });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -58,6 +67,13 @@ try {
     assert.ok(placement.deltaX<1 && placement.deltaY<1 && placement.deltaW<1 && placement.deltaH<1,JSON.stringify(placement));
     assert.equal(placement.pointer,'none');
     assert.equal(placement.motion,'none');
+    const board=outside.locator(night?'#mj-visitor-night':'#mj-visitor-day');
+    await board.waitFor({state:'visible'});
+    await board.locator('.mj-visitor-value').waitFor();
+    await scene.locator((night?'#mj-visitor-night':'#mj-visitor-day')+'[aria-label="2 entrées sur les 30 derniers jours, non uniques"]').waitFor();
+    assert.equal(await board.locator('.mj-visitor-value').textContent(),'0002');
+    assert.equal(actualEntries,2,'one real entry signal, no scene tracking');
+    assert.equal(await board.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     await door.waitFor();
     assert.equal(await door.isVisible(),true);
     const doorBox=await door.boundingBox();
@@ -175,16 +191,7 @@ try {
     assert.equal(await map.getAttribute('href'), '../map');
     const station = await map.boundingBox();
     assert.ok(station && station.x >= 0 && station.y >= 0 && station.x + station.width <= viewport.width + 1);
-    if(viewport.width<560){
-      const settings=page.locator('#bl-anon-settings');
-      await page.locator('html[data-observatory]').waitFor({state:'attached'});
-      const statsBox=await settings.boundingBox();
-      assert.ok(statsBox && statsBox.width>=44 && statsBox.height>=44,'statistics settings stays tappable');
-      assert.ok(statsBox.x>=station.x+station.width||statsBox.y>=station.y+station.height||station.x>=statsBox.x+statsBox.width||station.y>=statsBox.y+statsBox.height,'settings cannot overlap map');
-      await settings.locator('summary').tap();
-      assert.equal(await page.locator('#bl-anon-opt-in').isVisible(),true,'consent/revocation remains available');
-      await settings.locator('summary').tap();
-    }
+    assert.equal(await page.locator('#bl-anon-settings').count(),0,'no stats overlay');
     await map.tap();
     await page.waitForFunction(() => new URL(document.querySelector('#scene').src).pathname.endsWith('/map'));
     assert.deepEqual(errors, []);
@@ -192,6 +199,7 @@ try {
     await context.close();
   }
   const moving=await browser.newContext({viewport:{width:820,height:360},hasTouch:true});
+  await moving.route('**/api/sherlock/visitor-count',route=>route.fulfill({status:route.request().method()==='POST'?204:200,body:route.request().method()==='POST'?'':JSON.stringify({entries:0}),headers:{'access-control-allow-origin':'*'}}));
   await moving.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [] } }));
   await moving.addInitScript(() => {
     window.portSoundBufferStarts=0;
