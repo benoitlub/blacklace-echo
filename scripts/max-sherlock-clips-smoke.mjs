@@ -75,4 +75,57 @@ try{
   console.log(`PASS ${w}×${h}: trois portraits autorisés, vidéo Max retirée lors du départ/absence, deux clips indépendants et bar accessible sans Sherlock.`);
   await context.close();
  }
+ // Check the seasonal decoration through the same embedded entrance and
+ // in actual portrait/landscape, with a different night/day fixture.
+ for(const [w,h,month,date,hour,reduced,expected] of [
+   [360,820,11,21,14,'reduce',true],
+   [851,393,0,6,22,'no-preference',true],
+   [360,820,0,7,14,'reduce',false],
+   [851,393,11,20,22,'no-preference',false],
+ ]){
+   const context=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:reduced});
+   await context.addInitScript(({month,date,hour})=>{Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>date;Date.prototype.getHours=()=>hour;},{month,date,hour});
+   await context.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{world:{hour,feuch:0},residents:rows,entries:[],dialogues:[],signals:[]},headers:cors}));
+   await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',night:hour>=19},headers:cors}));
+   await context.route('**/api/sherlock/visitor-count',r=>r.abort());
+   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(base+'island/?qa=1#'+encodeURIComponent('map?place=max'));
+   const frame=page.frameLocator('#scene');
+   await frame.locator('.max-world--bar').waitFor();
+   await page.locator('#enter').tap();
+   await frame.locator('.max-master').evaluate(img=>img.decode());
+   const deco=frame.locator('.max-noel-registration'), world=frame.locator('.max-world--bar');
+   assert.equal(await deco.count(),expected?1:0);
+   if(expected){
+     const geometry=await deco.evaluate(el=>{
+       const panel=el.parentElement.getBoundingClientRect(),box=el.getBoundingClientRect(), ratio=1672/941;
+       const portrait=matchMedia('(orientation:portrait)').matches;
+       const size=portrait?Math.max(panel.width,panel.height*ratio):Math.min(panel.width,panel.height*ratio);
+       return {width:box.width,height:box.height,size,ratio,disabled:getComputedStyle(el).pointerEvents,
+         night:el.closest('.max-world').dataset.aloisiaNight,
+         animation:getComputedStyle(el.querySelector('.max-noel-bulb')).animationName,
+         stars:el.querySelectorAll('.max-noel-star').length,
+         sameDepth:getComputedStyle(el).getPropertyValue('--max-plane-depth')===getComputedStyle(el.previousElementSibling).getPropertyValue('--max-plane-depth')};
+     });
+     assert.ok(Math.abs(geometry.width-geometry.size)<2&&Math.abs(geometry.height-geometry.size/geometry.ratio)<2,JSON.stringify(geometry));
+     assert.equal(geometry.disabled,'none');
+     assert.equal(geometry.stars,5);
+     assert.equal(geometry.sameDepth,true);
+     await world.waitFor();
+     if(reduced==='reduce')assert.equal(geometry.animation,'none');
+     // Night comes from the same authoritative ambient stage already used here.
+     await frame.locator('.max-world[data-aloisia-night="'+String(hour>=19)+'"]').waitFor({state:'attached'});
+     await frame.getByRole('button',{name:'Bar côté plage →'}).tap();
+     await frame.locator('.max-world--plage').waitFor();
+     assert.equal(await deco.count(),0,'no garland projected over beach art');
+     await frame.getByRole('button',{name:'← Retour au comptoir'}).tap();
+     await deco.waitFor();
+     const dock=frame.getByRole('region',{name:'Dialogue du lieu'});
+     await dock.getByRole('button',{name:'Voir les cocktails'}).tap();
+     await frame.getByRole('button',{name:'Observer les agrumes'}).waitFor();
+   }
+   assert.deepEqual(errors,[]);
+   console.log('PASS Noël Max Liberty '+w+'×'+h+' '+(expected?'guirlande et parcours':'hors saison'));
+   await context.close();
+ }
 }finally{await browser.close();}

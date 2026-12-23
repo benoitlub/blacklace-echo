@@ -4,6 +4,7 @@ import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
 import BeachRadio from "./max-liberty/BeachRadio";
+import ChristmasGarland from "./max-liberty/ChristmasGarland";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "@/styles/max-liberty.css";
 import "@/styles/blacklace-living-layers.css";
@@ -163,12 +164,13 @@ export default function MaxLiberty({ onBack }: Props) {
         <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
           alt="" onError={() => setMissing(true)} />
         {scene === "plage" && intensity !== "off" && <img className="bl-beach-life" src={layer("beach-life")} data-perception={perception} alt="" draggable={false}/>}
-        {scene === "bar" && planes.flatMap(([file, depth]) => {
+        {scene === "bar" && planes.flatMap(([file, depth], index) => {
           const motion = { "--max-plane-depth": `${depth}px` } as CSSProperties;
           const name = file === "01_plage_horizon.webp" ? "bar-horizon" :
             file === "04_table_premier_plan.webp" ? "bar-wood" : null;
           return [
             <img key={file} className="max-plane" src={asset(file)} alt="" onError={()=>setPlanes(BAR_PLANES)} style={motion}/>,
+            ...(index===1 ? [<ChristmasGarland key="max-christmas-garland" motion={motion}/>] : []),
             ...(name && intensity !== "off" ? [<img key={name} className={`bl-overlay-plane ${name === "bar-horizon" ? "bl-sea-life" : "bl-wood-life"}`}
               src={layer(name)} data-perception={perception} alt="" draggable={false} style={motion}/>] : []),
           ];
