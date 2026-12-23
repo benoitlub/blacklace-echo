@@ -2,6 +2,7 @@ import { readRotasReceipt, ROTAS_VISIT } from "@/metaverse/rotas-delivery.mjs";
 import { appLinks } from "@/blacklace/data";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import RotasShopSignal from "./RotasShopSignal";
+import GameTerminal from "./GameTerminal";
 import RotasBookshop from "./RotasBookshop";
 import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
@@ -430,7 +431,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
               </svg>}
             </button>
           )}
-          {sceneId === "shop-interior" && !imageLoading && !imageError && <RotasShopSignal />}
+          {sceneId === "shop-interior" && !imageLoading && !imageError && <><RotasShopSignal /><GameTerminal /></>}
           {sceneId === "shop" && (
             <a href={PEPIN_SHOP} className="rv-pepin-sign" aria-label="Feuch Rolls chez Pépin"
               title="Feuch Rolls · Entrer chez Pépin">
