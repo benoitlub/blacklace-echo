@@ -227,3 +227,34 @@
   .max-noel-registration{width:max(100cqw,calc(100cqh * 1672 / 941));max-width:none;justify-self:center;align-self:center}
 }
 @media(prefers-reduced-motion:reduce){.max-noel-registration{transform:none}.max-noel-bulb{animation:none!important}}
+
+/* The real countertop tablet is the opening point. On narrow crops, keep an
+   identically styled miniature accessible above the visible counter. */
+.max-clean .max-counter-stage {inset:0;width:auto;left:0;bottom:0;transform:none;display:block;gap:0;pointer-events:none;container-type:size}
+.max-clean .max-tablet-hotspot {position:absolute;left:var(--tablet-x,85%);top:var(--tablet-y,72%);transform:translate(-50%,-50%);width:clamp(96px,16vw,190px);min-height:44px;padding:8px 10px;border:1px solid #6be4ff;border-radius:8px;background:linear-gradient(145deg,#102946ee,#071726ee);color:#eaffff;box-shadow:0 0 12px #63d8ff75,inset 0 0 7px #3cd4ff55;text-shadow:0 2px 6px #000;pointer-events:auto;font:700 clamp(12px,1.8vw,16px)/1.2 system-ui,sans-serif}
+@media (orientation:landscape) {.max-world--bar ~ .max-counter-stage .max-tablet-hotspot[aria-expanded="false"]{background:#07172635;border-color:#76dfff65;box-shadow:0 0 9px #56e1ff66;}}
+.max-clean .max-counter-stage .bl-stop-cocktail{position:absolute;left:12px;bottom:12px;pointer-events:auto}
+.max-clean.max-panel-open .max-counter-stage .max-tablet-hotspot{left:auto;top:8px;right:8px;transform:none;width:auto;z-index:2;min-height:44px}
+.max-clean .max-hologram {position:absolute;left:50%;bottom:clamp(7px,4cqh,24px);width:min(700px,calc(100% - 24px));max-height:calc(100% - 62px);transform:translateX(-50%);transform-origin:90% 92%;background:linear-gradient(145deg,#102946f5,#061628f5);border:1px solid #78e7ff;box-shadow:0 0 22px #00bfff66,inset 0 0 25px #0e4b7f66;border-radius:12px;overflow:auto;pointer-events:auto;animation:max-tablet-expand .48s cubic-bezier(.15,.7,.25,1) both}
+@keyframes max-tablet-expand{from{opacity:.15;transform:translateX(-50%) scale(.22)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.max-clean .max-hologram{animation:none}}
+.max-clean[data-quiet=true] .max-counter-stage{opacity:1!important;pointer-events:none!important}.max-clean[data-quiet=true] .max-tablet-hotspot{pointer-events:auto}
+.max-world--plage .max-master,.max-world--plage .bl-beach-life{object-position:50% 50%;object-fit:cover}
+@media(orientation:portrait){.max-world--bar .max-set > img{object-fit:cover!important;object-position:50% 50%}}
+
+@media (orientation:portrait){
+ .max-clean .max-tablet-hotspot[data-tablet-scene="bar"][aria-expanded="false"]{width:104px;aspect-ratio:1.32;background-image:linear-gradient(0deg,#061526bb 0%,transparent 42%),var(--tablet-preview);background-repeat:no-repeat;background-size:100% 100%,429% 319%;background-position:center,97.5% 83.6%;display:flex;align-items:flex-end;justify-content:center;text-shadow:0 1px 5px #000;gap:4px;padding:4px;box-shadow:0 0 12px #61d9ff70;}
+}
+
+/* Approved vintage radio: original raster, precise vector silhouette, no toy GLB. */
+.max-beach-radio-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.max-world--comptoir .max-master{object-fit:cover;object-position:50% 50%}
+.max-clean .max-meeting-marker{inset-block-start:max(108px,calc(env(safe-area-inset-top) + 104px))}
+.max-meeting-choices{position:absolute;z-index:18;left:8px;right:8px;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:none}
+.max-meeting-choices :is(button,span){background:#112a2de8;border:1px solid #e8c68a88;padding:8px 12px;color:#ffe9b7;border-radius:12px;min-height:44px;pointer-events:auto;font:15px Georgia}
+.max-meeting-choices button[aria-pressed=true]{border-color:#9dfbe3}
+.max-real-glass{height:clamp(54px,12vh,104px);max-width:100%;object-fit:contain;display:block;margin:auto;border-radius:7px}
+.max-original-menu{color:#d7ffec;padding:6px 12px}.max-original-menu summary{cursor:pointer;min-height:30px}
+.max-original-menu>div{display:flex;gap:8px;justify-content:center}.max-original-menu figure{margin:0;max-width:45%}.max-original-menu img{display:block;width:100%;max-height:160px;object-fit:contain}
+/* A route remains accessible in contemplative mode; never trap visitors. */
+.max-clean[data-quiet=true]:not(.max-panel-open) .max-coast-marker{opacity:1;pointer-events:auto}

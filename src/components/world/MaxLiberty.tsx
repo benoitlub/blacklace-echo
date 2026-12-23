@@ -8,9 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import "@/styles/max-liberty.css";
 import "@/styles/blacklace-living-layers.css";
 import { setCocktailPerception, useCocktailPerception } from "./cocktail-perception";
-import { CocktailMotif } from "./CocktailMotif";
 import { cocktailStyle, type CocktailVision } from "./cocktail-visions";
-import { CocktailFlow } from "./CocktailFlow";
 import { makeNikolasScreen, type MusicBands } from "./max-liberty/nikolas-screen";
 import { installFaceParallax } from "../../port/face-parallax.js";
 
@@ -40,6 +38,9 @@ export default function MaxLiberty({ onBack }: Props) {
   const [planes,setPlanes]=useState<readonly (readonly [string,number])[]>(BAR_PLANES);
   useEffect(()=>{const controller=new AbortController();void fetch(import.meta.env.BASE_URL+"metaverse/hybrid-review.json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(value=>{const next=reviewedLayers(value);if(next&&!controller.signal.aborted)setPlanes(next);}).catch(()=>{});return()=>controller.abort();},[]);
   const [tablet, setTablet] = useState(false);
+  const [sceneSize,setSceneSize]=useState({width:0,height:0});
+  const sceneNode=useRef<HTMLDivElement>(null);
+  useEffect(()=>{const node=sceneNode.current;if(!node)return;const update=()=>setSceneSize({width:node.clientWidth,height:node.clientHeight});update();const observer=new ResizeObserver(update);observer.observe(node);return()=>observer.disconnect();},[]);
   const [present,setPresent]=useState<SceneResident[]>([]);
   const [dialogueContext,setDialogueContext]=useState<{hour:number;feuch:number}>();
   // Only the authoritative, available residents at this place may speak.
@@ -70,8 +71,11 @@ export default function MaxLiberty({ onBack }: Props) {
   const [selected, setSelected] = useState(1);
   const effect = useCocktailPerception();
   const activeDrink = drinks.find(drink => drink.vision === effect?.vision);
-  const [scene, setScene] = useState<"bar" | "plage">("bar");
-  const shownClip = scene==="bar"&&clip&&(clip!=="preparation"||maxHere)?clip:null;
+  const [scene, setScene] = useState<"bar" | "plage" | "comptoir">("bar");
+  const [encounterActor,setEncounterActor] = useState<string>();
+  useEffect(()=>{if(encounterActor&&!present.some(row=>row.actor===encounterActor))setEncounterActor(undefined);},[present,encounterActor]);
+  const meetingResidents = scene==="comptoir" ? present.filter(row=>row.actor===encounterActor) : scene==="bar" ? present : [];
+  const shownClip = scene!=="plage"&&clip&&(clip!=="preparation"||maxHere)?clip:null;
   useEffect(()=>{if(shownClip)clipClose.current?.focus();},[shownClip]);
   const [radioOpen, setRadioOpen] = useState(false);
   const [radioPower, setRadioPower] = useState(false);
@@ -137,9 +141,14 @@ export default function MaxLiberty({ onBack }: Props) {
   }, []);
 
   const perception = effect?.intensity ?? "off";
+  const {width:sw,height:sh}=sceneSize;
+  const scale=sw>0&&sh>0?(sw<sh||scene==="plage"?Math.max(sw/1672,sh/941):Math.min(sw/1672,sh/941)):0;
+  const tabletX=(sw-1672*scale)/2+1672*scale*(scene==="bar"?.864:.80);
+  const tabletY=(sh-941*scale)/2+941*scale*(scene==="bar"?.728:.74);
+  const tabletStyle={"--tablet-x":sw?`${Math.max(58,Math.min(sw-58,tabletX))}px`:"85%","--tablet-y":sh?`${Math.max(74,Math.min(sh-52,tabletY))}px`:"72%","--tablet-preview":`url(${asset(maxLibertyFront.master)})`} as CSSProperties;
   const layer = (file: string) => `${import.meta.env.BASE_URL}assets/living-layers/${file}.svg?v=glow-2`;
   return <section ref={visit} className={`max-visit max-clean bl-inline-layout ${tablet ? "max-panel-open" : ""}`} role="dialog" aria-modal="true" aria-label="Visite du Max Liberty" data-island-embedded={window.parent!==window?"true":undefined}>
-    <div className="bl-inline-scene" data-max-scene
+    <div ref={sceneNode} className="bl-inline-scene" data-max-scene
     onPointerDown={(event) => {
       if (event.pointerType === "mouse" || drag.current || (event.target as Element).closest("a, button, select, [data-interacting]")) return;
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -155,21 +164,21 @@ export default function MaxLiberty({ onBack }: Props) {
     <SherlockCaption place="max" />
     <div ref={world} className={`max-world max-world--${scene}`} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
       style={cocktailStyle(effect?.vision, perception)} aria-hidden="true">
-      <CocktailFlow id="max-cocktail-flow" normal={perception === "normal"} vision={effect?.vision}/>
       <div className="max-backdrop" />
       {!missing && <div className="max-set">
-        <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : "bar-plage.webp")}
+        <img key={scene} className="max-master" src={asset(scene === "bar" ? maxLibertyFront.master : scene==="comptoir" ? "bar-comptoir-ancien.webp":"bar-plage.webp")}
           alt="" onError={() => setMissing(true)} />
-        {scene === "plage" && intensity !== "off" && <img className="bl-beach-life" src={layer("beach-life")} data-perception={perception} alt="" draggable={false}/>}
+        {scene === "plage" && intensity !== "off" && <img className="bl-beach-life bl-owner-glow" src={asset("bar-plage-owner-glow.webp")} data-vision-motif={effect?.vision} data-perception={perception} alt="" draggable={false}/>}
         {scene === "bar" && planes.flatMap(([file, depth], index) => {
           const motion = { "--max-plane-depth": `${depth}px` } as CSSProperties;
           const name = file === "01_plage_horizon.webp" ? "bar-horizon" :
             file === "04_table_premier_plan.webp" ? "bar-wood" : null;
+          const ownerGlow = ["02_structure_bar.webp","03_comptoir_tabourets.webp","04_table_premier_plan.webp","05_vegetation_avant.webp"].includes(file);
           return [
             <img key={file} className="max-plane" src={asset(file)} alt="" onError={()=>setPlanes(BAR_PLANES)} style={motion}/>,
             ...(index===1 ? [<ChristmasGarland key="max-christmas-garland" motion={motion}/>] : []),
-            ...(name && intensity !== "off" ? [<img key={name} className={`bl-overlay-plane ${name === "bar-horizon" ? "bl-sea-life" : "bl-wood-life"}`}
-              src={layer(name)} data-perception={perception} alt="" draggable={false} style={motion}/>] : []),
+            ...(name === "bar-horizon" && intensity !== "off" ? [<img key={name} className="bl-overlay-plane bl-sea-life" src={layer(name)} data-perception={perception} alt="" draggable={false} style={motion}/>] : []),
+            ...(ownerGlow && intensity !== "off" ? [<img key={`glow-${file}`} className={`bl-overlay-plane bl-owner-glow ${name === "bar-wood" ? "bl-wood-life" : "bl-fresco-life"}`} src={asset(`owner-glow-${file}`)} data-vision-motif={name === "bar-wood" ? effect?.vision : undefined} data-perception={perception} alt="" draggable={false} style={motion}/>] : []),
           ];
         })}
         {scene === "bar" && <div className="max-screen-registration">
@@ -177,7 +186,6 @@ export default function MaxLiberty({ onBack }: Props) {
         </div>}
       </div>}
       <div className="max-vignette" />
-      {!missing && <CocktailMotif vision={effect?.vision} />}
       <div className="max-floating-title">MAX LIBERTY</div>
     </div>
     <header className="max-header" hidden>
@@ -190,22 +198,27 @@ export default function MaxLiberty({ onBack }: Props) {
     <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}coastal-walk/`}>Sentier côtier ↗</a>
     <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet}
-      onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setMissing(false); }}>
+      onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setEncounterActor(undefined); setMissing(false); }}>
       {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
     </button>
+    {scene==="bar"&&!tablet&&<button type="button" className="max-scene-switch max-meeting-marker" onClick={()=>{setScene("comptoir");setMissing(false);setEncounterActor(undefined);setClip(null);}}>S’installer au comptoir</button>}
+    {scene==="comptoir"&&!tablet&&<div className="max-meeting-choices" aria-label="Rencontres au comptoir">
+      {present.map(row=><button type="button" key={row.actor} onClick={()=>setEncounterActor(row.actor)} aria-pressed={encounterActor===row.actor}>S’asseoir avec {row.name}</button>)}
+      {!present.length&&<span>Une place au calme.</span>}
+    </div>}
     {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet}
       onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
       onPower={() => { setRadioPower(!radioPower); setRadioOpen(!radioPower); }} />}
     {scene === "bar" && !tablet && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Mix enregistré de Nikolas — écouter la playlist Blacklace sur Spotify">♫ Mix de Nikolas ↗</a>}
-    <div className="max-counter-stage">
-      <button className="max-tablet-hotspot" aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
+    <div className="max-counter-stage" style={tabletStyle}>
+      <button className="max-tablet-hotspot" data-tablet-scene={scene} aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}
       </button>
       {effect && !tablet && <button type="button" className="bl-stop-cocktail" onClick={stopEffect}>Stop effet</button>}
       {tablet && <div className="max-hologram" aria-label="Cocktails holographiques">
         <div className="max-holo-track">
           {drinks.map((drink,i) => <button key={drink.name} className={selected === i ? "max-holo-glass chosen" : "max-holo-glass"} aria-pressed={selected === i} onClick={() => setSelected(i)}>
-            <span className={`max-glass max-glass--${drink.vision}`} aria-hidden="true"><span className="max-glass-liquid" /></span>
+            {drink.vision==="cosmique"?<img className="max-real-glass" src={asset("encounters/cocktail-tasse-cuivre.webp")} alt="" draggable={false}/>:<span className={`max-glass max-glass--${drink.vision}`} aria-hidden="true"><span className="max-glass-liquid" /></span>}
             <span className="max-glass-name">{drink.name}</span>
           </button>)}
         </div>
@@ -213,6 +226,7 @@ export default function MaxLiberty({ onBack }: Props) {
           <strong>{drinks[selected].name}</strong><span>{drinks[selected].note}</span>
           <button onClick={() => sip(selected)}>🍸 Boire</button>
         </div>
+        <details className="max-original-menu"><summary>Créations du Max Liberty</summary><div><figure><img src={asset("encounters/breuvage-de-feuch-affiche.webp")} alt="Breuvage de Feuch"/></figure><figure><img src={asset("encounters/cocktail-crane.webp")} alt="Cocktail du Max Liberty dans un verre crâne"/></figure></div></details>
         {scene==="bar"&&<div className="max-clip-options" aria-label="Observer le comptoir">
           <button onClick={event=>openClip("agrumes",event.currentTarget)}>Observer les agrumes</button>
           <button onClick={event=>openClip("lueur",event.currentTarget)}>Observer le verre lumineux</button>
@@ -227,12 +241,12 @@ export default function MaxLiberty({ onBack }: Props) {
       <button ref={clipClose} type="button" className="max-clip-close" onClick={()=>closeClip()} aria-label="Retour au décor">×</button>
     </div>}
     </div>
-    <SceneDialogue place="max" residents={present} context={dialogueContext} preferred="max" portraitFor={portraitFor}
+    <SceneDialogue key={scene+":"+(encounterActor??"")} place="max" residents={meetingResidents} context={dialogueContext} preferred={encounterActor??"max"} portraitFor={portraitFor}
       greeting={dialogue[dialogueLine]} actions={<>
       {dialogueLine < 2 && <button type="button" onClick={()=>setDialogueLine(value=>value+1)}>Continuer →</button>}
     </>} alwaysActions={<>
       <button type="button" onClick={()=>{setTablet(value=>!value);setDialogueLine(1);}}>{tablet?"Fermer les cocktails":"Voir les cocktails"}</button>
-      {maxHere&&scene==="bar"&&<button type="button" onClick={event=>openClip("preparation",event.currentTarget)}>Voir la préparation</button>}
+      {maxHere&&(scene==="bar"||scene==="comptoir"&&encounterActor==="max")&&<button type="button" onClick={event=>openClip("preparation",event.currentTarget)}>Voir la préparation</button>}
     </>}/>
   </section>;
 }
