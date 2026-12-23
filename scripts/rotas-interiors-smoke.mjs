@@ -92,6 +92,22 @@ try {
     console.log(`PASS ${phase}: décor, fragment, flyers, théière, retour; ${embedded?'effet partagé':'effet direct'}`);
     await context.close();
   }
+  // A real decoded music bus and the natural ambience must play together in the public shell.
+  const festive = await browser.newContext({viewport:{width:851,height:393},isMobile:true,hasTouch:true});
+  await festive.addInitScript(()=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>14;});
+  await festive.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',night:false}}));
+  await festive.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{entries:[],residents:[]}}));
+  const plaza=await festive.newPage();
+  const recording=plaza.waitForResponse(r=>r.url().endsWith('/assets/audio/rotas-noel.ogg')&&r.ok());
+  await plaza.goto(base+'island/?qa=1#map%3Fplace%3Drotas');
+  await plaza.frameLocator('#scene').locator('.rv-christmas').waitFor();
+  await plaza.locator('#enter').tap();
+  const track=await recording;
+  assert.ok((await track.body()).byteLength>100000);
+  await plaza.waitForFunction(()=>window.blacklaceSharedAudio?.music.sample()?.energy>.005 && window.blacklaceSharedAudio?.nature.sample()?.energy>.002);
+  await plaza.locator('#sound').tap();
+  await plaza.waitForFunction(()=>window.blacklaceSharedAudio?.music.sample()?.energy===0 && window.blacklaceSharedAudio?.nature.sample()?.energy===0);
+  await festive.close(); console.log('PASS Noël : real recording decoded, nature simultaneously audible, common mute stops both');
   const off = await browser.newContext({viewport:{width:851,height:393},isMobile:true,hasTouch:true});
   await off.addInitScript(() => {Date.prototype.getMonth=()=>0;Date.prototype.getDate=()=>7;});
   const page=await off.newPage();await page.goto(base+'map?place=rotas');

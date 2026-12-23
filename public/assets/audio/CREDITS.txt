@@ -6,3 +6,5 @@ All audio is re-encoded for web playback. CC0: https://creativecommons.org/publi
 
 Osmotic Memory — Tsorthan Grove — CC0 — https://opengameart.org/content/osmotic-memory
 Liquid Flame — Of Far Different Nature — CC0 — https://opengameart.org/content/liquid-flame
+
+Noël à Rotas — arrangement instrumental de « Jingle Bells » (James Lord Pierpont, 1857), mélodie du domaine public ; arrangement, interprétation synthétique et mix originaux créés pour Blacklace, sans enregistrement ni échantillon de tiers. Piano, contrebasse, balais et clochettes ; Ogg Opus 74 s. Source reproductible : scripts/render-rotas-noel.py.
