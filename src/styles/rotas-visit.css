@@ -312,3 +312,11 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
 .rotas-visit--night .rv-christmas-light{opacity:.82;animation:rv-christmas-twinkle 4.8s ease-in-out infinite alternate}
 @keyframes rv-christmas-twinkle{0%,20%{opacity:.23;scale:.7}65%,100%{opacity:.88;scale:1.16}}
 @media(prefers-reduced-motion:reduce){.rv-christmas-prop{transform:none}.rotas-visit--night .rv-christmas-light{animation:none}}
+
+/* On a narrow Christmas plaza the tree and library access must not overlap. */
+.rotas-visit .rv-footer>.rv-bookshop-seasonal{display:none}
+@media (orientation:portrait) and (max-width:559px){
+ .rotas-visit[data-scene="square"]:has(.rv-christmas) .rv-hotspot.rv-bookshop-door{display:none}
+ .rotas-visit[data-scene="square"]:has(.rv-christmas) .rv-footer>.rv-bookshop-seasonal{display:inline-flex}
+ .rotas-visit[data-scene="square"]:has(.rv-christmas) .rv-footer{max-width:calc(100% - 88px);flex-wrap:wrap}
+}
