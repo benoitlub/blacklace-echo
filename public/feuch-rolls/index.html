@@ -6,6 +6,13 @@
 <title>Feuch Rolls · Chez Pépin</title>
 <link rel="stylesheet" href="style.css?v=pepin-roll-2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffac78'/%3E%3Cellipse cx='24' cy='32' rx='4' ry='9'/%3E%3Cellipse cx='40' cy='32' rx='4' ry='9'/%3E%3C/svg%3E">
+<style>
+/* Golden festive strands remain attached to the original counter and woodwork, not the HUD. */
+.pepin-noel{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:.92}
+.pepin-noel .pepin-noel-bulb{animation:pepin-noel-glimmer 5.2s ease-in-out infinite alternate}
+@keyframes pepin-noel-glimmer{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pepin-noel .pepin-noel-bulb{animation:none}}
+</style>
 </head>
 <body class="shop">
 <header>
@@ -20,6 +27,46 @@
    <div class="set">
     <img id="counter" src="pepin.webp" width="1672" height="941" alt="Pépin, vendeur aux yeux mi-clos, examine un flacon de poussière d’étoiles dans sa boutique à Rotas." fetchpriority="high">
     <img id="shrug" src="perdu.webp" width="1672" height="941" alt="Pépin hausse les épaules, les mains vides." hidden>
+    <svg id="pepin-noel" class="pepin-noel" hidden viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+     <g><path d="M 110 247 Q 243 267 421 271" stroke="#aa8050" stroke-width="2" fill="none" opacity=".8"/>
+      <g class="pepin-noel-bulb" style="animation-delay:-0.00s"><circle cx="122" cy="249" r="12" fill="#ffb951" opacity=".25"/><circle cx="122" cy="249" r="5.2" fill="#ffd385"/><circle cx="121.2" cy="248.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-0.43s"><circle cx="158" cy="255" r="12" fill="#ffb951" opacity=".25"/><circle cx="158" cy="255" r="5.2" fill="#ffd385"/><circle cx="157.2" cy="254.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-0.86s"><circle cx="193" cy="259" r="12" fill="#ffb951" opacity=".25"/><circle cx="193" cy="259" r="5.2" fill="#ffd385"/><circle cx="192.2" cy="258.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-1.29s"><circle cx="229" cy="262" r="12" fill="#ffb951" opacity=".25"/><circle cx="229" cy="262" r="5.2" fill="#ffd385"/><circle cx="228.2" cy="261.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-1.72s"><circle cx="265" cy="265" r="12" fill="#ffb951" opacity=".25"/><circle cx="265" cy="265" r="5.2" fill="#ffd385"/><circle cx="264.2" cy="264.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-2.15s"><circle cx="302" cy="268" r="12" fill="#ffb951" opacity=".25"/><circle cx="302" cy="268" r="5.2" fill="#ffd385"/><circle cx="301.2" cy="267.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-2.58s"><circle cx="340" cy="270" r="12" fill="#ffb951" opacity=".25"/><circle cx="340" cy="270" r="5.2" fill="#ffd385"/><circle cx="339.2" cy="269.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.01s"><circle cx="378" cy="271" r="12" fill="#ffb951" opacity=".25"/><circle cx="378" cy="271" r="5.2" fill="#ffd385"/><circle cx="377.2" cy="270.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.44s"><circle cx="414" cy="271" r="12" fill="#ffb951" opacity=".25"/><circle cx="414" cy="271" r="5.2" fill="#ffd385"/><circle cx="413.2" cy="270.1" r="2.6" fill="#fffdf0"/></g>
+     </g>
+     <g><path d="M 522 865 Q 700 895 796 883 Q 929 868 1034 888 Q 1151 901 1308 865" stroke="#aa8050" stroke-width="2" fill="none" opacity=".8"/>
+      <g class="pepin-noel-bulb" style="animation-delay:-1.29s"><circle cx="530" cy="867" r="12" fill="#ffb951" opacity=".25"/><circle cx="530" cy="867" r="5.2" fill="#ffd385"/><circle cx="529.2" cy="866.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-1.72s"><circle cx="575" cy="873" r="12" fill="#ffb951" opacity=".25"/><circle cx="575" cy="873" r="5.2" fill="#ffd385"/><circle cx="574.2" cy="872.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-2.15s"><circle cx="620" cy="880" r="12" fill="#ffb951" opacity=".25"/><circle cx="620" cy="880" r="5.2" fill="#ffd385"/><circle cx="619.2" cy="879.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-2.58s"><circle cx="665" cy="884" r="12" fill="#ffb951" opacity=".25"/><circle cx="665" cy="884" r="5.2" fill="#ffd385"/><circle cx="664.2" cy="883.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.01s"><circle cx="710" cy="886" r="12" fill="#ffb951" opacity=".25"/><circle cx="710" cy="886" r="5.2" fill="#ffd385"/><circle cx="709.2" cy="885.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.44s"><circle cx="755" cy="885" r="12" fill="#ffb951" opacity=".25"/><circle cx="755" cy="885" r="5.2" fill="#ffd385"/><circle cx="754.2" cy="884.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.87s"><circle cx="799" cy="883" r="12" fill="#ffb951" opacity=".25"/><circle cx="799" cy="883" r="5.2" fill="#ffd385"/><circle cx="798.2" cy="882.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-4.30s"><circle cx="842" cy="880" r="12" fill="#ffb951" opacity=".25"/><circle cx="842" cy="880" r="5.2" fill="#ffd385"/><circle cx="841.2" cy="879.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-4.73s"><circle cx="886" cy="878" r="12" fill="#ffb951" opacity=".25"/><circle cx="886" cy="878" r="5.2" fill="#ffd385"/><circle cx="885.2" cy="877.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-5.16s"><circle cx="929" cy="878" r="12" fill="#ffb951" opacity=".25"/><circle cx="929" cy="878" r="5.2" fill="#ffd385"/><circle cx="928.2" cy="877.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-5.59s"><circle cx="973" cy="882" r="12" fill="#ffb951" opacity=".25"/><circle cx="973" cy="882" r="5.2" fill="#ffd385"/><circle cx="972.2" cy="881.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-6.02s"><circle cx="1018" cy="886" r="12" fill="#ffb951" opacity=".25"/><circle cx="1018" cy="886" r="5.2" fill="#ffd385"/><circle cx="1017.2" cy="885.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-6.45s"><circle cx="1060" cy="891" r="12" fill="#ffb951" opacity=".25"/><circle cx="1060" cy="891" r="5.2" fill="#ffd385"/><circle cx="1059.2" cy="890.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-6.88s"><circle cx="1104" cy="891" r="12" fill="#ffb951" opacity=".25"/><circle cx="1104" cy="891" r="5.2" fill="#ffd385"/><circle cx="1103.2" cy="890.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-7.31s"><circle cx="1148" cy="887" r="12" fill="#ffb951" opacity=".25"/><circle cx="1148" cy="887" r="5.2" fill="#ffd385"/><circle cx="1147.2" cy="886.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-7.74s"><circle cx="1192" cy="880" r="12" fill="#ffb951" opacity=".25"/><circle cx="1192" cy="880" r="5.2" fill="#ffd385"/><circle cx="1191.2" cy="879.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-8.17s"><circle cx="1236" cy="875" r="12" fill="#ffb951" opacity=".25"/><circle cx="1236" cy="875" r="5.2" fill="#ffd385"/><circle cx="1235.2" cy="874.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-8.60s"><circle cx="1280" cy="869" r="12" fill="#ffb951" opacity=".25"/><circle cx="1280" cy="869" r="5.2" fill="#ffd385"/><circle cx="1279.2" cy="868.1" r="2.6" fill="#fffdf0"/></g>
+     </g>
+     <g><path d="M 1138 74 Q 1190 93 1248 74" stroke="#aa8050" stroke-width="2" fill="none" opacity=".8"/>
+      <g class="pepin-noel-bulb" style="animation-delay:-2.58s"><circle cx="1143" cy="76" r="12" fill="#ffb951" opacity=".25"/><circle cx="1143" cy="76" r="5.2" fill="#ffd385"/><circle cx="1142.2" cy="75.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.01s"><circle cx="1170" cy="83" r="12" fill="#ffb951" opacity=".25"/><circle cx="1170" cy="83" r="5.2" fill="#ffd385"/><circle cx="1169.2" cy="82.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.44s"><circle cx="1195" cy="84" r="12" fill="#ffb951" opacity=".25"/><circle cx="1195" cy="84" r="5.2" fill="#ffd385"/><circle cx="1194.2" cy="83.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-3.87s"><circle cx="1220" cy="81" r="12" fill="#ffb951" opacity=".25"/><circle cx="1220" cy="81" r="5.2" fill="#ffd385"/><circle cx="1219.2" cy="80.1" r="2.6" fill="#fffdf0"/></g>
+      <g class="pepin-noel-bulb" style="animation-delay:-4.30s"><circle cx="1244" cy="76" r="12" fill="#ffb951" opacity=".25"/><circle cx="1244" cy="76" r="5.2" fill="#ffd385"/><circle cx="1243.2" cy="75.1" r="2.6" fill="#fffdf0"/></g>
+     </g>
+    </svg>
     <div id="dust" aria-hidden="true"></div>
     <button id="bell" title="Sonner pour une autre pub" aria-label="Sonner pour une autre pub"></button>
    </div>
@@ -64,6 +111,13 @@
  <div class="heading row"><h2 id="modalName"></h2><button class="icon" id="close" aria-label="Fermer"><span data-icon="close"></span></button></div>
  <div id="content"></div>
 </dialog>
+<script>
+(()=>{
+ const decor=document.getElementById('pepin-noel');
+ const refresh=()=>{const d=new Date();decor.toggleAttribute('hidden',!((d.getMonth()===11&&d.getDate()>=21)||(d.getMonth()===0&&d.getDate()<=6)));};
+ refresh();document.addEventListener('visibilitychange',refresh);setInterval(refresh,60000);
+})();
+</script>
 <script type="module" src="app.js?v=pepin-riddim-1"></script>
 </body></html>
 
