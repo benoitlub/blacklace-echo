@@ -2,7 +2,7 @@
 const phases=['phase-signal','phase-feuch','phase-reboot','phase-sator'];
 const zones={
   port:'port',rotas:'rotas','tea-interior':'rotas','eye-interior':'rotas','lantern-path':'rotas','lantern-return':'rotas',
-  max:'max',coast:'max','coast-forest':'sator',sator:'sator','sator-hidden':'sator',forest:'sator','hanging-forest':'sator',refuge:'sator',gateway:'sator',mangrove:'sator','mushroom-garden':'sator',
+  max:'max',coast:'max','coast-forest':'sator',sator:'sator','sator-hidden':'sator',forest:'sator','hanging-forest':'sator',refuge:'sator','refuge-seuil':'sator',gateway:'sator','gateway-seuil':'sator',mangrove:'sator','mushroom-garden':'sator',
   cave:'fournaise',furnace:'fournaise','volcanic-descent':'fournaise',waterfall:'reboot',reboot:'reboot',
   'celestial-plateau':'observatoire',observatory:'observatoire',observatoire:'observatoire',institute:'institute',
 };

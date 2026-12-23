@@ -119,7 +119,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   if(index===undefined||firstHold||reduced.matches)return
   const i=scenes.findIndex(([key])=>key===id)
   const following=scenes[i+1]?.[0]
-  next=i>=0&&stops.has(following)?following:null
+  next=i>=0&&!['refuge','gateway'].includes(id)&&stops.has(following)?following:null
   const variant=key=>coastalAssets[key]?.[light]?.master?light:'day'
   getScene(index,variant(leg==='lantern-return'?'lantern-path':leg)).then(loaded=>{
    if(request!==token)return
