@@ -442,3 +442,10 @@ html[data-island-embedded=true] #world > header {
  #creature-console[data-creature-step="0"] #creature-art{object-fit:contain}
  #creature-console[data-creature-step="0"] .creature-dock{width:min(390px,41vw);left:auto;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
 }
+
+/* Christmas lights remain in the original 3:2 artwork, under the HUD and Birdy's evening cutout. */
+.birdy-christmas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;opacity:.92}
+.birdy-christmas[data-phase=night]{opacity:1}
+.birdy-christmas[data-phase=night] .birdy-christmas-bulb{animation:birdy-noel-glimmer 5.2s ease-in-out infinite alternate}
+@keyframes birdy-noel-glimmer{from{opacity:.66}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.birdy-christmas .birdy-christmas-bulb{animation:none!important}}

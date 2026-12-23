@@ -2,6 +2,7 @@ import {evening,eveningBrain} from './birdy-night.js?v=birdy-rythme-14'
 import {dayChoices} from './birdy-choices.mjs'
 import {dialogueBeats} from './birdy-beats.mjs'
 import {installCreatureConsole} from './creature-console.js?v=1'
+import {syncBirdyChristmas} from './christmas.js?v=1'
 import {tableScene,phaseAt,refreshIslandClock} from './island-time.mjs'
 import {week,weekday,greeting} from './manche.js'
 import {mountVisitorDialogue} from './visitor-dialogue.js'
@@ -190,6 +191,7 @@ function updateBay(restart=false){
  flying(!night,true);
 }
 function route(){
+ syncBirdyChristmas()
  const requested=turns.includes(location.hash.slice(1))?location.hash.slice(1):'raccord'
  const next=tableScene(requested)
  if(next!==requested){location.replace('#'+next);return}
