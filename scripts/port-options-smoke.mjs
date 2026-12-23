@@ -136,12 +136,15 @@ try {
     await scene.locator('#leave-kiosk').tap();
     await outside.waitFor();
     await scene.locator('#mj-back-pontoon').tap();
-    await scene.locator('#explore').tap();
+    assert.equal(await scene.locator('#explore').count(),0);
+    await scene.locator('#walk-to-mj').tap();
+    await scene.locator('#mj-exterior-explore').tap();
     await page.locator('#face-tool').waitFor();
     assert.equal(await scene.locator('#port').getAttribute('data-night'), String(night));
     assert.equal(await scene.locator('.port-tools, #face-toggle, #tracking-toggle, #recenter, .lowerbar').count(), 0);
     assert.equal(await scene.getByRole('link', {name:'Carte secondaire'}).count(), 0);
-    assert.equal(await scene.getByRole('link', {name:'Balade ciné'}).isVisible(), true);
+    assert.equal(await scene.getByRole('link', {name:'Balade ciné'}).count(), 0);
+    assert.deepEqual(await scene.locator('.landmark').evaluateAll(nodes=>nodes.map(el=>el.dataset.place)),['rotas','marie-jeanne']);
     feed={entries:[],residents:[{...resident,place:'rotas',occupation:'tea-break'}]};
     await scene.getByRole('button',{name:'Guérite de Marie-Jeanne'}).tap();
     await outside.waitFor();
@@ -173,12 +176,13 @@ try {
     await scene.locator('[data-place="rotas"]').tap();
     await scene.locator('.rotas-visit').waitFor();
     await page.evaluate(() => window.blacklaceImmersion.navigate('port/'));
-    const coast = scene.getByRole('button', { name: 'Sentier côtier', exact: true });
-    await coast.waitFor();
-    const coastBox = await coast.boundingBox();
-    assert.ok(coastBox && coastBox.height >= 44 && coastBox.x >= 0 && coastBox.y >= 0 &&
-      coastBox.x + coastBox.width <= viewport.width + 1 && coastBox.y + coastBox.height <= viewport.height + 1);
-    await coast.tap();
+    assert.equal(await scene.locator('.landmark[data-place="coast"]').count(),0);
+    await scene.locator('[data-place="rotas"]').tap();
+    await scene.locator('.rotas-visit').waitFor();
+    await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
+    await scene.getByRole('link',{name:'Longer les maisons blanches ↗',exact:true}).tap();
+    await scene.getByRole('link',{name:/Découvrir la baie/}).tap();
+    await scene.getByRole('link',{name:/Suivre le sentier/}).tap();
     await scene.locator('#world[data-scene="coast"]').waitFor();
     assert.equal(await scene.getByRole('link', { name: 'Vers Rotas par les maisons' }).isVisible(), true);
     await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#celestial-plateau'));

@@ -176,6 +176,10 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port .skip-intro{white-space:nowrap;font-size:.78rem;min-height:44px}
 #port:not([data-phase="quay"]):not([data-phase="crossing"]):not([data-phase="reveal"]) .skip-intro{display:none}
 @media(max-width:650px){#port .topbar{gap:7px;padding:3px 7px}#port .brand{min-width:0}#port .brand strong{font-size:.7rem}#port .brand small{font-size:.55rem}}
+
+#port .landmark{background:transparent;backdrop-filter:none;border:0;box-shadow:none;text-shadow:0 2px 6px #000,0 0 12px #000;min-height:44px;padding:8px 10px}
+#port .landmark:hover,#port .landmark:focus-visible{background:#07182470;outline:2px solid #ffe6aa;outline-offset:3px}
+#port .landmark::before,#port .landmark::after{display:none}
 </style>
 <link rel="stylesheet" href="../src/port/docking.css">
 <link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"></head>
@@ -188,12 +192,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <div class="depth near day" aria-hidden="true"></div><div class="depth near night" aria-hidden="true"></div>
   <div class="foreground" aria-hidden="true"></div>
   <div class="water" aria-hidden="true"></div><div class="fog" aria-hidden="true"></div>
-  <nav class="landmarks" aria-label="Explorer les lieux depuis le panorama">
-    <button class="landmark" data-place="rotas" data-title="ROTAS" data-destination="../map?place=rotas" type="button"><strong>ROTAS</strong><small>Entrer dans le village</small></button>
-    <button class="landmark" data-place="institute" data-title="FEUCH INSTITUTE" data-destination="../feuch-institute/" type="button"><strong>FEUCH INSTITUTE</strong><small>Entrer</small></button>
-    <button class="landmark" data-place="max" data-title="MAX LIBERTY" data-destination="../map?place=max" type="button"><strong>MAX LIBERTY</strong><small>Entrer au bar</small></button>
-    <button class="landmark" data-place="sator" data-title="SATOR" data-destination="../coastal-walk/#sator" type="button"><strong>SATOR</strong><small>Rejoindre la clairière</small></button>
-    <button class="landmark" data-place="coast" data-title="SENTIER CÔTIER" data-destination="../coastal-walk/#coast" type="button"><strong>Sentier côtier</strong></button>
+  <nav class="landmarks" aria-label="Chemins depuis le port">
+    <button class="landmark" data-place="rotas" data-title="ROTAS" data-destination="../map?place=rotas" type="button"><strong>Vers Rotas ↗</strong></button>
+
   <button id="mj-landmark" class="landmark" data-place="marie-jeanne" type="button"><strong>Guérite de Marie-Jeanne</strong></button>
   </nav>
   <section id="institute-portal" hidden aria-label="Lieu immersif" style="position:absolute;inset:0;z-index:80;background:#07131f">
@@ -225,9 +226,6 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <button id="fullscreen-toggle" type="button" class="pill" aria-label="Activer le plein écran" aria-pressed="false" title="Plein écran">⛶</button>
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
-    <a class="pill film-walk" href="../balade/" aria-label="Balade ciné" title="Balade ciné · Le chemin des lanternes">
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2q0-1.6 1.5-.8L14 7.1q1.5.9 0 1.8L4.5 14.8Q3 15.6 3 14Z"/></svg>Balade ciné
-    </a>
     <button id="skip" type="button" class="pill skip-intro">Aller directement au quai</button>
   </header>
   <section class="start glass" aria-label="Entrée sur l'île">
@@ -248,7 +246,6 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   </section>
   <section id="dock-path" aria-label="Le quai de Porsa Rotas">
     <button id="walk-to-mj" class="pill" type="button">Marcher vers la guérite →</button>
-    <button id="explore" class="pill" type="button">Explorer le port ↗</button>
   </section>
   <section id="mj-exterior" aria-label="Devant la guérite de Marie-Jeanne" hidden>
     <div id="mj-exterior-view">

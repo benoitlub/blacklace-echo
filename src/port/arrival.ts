@@ -129,7 +129,6 @@ get('next').onclick = () => { if (line < MARIE_JEANNE_WELCOME.length - 1) { line
 get('close-mj').onclick = () => setPhase('kiosk');
 get('leave-kiosk').onclick = () => setPhase('exterior');
 function explorePort() { docking.cancel(); setPhase('explore'); }
-get('explore').onclick = explorePort;
 get('mj-explore').onclick = explorePort;
 get('mj-exterior-explore').onclick = explorePort;
 const mj = get('mj-landmark');

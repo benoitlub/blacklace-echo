@@ -98,8 +98,10 @@ try {
       const island = page.frameLocator('#scene');
       await island.locator('#arrival-intro').click();
       await island.locator('#enter-without-camera').click();
-      await island.locator('#explore').click();
-      await island.getByRole('link',{name:'Balade ciné'}).click();
+      await island.locator('#walk-to-mj').click();
+      await island.locator('#mj-exterior-explore').click();
+      assert.equal(await island.getByRole('link',{name:'Balade ciné'}).count(),0);
+      await page.evaluate(()=>window.blacklaceImmersion.navigate('balade/'));
       await island.locator('#stage[data-scene="lantern-path"]').waitFor();
       await island.locator('#start').click();
       const walk = page.frames().find(f=>new URL(f.url()).pathname.endsWith('/balade/'));

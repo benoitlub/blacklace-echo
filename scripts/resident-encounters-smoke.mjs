@@ -100,7 +100,8 @@ try {
     await page.evaluate(()=>window.blacklaceImmersion.navigate('port/'));
     await scene.locator('#arrival-intro').click();
     await scene.locator('#enter-without-camera').click();
-    await scene.locator('#explore').click();
+    await scene.locator('#walk-to-mj').click();
+    await scene.locator('#mj-exterior-explore').click();
     const portDock=scene.locator('.bl-inline-static');
     await portDock.getByRole('combobox',{name:'Avec qui parler'}).selectOption('marty');
     await portDock.getByRole('textbox').waitFor();
