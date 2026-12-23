@@ -37,8 +37,58 @@ const VISIONS = {
   mirror: '<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="sl-iris"><stop stop-color="#f8ffe3"/><stop offset=".46" stop-color="#85d8d1"/><stop offset=".72" stop-color="#785597"/><stop offset="1" stop-color="#1b153b"/></radialGradient></defs><g transform="translate(507 490)"><ellipse rx="199" ry="76" fill="#141b36" fill-opacity=".72" stroke="#9bdde0" stroke-width="2"/><ellipse rx="174" ry="58" fill="none" stroke="#9bdde0" stroke-opacity=".6"/><path d="M-131 2Q0-89 131 2Q0 77-131 2Z" fill="url(#sl-iris)"/><g class="sl-gaze"><ellipse cy="0" rx="31" ry="32" fill="#12122a"/><circle cx="-10" cy="-12" r="8" fill="#f3fff2"/></g><path d="M-184 16Q0 42 184 16M-149 37Q0 52 149 37" fill="none" stroke="#c4f9ef" stroke-opacity=".55"/></g></svg>',
 };
 
+// The copper strands follow the actual shelter in both reference masters.
+const REFUGE_NOEL_STRANDS = Object.freeze([
+  [[481,205],[564,178],[646,213]],   // beam below the hanging lanterns
+  [[767,80],[819,147],[801,214]],    // vine on the central trunk
+  [[801,214],[790,245],[806,279]],
+  [[852,184],[913,89],[1014,82]],   // rim of the wooden window
+  [[853,261],[865,343],[924,387]],  // lower rim, also visible on short screens
+]);
+export function refugeNoelSeason(date = new Date()) {
+  const month=date.getMonth(),day=date.getDate();
+  return (month===11&&day>=21)||(month===0&&day<=6);
+}
+export function mountRefugeNoel(world, { now = () => new Date() } = {}) {
+  const doc=world.ownerDocument,win=doc.defaultView;
+  const middle=world.querySelector('img[data-layer="middle"]');
+  if(!middle)return {destroy(){}};
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','sl-refuge-noel');
+  svg.setAttribute('viewBox','0 0 1536 870');
+  svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('focusable','false');
+  svg.innerHTML=REFUGE_NOEL_STRANDS.map(([a,b,c],i)=>{
+    const wire='<path d="M'+a.join(' ')+' Q'+b.join(' ')+' '+c.join(' ')+'" fill="none" stroke="#9d8053" stroke-opacity=".58" stroke-width="1.25"/>';
+    const bulbs=Array.from({length:i===2?4:8},(_,j)=>{
+      const count=i===2?4:8,t=(j+(i===2 ? .8 : .25))/count,s=1-t;
+      const x=s*s*a[0]+2*s*t*b[0]+t*t*c[0],y=s*s*a[1]+2*s*t*b[1]+t*t*c[1];
+      return '<g class="sl-noel-bulb" transform="translate('+x.toFixed(2)+' '+y.toFixed(2)+')" style="animation-delay:-'+((i*3+j)*.53).toFixed(2)+'s"><path d="M0 -1V2" stroke="#b48b48" stroke-width="1.2"/><circle class="sl-noel-halo" cy="3" r="7" fill="#ffb951"/><circle cy="3" r="2.7" fill="#ffe2a0"/><circle cx="-.3" cy="2.5" r="1.05" fill="#fffdf0"/></g>';
+    }).join('');
+    return wire+bulbs;
+  }).join('');
+  function sync(){
+    const match=middle.getAttribute('src')?.match(/\/refuge\/(day|night)\/middle\.webp(?:\?.*)?$/);
+    const ready=world.dataset.scene==='refuge'&&refugeNoelSeason(now())&&!middle.hidden&&middle.naturalWidth===1536&&middle.naturalHeight===870&&match;
+    if(!ready){svg.remove();return;}
+    svg.dataset.phase=match[1];
+    // Exactly the middle layer's cover crop and parallax: foliage in front can occlude the lights.
+    if(!svg.isConnected)middle.after(svg);
+  }
+  const observer=new win.MutationObserver(sync);
+  observer.observe(world,{attributes:true,attributeFilter:['data-scene']});
+  observer.observe(middle,{attributes:true,attributeFilter:['src','hidden']});
+  middle.addEventListener('load',sync);
+  doc.addEventListener('visibilitychange',sync);
+  const interval=win.setInterval(sync,30000);
+  sync();
+  return {destroy(){observer.disconnect();middle.removeEventListener('load',sync);doc.removeEventListener('visibilitychange',sync);win.clearInterval(interval);svg.remove();}};
+}
+
 export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now, inlineHost = stage.parentElement } = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView, world = stage.querySelector('#world');
+  const festive = mountRefugeNoel(world);
   const tasting = createTasting(clock);
   let expiry = 0, selection = MIXTURES[0], served = false, lines = 0;
   const say = kind => GUIDANCE[kind][lines++ % GUIDANCE[kind].length];
@@ -120,5 +170,5 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const watch = new win.MutationObserver(refresh);
   watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
   refresh();
-  return { destroy() { chat.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
+  return { destroy() { festive.destroy(); chat.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
 }

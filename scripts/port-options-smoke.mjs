@@ -11,7 +11,7 @@ try {
   for (const viewport of [{ width: 820, height: 360 }, { width: 360, height: 820 }, { width: 393, height: 851 }, { width: 851, height: 393 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: 'reduce' });
     const night = viewport.width === 360 || viewport.width === 851;
-    await context.addInitScript(hour => { Date.prototype.getHours = () => hour; }, night ? 23 : 12);
+    await context.addInitScript(hour => { Date.prototype.getHours = () => hour; Date.prototype.getMonth = ()=>11; Date.prototype.getDate=()=>24; }, night ? 23 : 12);
     const resident={id:'marie-jeanne',place:'port',scene:'marie-jeanne-booth',occupation:'welcome',available:true};
     let feed = { entries: [], residents: [resident] }, offline=false;
     await context.route('**/api/sherlock/public-feed', route => offline ? route.fulfill({status:503,json:{error:'offline'}}) : route.fulfill({ json: feed }));
@@ -45,6 +45,19 @@ try {
       assert.equal(await outside.locator('#mj-exterior-art').isVisible(),true);
       assert.equal(await outside.locator('#mj-exterior-art-night').isHidden(),true,'no nighttime art by day');
     }
+    const noel=outside.locator(night?'#mj-noel-night':'#mj-noel-day');
+    await noel.waitFor({state:'visible'});
+    assert.equal(await outside.locator(night?'#mj-noel-day':'#mj-noel-night').isHidden(),true);
+    assert.ok(await noel.locator('.mj-noel-bulb').count()>12);
+    const placement=await noel.evaluate(svg=>{
+      const r=svg.getBoundingClientRect(), img=svg.parentElement.querySelector(svg.id.endsWith('night')?'#mj-exterior-art-night':'#mj-exterior-art');
+      const b=img.getBoundingClientRect(), [x,y]=getComputedStyle(img).objectPosition.split(' ').map(a=>parseFloat(a)/100);
+      const fit=Math.max(b.width/1024,b.height/576);
+      return {deltaX:Math.abs(r.x-(b.x+(b.width-1024*fit)*x)),deltaY:Math.abs(r.y-(b.y+(b.height-576*fit)*y)),deltaW:Math.abs(r.width-1024*fit),deltaH:Math.abs(r.height-576*fit),pointer:getComputedStyle(svg).pointerEvents,motion:getComputedStyle(svg.querySelector('.mj-noel-bulb')).animationName};
+    });
+    assert.ok(placement.deltaX<1 && placement.deltaY<1 && placement.deltaW<1 && placement.deltaH<1,JSON.stringify(placement));
+    assert.equal(placement.pointer,'none');
+    assert.equal(placement.motion,'none');
     await door.waitFor();
     assert.equal(await door.isVisible(),true);
     const doorBox=await door.boundingBox();
@@ -175,7 +188,7 @@ try {
     await map.tap();
     await page.waitForFunction(() => new URL(document.querySelector('#scene').src).pathname.endsWith('/map'));
     assert.deepEqual(errors, []);
-    console.log('PASS', viewport, 'full illustrated booth, painted bell, compact dialog without HUD collisions, direct port entry and embedded onward routes');
+    console.log('PASS', viewport, 'full illustrated booth, painted bell, compact dialog without HUD collisions, direct port entry and embedded onward routes, Noël aligned with source art');
     await context.close();
   }
   const moving=await browser.newContext({viewport:{width:820,height:360},hasTouch:true});
@@ -207,15 +220,19 @@ try {
   assert.equal(await port.locator('#mj-scene').isHidden(),true);
   await moving.close();
   const fast=await browser.newContext({viewport:{width:393,height:851},hasTouch:true});
+  await fast.addInitScript(()=>{Date.prototype.getMonth=()=>0;Date.prototype.getDate=()=>7;});
   const skipPage=await fast.newPage();
   await skipPage.goto(base+'port/');
   const skipPort=skipPage.frameLocator('#scene');
   await skipPort.getByRole('button',{name:'Aller directement au quai'}).tap();
   await skipPort.locator('#port[data-phase="dock"]').waitFor();
   await skipPort.getByRole('button',{name:'Marcher vers la guérite →'}).waitFor();
+  await skipPort.getByRole('button',{name:'Marcher vers la guérite →'}).tap();
+  await skipPort.locator('#port[data-phase="exterior"]').waitFor();
+  assert.equal(await skipPort.locator('#mj-noel-day').isHidden(),true);assert.equal(await skipPort.locator('#mj-noel-night').isHidden(),true);
   await fast.close();
   const failedArt=await browser.newContext({viewport:{width:360,height:820},hasTouch:true,reducedMotion:'reduce'});
-  await failedArt.addInitScript(()=>{Date.prototype.getHours=()=>23;});
+  await failedArt.addInitScript(()=>{Date.prototype.getHours=()=>23;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;});
   await failedArt.route('**/*guerite-mj-exterieur-nuit*.png',route=>route.abort());
   const fallbackPage=await failedArt.newPage();
   await fallbackPage.goto(base+'port/');
@@ -227,6 +244,7 @@ try {
   await fallbackDoor.waitFor();
   assert.equal(await fallbackPort.locator('#mj-exterior-art').isHidden(),true);
   assert.equal(await fallbackPort.locator('#mj-exterior-art-night').isHidden(),true);
+  assert.equal(await fallbackPort.locator('#mj-noel-day').isHidden(),true);assert.equal(await fallbackPort.locator('#mj-noel-night').isHidden(),true);
   await fallbackDoor.tap();
   await fallbackPort.locator('#port[data-phase="kiosk"]').waitFor();
   console.log('PASS nocturnal art unavailable: no daylight flash, fallback harbour and door remain usable');

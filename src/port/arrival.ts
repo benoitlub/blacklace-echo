@@ -86,6 +86,11 @@ function updateNightExterior() {
     get('mj-door').focus({ preventScroll: true });
   }
 }
+// The festive overlay must never appear over a failed/unavailable master.
+function updateDayExterior() { root.dataset.dayArtReady = String(exteriorArt.complete && exteriorArt.naturalWidth > 0); }
+exteriorArt.addEventListener('load', updateDayExterior);
+exteriorArt.addEventListener('error', updateDayExterior);
+updateDayExterior();
 nightExteriorArt.addEventListener('load', updateNightExterior);
 nightExteriorArt.addEventListener('error', updateNightExterior);
 updateNightExterior();
@@ -114,7 +119,9 @@ get('mj-exterior-explore').onclick = explorePort;
 const mj = get('mj-landmark');
 mj.onclick = walkToMj;
 function syncIslandLight() {
-  const hour = new Date().getHours();
+  const now = new Date();
+  const hour = now.getHours();
+  root.dataset.christmas = String((now.getMonth() === 11 && now.getDate() >= 21) || (now.getMonth() === 0 && now.getDate() <= 6));
   root.dataset.night = String(hour < 7 || hour >= 19);
 }
 syncIslandLight();

@@ -209,3 +209,21 @@
   .max-visit .bl-inline-conversation:has(.bl-inline-actions) {grid-template-columns: minmax(0,1fr)}
   .max-visit .bl-inline-conversation:has(.bl-inline-actions) .bl-inline-actions {width:100%;flex-wrap:wrap}
 }
+
+
+/* Tropical Christmas garland: same registration and depth as the timber roof. */
+.max-noel-registration {
+  grid-area:1 / 1; position:relative; pointer-events:none; user-select:none;
+  width:min(100cqw,calc(100cqh * 1672 / 941)); aspect-ratio:1672 / 941;
+  transform:translate(calc(var(--max-look-x,0) * var(--max-plane-depth,-2px)),calc(var(--max-look-y,0) * var(--max-plane-depth,-2px) * .55));
+  transition:transform 160ms ease-out;
+}
+.max-noel-decoration { display:block;width:100%;height:100%;pointer-events:none; }
+.max-noel-halo { opacity:.4 }
+.max-world[data-aloisia-night=true] .max-noel-halo { opacity:.88 }
+.max-world[data-aloisia-night=true] .max-noel-bulb { animation:max-noel-glimmer 4.8s ease-in-out infinite alternate }
+@keyframes max-noel-glimmer { from{opacity:.68}to{opacity:1} }
+@media(orientation:portrait){
+  .max-noel-registration{width:max(100cqw,calc(100cqh * 1672 / 941));max-width:none;justify-self:center;align-self:center}
+}
+@media(prefers-reduced-motion:reduce){.max-noel-registration{transform:none}.max-noel-bulb{animation:none!important}}

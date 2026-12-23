@@ -1,17 +1,22 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+import {birdyChristmasSeason} from '../public/cafe-birdy/christmas.js';
 const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-webgl']});
 await mkdir('artifacts',{recursive:true});
 try {
+ assert.equal(birdyChristmasSeason(new Date(2026,11,20)),false);
+ assert.equal(birdyChristmasSeason(new Date(2026,11,21)),true);
+ assert.equal(birdyChristmasSeason(new Date(2027,0,6)),true);
+ assert.equal(birdyChristmasSeason(new Date(2027,0,7)),false);
  for(const [name,width,height,hour,reduce] of [
   ['portrait-day',393,851,12,false],['landscape-day',851,393,12,false],
   ['portrait-night',393,851,23,false],['landscape-night',851,393,23,false],
   ['reduced',393,851,12,true]
  ]){
   const cx=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion:reduce?'reduce':'no-preference'});
-  await cx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;sessionStorage.setItem('blacklace-audio','off');},hour);
+  await cx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>23;sessionStorage.setItem('blacklace-audio','off');},hour);
   await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:hour===23}}));
   const page=await cx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // Enter through the actual public café URL and its currently existing table
@@ -20,6 +25,12 @@ try {
   const id=hour===23?'soiree':'terrasse';
   const section=page.locator('#'+id+':not([hidden])');await section.waitFor();
   const canvas=section.locator('.bay-weather');
+  const garland=section.locator('.birdy-christmas');
+  await garland.waitFor({state:'visible'});
+  assert.equal(await garland.getAttribute('data-phase'),hour===23?'night':'day');
+  const geom=()=>garland.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,dx:a.x-b.x,dy:a.y-b.y,dw:a.width-b.width,dh:a.height-b.height,animation:getComputedStyle(el.querySelector('.birdy-christmas-bulb')).animationName,pointer:getComputedStyle(el).pointerEvents,count:el.querySelectorAll('.birdy-christmas-bulb').length};});
+  const rest=await geom();assert.equal(rest.pointer,'none');assert.ok(rest.count>=20);assert.ok(Math.abs(rest.dx)<1&&Math.abs(rest.dy)<1&&Math.abs(rest.dw)<1&&Math.abs(rest.dh)<1,'garland registered to literal art');
+  assert.equal(rest.animation,hour===23&&!reduce?'birdy-noel-glimmer':'none');
   if(reduce){
     assert.equal(await canvas.isVisible(),false);
     assert.equal(await section.evaluate(e=>parseFloat(e.style.getPropertyValue('--bay-near-x'))||0),0);
@@ -45,6 +56,7 @@ try {
     // Rightward look via keyboard and real pointer gesture. No step advances.
     await section.focus();await page.keyboard.press('ArrowRight');let offsets=await pos();
     assert.ok(offsets.near<0&&offsets.difference>0,'near moves left, distance moves less');
+    const looked=await geom();assert.ok(looked.x<rest.x&&Math.abs(looked.dx)<1&&Math.abs(looked.dw)<1,'festive bulbs follow the plate during parallax');
     await page.keyboard.press('Home');
     const cdp=await cx.newCDPSession(page);
     const x=Math.round(width*.12),y=Math.round(height*.12);
@@ -115,7 +127,7 @@ try {
  }
  // Embedded visitor path: shell hash changes and a return to the same table.
  const shell=await b.newContext({viewport:{width:820,height:360},hasTouch:true,reducedMotion:'reduce'});
- await shell.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','off');});
+ await shell.addInitScript(()=>{Date.prototype.getHours=()=>12;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>23;sessionStorage.setItem('blacklace-audio','off');});
  await shell.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-pause',night:false}}));
  await shell.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[]}}));
  const p=await shell.newPage();
@@ -123,6 +135,7 @@ try {
  if(await p.locator('#enter').isVisible())await p.locator('#enter').tap();
  const frame=p.frameLocator('#scene');
  await frame.locator('#terrasse:not([hidden])').waitFor();
+ await frame.locator('#tablePhoto .birdy-christmas').waitFor({state:'visible'});
  await frame.getByRole('link',{name:'Vue sur mer',exact:true}).tap();
  await frame.locator('#baie:not([hidden])').waitFor();
  assert.equal(await frame.locator('#baie').getAttribute('data-bay-phase'),'day');
