@@ -65,6 +65,11 @@ export function applyCoastDetour(id,{prev,next,back,forward,side}, phase='day'){
     (side.querySelector('span')??side).textContent='Maisons de Rotas';
     forward.setAttribute?.('aria-label','Entrée dans la forêt');
     (forward.querySelector('span')??forward).textContent='La forêt';
+    if(new URLSearchParams(location.search).get('from')==='max-junction'){
+      back.href=prev.href='../max-liberty-sortie/?scene=cote';
+      (back.querySelector('span')??back).textContent='Retour vers Max';
+      prev.textContent='← Retour vers Max';
+    }
   }
   if(route.back){
     setMarker(back,route.back);
