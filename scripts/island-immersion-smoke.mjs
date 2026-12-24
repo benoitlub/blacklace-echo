@@ -40,7 +40,10 @@ try {
     await host.getByRole('link',{name:/Longer les maisons blanches/}).click();
     await host.getByRole('link',{name:/Découvrir la baie/}).click();
     await host.getByRole('link',{name:/Suivre le sentier/}).click();
-    await host.locator('#back-marker').click();
+    await host.locator('#world[data-scene=coast]').waitFor();
+    const coastReturn=host.locator('#back-marker[href="../map?place=max"]');
+    await coastReturn.waitFor();
+    await coastReturn.click();
     await host.locator('.max-visit').waitFor();
     // The iframe's src attribute is only its last explicit assignment; React and native
     // history changes can navigate the live document without changing that attribute.
