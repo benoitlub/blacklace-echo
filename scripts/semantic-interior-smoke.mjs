@@ -1,6 +1,6 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {INTERIOR_VARIANTS,INTERIOR_GEOMETRY} from '../public/coastal-walk/semantic-interior.js';
 const masterHashes={gateway:{day:'6bfaa67f8322b392cccc162d32f53b1f9fcea9153dd867ed01d642159b773f6e',night:'34381d03762f0e13580bc66d8819b3d874a4dccc185f87180ffd621f4e57cf79'},refuge:{day:'b34e02ba1f84da68f5a50fe05a59320a77b469571437d5dc37235f4856e68d57',night:'c428a8a9fb1a17801ff8f0cd3b22eb6549b32af2b8563de11aab054ca81fd4e1'}};
@@ -53,7 +53,18 @@ try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     assert.equal(new URL(page.url()).hash,'#'+scene);
     assert.ok((await bounds())[4][0]<center[4][0]);await cdp.detach();
-    await page.locator('#back-marker').tap();
+    // The existing navigation controls use a small gaze transform. Recenter before
+    // testing the route, independently of the already verified drag.
+    await pose(0,0);
+    await page.waitForTimeout(450);
+    const back=page.locator('#back-marker');
+    assert.equal(await back.getAttribute('href'),'#'+scene+'-seuil');
+    await back.tap();
+    try {await page.waitForURL(url=>url.hash==='#'+scene+'-seuil',{timeout:5000});}
+    catch {
+      mkdirSync('artifacts',{recursive:true});await page.screenshot({path:'artifacts/semantic-return-'+scene+'-'+label+'-'+phase+'.png'});
+      throw Error('Return navigation from '+scene+' not reached; current '+page.url()+' / route '+await back.getAttribute('href'));
+    }
     const threshold=page.locator(`#world[data-scene="${scene}-seuil"][data-forest-ready=true]`);await threshold.waitFor();
     assert.equal(await page.locator('.semantic-interior-stack').isHidden(),true);
     await page.locator('#forward-marker').tap();await wait(scene);
