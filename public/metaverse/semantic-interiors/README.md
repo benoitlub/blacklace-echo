@@ -1,0 +1,4 @@
+# Semantic interiors — Mission 106
+20 unchanged WebP planes from private Metaverse Creator output (day artifact run 51619001681; night artifact run 51629615526). All four masters remain in public/assets/coastal-walk/{gateway,refuge}/{day,night}/master.webp; older arbitrary depth layers are retained as historical files, no longer selected as fallback. SHA-256 per layer in public/coastal-walk/semantic-interior.js; checked against on-disk files by scripts/semantic-interior-smoke.mjs. 1536×870, 18px overscan, depth offsets 0/4/6/9/12px in inverse direction of gaze.
+
+No new image generation, no new audio, no route changes. Thresholds, dialogue and ambient engines untouched. Private pilot checked in Chrome on 1363×936, 72 raster views across 390×844 and 844×390; this PR adds its own automated Chromium mobile layout/interaction/fallback checks before merge. Physical Android test not claimed.

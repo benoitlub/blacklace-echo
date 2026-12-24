@@ -34,6 +34,8 @@ on:
       - 'scripts/birdy-raccord-smoke.mjs'
       - 'scripts/coastal-detours.test.mjs'
       - 'scripts/coastal-detours-smoke.mjs'
+      - 'scripts/semantic-interior-smoke.mjs'
+      - 'public/metaverse/semantic-interiors/**'
       - 'public/balade/**'
       - 'public/collection-*.js'
       - 'public/liquid-scenery.js'
@@ -88,6 +90,34 @@ on:
 permissions:
   contents: read
 jobs:
+  max-isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+      - run: npx playwright install --with-deps chromium
+      - name: Max Liberty isolated, untouched original test
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
+            sleep 1
+          done
+          free -m
+          node scripts/living-layers-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: max-isolated-diagnostics
+          path: artifacts/
   continuity:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -116,6 +146,9 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          echo 'Resources before semantic smoke'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
+          node scripts/semantic-interior-smoke.mjs
+          echo 'Resources after semantic smoke'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
           node scripts/rotas-interiors-smoke.mjs
           node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
@@ -126,6 +159,7 @@ jobs:
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-sherlock-clips-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
+          echo 'Resources before long island immersion (includes Max living layers)'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
           node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
           node scripts/port-presentation-smoke.mjs
