@@ -78,20 +78,7 @@ export const coastalAssets = {
       "near": "near.webp"
     }
   },
-  "gateway": {
-    "day": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    },
-    "night": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    }
-  },
+  "gateway": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
   "lantern-path": {
     "day": {
       "master": "master.webp"
@@ -139,20 +126,7 @@ export const coastalAssets = {
   },
     "refuge-seuil": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
   "gateway-seuil": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
-  "refuge": {
-    "day": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    },
-    "night": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    }
-  },
+  "refuge": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
   "sator": {
     "day": {
       "far": "far.webp",

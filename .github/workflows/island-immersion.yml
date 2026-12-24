@@ -34,6 +34,8 @@ on:
       - 'scripts/birdy-raccord-smoke.mjs'
       - 'scripts/coastal-detours.test.mjs'
       - 'scripts/coastal-detours-smoke.mjs'
+      - 'scripts/semantic-interior-smoke.mjs'
+      - 'public/metaverse/semantic-interiors/**'
       - 'public/balade/**'
       - 'public/collection-*.js'
       - 'public/liquid-scenery.js'
@@ -116,6 +118,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/semantic-interior-smoke.mjs
           node scripts/rotas-interiors-smoke.mjs
           node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
