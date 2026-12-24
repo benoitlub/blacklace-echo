@@ -1,0 +1,64 @@
+/** Residence pressure is based on the resident's own committed choices, never
+ * the number of global cycles or a visitor's identity. It shapes choices; it
+ * does not choose a route, generate an event, or pretend to be Octopus. */
+import type { DecisionProvenance } from "./persistence";
+import type { PlaceId, ProposedAction, WorldState } from "./world-core";
+
+const ANCHORS: Readonly<Record<string, readonly PlaceId[]>> = {
+  "marie-jeanne": ["port"], natasha: ["rotas"], marty: ["rotas"],
+  max: ["max"], ludmila: ["ludmila"], lolo: ["institute"],
+  nikolas: ["institute"], slobodane: ["sator", "reboot"],
+};
+export type ResidencePressure = {
+  ownWaits: number;
+  elapsedHours: number | null;
+  anchor: boolean;
+  reason: "fresh" | "curiosity" | "change-activity" | "leave-visit";
+};
+function parseRecordedAt(s: string): number | null {
+  // D1 CURRENT_TIMESTAMP is UTC, without a timezone suffix.
+  const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(s) ? s.replace(" ", "T") + "Z" : s;
+  const time = Date.parse(iso);
+  return Number.isFinite(time) ? time : null;
+}
+export function residencePressure(state: WorldState, actorId: string,
+  decisions: readonly DecisionProvenance[], now: Date = new Date()): ResidencePressure {
+  const actor = state.characters[actorId];
+  if (!actor) throw new Error("Unknown character");
+  const own = decisions.filter(d => d.actorId === actorId && d.action.actor === actorId && d.cycle <= state.cycle)
+    .sort((a,b) => b.cycle - a.cycle);
+  let ownWaits = 0;
+  let enteredAt: number | null = null;
+  for (const decision of own) {
+    if (decision.action.kind === "move") {
+      if (decision.action.to === actor.place) enteredAt = parseRecordedAt(decision.recordedAt) ?? enteredAt;
+      break;
+    }
+    ownWaits++;
+    enteredAt = parseRecordedAt(decision.recordedAt) ?? enteredAt;
+  }
+  const elapsedHours = enteredAt === null ? null : Math.max(0, (now.getTime() - enteredAt) / 3600000);
+  const anchor = (ANCHORS[actorId] ?? []).includes(actor.place);
+  // A genuine long assignment at the person's own place is legitimate.
+  const fulfillingDuty = anchor && actor.occupation !== undefined &&
+    (["work","studio-session","welcome","harbor-watch","meditate","dj"].includes(actor.occupation) ||
+    (actor.occupation === "rest" && (elapsedHours === null || elapsedHours < 12)));
+  const overdue = (ownWaits >= 3 && (elapsedHours === null || elapsedHours >= 2)) || (ownWaits >= 2 && elapsedHours !== null && elapsedHours >= 8);
+  const reason = overdue && !anchor ? "leave-visit"
+    : overdue && !fulfillingDuty ? "change-activity"
+    : ownWaits >= 1 && !fulfillingDuty ? "curiosity" : "fresh";
+  return { ownWaits, elapsedHours, anchor, reason };
+}
+export function rhythmChoices(actions: readonly ProposedAction[], state: WorldState, actorId: string,
+  pressure: ResidencePressure): ProposedAction[] {
+  const moves = actions.filter(a => a.kind === "move");
+  if (pressure.reason === "leave-visit" && moves.length) return moves;
+  if (pressure.reason === "change-activity") {
+    const occupation = state.characters[actorId]?.occupation;
+    const alternatives = actions.filter(a => a.kind === "move" || (a.kind === "wait" && a.occupation !== undefined &&
+      a.occupation !== occupation));
+    if (alternatives.length) return alternatives;
+  }
+  if (pressure.reason === "curiosity") return [...moves, ...actions.filter(a => a.kind === "wait")];
+  return [...actions];
+}

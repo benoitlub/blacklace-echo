@@ -82,6 +82,26 @@ describe("Sherlock Octopus HTTP boundary", () => {
     expect(mission.prompt).not.toContain('"hidden"');
   });
 
+  it("offers a real choice between two adjacent destinations after a long visit", async () => {
+    const local: DecisionRequest = {
+      ...request, state: initialWorld([{id:"natasha",place:"ludmila"}]),
+      allowedActions:[{actor:"natasha",kind:"move",to:"rotas"},{actor:"natasha",kind:"move",to:"max"}],
+      residence:{ownWaits:2,elapsedHours:36,anchor:false,reason:"leave-visit"}
+    };
+    for (const choice of local.allowedActions) {
+      const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const payload = JSON.parse(String(init?.body));
+        return new Response(JSON.stringify({status:"completed",operationId:payload.operationId,output:{action:choice}}), {status:200});
+      });
+      const result = await createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:fetcher as typeof fetch})(local);
+      expect(result.action).toEqual(choice);
+      const mission=JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+      expect(mission.context.metadata.allowedActions).toEqual(local.allowedActions);
+      expect(mission.prompt).toContain("choose your own next reachable place");
+      expect(mission.context.metadata.residence.ownWaits).toBe(2);
+    }
+  });
+
   it("rejects incomplete missions instead of inventing an action", async () => {
     const decide = createOctopusHttpExecutor({
       endpoint: "https://octopus.example/mission",
