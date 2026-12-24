@@ -1,5 +1,7 @@
 import {watchIslandMotion} from "../island-ambience.js";
 import {createBayWeather} from '../bay-weather.js';
+import {setBaySpatial} from './nature.js?v=studio-spatial-1';
+import {anchors} from '../spatial-audio.js?v=studio-spatial-1';
 const $=id=>document.getElementById(id);
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 export function installBayView(daySource){
@@ -11,7 +13,7 @@ export function installBayView(daySource){
   const loaded=['',''];let current=-1,frame=0,last=0,drag=null,lookX=0,lookY=0,headX=0,headY=0,shared;
   try{if(parent!==window)shared=parent.blacklaceSharedFace;}catch{}
   function apply(){
-    if(current<0)return;
+    if(current<0){setBaySpatial(null);return;}
     const section=[day,night][current],plate=[table,evening][current];
     const portrait=matchMedia('(orientation:portrait)').matches;
     const z=1.032,w=plate.clientWidth,h=plate.clientHeight,sw=section.clientWidth,sh=section.clientHeight;
@@ -31,6 +33,8 @@ export function installBayView(daySource){
     // Far opening creeps back against the near plane: the actual sea/hills
     // travel less than Birdy, the table and the railing.
     section.style.setProperty('--bay-far-difference',(signed*9).toFixed(2)+'px');
+    if(current===0&&sw){const pr=plate.getBoundingClientRect(),sr=section.getBoundingClientRect();setBaySpatial({x:(pr.left-sr.left+anchors['birdy-bay'].uv[0]*pr.width+signed*9)/sw,reduced:media.matches});}
+    else setBaySpatial(null);
     return {x:signed*9,y:clamp(lookY+headY,-1,1)*5};
   }
   function schedule(){

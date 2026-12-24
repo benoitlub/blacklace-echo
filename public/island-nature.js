@@ -17,17 +17,18 @@ export function createIslandNature() {
   } catch { /* use standalone playback */ }
 
   let context, bus, bands, initializing, closed = false, scene = 'port', night = false, intervention = 'phase-signal';
-  let look = 0, birdX = .4, lastPan = Infinity;
+  let look = 0, birdX = .4, lastPan = Infinity, spatialOcean = null;
   const voices = new Map();
   function update(levelsChanged = true) {
     if (!context || closed) return;
     const levels = naturalSoundscapes[scene] ?? {};
     for (const [name, { gain, pan }] of voices) {
       const strength=intervention==='phase-feuch'&&name==='birds'?1.35:intervention==='phase-reboot'&&name==='ocean'?.68:intervention==='phase-sator'&&name==='birds'?.72:1;
-      const level = night && name === 'birds' ? 0 : Math.min(.38,(levels[name] ?? 0)*strength);
-      if (levelsChanged) gain.gain.setTargetAtTime(level, context.currentTime, .55);
+      const positioned=scene==='petit-port'&&name==='ocean'?spatialOcean:null;
+      const level = positioned?positioned.gain:night && name === 'birds' ? 0 : Math.min(.38,(levels[name] ?? 0)*strength);
+      if (levelsChanged) gain.gain.setTargetAtTime(level, context.currentTime, positioned?.mode==='spatial'?.24:.55);
       const x = name === 'birds' ? birdX : -.4;
-      pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x - look * .45)), context.currentTime, .24);
+      pan.pan.setTargetAtTime(positioned?positioned.pan:Math.max(-1, Math.min(1, x - look * .45)), context.currentTime, .24);
     }
   }
 
@@ -53,7 +54,13 @@ export function createIslandNature() {
       gain.connect(bus);
       return gain;
     },
-    setScene(id, dark = false) { if(scene!==id)intervention='phase-signal';scene = id; night = dark; update(); },
+    setScene(id, dark = false) { if(scene!==id){intervention='phase-signal';spatialOcean=null}scene = id; night = dark; update(); },
+    setSpatialOcean(target){if(scene!=='petit-port'||!target||!Number.isFinite(target.gain)||!Number.isFinite(target.pan))return;
+      const next={gain:Math.max(0,Math.min(.38,target.gain)),pan:Math.max(-.85,Math.min(.85,target.pan)),distance:target.distance,mode:target.mode};
+      const changed=!spatialOcean||Math.abs(next.gain-spatialOcean.gain)>.001||Math.abs(next.pan-spatialOcean.pan)>.004;
+      if(changed){spatialOcean=next;update()}
+    },
+    spatialOceanSnapshot(){const v=voices.get('ocean');return scene==='petit-port'&&spatialOcean&&v?{...spatialOcean,actualGain:v.gain.gain.value,actualPan:v.pan.pan.value,contextState:context.state}:null;},
     setIntervention(id,phase) {if(scene!==id||intervention===phase)return;intervention=phase;update();},
     setBirds(birds) { if (birds.length) birdX = birds[0].x; },
     setPerspective(x = 0) { look = x; const next = x + birdX; if (Math.abs(next - lastPan) > .035) { lastPan = next; update(false); } },
