@@ -1,6 +1,6 @@
 import type { D1Database } from "./persistence";
 
-const ALLOWED = new Set(["island/entry", "qa/probe"]);
+const ALLOWED = new Set(["island/entry", "island/session", "qa/probe"]);
 const PATH = "/api/sherlock/visitor-count";
 const HOST = "https://benoitlub.github.io";
 
@@ -30,13 +30,13 @@ export async function collectVisitorCount(request: Request, db: D1Database | und
   const cors = {...headers,"access-control-allow-origin":HOST};
   const reply = (status: number) => new Response(null,{status,headers:cors});
   if (!enabled || !db || !limiter) return reply(503);
-  // A single coarse rolling aggregate is public; no daily data, other events or identities.
+  // Two coarse rolling aggregates are public; no daily data, other events or identities.
   if (request.method === "GET") {
     try {
       if (!(await limiter.limit({key:"blacklace-entrance-counter-read"})).success) return reply(429);
-      const row = await db.prepare("SELECT COALESCE(SUM(n), 0) AS entries FROM visitor_daily_counts WHERE event = 'island/entry' AND day >= date('now', '-29 days')").first<{entries:number}>();
-      if (!row || !Number.isSafeInteger(row.entries) || row.entries < 0) return reply(503);
-      return new Response(JSON.stringify({entries:row.entries}),{status:200,headers:{...cors,"content-type":"application/json"}});
+      const row = await db.prepare("SELECT COALESCE(SUM(CASE WHEN event = 'island/entry' THEN n ELSE 0 END), 0) AS entries, COALESCE(SUM(CASE WHEN event = 'island/session' THEN n ELSE 0 END), 0) AS sessions FROM visitor_daily_counts WHERE event IN ('island/entry', 'island/session') AND day >= date('now', '-29 days')").first<{entries:number;sessions:number}>();
+      if (!row || !Number.isSafeInteger(row.entries) || row.entries < 0 || !Number.isSafeInteger(row.sessions) || row.sessions < 0) return reply(503);
+      return new Response(JSON.stringify({entries:row.entries,sessions:row.sessions}),{status:200,headers:{...cors,"content-type":"application/json"}});
     } catch { return reply(503); }
   }
   if (request.method !== "POST") return reply(405);

@@ -24,3 +24,22 @@ test("a failed read is visibly unavailable, never a fabricated zero",async()=>{
  const {b}=fixture();b.fetch=async()=>({ok:false});
  assert.equal(await readEntranceTotal(b),null);assert.equal(formatEntranceTotal(null),"—");
 });
+test("local timestamp suppresses duplicate 24-hour sessions, including reloads; no marker sent",async()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const sent=[];const browser=()=>({location:{href:"https://benoitlub.github.io/blacklace-echo/island/"},navigator:{},localStorage:storage,fetch:(url,opts)=>{sent.push(opts);return Promise.resolve({ok:true})}});
+ const t=1000000000;
+ await count("island/entry",browser(),t);
+ await count("island/entry",browser(),t+1000);
+ await count("island/entry",browser(),t+86400000);
+ assert.deepEqual(sent.map(s=>s.body),["island/entry","island/session","island/entry","island/entry","island/session"]);
+ assert.equal(data.size,1);
+ assert.ok(sent.every(s=>s.credentials==="omit"&&s.referrerPolicy==="no-referrer"));
+});
+test("failed session delivery releases its marker; denied storage never fabricates a session",async()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const sent=[];const browser=()=>({location:{href:"https://benoitlub.github.io/blacklace-echo/island/"},navigator:{},localStorage:storage,fetch:(url,opts)=>{sent.push(opts.body);return Promise.resolve({ok:opts.body!=="island/session"})}});
+ await count("island/entry",browser(),1000000);
+ assert.equal(data.size,0);
+ await count("island/entry",browser(),1001000);
+ assert.deepEqual(sent,["island/entry","island/session","island/entry","island/session"]);
+});
