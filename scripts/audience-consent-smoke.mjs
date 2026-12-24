@@ -57,7 +57,8 @@ try {
     await modal.getByRole('button',{name:'Refuser',exact:true}).tap();
     assert.equal(await page.locator('#audience-measurement').count(),0);
     assert.equal(await page.evaluate(()=>document.cookie.includes('blacklaceaudience_ga')),false);
-    await page.goto(remote+'island/');
+    // Force a new document rather than a same-document hash navigation.
+    await page.goto(remote+'island/?return=1');
     await scene.getByRole('button',{name:'Aller directement au quai'}).tap();
     await page.waitForFunction(()=>document.documentElement.hasAttribute('data-visitor-entered'));
     assert.equal(await page.locator('#audience-measurement').count(),0);
