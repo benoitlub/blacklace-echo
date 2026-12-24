@@ -5,6 +5,8 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefin
 async function page(width,height){
  const c=await b.newContext({viewport:{width,height},reducedMotion:'no-preference'});
  await c.addInitScript(()=>{sessionStorage.setItem('blacklace-audio','on');Date.prototype.getHours=()=>12;window.audioContexts=0;const Native=window.AudioContext;window.AudioContext=class extends Native{constructor(...a){super(...a);window.audioContexts++}}});
+ await c.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:false}}));
+ await c.route('**/api/sherlock/visitor-count',r=>r.fulfill({json:{entries:0}}));
  const p=await c.newPage();return {c,p};
 }
 const son=base+'balade/son.js?v=studio-spatial-1',birdy=base+'cafe-birdy/nature.js?v=studio-spatial-1';
@@ -37,7 +39,7 @@ try{
  // The real island shell owns both its original audio contexts, never an
  // additional AudioContext in the frame. Mute pauses the shared nature bus.
  const host=await page(851,393),p2=host.p;
- await p2.goto(base+'island/#'+encodeURIComponent('petit-port-rotas/?phase=day&scene=quai'));
+ await p2.goto(base+'island/?qa=1#'+encodeURIComponent('petit-port-rotas/?phase=day&scene=quai'));
  await p2.locator('#enter').click();
  const frame=p2.frames().find(f=>f.url().includes('petit-port-rotas'));assert.ok(frame);
  await frame.waitForFunction(async son=>{const s=(await import(son)).spatialSnapshot();return s.shared&&s.shore?.actualGain>.01},son,{timeout:20000});
@@ -46,5 +48,13 @@ try{
  await frame.waitForFunction(async son=>(await import(son)).spatialSnapshot().shore.contextState==='suspended',son);
  await p2.locator('#sound').click();
  await frame.waitForFunction(async son=>(await import(son)).spatialSnapshot().shore.contextState==='running',son);
- console.log('shared shell mute and resume validated');await host.c.close();
+ console.log('shared shell mute and resume validated');
+ await p2.evaluate(url=>blacklaceImmersion.navigate(url),base+'cafe-birdy/?phase=day#terrasse');
+ await p2.frameLocator('#scene').locator('#terrasse:not([hidden])').waitFor();
+ const cafeFrame=p2.frames().find(f=>f.url().includes('cafe-birdy'));assert.ok(cafeFrame);
+ await cafeFrame.waitForFunction(async birdy=>{const s=(await import(birdy)).birdySpatialSnapshot();return s.shared&&s.sea?.actualGain>.01&&s.sea.contextState==='running'},birdy,{timeout:20000});
+ assert.equal(await cafeFrame.evaluate(()=>audioContexts),0);assert.equal(await p2.evaluate(()=>audioContexts),2);
+ await cafeFrame.locator('#sound').click();await cafeFrame.waitForFunction(async birdy=>(await import(birdy)).birdySpatialSnapshot().sea.contextState==='suspended',birdy);
+ await cafeFrame.locator('#sound').click();await cafeFrame.waitForFunction(async birdy=>(await import(birdy)).birdySpatialSnapshot().sea.contextState==='running',birdy);
+ console.log('shared Birdy context and mute validated');await host.c.close();
 }finally{await b.close()}
