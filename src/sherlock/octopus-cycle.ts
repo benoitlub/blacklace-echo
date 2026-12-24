@@ -2,6 +2,7 @@ import { appendCycle, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
 import { CONNECTIONS, runCycle, occupationsFor } from "./world-core";
 import type { ProposedAction, WorldState } from "./world-core";
+import { residencePressure, rhythmChoices, type ResidencePressure } from "./resident-rhythm";
 
 /** Boundary for an actual Octopus decision service. No scripted or local fallback. */
 export type DecisionRequest = {
@@ -9,6 +10,7 @@ export type DecisionRequest = {
   cycle: number;
   state: WorldState;
   allowedActions: readonly ProposedAction[];
+  residence?: ResidencePressure;
 };
 export type DecisionResult = {
   action: ProposedAction;
@@ -46,12 +48,14 @@ export async function commitOctopusCycle(
   if (!sessionId.trim()) throw new Error("Session ID required");
   const session = await loadSession(db, sessionId);
   if (!session) throw new Error("Session not found");
-  const allowedActions = allowedActionsFor(session.state, actorId);
+  const residence = residencePressure(session.state, actorId, session.decisions);
+  const allowedActions = rhythmChoices(allowedActionsFor(session.state, actorId), session.state, actorId, residence);
   let decision = await decide({
     sessionId,
     cycle: session.state.cycle + 1,
     state: session.state,
     allowedActions,
+    residence,
   });
   if (decision.source !== "octopus" || !decision.operationId?.trim()) {
     throw new Error("Unverified Octopus decision");
@@ -69,6 +73,7 @@ export async function commitOctopusCycle(
       cycle: session.state.cycle + 1,
       state: session.state,
       allowedActions,
+      residence,
     });
     if (decision.source !== "octopus" || !decision.operationId?.trim())
       throw new Error("Unverified Octopus decision");
