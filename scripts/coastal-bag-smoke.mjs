@@ -46,10 +46,10 @@ try {
     const page=await c.newPage();
     await page.goto(base+'coastal-walk/#coast');
     await page.locator('#stage[data-walk="walking"]').waitFor();
-    await page.waitForFunction(()=>Number(document.querySelector('#walk-progress').style.transform.match(/scaleX\\((.+)\\)/)?.[1])>.015);
+    await page.waitForFunction(()=>Number(document.querySelector('#walk-progress').style.transform.match(/scaleX\((.+)\)/)?.[1])>.015);
     const cdp=await c.newCDPSession(page);
     const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(x),y:Math.round(y)}]});
-    const read=()=>page.locator('#stage').evaluate(e=>({progress:Number(document.querySelector('#walk-progress').style.transform.match(/scaleX\\((.+)\\)/)?.[1]),look:Number(e.style.getPropertyValue('--x')),camera:+e.dataset.cameraX,scene:document.querySelector('#world').dataset.scene}));
+    const read=()=>page.locator('#stage').evaluate(e=>({progress:Number(document.querySelector('#walk-progress').style.transform.match(/scaleX\((.+)\)/)?.[1]),look:Number(e.style.getPropertyValue('--x')),camera:+e.dataset.cameraX,scene:document.querySelector('#world').dataset.scene}));
     const y=viewport.height*.68,x=viewport.width*.43;
     await touch('touchStart',x,y);
     const prior=await read();
