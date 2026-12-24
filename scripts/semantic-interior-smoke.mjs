@@ -35,6 +35,21 @@ try{
    const bounds=()=>page.locator('.semantic-interior-stack img').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}));
    for(const scene of ['gateway','refuge']){
     await page.goto(base+'coastal-walk/?halte=1#'+scene);await wait(scene);
+    // Verify ordinary touchscreen navigation before synthetic CDP pointer gestures.
+    // These are independent checks; the drag below must not change the route.
+    await pose(0,0);
+    await page.waitForTimeout(450);
+    const back=page.locator('#back-marker');
+    assert.equal(await back.getAttribute('href'),'#'+scene+'-seuil');
+    await back.tap();
+    try {await page.waitForURL(url=>url.hash==='#'+scene+'-seuil',{timeout:5000});}
+    catch {
+      mkdirSync('artifacts',{recursive:true});await page.screenshot({path:'artifacts/semantic-return-'+scene+'-'+label+'-'+phase+'.png'});
+      throw Error('Return navigation from '+scene+' not reached; current '+page.url()+' / route '+await back.getAttribute('href'));
+    }
+    const threshold=page.locator(`#world[data-scene="${scene}-seuil"][data-forest-ready=true]`);await threshold.waitFor();
+    assert.equal(await page.locator('.semantic-interior-stack').isHidden(),true);
+    await page.locator('#forward-marker').tap();await wait(scene);
     await pose(0,0);const center=await bounds();
     const world=await page.locator('#world').boundingBox();const k=Math.max(world.width/(1536-36),world.height/(870-36));
     for(const [gx,gy] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1],[5,5]]){
@@ -53,21 +68,7 @@ try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     assert.equal(new URL(page.url()).hash,'#'+scene);
     assert.ok((await bounds())[4][0]<center[4][0]);await cdp.detach();
-    // The existing navigation controls use a small gaze transform. Recenter before
-    // testing the route, independently of the already verified drag.
-    await pose(0,0);
-    await page.waitForTimeout(450);
-    const back=page.locator('#back-marker');
-    assert.equal(await back.getAttribute('href'),'#'+scene+'-seuil');
-    await back.tap();
-    try {await page.waitForURL(url=>url.hash==='#'+scene+'-seuil',{timeout:5000});}
-    catch {
-      mkdirSync('artifacts',{recursive:true});await page.screenshot({path:'artifacts/semantic-return-'+scene+'-'+label+'-'+phase+'.png'});
-      throw Error('Return navigation from '+scene+' not reached; current '+page.url()+' / route '+await back.getAttribute('href'));
-    }
-    const threshold=page.locator(`#world[data-scene="${scene}-seuil"][data-forest-ready=true]`);await threshold.waitFor();
-    assert.equal(await page.locator('.semantic-interior-stack').isHidden(),true);
-    await page.locator('#forward-marker').tap();await wait(scene);
+
    }
    // Explicit decode failure: original master is visible, no partially loaded planes or old bands.
    await cx.route('**/metaverse/semantic-interiors/gateway/'+phase+'/03-layer.webp*',r=>r.abort());
