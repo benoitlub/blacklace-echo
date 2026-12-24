@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const base=process.env.BLACKLACE_TEST_BASE||'http://127.0.0.1:8080/blacklace-echo/';
-const entry=new URL('grotte-splat/',base).href;
+const entry=new URL('grotte-splat/?qa=1',base).href;
 const fixture=new URL('grotte-splat-host-test.html',base).href;
 const browser=await chromium.launch({
  executablePath:process.env.CHROMIUM_TEST_BINARY||undefined,timeout:30000,
@@ -61,6 +61,6 @@ try{
  console.log({neutral,revealed,tactile});
  await page.close();
  const p=await browser.newPage({viewport:{width:851,height:393},reducedMotion:'reduce'});await p.goto(entry);await p.locator('#load').click();await p.locator('#controls').waitFor();assert.equal(await p.locator('#face').isDisabled(),true);await p.close();
- const f=await browser.newPage();await f.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl2')return null;return orig.call(this,type,...args);}});await f.goto(entry);await f.locator('#load').click();await f.getByText('Le rendu Gaussian ne peut pas démarrer',{exact:false}).waitFor();assert.equal(await f.getByText('Grotte actuelle',{exact:false}).isVisible(),true);await f.getByText('Grotte actuelle',{exact:false}).click();await f.waitForURL('**/coastal-walk/#cave');await f.getByRole('link',{name:'Essai 3D de l’alcôve'}).click();await f.waitForURL(entry);
- console.log('PASS Gaussian: occultation, caméra partagée, toucher, mouvement réduit, aller-retour et secours sans WebGL');
+ const f=await browser.newPage();await f.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl2')return null;return orig.call(this,type,...args);}});await f.goto(entry);await f.locator('#load').click();await f.getByText('Le rendu Gaussian ne peut pas démarrer',{exact:false}).waitFor();assert.equal(await f.getByText('Retour à la passerelle',{exact:false}).isVisible(),true);await f.getByText('Retour à la passerelle',{exact:false}).click();await f.waitForURL('**/coastal-walk/#gateway-seuil');assert.equal(await f.getByRole('link',{name:'Essai 3D de l’alcôve'}).count(),0);await f.goto(new URL('grotte-splat/',base).href);await f.waitForURL('**/coastal-walk/#gateway-seuil');
+ console.log('PASS Gaussian: occultation, caméra partagée, toucher, mouvement réduit, pilote QA, fermeture publique et secours sans WebGL');
 }finally{await browser.close();}

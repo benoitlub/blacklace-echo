@@ -182,6 +182,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port .landmark::before,#port .landmark::after{display:none}
 </style>
 <link rel="stylesheet" href="../src/port/docking.css">
+<link rel="stylesheet" href="../src/port/presentation.css">
 <link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"></head>
 <body class="bl-inline-layout bl-inline-static-page">
 <main class="bl-inline-scene" id="port" data-phase="quay" data-night="false">
@@ -227,6 +228,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <header class="topbar glass">
     <a href="../control" class="brand" aria-label="Centre de contrôle Blacklace Echo"><span class="eye">◉</span><span><strong>BLACKLACE ISLAND</strong><small>Porsa Rotas · Le Seuil</small></span></a>
     <button id="skip" type="button" class="pill skip-intro">Aller directement au quai</button>
+    <button id="port-presentation-reopen" type="button" class="pill" data-port-presentation-open>Visite automatique</button>
   </header>
   <section class="start glass" aria-label="Entrée sur l'île">
     <div id="arrival-greeting">
@@ -236,6 +238,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <p>Ploustroïdes : gratuit.</p>
       <p>Gérard : gratuit sur présentation d'une pièce d'identité.</p>
       <button id="arrival-intro" type="button">Toucher l'écran pour débarquer.</button>
+      <button id="port-presentation-open" type="button" data-port-presentation-open>Visite automatique de l’île</button>
     </div>
     <div id="arrival-camera" hidden>
       <p><strong>Le décor suit vos mouvements comme une fenêtre ouverte.</strong></p>
@@ -304,24 +307,24 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
         <g class="mj-noel-bulb" style="--bulb-delay:-2.06s"><circle cx="712" cy="289" r="5.6" fill="#ffb951" opacity=".33"/><circle cx="712" cy="289" r="2.35" fill="#ffe5a7"/><circle cx="711.65" cy="288.4" r="1" fill="#fffdf0"/></g>
         <g class="mj-noel-bulb" style="--bulb-delay:-2.43s"><circle cx="707" cy="324" r="5.6" fill="#ffb951" opacity=".33"/><circle cx="707" cy="324" r="2.35" fill="#ffe5a7"/><circle cx="706.65" cy="323.4" r="1" fill="#fffdf0"/></g>
       </svg>
-      <svg id="mj-visitor-day" class="mj-visitor-board" viewBox="0 0 1024 576" role="img" aria-label="Compteur des entrées en cours de chargement" focusable="false">
+      <svg id="mj-visitor-day" class="mj-visitor-board" viewBox="0 0 1024 576" role="img" aria-label="Compteur anonyme en cours de chargement" focusable="false">
         <g transform="translate(707 366) skewY(10)">
           <path d="M 28 0 L 18 10 L 38 10 Z" fill="none" stroke="#ad9377" stroke-width="1.2"/>
           <rect x="0" y="9" width="62" height="51" rx="1.5" fill="#6c4a34" stroke="#3b2b21" stroke-width="1.1"/>
           <rect x="3" y="12" width="56" height="45" rx="1" fill="#263832" stroke="#d0aa72" stroke-width=".5"/>
-          <text x="31" y="25" text-anchor="middle" class="mj-visitor-caption">Visiteurs :</text>
+          <text x="31" y="25" text-anchor="middle" class="mj-visitor-caption">Sessions 24 h</text>
           <text x="31" y="43" text-anchor="middle" class="mj-visitor-value">—</text>
-          <text x="31" y="53" text-anchor="middle" class="mj-visitor-period">30 jours · entrées</text>
+          <text x="31" y="53" text-anchor="middle" class="mj-visitor-period">entrées / 30 j</text>
         </g>
       </svg>
-      <svg id="mj-visitor-night" class="mj-visitor-board" viewBox="0 0 1024 576" role="img" aria-label="Compteur des entrées en cours de chargement" focusable="false">
+      <svg id="mj-visitor-night" class="mj-visitor-board" viewBox="0 0 1024 576" role="img" aria-label="Compteur anonyme en cours de chargement" focusable="false">
         <g transform="translate(730 367) skewY(10)">
           <path d="M 28 0 L 18 10 L 38 10 Z" fill="none" stroke="#ad9377" stroke-width="1.2"/>
           <rect x="0" y="9" width="62" height="51" rx="1.5" fill="#6c4a34" stroke="#3b2b21" stroke-width="1.1"/>
           <rect x="3" y="12" width="56" height="45" rx="1" fill="#263832" stroke="#d0aa72" stroke-width=".5"/>
-          <text x="31" y="25" text-anchor="middle" class="mj-visitor-caption">Visiteurs :</text>
+          <text x="31" y="25" text-anchor="middle" class="mj-visitor-caption">Sessions 24 h</text>
           <text x="31" y="43" text-anchor="middle" class="mj-visitor-value">—</text>
-          <text x="31" y="53" text-anchor="middle" class="mj-visitor-period">30 jours · entrées</text>
+          <text x="31" y="53" text-anchor="middle" class="mj-visitor-period">entrées / 30 j</text>
         </g>
       </svg>
       <button id="mj-door" class="pill" type="button" aria-label="Entrer dans la guérite">Entrer ↗</button>
@@ -356,6 +359,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       </nav>
     </footer>
   </section>
+  <dialog id="port-presentation" aria-label="Présentation de Blacklace Island">
+    <header><span>Blacklace Island · Visite de l’île</span><button id="port-presentation-close" type="button">Retour au port</button></header>
+    <figure><img id="port-presentation-art" alt=""><p id="port-presentation-status" role="status">Chargement de la présentation…</p></figure>
+    <footer><h2 id="port-presentation-title">Blacklace Island</h2><p id="port-presentation-caption" aria-live="off"></p>
+      <nav aria-label="Commandes de la présentation">
+        <button id="port-presentation-prev" type="button" aria-label="Vue précédente">←</button>
+        <button id="port-presentation-play" type="button" aria-pressed="false">Pause</button>
+        <button id="port-presentation-next" type="button" aria-label="Vue suivante">→</button>
+        <span id="port-presentation-count" aria-label="Étape"></span>
+      </nav>
+    </footer>
+  </dialog>
 </main>
 <script type="module" src="../src/port/arrival.ts"></script>
 <section data-live-dialogue-box hidden aria-live="polite" class="glass" style="position:fixed;bottom:80px;left:3%;width:min(850px,94%);display:flex;align-items:center;gap:12px;padding:14px;pointer-events:none;z-index:25" aria-label="Conversation des habitants"><img class="portrait" src="../public/port/marie-jeanne.webp" alt="Portrait illustratif du port"><div class="speech"><h2 data-live-speaker>HABITANT</h2><small>Conversation vérifiée · Octopus / Sherlock</small><p data-live-dialogue></p></div></section><div data-world-presence="port" hidden></div>

@@ -84,7 +84,14 @@ try{
   await p.goto(base+'coastal-walk/?halte=1#forest');
   await p.locator('#world[data-scene=forest]').waitFor();await p.locator('#forward-marker').tap();
   async function threshold(id){const world=p.locator('#world[data-scene="'+id+'"][data-forest-ready=true]');await world.waitFor();const imgs=world.locator('.forest-threshold-stack img.forest-depth');assert.equal(await imgs.count(),5);for(const img of await imgs.all()){await img.evaluate(i=>i.decode());assert.ok((await img.getAttribute('src')).includes('/'+id+'/'+phase+'/'));}assert.equal(await world.locator('svg .forest-light').count()>0,true);assert.equal(await world.locator('svg .forest-water').count(),1);assert.equal(await p.locator('.bl-inline-refuge:not([hidden])').count(),0);}
-  await threshold('refuge-seuil');await p.locator('#forward-marker').tap();await p.locator('#world[data-scene=refuge]').waitFor();assert.equal(await p.locator('#forward-marker').isVisible(),false);await p.locator('#back-marker').tap();await threshold('refuge-seuil');await p.locator('#branch-marker').tap();await threshold('gateway-seuil');await p.locator('#forward-marker').tap();await p.locator('#world[data-scene=gateway]').waitFor();assert.equal(await p.locator('#forward-marker').isVisible(),false);await p.locator('#back-marker').tap();await threshold('gateway-seuil');await p.locator('#branch-marker').tap();await p.locator('#world[data-scene=cave]').waitFor();
+  await threshold('refuge-seuil');await p.locator('#forward-marker').tap();await p.locator('#world[data-scene=refuge]').waitFor();assert.equal(await p.locator('#forward-marker').isVisible(),false);await p.locator('#back-marker').tap();await threshold('refuge-seuil');await p.locator('#branch-marker').tap();await threshold('gateway-seuil');await p.locator('#forward-marker').tap();await p.locator('#world[data-scene=gateway]').waitFor();assert.equal(await p.locator('#forward-marker').isVisible(),false);await p.locator('#back-marker').tap();await threshold('gateway-seuil');await p.locator('#branch-marker').tap();await p.locator('#world[data-scene=waterfall]').waitFor();
+  assert.equal(await p.locator('#back-marker').getAttribute('href'),'#gateway-seuil');
+  await p.locator('#back-marker').tap();await threshold('gateway-seuil');
+  assert.equal(await p.locator('#steps a[href="#cave"], a[href="#underwater-cave"], a[href*="grotte-splat"]').count(),0);
+  await p.goto(base+'coastal-walk/?halte=1#cave');await threshold('gateway-seuil');assert.ok(p.url().endsWith('#gateway-seuil'));
+  await p.evaluate(()=>localStorage.setItem('blacklace.passages.v1', JSON.stringify({'underwater-cave':true})));
+  await p.goto(base+'coastal-walk/?halte=1#underwater-cave');await p.locator('#world[data-scene=waterfall]').waitFor();assert.ok(p.url().endsWith('#waterfall'));
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('blacklace.passages.v1'))['underwater-cave']),true);
   assert.deepEqual(errors,[]);
   console.log('PASS terraces '+phase+' '+viewport.width+'×'+viewport.height+': route, return, genuine artwork, touch and foliage in landscape');
   await cx.close();

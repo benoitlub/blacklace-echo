@@ -55,5 +55,5 @@ jobs:
           set -euo pipefail
           base=https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-count
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://benoitlub.github.io' -H 'Content-Type: text/plain' --data 'qa/probe' "$base")" = 204
-          curl -fsS -H 'Origin: https://benoitlub.github.io' "$base" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);if(Object.keys(v).join(",")!=="entries"||!Number.isSafeInteger(v.entries)||v.entries<0)process.exit(1)})'
-          echo 'Anonymous QA counter works; public read exposes the entrance total only.'
+          curl -fsS -H 'Origin: https://benoitlub.github.io' "$base" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);if(Object.keys(v).sort().join(",")!=="entries,sessions"||!Number.isSafeInteger(v.entries)||v.entries<0||!Number.isSafeInteger(v.sessions)||v.sessions<0)process.exit(1)})'
+          echo 'Anonymous QA counter works; public read exposes two anonymous totals only.'

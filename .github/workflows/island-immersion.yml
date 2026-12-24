@@ -49,6 +49,7 @@ on:
       - 'port/**'
       - 'public/observatory.*'
       - 'scripts/port-options-smoke.mjs'
+      - 'scripts/port-presentation-smoke.mjs'
       - 'src/components/world/MaxLiberty.tsx'
       - 'src/components/world/max-liberty/nikolas-screen*'
       - 'scripts/nikolas-screen-smoke.mjs'
@@ -127,6 +128,7 @@ jobs:
           node scripts/max-beach-radio-smoke.mjs
           node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
+          node scripts/port-presentation-smoke.mjs
           node scripts/birdy-raccord-smoke.mjs
           node scripts/route-institut-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs

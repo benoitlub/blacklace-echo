@@ -16,14 +16,16 @@ try {
     let feed = { entries: [], residents: [resident] }, offline=false;
     await context.route('**/api/sherlock/public-feed', route => offline ? route.fulfill({status:503,json:{error:'offline'}}) : route.fulfill({ json: feed }));
     await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-signal', night } }));
-    let actualEntries=1;
+    let actualEntries=1, actualSessions=0;
     await context.route('**/api/sherlock/visitor-count', async route=>{
       const req=route.request();
       if(req.method()==='POST'){
-        assert.equal(req.postData(),'island/entry');actualEntries++;
+        if(req.postData()==='island/entry')actualEntries++;
+        else if(req.postData()==='island/session')actualSessions++;
+        else assert.fail('Unexpected visitor signal: '+req.postData());
         return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});
       }
-      return route.fulfill({json:{entries:actualEntries},headers:{'access-control-allow-origin':'*'}});
+      return route.fulfill({json:{entries:actualEntries,sessions:actualSessions},headers:{'access-control-allow-origin':'*'}});
     });
     const page = await context.newPage();
     const errors = [];
@@ -70,9 +72,10 @@ try {
     const board=outside.locator(night?'#mj-visitor-night':'#mj-visitor-day');
     await board.waitFor({state:'visible'});
     await board.locator('.mj-visitor-value').waitFor();
-    await scene.locator((night?'#mj-visitor-night':'#mj-visitor-day')+'[aria-label="2 entrées sur les 30 derniers jours, non uniques"]').waitFor();
-    assert.equal(await board.locator('.mj-visitor-value').textContent(),'0002');
+    await scene.locator((night?'#mj-visitor-night':'#mj-visitor-day')+'[aria-label="1 sessions anonymes de 24 h, 2 entrées sur les 30 derniers jours (non uniques)"]').waitFor();
+    assert.equal(await board.locator('.mj-visitor-value').textContent(),'0001');
     assert.equal(actualEntries,2,'one real entry signal, no scene tracking');
+    assert.equal(actualSessions,1,'one anonymous 24-hour session');
     assert.equal(await board.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     await door.waitFor();
     assert.equal(await door.isVisible(),true);
