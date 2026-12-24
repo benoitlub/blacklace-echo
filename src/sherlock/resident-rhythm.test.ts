@@ -44,6 +44,16 @@ describe("actual resident rhythm",()=>{
     expect(actions).not.toContainEqual({actor:"natasha",kind:"wait",occupation:"chat"});
     expect(actions.some(a=>a.kind==="move")).toBe(true);
   });
+  it("does not interrupt a genuine recent nap, even during a lengthy visit",()=>{
+    const w=world("natasha","ludmila");
+    w.characters.natasha={...w.characters.natasha,occupation:"rest",occupationSince:86};
+    const history=[wait("natasha",70,"2026-12-22 07:00:00"),wait("natasha",78,"2026-12-23 09:00:00"),
+      {...wait("natasha",86,"2026-12-24 08:15:00"),action:{actor:"natasha",kind:"wait" as const,occupation:"rest" as const}}];
+    const p=residencePressure(w,"natasha",history,now);
+    expect(p.reason).toBe("fresh");
+    expect(rhythmChoices(allowedActionsFor(w,"natasha"),w,"natasha",p)).toContainEqual({actor:"natasha",kind:"wait",occupation:"rest"});
+    expect(residencePressure(w,"natasha",history,new Date("2026-12-24T11:00:00Z")).reason).toBe("leave-visit");
+  });
   it("resets pressure after an actual move",()=>{
     const w=world("natasha","rotas");
     const p=residencePressure(w,"natasha",[wait("natasha",20,"2026-12-21 10:00:00"),wait("natasha",28,"2026-12-22 10:00:00"),move("natasha",86,"rotas","2026-12-24 08:55:00")],now);

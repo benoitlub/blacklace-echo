@@ -39,12 +39,18 @@ export function residencePressure(state: WorldState, actorId: string,
   }
   const elapsedHours = enteredAt === null ? null : Math.max(0, (now.getTime() - enteredAt) / 3600000);
   const anchor = (ANCHORS[actorId] ?? []).includes(actor.place);
+  // A nap has its own clock, independent of how long the visit lasted.
+  // Never interrupt a recent nap just because the resident arrived yesterday.
+  const restDecision = own.find(d => d.cycle === actor.occupationSince &&
+    d.action.kind === "wait" && d.action.occupation === "rest");
+  const restStarted = restDecision ? parseRecordedAt(restDecision.recordedAt) : null;
+  const restHours = restStarted === null ? null : Math.max(0, (now.getTime() - restStarted) / 3600000);
+  const recentRest = actor.occupation === "rest" && restHours !== null && restHours < (anchor ? 10 : 2);
   // A genuine long assignment at the person's own place is legitimate.
   const fulfillingDuty = anchor && actor.occupation !== undefined &&
-    (["work","studio-session","welcome","harbor-watch","meditate","dj"].includes(actor.occupation) ||
-    (actor.occupation === "rest" && (elapsedHours === null || elapsedHours < 12)));
+    ["work","studio-session","welcome","harbor-watch","meditate","dj"].includes(actor.occupation);
   const overdue = (ownWaits >= 3 && (elapsedHours === null || elapsedHours >= 2)) || (ownWaits >= 2 && elapsedHours !== null && elapsedHours >= 8);
-  const reason = overdue && !anchor ? "leave-visit"
+  const reason = recentRest ? "fresh" : overdue && !anchor ? "leave-visit"
     : overdue && !fulfillingDuty ? "change-activity"
     : ownWaits >= 1 && !fulfillingDuty ? "curiosity" : "fresh";
   return { ownWaits, elapsedHours, anchor, reason };
