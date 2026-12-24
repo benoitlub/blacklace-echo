@@ -43,13 +43,14 @@ try{
   assert.equal(await dock.getByRole('button',{name:'Voir la préparation'}).count(),0);
   assert.equal(await people.locator('option[value="max"]').count(),0);
   assert.notEqual(await portrait.getAttribute('alt'),'Max');
-  assert.equal(await dock.getByRole('textbox').count(),1);
+  assert.equal(await dock.getByRole('textbox').count(),0);
+  assert.equal(await dock.locator('.bl-two-options button').count(),2);
   // A rest state is also unavailable even at the bar.
   residents=[{...rows[0],occupation:'rest'}];
   await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
-  await dock.getByText('Personne à qui parler ici pour le moment.').waitFor();
+  await dock.waitFor({state:'detached'});
   assert.equal(await portrait.count(),0);
-  await dock.getByRole('button',{name:'Voir les cocktails'}).click();
+  await page.locator('.max-tablet-hotspot').click();
   await page.getByRole('button',{name:'Observer les agrumes'}).click();
   await clip.waitFor();await page.waitForFunction(()=>{const v=document.querySelector('.max-encounter-clip');return v?.readyState>=2&&v.currentTime>0;});
   await page.getByRole('button',{name:'Retour au décor'}).click();
@@ -62,10 +63,10 @@ try{
   offline=true;
   await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
   await clip.waitFor({state:'detached'});
-  await dock.getByText('Personne à qui parler ici pour le moment.').waitFor();
+  await dock.waitFor({state:'detached'});
   assert.equal(await portrait.count(),0);
   assert.equal(await dock.getByRole('textbox').count(),0);
-  await dock.getByRole('button',{name:'Voir les cocktails'}).click();
+  await page.locator('.max-tablet-hotspot').click();
   await page.getByRole('button',{name:'Observer le verre lumineux'}).click();
   await clip.waitFor();await page.waitForFunction(()=>{const v=document.querySelector('.max-encounter-clip');return v?.readyState>=2&&v.currentTime>0;});
   await page.getByRole('button',{name:'Retour au décor'}).click();
@@ -84,7 +85,7 @@ try{
   await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
   await portrait.waitFor({state:'detached'});
   assert.equal(await page.getByRole('button',{name:'S’asseoir avec Marty'}).count(),0);
-  await page.getByRole('button',{name:'← Retour au comptoir'}).click();
+  await page.getByRole('button',{name:'← Retour au bar'}).click();
   await page.locator('.max-world--bar').waitFor();
   assert.deepEqual(errors,[]);
   console.log(`PASS ${w}×${h}: trois portraits autorisés, vidéo Max retirée lors du départ/absence, deux clips indépendants et bar accessible sans Sherlock.`);
@@ -136,7 +137,7 @@ try{
      await frame.getByRole('button',{name:'← Retour au comptoir'}).tap();
      await deco.waitFor();
      const dock=frame.getByRole('region',{name:'Dialogue du lieu'});
-     await dock.getByRole('button',{name:'Voir les cocktails'}).tap();
+     await frame.locator('.max-tablet-hotspot').tap();
      await frame.getByRole('button',{name:'Observer les agrumes'}).waitFor();
    }
    assert.deepEqual(errors,[]);

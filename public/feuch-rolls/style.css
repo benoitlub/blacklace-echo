@@ -216,3 +216,37 @@ html[data-island-embedded] #lab{padding-bottom:72px}
  .exit{font-size:.91rem;padding:0}
 }
 .roll-offer{display:grid;justify-items:start;gap:7px;margin:12px 0}.roll-offer button{min-height:44px}.roll-offer button:disabled{opacity:.72;cursor:default}.roll-offer p{margin:0}.roll-offer a{color:inherit;text-underline-offset:.18em}
+
+/* On phones, keep the counter and conversation in the same viewport. */
+@media(max-height:520px) and (orientation:landscape){
+ body.shop{height:100dvh;overflow:hidden}
+ .shop header{height:48px;min-height:48px;gap:8px;width:calc(100% - 24px)}
+ html[data-island-embedded] .shop header{padding-right:60px;margin-top:0}
+ .shop .brand{font-size:clamp(16px,2.4vw,25px)}
+ .shop nav button{min-height:44px;padding-inline:8px}
+ .shop #shop{height:calc(100dvh - 48px);min-height:0;padding:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch}
+ .shop .theatre{height:100%;margin:0;display:grid;place-items:center;min-height:0;overflow:hidden}
+ .shop .stage{width:100%;height:auto;margin:0}
+ .shop .set{width:100%;max-width:100%;min-width:0}
+ .shop .script{width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;align-self:stretch;margin:0;padding:4px 10px 12px;text-align:center;scrollbar-width:thin}
+ html[data-island-embedded] .shop .script{padding-right:60px;padding-bottom:12px}
+ .shop .who{gap:7px}.shop .who b{font-size:20px}.shop #job{font-size:12px}.shop #speak{min-width:38px;flex-shrink:0}
+ .shop #talk{font:400 16px/1.26 Fraunces,Georgia,serif;margin:4px 0 8px;min-height:0}
+ .shop #options{gap:5px;flex-wrap:wrap}
+ .shop #options button{min-height:44px;padding:5px 9px;font-size:13px;flex:1 1 40%;min-width:0}
+ .shop .roll-offer{margin:6px 0;gap:3px;justify-items:center;text-align:center;font-size:12px}
+ .shop .roll-offer button:disabled{display:none}
+ .shop .under{margin-top:5px;font-size:12px}.shop .under button{min-height:44px;font-size:12px}
+}
+@media(max-width:620px) and (orientation:portrait){
+ body.shop{height:100dvh;overflow:hidden}
+ .shop #shop{height:calc(100dvh - 56px);min-height:0;display:flex;justify-content:start;padding:0}
+ html[data-island-embedded] .shop #shop{height:calc(100dvh - 98px)}
+ .shop .theatre{flex:0 0 auto;max-height:46%;overflow:hidden;margin:0}
+ .shop .script{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;width:100%;padding:5px 10px 60px;margin:0}
+ html[data-island-embedded] .shop .script{padding-right:58px;padding-left:9px}
+ .shop #talk{font:400 clamp(18px,4.7vw,22px)/1.28 Fraunces,Georgia,serif;margin:4px 0 7px;min-height:0}
+ .shop #options button{font-size:13px;padding:6px 8px;min-height:44px}
+ .shop .roll-offer{margin:5px 0;font-size:13px}
+ .shop .roll-offer button:disabled{display:none}
+}

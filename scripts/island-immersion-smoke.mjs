@@ -40,7 +40,10 @@ try {
     await host.getByRole('link',{name:/Longer les maisons blanches/}).click();
     await host.getByRole('link',{name:/Découvrir la baie/}).click();
     await host.getByRole('link',{name:/Suivre le sentier/}).click();
-    await host.locator('#back-marker').click();
+    await host.locator('#world[data-scene=coast]').waitFor();
+    const coastReturn=host.locator('#back-marker[href="../map?place=max"]');
+    await coastReturn.waitFor();
+    await coastReturn.click();
     await host.locator('.max-visit').waitFor();
     // The iframe's src attribute is only its last explicit assignment; React and native
     // history changes can navigate the live document without changing that attribute.
@@ -52,6 +55,11 @@ try {
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
     await host.locator('.max-coast-marker').click();
+    await host.locator('#stage[data-scene=junction][data-walk=idle]').waitFor();
+    await host.locator('#markers button[data-target=cote]').click();
+    await host.locator('#stage[data-scene=cote][data-walk=idle]').waitFor();
+    await host.locator('#markers button[data-target=coast-exit]').click();
+    await host.locator('#world[data-scene=coast]').waitFor();
     assert.equal(await host.locator('#enter').count(),0,'coastal scene has no entrance curtain');
     await host.locator('#forward-marker').click();
     assert.equal(await page.evaluate(() => window.shellToken), token);

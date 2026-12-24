@@ -131,7 +131,7 @@ function RotasChristmasTree({onParcels}:{onParcels:()=>void}) {
 const PEPIN_SHOP = `${import.meta.env.BASE_URL}feuch-rolls/`;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
-const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
+const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : id==="shop" ? .56 : .5 });
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [hasRotas3d, setHasRotas3d] = useState(false);
@@ -161,9 +161,9 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [encounterResidents, setEncounterResidents] = useState<SceneResident[] | null>(null);
   const visibleResidents = encounterResidents ?? residents;
   const [dialogueContext,setDialogueContext]=useState<{hour:number;feuch:number}>();
-  const hasConversation = !["bookshop","eye-interior","tea-interior","shop-interior"].includes(sceneId);
+  const hasConversation = visibleResidents.length>0 && !["bookshop","eye-interior","tea-interior","shop-interior","shop"].includes(sceneId);
   const [dragging, setDragging] = useState(false);
-  const [camera, setCamera] = useState<Camera>({ zoom: 1, x: .5, y: .5 });
+  const [camera, setCamera] = useState<Camera>(()=>initialView(sceneId));
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [selected, setSelected] = useState<Stop | null>(null);
   const [giftIndex,setGiftIndex] = useState<number|null>(null);
@@ -459,7 +459,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
           <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
-          {sceneId === "square" && depthReady && <button type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
+          {sceneId === "square" && depthReady && <button data-depth-toggle type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
         </div></details>
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}

@@ -137,6 +137,8 @@ export const coastalAssets = {
       "master": "master.webp"
     }
   },
+    "refuge-seuil": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
+  "gateway-seuil": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
   "refuge": {
     "day": {
       "far": "far.webp",

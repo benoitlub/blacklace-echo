@@ -31,6 +31,11 @@ const exits={rotas:'../map?place=rotas&room=cote',lanternes:'../coastal-walk/ind
 const params=new URLSearchParams(location.search),requested=params.get('phase');
 const readPlace=(query=new URLSearchParams(location.search))=>Object.hasOwn(places,query.get('scene'))?query.get('scene'):'sortie';
 const phase=requested==='day'||requested==='night'?requested:(new Date().getHours()>=7&&new Date().getHours()<19?'day':'night');
+if(params.get('from')==='max-junction'){
+ places.sortie.links.push(['max-junction','Retour vers Max Liberty',.49,.79]);
+ passageEnd['sortie:max-junction']=.24;
+ exits['max-junction']='../max-liberty-sortie/?scene=port';
+}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),stage=document.querySelector('#scene'),fallback=document.querySelector('#decor'),surface=document.querySelector('#vista'),air=document.querySelector('#air'),snapshot=document.querySelector('#transition'),water=document.querySelector('#water'),markers=document.querySelector('#markers'),status=document.querySelector('#status'),title=document.querySelector('#title');
 const cache=new Map(),paint=createPainter(surface,air);
 let id=readPlace(params),scene,cam,drag,walk=null,frame=0,last=0,steps=0,panX=0,panY=0,revision=0,hiddenAt=0;

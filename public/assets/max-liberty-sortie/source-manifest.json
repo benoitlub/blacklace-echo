@@ -1,0 +1,87 @@
+{
+  "contract": "max-junction-visuals-v1",
+  "sourceMission": 76,
+  "originalsRetainedPrivate": true,
+  "assets": {
+    "junction-day": {
+      "source": "assets/generated/klein/max-liberty-junction-outward-v3/image.png",
+      "sourceSha256": "262aab2e2fb29c01831ad541f95bdeb995127bfbc93c3128ddb322bc3332c9d3",
+      "webpSha256": "d0878c7493ae45e1e03432340d4c2f8f4a074f31ed864a67c6162df99a7390f4",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "junction-night": {
+      "source": "assets/generated/klein/max-liberty-junction-night-v2/image.png",
+      "sourceSha256": "f0974965134719def9afba9ea60ee647a8f96b90f4b463bbc230318452db7b61",
+      "webpSha256": "0cd876e6908dae212e03e0bab3ca01f3d587a8143fb15a56546c29c03ae5f288",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "plage-day": {
+      "source": "assets/generated/klein/max-liberty-junction-plage-approche-v2/image.png",
+      "sourceSha256": "d40a60678f8a6b98546538716a306198eaa3cdaede5decaee6ed6193def2a1ec",
+      "webpSha256": "e930ebd6828f65e265d3761d22042b91787c748177e8a23558c53954132f7ffa",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "plage-night": {
+      "source": "assets/generated/klein/max-liberty-junction-plage-approche-night-v1/image.png",
+      "sourceSha256": "8cb0b0b28203b0e725a810d1c9e757a1cbee9c516325467c8ce5242cfaeb4651",
+      "webpSha256": "e89b3a0658a04df32e084fd7e45adf8e491edbdf11a6728e715dcfcf8d9f9929",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "cote-day": {
+      "source": "assets/generated/klein/max-liberty-junction-cote-approche-v1/image.png",
+      "sourceSha256": "64b4c41027512db0faf2712e3ff0c34ebdc61345f1578c671bf283111d593161",
+      "webpSha256": "7453f2e8cf6555bd2876565520a3b656b193b949ac3adebd53522117a823932f",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "cote-night": {
+      "source": "assets/generated/klein/max-liberty-junction-cote-approche-night-v1/image.png",
+      "sourceSha256": "5b9c6097eb495de48eac6946fbeb625817dec94d90ed9bdc417ed318c00c36f9",
+      "webpSha256": "cec8cf851b76c3e69be5d3af8c25f5a29b8e303ad1aa2f208aaf387e03b736a9",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "port-day": {
+      "source": "assets/generated/klein/max-liberty-junction-petit-port-approche-v1/image.png",
+      "sourceSha256": "3f080220c9b12957d2bf37a082e1f094f6495580e0a64341922b63265df3f669",
+      "webpSha256": "b1caf48a70280425e2ad558310d7391122717b19e69517bc5d9c6ec453ae7f3b",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    },
+    "port-night": {
+      "source": "assets/generated/klein/max-liberty-junction-petit-port-approche-night-v1/image.png",
+      "sourceSha256": "e2b69e078670c7257cd2884d1e638d86c501ab710b29b585c8774712e29bea81",
+      "webpSha256": "9726624e563215c703245a6185974a38cb0c0b4fbf310d30139bf80a1f6046b5",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "review": "technical continuity; not owner approval"
+    }
+  }
+}

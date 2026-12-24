@@ -68,7 +68,7 @@ export function counter($,icon){
   $('talk').classList.remove('fresh');void $('talk').offsetWidth;$('talk').classList.add('fresh')
   $('job').textContent=scene==='answer'?scripts.answerLabel:first?(scene==='start'?'Vendeur du mois':pitch):'En pleine négociation'
   $('options').replaceChildren()
-  choices.forEach(([q,target])=>{
+  choices.slice(0,2).forEach(([q,target])=>{
    const b=document.createElement('button');b.textContent=q
    b.onclick=()=>{turn++;show(target)}
    $('options').append(b)
