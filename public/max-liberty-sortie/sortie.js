@@ -6,7 +6,7 @@ const root=document.querySelector('#stage'),view=document.querySelector('#view')
 const phaseOverride=new URLSearchParams(location.search).get('phase');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let night=phaseOverride==='night'||(phaseOverride!=='day'&&(new Date().getHours()<7||new Date().getHours()>=19));
-let phase=night?'night':'day',id,scene,walk=null,revision=0,frame=0,last=0,stepIndex=0,look=[0,0];
+let phase=night?'night':'day',id,scene,walk=null,revision=0,frame=0,last=0,stepIndex=0,head=[0,0],look=[0,0],cam,drag=null;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
 const paths={
  junction:{title:'La bifurcation du Max Liberty',links:[['cote','Sentier côtier',.23,.69],['plage','Plage',.50,.69],['port','Petit port',.77,.69],['return','Retour au Max',.5,.92]]},
@@ -65,13 +65,13 @@ async function finish(target,fromHistory=false){
  try{
   const loaded=await load(target);if(token!==revision)return;
   scene={id:'max-sortie-'+target,index:-1,stableGeometry:true,image:loaded,keys:keys[target+':return'],z:1.55};
-  id=target;root.dataset.scene=id;root.dataset.phase=phase;state.f=state.motion=state.phase=0;
+  id=target;root.dataset.scene=id;root.dataset.phase=phase;state.f=state.motion=state.phase=0;drag=null;look=[0,0];root.dataset.walkProgress='0';
   decor.src=loaded.src;decor.alt=paths[id].title;fill.src=loaded.src;document.querySelector('#wave').src=loaded.src;document.querySelector('#cloud').src=loaded.src;root.dataset.walk='idle';status.textContent='';
   showMarkers();if(!fromHistory)updateAddress(id)
  }catch{root.dataset.walk='error';status.textContent='Ce décor ne se charge pas. Revenir au bar et réessayer.';markers.replaceChildren();let b=document.createElement('button');b.type='button';b.dataset.target='return';b.style.left='50%';b.style.top='80%';b.textContent='Retour au Max';b.onclick=()=>navigateExit('../map?place=max');markers.append(b)}
 }
 function draw(now,dt){
- state.panX=look[0];state.panY=look[1];paint(scene,state,now/1000,dt)
+ state.panX=look[0]+(drag?0:head[0]);state.panY=look[1]+(drag?0:head[1]);cam=paint(scene,state,now/1000,dt);root.dataset.walkProgress=String(state.f);root.dataset.cameraX=String(cam.cx)
 }
 function tick(now){
  frame=0;if(!walk)return;
@@ -80,7 +80,7 @@ function tick(now){
  state.f=t*.78+s*.22;state.motion=clamp(Math.min(t,1-t)*8);state.phase=t*walk.duration/1000*Math.PI*1.7;
  if(state.phase>.5+stepIndex*Math.PI){step(.62);stepIndex=1+Math.floor((state.phase-.5)/Math.PI)}
  draw(now,dt);
- if(t>=1){const destination=walk.target;walk=null;state.motion=0;void finish(destination);return}
+ if(t>=1&&!drag){const destination=walk.target;walk=null;state.motion=0;void finish(destination);return}
  frame=requestAnimationFrame(tick)
 }
 function go(target){
@@ -88,14 +88,28 @@ function go(target){
  const destination=targetFor(target),path=keys[id+':'+target];if(!path)return;
  if(reduced.matches){root.dataset.walk='loading';markers.replaceChildren();void finish(destination);return}
  startSound(true);if(!exit(destination))void load(destination).catch(()=>{});
- scene.keys=path;state.f=state.motion=state.phase=0;stepIndex=0;last=0;
+ scene.keys=path;state.f=state.motion=state.phase=0;stepIndex=0;last=0;look=[0,0];drag=null;
  walk={target:destination,start:performance.now(),duration:target==='return'?2400:3600};root.dataset.walk='walking';markers.replaceChildren();frame=requestAnimationFrame(tick)
 }
+// The same source-space camera convention as the little port: progress
+// never depends on the finger, and dragging only changes the viewpoint.
+root.addEventListener('pointerdown',e=>{
+ if(!walk||!cam||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a'))return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:look[0]+head[0],startY:look[1]+head[1]};
+ look=[drag.startX,drag.startY];root.setPointerCapture?.(e.pointerId)
+});
+root.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId||!cam||!walk)return;
+ look=[clamp(drag.startX-(e.clientX-drag.x)*cam.w/root.clientWidth,-1400,1400),clamp(drag.startY-(e.clientY-drag.y)*cam.h/root.clientHeight,-800,800)]
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(event,e=>{
+ if(drag?.id===e.pointerId){look=[look[0]-head[0],look[1]-head[1]];drag=null}
+});
 let hidden=0;
 addEventListener('visibilitychange',()=>{if(document.hidden){hidden=performance.now();cancelAnimationFrame(frame);frame=0}else if(walk){walk.start+=performance.now()-hidden;last=0;frame=requestAnimationFrame(tick)}});
-addEventListener('popstate',()=>{walk=null;cancelAnimationFrame(frame);frame=0;void finish(current(),true)});
+addEventListener('popstate',()=>{walk=null;drag=null;cancelAnimationFrame(frame);frame=0;void finish(current(),true)});
 try{const shared=parent.blacklaceSharedAudio;shared?.nature?.setScene('coast',night);shared?.music?.setScene('coast',night);
- parent.blacklaceSharedFace?.subscribe((x,y)=>{look=[clamp(x,-1,1)*18,clamp(y,-1,1)*11]})}catch{}
+ parent.blacklaceSharedFace?.subscribe((x,y)=>{head=[clamp(x,-1,1)*18,clamp(y,-1,1)*11]})}catch{}
 watchIslandMotion('coast',m=>{
  root.style.setProperty('--sea-time',(9/Math.max(.5,m.sea)).toFixed(1)+'s');root.style.setProperty('--cloud-time',(46/Math.max(.4,m.cloud)).toFixed(1)+'s');
  if(phaseOverride==='day'||phaseOverride==='night'||walk||!id)return;

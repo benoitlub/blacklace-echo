@@ -7,7 +7,7 @@ import {tableScene,phaseAt,refreshIslandClock} from './island-time.mjs'
 import {week,weekday,greeting} from './manche.js'
 import {mountVisitorDialogue} from './visitor-dialogue.js'
 import {brain,lines,pages} from './birdy.js?v=birdy-rythme-14'
-import {flying,noise,whistle,birdcall} from './nature.js?v=birdy-bay-2'
+import {flying,noise,whistle,birdcall} from './nature.js?v=studio-spatial-1'
 const $=id=>document.getElementById(id)
 let day=weekday(),today=day
 const bayView=installBayView(()=>'manche'+day+'.webp')
@@ -20,8 +20,8 @@ function dress(i){
 dress(day)
 const birdy=brain(()=>day),recall=[['Birdy',lines.welcome[0]]]
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
-import {walk} from './walk.js?v=birdy-cote-1'
-import {installBayView} from './bay-view.js'
+import {walk} from './walk.js?v=studio-spatial-1'
+import {installBayView} from './bay-view.js?v=studio-spatial-1'
 const turns=['raccord','lisiere','soiree','balade','terrasse','baie','comptoir','sentier']
 const names=['Sol','La','Si'],song=[0,2,1]
 let current,answer=[],timers=[],mode=false,lastPage=1,seen=false

@@ -1,5 +1,6 @@
 import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=terrasses-moscovium-1'
-import { startSound, step } from '../balade/son.js?v=marche-continue-1'
+import { startSound, step, fallsSea } from '../balade/son.js?v=studio-spatial-1'
+import { anchors,walkListener } from '../spatial-audio.js?v=studio-spatial-1'
 import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
@@ -13,13 +14,13 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const stops=new Map([...paths,...sidePaths].map((p,i)=>[p.id,i]))
  let paint,scene,state,raf=0,token=0,last,previousStep,place,leg,phase,next
- let running=false,paused=false,finished=false,looking=false
+ let running=false,paused=false,finished=false,looking=false,pendingAdvance=false
  let firstHold=new URLSearchParams(location.search).get('halte')==='1'
  const originalHash=location.hash
  const shell=host?.document
  const curtain=shell?.getElementById('enter')
  function busy(){
-  return looking || document.hidden || (curtain&&!curtain.hidden) ||
+  return document.hidden || (curtain&&!curtain.hidden) ||
    shell?.querySelector('#bag-dialog[open]') || document.querySelector('#bag-dialog[open],dialog[open]') ||
    document.activeElement?.matches('input,textarea,select,[contenteditable=true]')
  }
@@ -37,13 +38,13 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  function play(){
   if(!scene||running||paused||finished||busy())return
   running=true
-  // Use only footsteps on the island's shared bus. No extra ambient loops.
-  if(host?.blacklaceSharedAudio)startSound(true)
+  // Use the shared bus for footsteps and the existing waterfall recording.
+  if(host?.blacklaceSharedAudio)startSound(scene.id==='waterfall'?'falls':true)
   raf=requestAnimationFrame(frame)
  }
  function reset(){
   state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0}
-  previousStep=0
+  previousStep=0;pendingAdvance=false
   bar.style.transform='scaleX(0)'
  }
  function draw(now,dt){
@@ -55,10 +56,14 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   const terraces=leg.startsWith('moscovium-')
   state.yaw+=((track?x*(overlook?.15:.087):0)-state.yaw)*k
   state.pitch+=((track?y*.052:0)-state.pitch)*k
-  state.panX+=((track?0:x*(overlook?440:terraces?280:48))-state.panX)*k
-  state.panY+=((track?0:y*28)-state.panY)*k
+  state.panX+=((track?0:x*(overlook?440:terraces?280:360))-state.panX)*k
+  state.panY+=((track?0:y*125)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
-  if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));}
+  stage.dataset.cameraX=String(cam.cx)
+  if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));
+   const day=phase==='day',x=day&&w?project(...anchors.waterfall.uv)[0]/w:null;
+   fallsSea(day?'waterfall':null,walkListener(scene.keys,state.f,state.f*.45),x,reduced.matches,.36+state.f*.23);
+  }
   if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
    const w=surface.clientWidth,h=surface.clientHeight
    const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);
@@ -78,12 +83,16 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   draw(now,dt)
   if(state.f<1){raf=requestAnimationFrame(frame);return}
   stop()
-  finished=true;update()
-  if(next && !paused && !busy() && world.dataset.scene===place &&
-    (!location.hash||location.hash.slice(1).replace(/\/+$/,'')===place)){
-   // Automatic legs should not fill the Back stack.
-   location.replace('#'+next)
-  }
+  finished=true;pendingAdvance=!!next;update()
+  advanceIfPossible()
+ }
+ // Let the camera keep moving while a finger is down. At the end of a
+ // leg, stay in the current photograph until the gesture is released.
+ function advanceIfPossible(){
+  if(!pendingAdvance||!next||looking||paused||busy()||world.dataset.scene!==place||
+    (location.hash&&location.hash.slice(1).replace(/\/+$/,'')!==place))return
+  pendingAdvance=false
+  location.replace('#'+next)
  }
  function toggle(){
   if(!scene)return
@@ -99,7 +108,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   if(e.code==='Space'){e.preventDefault();toggle()}
   else if(e.code==='Escape'&&running)toggle()
  }
- function resume(){if(!busy())play()}
+ function resume(){if(!busy()){advanceIfPossible();play()}}
  function refresh(){if(scene&&!running)draw(performance.now(),0)}
  function select(id,light,animation=id){
   if(place===id&&phase===light&&leg===animation)return
@@ -109,6 +118,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   place=id;phase=light;leg=animation
   const request=++token
   stop();scene=null
+  fallsSea(null,null,null,false,0);
   window.dispatchEvent(new CustomEvent('blacklace-rbs-projection'));
   surface.classList.remove('visible');projectNight?.(null)
   const index=stops.get(leg)
@@ -153,8 +163,8 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  shell?.addEventListener('close',afterControl,true)
  curtain?.addEventListener('click',afterControl)
  reduced.addEventListener('change',preference)
- return {select,holdLook(on){looking=on;if(on)stop();else play()},refreshLook(){if(scene&&looking)draw(performance.now(),.12)},destroy(){
-  token++;stop()
+ return {select,holdLook(on){looking=on;if(!on)resume()},refreshLook(){if(scene&&looking&&!running)draw(performance.now(),.12)},destroy(){
+  token++;stop();fallsSea(null,null,null,false,0)
   window.removeEventListener('keydown',key)
   window.removeEventListener('resize',refresh)
   window.removeEventListener('pageshow',resume)
