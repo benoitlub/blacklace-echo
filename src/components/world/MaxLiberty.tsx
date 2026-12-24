@@ -195,16 +195,15 @@ export default function MaxLiberty({ onBack }: Props) {
     <button ref={faceButton} className="max-face-local" type="button" aria-pressed="false" title="Activer le suivi du visage">◎ Visage</button>
     <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement){sessionStorage.setItem("blacklace-fullscreen","off");void document.exitFullscreen().catch(()=>{});}else{sessionStorage.setItem("blacklace-fullscreen","on");void document.documentElement.requestFullscreen?.().catch(()=>{});}}}>⛶</button>
     <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
-    <a href={`${import.meta.env.BASE_URL}port/`} style={{position:"absolute",left:"5%",bottom:"18%",zIndex:12,color:"#ffe9b7",font:"700 18px Georgia",textShadow:"0 2px 6px #000",padding:"12px"}}>↙ Port de Porsa Rotas</a>
+    <a className="max-port-marker" href={`${import.meta.env.BASE_URL}port/`}>↙ Port de Porsa Rotas</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}max-liberty-sortie/`}>Sortir du Max ↗</a>
     <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet}
       onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setEncounterActor(undefined); setMissing(false); }}>
-      {scene === "bar" ? "Bar côté plage →" : "← Retour au comptoir"}
+      {scene === "bar" ? "Bar côté plage →" : scene==="comptoir"?"← Retour au bar":"← Retour au comptoir"}
     </button>
     {scene==="bar"&&!tablet&&<button type="button" className="max-scene-switch max-meeting-marker" onClick={()=>{setScene("comptoir");setMissing(false);setEncounterActor(undefined);setClip(null);}}>S’installer au comptoir</button>}
-    {scene==="comptoir"&&!tablet&&<div className="max-meeting-choices" aria-label="Rencontres au comptoir">
+    {scene==="comptoir"&&!tablet&&present.length>0&&<div className="max-meeting-choices" aria-label="Rencontres au comptoir">
       {present.map(row=><button type="button" key={row.actor} onClick={()=>setEncounterActor(row.actor)} aria-pressed={encounterActor===row.actor}>S’asseoir avec {row.name}</button>)}
-      {!present.length&&<span>Une place au calme.</span>}
     </div>}
     {scene === "plage" && <BeachRadio open={radioOpen} powered={radioPower} controlsHidden={tablet}
       onOpen={() => { setRadioPower(true); setRadioOpen(true); }} onHide={() => setRadioOpen(false)}
@@ -241,12 +240,9 @@ export default function MaxLiberty({ onBack }: Props) {
       <button ref={clipClose} type="button" className="max-clip-close" onClick={()=>closeClip()} aria-label="Retour au décor">×</button>
     </div>}
     </div>
-    <SceneDialogue key={scene+":"+(encounterActor??"")} place="max" residents={meetingResidents} context={dialogueContext} preferred={encounterActor??"max"} portraitFor={portraitFor}
-      greeting={dialogue[dialogueLine]} actions={<>
-      {dialogueLine < 2 && <button type="button" onClick={()=>setDialogueLine(value=>value+1)}>Continuer →</button>}
-    </>} alwaysActions={<>
-      <button type="button" onClick={()=>{setTablet(value=>!value);setDialogueLine(1);}}>{tablet?"Fermer les cocktails":"Voir les cocktails"}</button>
+    {meetingResidents.length>0&&<SceneDialogue key={scene+":"+(encounterActor??"")} place="max" residents={meetingResidents} context={dialogueContext} preferred={encounterActor??"max"} portraitFor={portraitFor}
+      greeting={dialogue[dialogueLine]} alwaysActions={<>
       {maxHere&&(scene==="bar"||scene==="comptoir"&&encounterActor==="max")&&<button type="button" onClick={event=>openClip("preparation",event.currentTarget)}>Voir la préparation</button>}
-    </>}/>
+    </>}/>}
   </section>;
 }

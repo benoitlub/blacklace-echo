@@ -258,3 +258,11 @@
 .max-original-menu>div{display:flex;gap:8px;justify-content:center}.max-original-menu figure{margin:0;max-width:45%}.max-original-menu img{display:block;width:100%;max-height:160px;object-fit:contain}
 /* A route remains accessible in contemplative mode; never trap visitors. */
 .max-clean[data-quiet=true]:not(.max-panel-open) .max-coast-marker{opacity:1;pointer-events:auto}
+
+/* A quiet counter is scenery, not an empty conversation. Only the physical tablet opens the menu. */
+.max-visit.max-panel-open>.bl-inline-conversation{display:none!important}
+.max-clean .max-port-marker{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:18%;z-index:12;color:#ffe9b7;font:700 clamp(13px,1.8vw,18px) Georgia,serif;text-shadow:0 2px 6px #000;padding:8px;min-height:44px;text-decoration:none}
+.max-clean .max-meeting-choices{left:60px;right:60px;bottom:12px}
+.max-clean .max-meeting-choices button{font:14px/1.2 system-ui,sans-serif}
+@media (orientation:landscape) and (max-height:520px){.max-clean .max-scene-switch{font-size:14px;padding:8px 12px}.max-clean .max-port-marker{left:60px;bottom:12px}.max-clean .max-meeting-choices{bottom:8px}}
+@media(max-width:559px){.max-clean[data-island-embedded=true] .max-tablet-hotspot[aria-expanded=false]{left:min(var(--tablet-x,85%),calc(100% - 104px))}.max-clean .max-meeting-choices{left:12px;right:62px}}

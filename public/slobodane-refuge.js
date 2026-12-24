@@ -1,4 +1,4 @@
-import { mountVisitorDialogue } from './visitor-dialogue.js?v=inline-npc-1';
+import { localResidentTurn } from './resident-dialogues.js?v=two-replies-1';
 const LENGTH = 25000;
 const REST = 20000; // Fictional scene pacing, not a real-world dosing interval.
 export const GUIDANCE = Object.freeze({
@@ -102,18 +102,18 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const aside = make('div', 'sl-vision');
   aside.setAttribute('aria-hidden', 'true');
   stage.append(stop);world.append(aside);
-  const panel = make('section','bl-inline-conversation bl-inline-refuge');
+  const panel = make('section','bl-inline-conversation bl-inline-refuge bl-two-replies');
   panel.setAttribute('aria-label','Dialogue du lieu');panel.hidden=true;
   const dialogue=make('p','bl-inline-line');dialogue.setAttribute('aria-live','polite');dialogue.tabIndex=0;
   const controls=make('div','bl-inline-controls');
   const title=make('strong','bl-inline-speaker','Slobodane');
-  const composer=make('div','bl-inline-composer');controls.append(title,composer);
+  const composer=make('div','bl-two-options');controls.append(title,composer);
   const actions=make('div','bl-inline-actions');
   const menu=make('select','sl-mixtures');menu.setAttribute('aria-label','Les mixtures de Slobodane');
   for(const item of MIXTURES){const option=make('option','',item.name);option.value=item.id;menu.append(option);}
   const drink=make('button','sl-taste','Goûter');
   actions.append(menu,drink);panel.append(dialogue,controls,actions);inlineHost.append(panel);
-  const chat=mountVisitorDialogue(composer,{character:()=> 'slobodane',place:()=>scene(),onReply:text=>{dialogue.textContent=text;},endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue'});
+  function localReplies(step=-1,replaceLine=true){ const turn=localResidentTurn('slobodane',step,{hour:new Date().getHours(),feuch:0});if(replaceLine)dialogue.textContent=turn.line;composer.replaceChildren(...turn.choices.map(c=>{const b=make('button','',c.label);b.type='button';b.onclick=()=>localReplies(c.next);return b;})); }
   function select(){
     drink.setAttribute('aria-label','Goûter : '+selection.name);drink.disabled=tasting.phase()!=='ready';
     menu.title=selection.note;
@@ -126,8 +126,8 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
       dialogue.textContent=witnessedTrance()?'Tu as déjà vu la forêt changer. Assieds-toi : j’ai plusieurs façons de lui faire perdre ses bonnes manières.'
        :served?'Te revoilà. Qu’as-tu remarqué en chemin ? Tu peux aussi continuer sans rien goûter.'
         :'Assieds-toi. Je peux te servir quelque chose, si tu veux. Ce n’est pas toi que mes mixtures changent : c’est la cabane.';
-      select();
-    }else if(!here&&wasHere){chat.reset();clearVision();win.clearTimeout(readyTimer);dialogue.textContent='';}
+      localReplies(-1,false);select();
+    }else if(!here&&wasHere){composer.replaceChildren();clearVision();win.clearTimeout(readyTimer);dialogue.textContent='';}
     wasHere=here;
   }
   function clearVision() {
@@ -142,7 +142,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     win.clearTimeout(readyTimer);select();
     if(tasting.phase()!=='ready')readyTimer=win.setTimeout(refreshTaste,500);
   }
-  function returnCalm(){clearVision();dialogue.textContent='La cabane reprend sa forme.';refreshTaste();composer.querySelector('input')?.focus();}
+  function returnCalm(){clearVision();dialogue.textContent='La cabane reprend sa forme.';refreshTaste();composer.querySelector('button')?.focus();}
   drink.onclick = () => {
     if (scene() !== 'refuge') return;
     if (tasting.phase() !== 'ready') { dialogue.textContent = say(tasting.phase()); select(); return; }
@@ -169,5 +169,5 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const watch = new win.MutationObserver(refresh);
   watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
   refresh();
-  return { destroy() { festive.destroy(); chat.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
+  return { destroy() { festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
 }

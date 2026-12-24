@@ -126,3 +126,13 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 @media(max-width:559px){
  .bl-inline-static-page[data-island-embedded=true]:has(#port:not([data-phase=explore])){--bl-inline-shell-clearance:0px}
 }
+
+/* Exactly two authored visitor choices; no keyboard or empty composer. */
+.bl-two-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:1 1 0;min-width:0;width:100%}
+.bl-two-options button{min-height:44px;min-width:0;text-wrap:pretty;overflow-wrap:anywhere;white-space:normal;line-height:1.15;padding:6px 9px;text-align:center}
+.bl-two-options button:first-child{border-color:#e8c68a99;background:#273c39}
+.bl-two-replies .bl-inline-controls{align-items:center}
+.bl-two-replies .bl-inline-speaker{max-width:22%;overflow-wrap:anywhere}
+.bl-two-replies .bl-inline-line{max-height:3.2em;line-height:1.25}
+@media(max-width:559px){.bl-two-replies .bl-inline-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px}.bl-two-replies .bl-two-options{grid-column:1/-1}.bl-two-replies .bl-inline-controls select{max-width:100%}.bl-two-replies .bl-inline-speaker{max-width:none}.bl-two-replies .bl-inline-line{font-size:clamp(14px,4vw,16px)}}
+@media(orientation:landscape) and (max-height:520px){.bl-two-replies .bl-inline-line{max-height:3.2em;font-size:14px}.bl-two-replies .bl-two-options button{font-size:13px}.bl-two-replies .bl-inline-actions{max-height:44px;overflow:auto}}

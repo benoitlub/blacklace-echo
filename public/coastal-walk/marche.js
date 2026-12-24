@@ -58,6 +58,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   state.panX+=((track?0:x*(overlook?440:terraces?280:48))-state.panX)*k
   state.panY+=((track?0:y*28)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
+  if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));}
   if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
    const w=surface.clientWidth,h=surface.clientHeight
    const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);
@@ -108,6 +109,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   place=id;phase=light;leg=animation
   const request=++token
   stop();scene=null
+  window.dispatchEvent(new CustomEvent('blacklace-rbs-projection'));
   surface.classList.remove('visible');projectNight?.(null)
   const index=stops.get(leg)
   if(index===undefined)delete stage.dataset.walkLeg

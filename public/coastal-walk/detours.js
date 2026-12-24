@@ -1,5 +1,6 @@
 import {mountRbsStation} from '../rbs-station.js';
 let rbs, rbsHost;
+globalThis.window?.addEventListener('blacklace-rbs-projection',event=>rbs?.project(event.detail?.project,event.detail?.width,event.detail?.height));
 // Branches are discoverable from the scenery, not from the main route's index.
 export const branchPlaces = {
   'moscovium-terraces': {title:'Les terrasses de moscovium',from:'mushroom-garden',atmosphere:'mushroom-garden'},
@@ -37,7 +38,7 @@ export const coastDetour=id=>Object.hasOwn(fork,id)?fork[id]:undefined;
 export function applyCoastDetour(id,{prev,next,back,forward,side}, phase='day'){
   const route=coastDetour(id);
   const doc=side?.ownerDocument;
-  if(id==='waterfall'&&side?.parentElement){if(!rbs){rbsHost=doc.createElement('div');side.parentElement.append(rbsHost);rbs=mountRbsStation(rbsHost,{site:'cascade',night:phase==='night',x:.49,y:.90,height:.25,cover:[1536,870,1.10]});}else rbs.setPhase(phase==='night');}else if(rbs){rbs.destroy();rbsHost.remove();rbs=rbsHost=null;}
+  if(id==='waterfall'&&side?.parentElement){if(!rbs){rbsHost=doc.createElement('div');side.parentElement.append(rbsHost);rbs=mountRbsStation(rbsHost,{site:'cascade',night:phase==='night',x:.56,y:.87,height:.18,cover:[1536,870,1.10]});}else rbs.setPhase(phase==='night');}else if(rbs){rbs.destroy();rbsHost.remove();rbs=rbsHost=null;}
   let cafe=doc?.getElementById('birdy-fork');
   if(id==='coast'&&!cafe&&side?.parentElement){
     cafe=doc.createElement('a');
@@ -65,7 +66,7 @@ export function applyCoastDetour(id,{prev,next,back,forward,side}, phase='day'){
     (side.querySelector('span')??side).textContent='Maisons de Rotas';
     forward.setAttribute?.('aria-label','Entrée dans la forêt');
     (forward.querySelector('span')??forward).textContent='La forêt';
-    if(new URLSearchParams(location.search).get('from')==='max-junction'){
+    if(new URLSearchParams(globalThis.location?.search||'').get('from')==='max-junction'){
       back.href=prev.href='../max-liberty-sortie/?scene=cote';
       (back.querySelector('span')??back).textContent='Retour vers Max';
       prev.textContent='← Retour vers Max';

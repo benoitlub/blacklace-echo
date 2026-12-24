@@ -11,7 +11,14 @@ function style(doc){
  .bl-rbs-station button img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
  .bl-rbs-station button:focus-visible{outline:2px solid #deaaff;outline-offset:3px}
  .bl-rbs-station[data-cover="institut"]{translate:var(--look-x,0px) var(--look-y,0px)}
- .bl-rbs-station[data-cover="cascade"]{translate:calc(var(--x,0)*5px) calc(var(--y,0)*3px)}
+ .bl-rbs-station[data-site=rotas]::before{content:'';position:absolute;z-index:-1;left:8%;right:8%;bottom:-3%;height:13%;background:radial-gradient(ellipse,#15110cb3,transparent 71%);pointer-events:none}
+ .bl-rbs-station[data-site=rotas][data-phase=day] button img{filter:saturate(.87) brightness(.93)}
+ .bl-rbs-station[data-cover="cascade"]{translate:calc(var(--x,0)*-12px) calc(var(--y,0)*-7px)}
+ .bl-rbs-station[data-cover="cascade"][data-projected]{translate:none}
+ .bl-rbs-station[data-site=cascade] button{filter:none;overflow:hidden}
+ .bl-rbs-station[data-site=cascade] button img{clip-path:polygon(17% 26%,35% 12%,67% 12%,86% 28%,89% 72%,72% 86%,23% 86%,12% 67%);mask-image:radial-gradient(ellipse at 50% 50%,#000 46%,#000c 65%,transparent 86%);filter:saturate(.68) brightness(.83);transform:scale(1.13)}
+ .bl-rbs-station[data-site=cascade][data-phase=night] button img{filter:saturate(.74) brightness(.83)}
+ .bl-rbs-station[hidden]{display:none!important}
  .bl-rbs-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;max-height:92dvh;width:min(620px,calc(100vw - 24px));overflow:auto;color:#fcf1ec;background:linear-gradient(150deg,#1d142c,#0b1425);border:1px solid #d6a86f;border-radius:20px;padding:12px;font:16px system-ui;box-shadow:0 12px 50px #000b;text-align:center}
  .bl-rbs-dialog::backdrop{background:#07121cb8}
  .bl-rbs-dialog h2{margin:0 0 6px;font:600 clamp(18px,4vw,25px) Georgia;color:#fce0ff}
@@ -46,7 +53,16 @@ export function mountRbsStation(host,{site,night=false,x=.5,y=.7,height=.23,cove
  button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('pointerup',e=>e.stopPropagation());
  button.addEventListener('click',e=>{e.stopPropagation();if(dialog.open)return;large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()});
  dialog.addEventListener('close',()=>{if(!dialog.open)clearInteraction()});
- let observer;
- if(cover){host.dataset.cover=site;const scene=host.parentElement;const [iw,ih,overscan]=cover;const update=()=>{const {clientWidth:w,clientHeight:h}=scene;if(!w||!h)return;const scale=Math.max(w/iw,h/ih)*overscan;host.style.left=((w-iw*scale)/2+iw*scale*x)+'px';host.style.top=((h-ih*scale)/2+ih*scale*y)+'px';host.style.setProperty('--rbs-height',ih*scale*height+'px')};observer=new ResizeObserver(update);observer.observe(scene);update()}
- return {setPhase,destroy:()=>{observer?.disconnect();dialog.remove();host.removeAttribute('data-interacting');button.remove();}};
+ let observer,staticUpdate,projected=false;
+ if(cover){host.dataset.cover=site;const scene=host.parentElement;const [iw,ih,overscan]=cover;staticUpdate=()=>{if(projected)return;const {clientWidth:w,clientHeight:h}=scene;if(!w||!h)return;const scale=Math.max(w/iw,h/ih)*overscan;host.style.left=((w-iw*scale)/2+iw*scale*x)+'px';host.style.top=((h-ih*scale)/2+ih*scale*y)+'px';host.style.setProperty('--rbs-height',ih*scale*height+'px')};observer=new ResizeObserver(staticUpdate);observer.observe(scene);staticUpdate()}
+ function project(fn,w,h){
+  if(site!=='cascade')return;
+  if(!fn){projected=false;delete host.dataset.projected;host.hidden=false;staticUpdate?.();return;}
+  projected=true;host.dataset.projected='true';
+  let [px,py]=fn(x,y),[tx,ty]=fn(x,y-height);
+  let size=Math.max(44,Math.min(h*.28,Math.hypot(tx-px,ty-py)));
+  host.hidden=!dialog.open&&(px<22||px>w-22||py<30||py>h+size*.1||py-size>h-22);
+  host.style.left=px+'px';host.style.top=py+'px';host.style.setProperty('--rbs-height',size+'px');
+ }
+ return {setPhase,project,destroy:()=>{observer?.disconnect();dialog.remove();host.removeAttribute('data-interacting');button.remove();}};
 }

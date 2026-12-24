@@ -1,11 +1,13 @@
-import {mountVisitorDialogue} from '../visitor-dialogue.js?v=pepin-1'
 import {init,decide,catchUp,why,traits,clear,modes} from './agent.js'
 import {character,silence,play} from './art.js'
 import {counter} from './comptoir.js'
 import {mountRollOffer} from './roll-offer.js?v=pepin-roll-2'
 const $=id=>document.getElementById(id)
 const riddimButton=$('riddim')
-let shopMusic=null,wantsRiddim=false,riddimEpoch=0
+let shopMusic=null,wantsRiddim=false,riddimEpoch=0,releaseAmbience;
+let sharedAudio;try{if(parent!==window)sharedAudio=parent.blacklaceSharedAudio}catch{}
+function holdRiddimAmbience(){if(!releaseAmbience&&sharedAudio?.holdAmbience)releaseAmbience=sharedAudio.holdAmbience()}
+function releaseRiddimAmbience(){releaseAmbience?.();releaseAmbience=undefined}
 function reflectRiddim(on,label=on?'Couper le riddim':'Écouter le riddim'){
  riddimButton.setAttribute('aria-pressed',String(on))
  riddimButton.textContent=label
@@ -14,11 +16,13 @@ function stopRiddim(){
  wantsRiddim=false
  riddimEpoch++
  shopMusic?.pause()
+ releaseRiddimAmbience()
  reflectRiddim(false)
 }
 riddimButton.onclick=async()=>{
  if(wantsRiddim){stopRiddim();return}
  wantsRiddim=true
+ holdRiddimAmbience()
  const request=++riddimEpoch
  reflectRiddim(true,'Chargement du riddim…')
  if(!shopMusic){
@@ -31,7 +35,7 @@ riddimButton.onclick=async()=>{
  }
  try{
   await shopMusic.play()
-  if(request!==riddimEpoch)return
+  if(request!==riddimEpoch){if(!wantsRiddim)shopMusic.pause();return}
   reflectRiddim(true)
  }catch{
   if(request===riddimEpoch){stopRiddim();reflectRiddim(false,'Réessayer le riddim')}
@@ -39,6 +43,7 @@ riddimButton.onclick=async()=>{
 }
 $('speak').addEventListener('click',stopRiddim,true)
 addEventListener('pagehide',stopRiddim)
+try{const shellMute=parent!==window?parent.document.querySelector('#sound'):null;const stopWhenMuted=()=>queueMicrotask(()=>{if(wantsRiddim&&sharedAudio?.enabled===false)stopRiddim()});shellMute?.addEventListener('click',stopWhenMuted);addEventListener('pagehide',()=>shellMute?.removeEventListener('click',stopWhenMuted),{once:true})}catch{}
 
 mountRollOffer(document)
 const shapes={
@@ -107,7 +112,7 @@ function tick(){
  $('clock').textContent=data.paused?'Rythme suspendu':'Choix dans '+Math.floor(n/60)+' min '+String(n%60).padStart(2,'0')+' s'
 }
 function viewLab(flag){
- chat.reset()
+
  if(flag)stopRiddim()
  lab=flag;$('shop').hidden=lab;$('lab').hidden=!lab
  document.body.classList.toggle('shop',!lab)
@@ -137,7 +142,7 @@ $('pause').onclick=()=>{
 }
 $('next').onclick=step
 $('bell').onclick=$('again').onclick=()=>{
- chat.reset();stage.ring();if(stage.current().n===data.n)step()
+stage.ring();if(stage.current().n===data.n)step()
  stage.begin(data.log[0])
 }
 function modal(title,html){
@@ -191,15 +196,6 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){hush();stage.quiet();stopRiddim()}
  else{try{const s=JSON.parse(localStorage.getItem(storage));if(s&&s.n>data.n){data=s;update();plain=false;observe()}}catch{}tick()}
 })
-// The sales pitch, its 9 trits and its dialogue stay together until the next bell.
-const chat=mountVisitorDialogue($('chat'),{
- character:()=>'pepin',place:()=>'feuch-rolls',
- endpoint:'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue',
- pepinState:()=>({signature:stage.current().key,focus:stage.current().ix,previous:$('talk').textContent.slice(0,320)}),
- onReply:(text,source)=>stage.answer(text,source)
-})
-$('chat').querySelector('input').placeholder='Parler à Pépin…'
-$('chat').querySelector('button').textContent='Envoyer'
-$('options').addEventListener('click',()=>chat.reset(),true)
+// The authored binary choices at the counter run entirely locally.
 update();stage.begin(data.log[0],first);tick();setInterval(tick,600)
 
