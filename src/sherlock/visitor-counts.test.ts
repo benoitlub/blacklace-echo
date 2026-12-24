@@ -8,7 +8,7 @@ const base = {origin:"https://benoitlub.github.io","content-type":"text/plain"};
 const post = (body:string, headers:HeadersInit = base) => new Request(url,{method:"POST",headers,body});
 const mock = () => {
   const bind = vi.fn(() => ({}));
-  const first = vi.fn(async () => ({entries:2}));
+  const first = vi.fn(async () => ({entries:2,sessions:1}));
   const prepare = vi.fn((_sql:string) => ({bind,first}));
   const batch = vi.fn(async () => []);
   const limit = vi.fn(async () => ({success:true}));
@@ -25,6 +25,8 @@ describe("Blacklace anonymous entrance ledger", () => {
     expect(m.bind.mock.calls[0]).toHaveLength(1);
     expect(m.bind.mock.calls[1]).toEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),"island/entry"]);
     expect(m.batch).toHaveBeenCalledTimes(1);
+    expect((await collectVisitorCount(post("island/session"),m.db,true,{limit:m.limit})).status).toBe(204);
+    expect(m.bind.mock.calls[3]).toEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),"island/session"]);
   });
 
   it("never stores free text, oversized, GPC, off-origin or disabled calls", async () => {
@@ -38,12 +40,12 @@ describe("Blacklace anonymous entrance ledger", () => {
     expect(m.batch).not.toHaveBeenCalled();
   });
 
-  it("public read contains only the entry total, not QA or dates", async () => {
+  it("public read contains both aggregate totals, not QA or dates", async () => {
     const m=mock();
     const env={SHERLOCK_DB:m.db,VISITOR_COUNTS_ENABLED:"true",VISITOR_COUNTS_LIMIT:{limit:m.limit}};
     const result=await worker.fetch(new Request(url,{headers:base}),env);
     expect(result.status).toBe(200);
-    expect(await result.json()).toEqual({entries:2});
+    expect(await result.json()).toEqual({entries:2,sessions:1});
     expect(m.prepare.mock.calls[0][0]).toContain("event = 'island/entry'");
     expect(m.prepare.mock.calls[0][0]).toContain("-29 days");
     expect((await worker.fetch(new Request(url+"s",{headers:base}),env)).status).toBe(401);

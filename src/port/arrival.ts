@@ -3,11 +3,13 @@ import { installFaceParallax } from './face-parallax.js';
 import { installNavigation } from './navigation.js';
 import { installDocking } from './docking';
 import { MARIE_JEANNE_WELCOME } from '../sherlock/arrival';
+import { mountPortPresentation } from './presentation';
 import { boothPresence, BOOTH_MESSAGES, type BoothPresence } from './booth-presence';
 
 const root = document.querySelector<HTMLElement>('#port')!;
 const get = (id: string) => document.getElementById(id)!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+mountPortPresentation(document, new URL('../',location.href), reduced);
 let phase = 'quay', line = 0;
 const landmarks = document.querySelector<HTMLElement>('.landmarks')!;
 const dockCard = get('dock-path') as HTMLElement;
@@ -37,13 +39,16 @@ let boardRequest = 0;
 async function refreshEntranceBoard() {
   const request = ++boardRequest;
   try {
-    const url = new URL(import.meta.env.BASE_URL + "anonymous-traffic.js?v=ardoise-1", window.location.origin).href;
-    const {readEntranceTotal,formatEntranceTotal} = await import(/* @vite-ignore */ url);
-    const total = await readEntranceTotal();
+    const url = new URL(import.meta.env.BASE_URL + "anonymous-traffic.js?v=sessions-24h-1", window.location.origin).href;
+    const {readTrafficTotals,formatEntranceTotal} = await import(/* @vite-ignore */ url);
+    const totals = await readTrafficTotals();
     if (request !== boardRequest) return;
-    const label = total === null ? "Compteur des entrées indisponible" : total + " entrées sur les 30 derniers jours, non uniques";
+    const label = totals === null ? "Compteur indisponible" :
+      (totals.sessions === null ? "Sessions indisponibles" : totals.sessions + " sessions anonymes de 24 h") +
+      ", " + totals.entries + " entrées sur les 30 derniers jours (non uniques)";
     for (const board of document.querySelectorAll<SVGElement>('.mj-visitor-board')) {
-      board.querySelector('.mj-visitor-value')!.textContent = formatEntranceTotal(total);
+      board.querySelector('.mj-visitor-value')!.textContent = formatEntranceTotal(totals?.sessions ?? null);
+      board.querySelector('.mj-visitor-period')!.textContent = totals ? totals.entries + " entrées / 30 j" : "entrées / 30 j";
       board.setAttribute('aria-label', label);
     }
   } catch { /* leave the neutral dash, never invent a count */ }

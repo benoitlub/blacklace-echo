@@ -16,6 +16,7 @@ const greeting = [
   'Ploustroïdes : gratuit.',
   "Gérard : gratuit sur présentation d'une pièce d'identité.",
   "Toucher l'écran pour débarquer.",
+  "Visite automatique de l’île",
 ];
 
 try {
@@ -69,8 +70,12 @@ try {
     });
     await page.goto(base + 'island/');
     const frame = page.frameLocator('#scene');
-    const exactGreeting = await frame.locator('#arrival-greeting').innerText();
-    assert.deepEqual(exactGreeting.split('\n').map(line => line.trim()).filter(Boolean), greeting);
+    // Compare each visible greeting element separately, including the voluntary tour button.
+    // Adjacent inline buttons otherwise collapse into one innerText line.
+    const greetingElements = frame.locator('#arrival-greeting > *');
+    assert.deepEqual((await greetingElements.allInnerTexts()).map(line => line.trim()), greeting);
+    for (const element of await greetingElements.all()) assert.equal(await element.isVisible(), true);
+    assert.equal(await frame.getByRole('button', { name: 'Visite automatique de l’île', exact: true }).isVisible(), true);
     assert.equal(await page.evaluate(() => window.cameraRequests), 0);
     await frame.locator('#arrival-intro').click();
     await frame.getByText('Le décor suit vos mouvements comme une fenêtre ouverte.').waitFor();
