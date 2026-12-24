@@ -50,7 +50,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
       return () => { if (holds.delete(token)) sync(); };
     },
     music: { sample: () => playing() ? music.sample?.() : undefined, setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
-    nature: { sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), start: startNature, pause() {}, resume() {}, destroy() {} },
+    nature: { sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), setSpatialOcean: target => nature.setSpatialOcean?.(target), spatialOceanSnapshot: () => nature.spatialOceanSnapshot?.(), start: startNature, pause() {}, resume() {}, destroy() {} },
   };
   async function start() {
     started = true;

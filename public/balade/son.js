@@ -32,12 +32,12 @@ function startShore(){
 }
 export function portSea(view,listener,screenX,reduced){
  // The port bus already exists for the footsteps. No independent context.
- shoreTarget=spatialTarget(view,listener,screenX,{reduced});shore?.apply(shoreTarget);
+ shoreTarget=spatialTarget(view,listener,screenX,{reduced});if(hostAudio)hostAudio.nature.setSpatialOcean?.(shoreTarget);else shore?.apply(shoreTarget);
 }
 export function fallsSea(view,listener,screenX,reduced,level){
  waterfallTarget=spatialTarget(view,listener,screenX,{reduced,level});waterfall?.apply(waterfallTarget);
 }
-export function spatialSnapshot(){return {shore:shore?.snapshot()??null,waterfall:waterfall?.snapshot()??null,sourceCount:sources.size,shared:Boolean(sceneBus)}}
+export function spatialSnapshot(){return {shore:hostAudio?hostAudio.nature.spatialOceanSnapshot?.()??null:shore?.snapshot()??null,waterfall:waterfall?.snapshot()??null,sourceCount:sources.size,shared:Boolean(hostAudio)}}
 export function startSound(stepsOnly=false){
  if(!enabled||disposed)return
  try{
@@ -61,7 +61,7 @@ export function startSound(stepsOnly=false){
    if(cache[name]||pending.has(name))return;
    try{await loadClip(name);if(!disposed&&i<3&&!layers[name])layers[name]=play(name,0,1,true)}catch{/* missing stays silent */}
   });
-  if(stepsOnly==='port')startShore();
+  if(stepsOnly==='port'&&!hostAudio)startShore();
   if(!hostAudio&&engine.state!=='running')engine.resume().catch(()=>{})
   master.gain.setTargetAtTime(.73,engine.currentTime,.11)
   return true;

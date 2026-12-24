@@ -3,7 +3,7 @@ import { createCollectionSession } from './collection-session.js?v=pepin-roll-2'
 import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
-import { createIslandNature } from './island-nature.js?v=balade-1';
+import { createIslandNature } from './island-nature.js?v=studio-spatial-1';
 import { createIslandSession, resolveIslandScene } from './island-session.js?v=studio-spatial-1';
 
 import { count } from './anonymous-traffic.js?v=ardoise-1';
