@@ -43,7 +43,7 @@ try{
  await p2.goto(base+'island/?qa=1#'+encodeURIComponent('petit-port-rotas/?phase=day&scene=quai'));
  await p2.locator('#enter').click();
  const frame=p2.frames().find(f=>f.url().includes('petit-port-rotas'));assert.ok(frame);
- await poll(frame,async son=>{const s=(await import(son)).spatialSnapshot();return s.shared&&s.shore?.actualGain>.01},son,'port shared');
+ try{await poll(frame,async son=>{const s=(await import(son)).spatialSnapshot();return s.shared&&s.shore?.actualGain>.01},son,'port shared')}catch(e){console.log('SHARED PORT DIAGNOSTIC',await frame.evaluate(async son=>({snapshot:(await import(son)).spatialSnapshot(),contexts:audioContexts,parentPlaying:parent.blacklaceSharedAudio?.playing,parentEnabled:parent.blacklaceSharedAudio?.enabled,stage:document.querySelector('#scene')?.dataset.walk}),son),await p2.evaluate(()=>({contexts:audioContexts,sound:document.querySelector('#sound').getAttribute('aria-pressed')})));throw e}
  assert.equal(await frame.evaluate(()=>audioContexts),0);assert.equal(await p2.evaluate(()=>audioContexts),2);
  await p2.locator('#sound').click();
  await poll(frame,async son=>(await import(son)).spatialSnapshot().shore.contextState==='suspended',son,'port muted');
