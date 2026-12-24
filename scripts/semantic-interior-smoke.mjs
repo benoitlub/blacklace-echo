@@ -34,7 +34,7 @@ try{
    const pose=async(x,y)=>page.evaluate(([x,y])=>{const s=document.querySelector('#stage');s.style.setProperty('--x',x);s.style.setProperty('--y',y);},[x,y]);
    const bounds=()=>page.locator('.semantic-interior-stack img').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}));
    for(const scene of ['gateway','refuge']){
-    await page.goto(base+'coastal-walk/?halte=1#'+scene);await wait(scene);
+    await page.goto(base+'coastal-walk/?halte=1#'+scene);await page.reload();await wait(scene);
     // Verify ordinary touchscreen navigation before synthetic CDP pointer gestures.
     // These are independent checks; the drag below must not change the route.
     await pose(0,0);
@@ -72,7 +72,7 @@ try{
    }
    // Explicit decode failure: original master is visible, no partially loaded planes or old bands.
    await cx.route('**/metaverse/semantic-interiors/gateway/'+phase+'/03-layer.webp*',r=>r.abort());
-   await page.goto(base+'coastal-walk/?halte=1#gateway');
+   await page.goto(base+'coastal-walk/?halte=1#gateway');await page.reload();
    const original=page.locator('#world[data-scene=gateway] img.layer[data-layer=far]:not([hidden])');
    await original.waitFor();await original.evaluate(e=>e.decode());await page.waitForTimeout(500);
    assert.ok((await original.getAttribute('src')).endsWith('/gateway/'+phase+'/master.webp'));
