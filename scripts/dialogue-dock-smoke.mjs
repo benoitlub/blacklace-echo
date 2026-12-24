@@ -116,6 +116,9 @@ try {
       assert.ok(state.registered&&state.natural&&state.visible>=3&&state.pointer==='none',JSON.stringify(state));
       assert.equal(state.animation,phase==='night'&&!reduced?'sl-noel-glimmer':'none');
       await shell.locator('#back-marker').tap();
+      await shell.locator('#world[data-scene="refuge-seuil"][data-forest-ready=true]').waitFor();
+      assert.equal(await garland.count(),0,'decorations must not follow to the exterior');
+      await shell.locator('#back-marker').tap();
       await shell.locator('#world[data-scene="forest"]').waitFor();
       assert.equal(await garland.count(),0,'decorations must not follow to the forest');
       await context.close();
