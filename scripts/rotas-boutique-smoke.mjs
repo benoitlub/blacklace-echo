@@ -91,12 +91,22 @@ try {
     await page.locator('#counter').evaluate(img=>img.decode());
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(await page.getByRole('textbox',{name:'Votre message'}).count(),0);
+    const assertLandscapeLayout=async portrait=>{
+      if(profile.viewport.width<=profile.viewport.height||profile.viewport.height>520)return;
+      const art=await page.locator(portrait).boundingBox(),dialogue=await page.locator('.script').boundingBox();
+      assert.ok(art&&dialogue&&art.x+art.width<=dialogue.x+1&&art.y>=0&&art.y+art.height<=profile.viewport.height+1&&dialogue.y+dialogue.height<=profile.viewport.height+1,JSON.stringify({portrait,art,dialogue,viewport:profile.viewport}));
+    };
+    await assertLandscapeLayout('#counter');
     await tap(page.getByRole('button',{name:'Tu l’as testée ?',exact:true}));
     await page.getByText('Monsieur, je suis le groupe témoin.',{exact:true}).waitFor();
     const options=page.locator('#options button');assert.equal(await options.count(),2);
     await tap(options.first());assert.notEqual(await page.locator('#talk').innerText(),'Monsieur, je suis le groupe témoin.');
     assert.equal(freeRequests,0);
-    if(profile.viewport.width>profile.viewport.height&&profile.viewport.height<=520){const art=await page.locator('#counter').boundingBox(),dialogue=await page.locator('.script').boundingBox();assert.ok(art&&dialogue&&art.x+art.width<=dialogue.x+1&&art.y>=0&&art.y+art.height<=profile.viewport.height+1);}
+    // Pépin changes artwork when answering; verify the visible alternate, not the hidden opening portrait.
+    await page.locator('#shrug').waitFor({state:'visible'});
+    await page.locator('#shrug').evaluate(img=>img.decode());
+    assert.equal(await page.locator('#counter').isVisible(),false);
+    await assertLandscapeLayout('#shrug');
     await tap(page.getByRole('link',{name:'Retour à la rue des boutiques'}));
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('room'),'boutiques');
