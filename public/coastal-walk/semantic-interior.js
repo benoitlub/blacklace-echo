@@ -110,7 +110,9 @@ export function createSemanticInterior(world,stage){
   const {width,height,shifts}=INTERIOR_GEOMETRY;
   const scale=interiorFit(world.clientWidth,world.clientHeight);
   if(!Number.isFinite(scale)||scale<=0)return;
-  for(const [i,img] of Array.from(box.children).entries()){
+  box.style.setProperty('--interior-width',width*scale+'px');box.style.setProperty('--interior-height',height*scale+'px');
+  box.style.setProperty('--interior-architecture-shift',(-shifts[1]*scale)+'px');
+  for(const [i,img] of Array.from(box.querySelectorAll('img.semantic-interior-plane')).entries()){
    img.style.width=width*scale+'px';img.style.height=height*scale+'px';
    img.style.setProperty('--interior-shift',(-shifts[i]*scale)+'px');
   }
@@ -126,6 +128,8 @@ export function createSemanticInterior(world,stage){
    images=await Promise.all(files.map(async (f,i)=>{
     const img=new Image();img.className='semantic-interior-plane';img.alt='';
     img.dataset.semanticPlane=String(i);img.decoding='async';
+    // Legacy seasonal overlay recognizes the supporting middle/architecture plane.
+    if(i===1)img.dataset.layer='middle';
     img.src=new URL(f.file+'?v='+f.sha256,base).href;
     await img.decode();
     if(img.naturalWidth!==INTERIOR_GEOMETRY.width||img.naturalHeight!==INTERIOR_GEOMETRY.height)throw Error('Unaligned semantic plane');

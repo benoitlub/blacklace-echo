@@ -41,3 +41,9 @@
 @keyframes sl-noel-glimmer{from{opacity:.7}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.sl-refuge-noel{transform:none}.sl-noel-bulb{animation:none!important}}
 #stage.no-night-flicker .sl-noel-bulb{animation:none!important}
+
+/* Mission 106: same source-aligned crop and inverse shift as the architecture plane. */
+.semantic-interior-stack .sl-refuge-noel{inset:auto;left:50%;top:50%;width:var(--interior-width);height:var(--interior-height);transform:translate(-50%,-50%) translate(calc(clamp(-1,var(--x,0),1)*var(--interior-architecture-shift)),calc(clamp(-1,var(--y,0),1)*var(--interior-architecture-shift)))}
+.semantic-interior-stack[data-motion-off=true] .sl-refuge-noel{transform:translate(-50%,-50%)}
+.sl-refuge-noel[data-semantic-anchor=master]{transform:translate(calc(var(--x,0)*-12px),calc(var(--y,0)*-7px))}
+@media(prefers-reduced-motion:reduce){.semantic-interior-stack .sl-refuge-noel{transform:translate(-50%,-50%)!important}.sl-refuge-noel[data-semantic-anchor=master]{transform:none!important}}

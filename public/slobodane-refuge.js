@@ -51,7 +51,8 @@ export function refugeNoelSeason(date = new Date()) {
 export function mountRefugeNoel(world, { now = () => new Date() } = {}) {
   const doc=world.ownerDocument,win=doc.defaultView;
   const middle=world.querySelector('img[data-layer="middle"]');
-  if(!middle)return {destroy(){}};
+  const master=world.querySelector('img[data-layer="far"]');
+  if(!middle||!master)return {destroy(){}};
   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','sl-refuge-noel');
   svg.setAttribute('viewBox','0 0 1536 870');
@@ -68,21 +69,34 @@ export function mountRefugeNoel(world, { now = () => new Date() } = {}) {
     return wire+bulbs;
   }).join('');
   function sync(){
-    const match=middle.getAttribute('src')?.match(/\/refuge\/(day|night)\/middle\.webp(?:\?.*)?$/);
-    const ready=world.dataset.scene==='refuge'&&refugeNoelSeason(now())&&!middle.hidden&&middle.naturalWidth===1536&&middle.naturalHeight===870&&match;
-    if(!ready){svg.remove();return;}
-    svg.dataset.phase=match[1];
-    // Exactly the middle layer's cover crop and parallax: foliage in front can occlude the lights.
-    if(!svg.isConnected)middle.after(svg);
+    if(world.dataset.scene!=='refuge'||!refugeNoelSeason(now())){svg.remove();return;}
+    const stack=world.querySelector('.semantic-interior-stack:not([hidden])');
+    const architecture=world.dataset.semanticInterior==='refuge'?stack?.querySelector('img[data-semantic-plane="1"]'):null;
+    const legacyMatch=middle.getAttribute('src')?.match(/\/refuge\/(day|night)\/middle\.webp(?:\?.*)?$/);
+    const masterMatch=master.getAttribute('src')?.match(/\/refuge\/(day|night)\/master\.webp(?:\?.*)?$/);
+    let anchor,phase,kind;
+    if(architecture&&architecture.naturalWidth===1536&&architecture.naturalHeight===870){
+      anchor=architecture;phase=world.dataset.semanticPhase;kind='architecture';
+    }else if(!middle.hidden&&middle.naturalWidth===1536&&middle.naturalHeight===870&&legacyMatch){
+      anchor=middle;phase=legacyMatch[1];kind='legacy';
+    }else if(!master.hidden&&master.naturalWidth===1536&&master.naturalHeight===870&&masterMatch){
+      anchor=master;phase=masterMatch[1];kind='master';
+    }
+    if(!anchor||!['day','night'].includes(phase)){svg.remove();return;}
+    svg.dataset.phase=phase;svg.dataset.semanticAnchor=kind;
+    // Attach to actual supporting structure. Semantic planes 3–5 can occlude the lights.
+    // The undivided master is the safe fallback if any of the five layers fails.
+    if(svg.previousElementSibling!==anchor)anchor.after(svg);
   }
   const observer=new win.MutationObserver(sync);
-  observer.observe(world,{attributes:true,attributeFilter:['data-scene']});
+  observer.observe(world,{attributes:true,attributeFilter:['data-scene','data-semantic-interior','data-semantic-phase']});
   observer.observe(middle,{attributes:true,attributeFilter:['src','hidden']});
-  middle.addEventListener('load',sync);
+  observer.observe(master,{attributes:true,attributeFilter:['src','hidden']});
+  middle.addEventListener('load',sync);master.addEventListener('load',sync);
   doc.addEventListener('visibilitychange',sync);
   const interval=win.setInterval(sync,30000);
   sync();
-  return {destroy(){observer.disconnect();middle.removeEventListener('load',sync);doc.removeEventListener('visibilitychange',sync);win.clearInterval(interval);svg.remove();}};
+  return {destroy(){observer.disconnect();middle.removeEventListener('load',sync);master.removeEventListener('load',sync);doc.removeEventListener('visibilitychange',sync);win.clearInterval(interval);svg.remove();}};
 }
 
 export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now, inlineHost = stage.parentElement } = {}) {
