@@ -6,7 +6,7 @@ import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=studio-spatial-1';
 import { createIslandSession, resolveIslandScene } from './island-session.js?v=studio-spatial-1';
 
-import { count } from './anonymous-traffic.js?v=ardoise-1';
+import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';
 
 const frame = document.querySelector('#scene');

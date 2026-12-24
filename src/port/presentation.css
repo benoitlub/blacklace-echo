@@ -1,0 +1,32 @@
+#port-presentation{width:100%;height:100%;max-width:none;max-height:none;inset:0;margin:0;padding:0;border:0;background:#07131f;color:#ffeccc;overflow:hidden}
+#port-presentation[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(76px,calc(env(safe-area-inset-bottom) + 60px)) max(16px,env(safe-area-inset-left))}
+#port-presentation::backdrop{background:#07131f}
+#port-presentation header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:54px}
+#port-presentation header span{font:700 clamp(14px,2.4vw,20px) Georgia,serif;color:#f5d399}
+#port-presentation button{min-height:44px;min-width:44px;background:#1a353b;color:#ffeccc;border:1px solid #d5b57880;border-radius:12px;padding:8px 14px;font:inherit}
+#port-presentation button:hover,#port-presentation button:focus-visible{background:#365652}
+#port-presentation figure{margin:0;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden}
+#port-presentation-art{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center}
+#port-presentation-status{position:absolute;text-align:center;max-width:29em;padding:12px;background:#07131fe8;border-radius:10px}
+#port-presentation footer{text-align:center;margin:auto;width:min(95%,760px);display:grid;gap:6px}
+#port-presentation-title{font:700 clamp(20px,4.2vw,32px) Georgia,serif;color:#ffdca1;margin:0}
+#port-presentation-caption{font-size:clamp(12px,2.8vw,16px);margin:0;line-height:1.35}
+#port-presentation footer nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#port-presentation-count{font:13px system-ui;color:#c5d5ce;min-width:42px}
+#port-presentation-open{margin-top:8px;background:#132a32;border-color:#d5b57870;font-weight:600}
+#port-presentation-reopen{display:none;white-space:nowrap;min-height:44px;font-size:.78rem}
+#port:is([data-phase="dock"],[data-phase="explore"]) #port-presentation-reopen{display:inline-flex}
+@media (max-height:520px) and (orientation:landscape){
+ #port-presentation[open]{grid-template-rows:auto minmax(0,1fr) auto;gap:3px;padding:6px max(50px,env(safe-area-inset-right)) 12px max(50px,env(safe-area-inset-left))}
+ #port-presentation header{padding-right:0}
+ #port-presentation footer{grid-template-columns:1fr auto;align-items:center;gap:2px 14px;width:100%}
+ #port-presentation-title{font-size:21px}
+ #port-presentation-caption{grid-column:1;font-size:12px}
+ #port-presentation footer nav{grid-column:2;grid-row:1/3;flex-wrap:nowrap}
+ #port-presentation button{padding:7px 10px}
+}
+@media(max-width:500px){
+ #port-presentation header{padding-right:50px}
+ #port-presentation footer nav{gap:5px}
+ #port-presentation button{padding:8px 10px}
+}
