@@ -28,7 +28,7 @@ export const worldLocations: WorldLocation[] = [
   {id:"nikolas-lab",name:"Feuch Lab · Nikolas",residents:["nikolas"],detail:"Créations de Nikolas ; distinct du portail web."},
   {id:"natasha-loft",name:"Loft et studio de Natasha",residents:["natasha"],detail:"Podcast, YouTube et transmissions."},
   {id:"slobodane-garden",name:"Jardin de Slobodane",residents:["slobodane"],detail:"Jardin de l'île."},
-  {id:"feuch-cave",name:"Grotte du Feuch",residents:["feuch"],detail:"Zone du Feuch."},
+  {id:"feuch-cave",name:"Grotte du Feuch",residents:["feuch"],detail:"Zone du Feuch. Accès en préparation (grotte 3D)."},
   {id:"reboot",name:"Cascade Reboot",residents:["fee-belette"],detail:"Cascade de la Fée Belette.",existingRoute:"/map"},
   {id:"belette-meadow",name:"Prairie de la Fée Belette",residents:["fee-belette"],detail:"Zone naturelle."},
   {id:"fournaise",name:"Cratère du Feuch",residents:["feuch","nikolas"],detail:"Cratère et grandes fêtes ; Nikolas est le DJ officiel quand Sherlock le confirme.",existingRoute:"/map"},
@@ -39,6 +39,6 @@ export const worldLocations: WorldLocation[] = [
   {id:"lolo-lab",name:"Laboratoire de Lolo",residents:["lolo"],detail:"Laboratoire."},
   {id:"marty-studio",name:"Studio Moscomiul Break",residents:["marty"],detail:"Plateau de tournage."},
   {id:"sator",name:"Dolmens · clairière SATOR",residents:["marty"],detail:"Archives et indices.",existingRoute:"/map"},
-  {id:"aloisia-cave",name:"Grotte sous-marine d'Aloisia",residents:["aloisia"],detail:"Cœur de l'île."},
+  {id:"aloisia-cave",name:"Grotte sous-marine d'Aloisia",residents:["aloisia"],detail:"Cœur de l'île. Accès en préparation (grotte 3D)."},
   {id:"ten-net-tattoo",name:"Salon de tatouage de Ten-Net",residents:["ten-net"],detail:"Atelier de tatouage."},
 ];
