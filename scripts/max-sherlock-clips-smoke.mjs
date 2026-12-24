@@ -43,7 +43,8 @@ try{
   assert.equal(await dock.getByRole('button',{name:'Voir la préparation'}).count(),0);
   assert.equal(await people.locator('option[value="max"]').count(),0);
   assert.notEqual(await portrait.getAttribute('alt'),'Max');
-  assert.equal(await dock.getByRole('textbox').count(),1);
+  assert.equal(await dock.getByRole('textbox').count(),0);
+  assert.equal(await dock.locator('.bl-two-options button').count(),2);
   // A rest state is also unavailable even at the bar.
   residents=[{...rows[0],occupation:'rest'}];
   await page.evaluate(()=>window.dispatchEvent(new Event('hashchange')));
