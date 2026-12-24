@@ -1,5 +1,9 @@
 import {createPainter,projectScenePoint,clamp} from '../balade/paysage.js?v=petit-port-marche-3';
-import {startSound,step} from '../balade/son.js?v=port-level-1';
+import {startSound,step,portSea} from '../balade/son.js?v=studio-spatial-1';
+import {anchors,walkListener} from '../spatial-audio.js?v=studio-spatial-1';
+let sharedAudio;try{if(parent!==window)sharedAudio=parent.blacklaceSharedAudio}catch{}
+let soundStarted=false;
+function startPortAudio(){if(!soundStarted&&sessionStorage.getItem('blacklace-audio')!=='off')soundStarted=Boolean(startSound('port'));}
 
 // Each stopping point is a position on one of the published photographs. The
 // same coastal camera moves between positions before changing photograph.
@@ -81,6 +85,11 @@ function project(){
    .sort((a,b)=>Math.abs(a-y)-Math.abs(b-y))[0]??top;
   el.style.left=left+'px';el.style.top=picked+'px';placed.push({left,top:picked,rx,ry});
  }
+ const audioAnchor=anchors[scene.id];if(audioAnchor&&w){
+  const [x]=projectScenePoint(scene,cam,...audioAnchor.uv,w,h);
+  portSea(scene.id,walkListener(scene.keys,state.f),x/w,reduced.matches);
+  if(sharedAudio?.playing)startPortAudio();
+ }
  const points=photographs[places[id].art].water.map(([u,v])=>projectScenePoint(scene,cam,u,v,w,h)).map(([x,y])=>`${x}px ${y}px`);water.style.clipPath=`polygon(${points.join(',')})`;
 }
 function draw(now,dt){state.panX=panX;state.panY=panY;cam=paint(scene,state,now/1000,dt);project()}
@@ -118,7 +127,7 @@ function go(target){
  if(walk||stage.dataset.walk!=='idle')return;
  let audible=true;
  try{audible=sessionStorage.getItem('blacklace-audio')!=='off'}catch{}
- if(audible&&!reduced.matches)startSound(true);
+ if(audible)startPortAudio();
  steps=0;markers.replaceChildren();stage.dataset.walk='walking';
  const destination=places[target],same=destination&&destination.art===places[id].art;
  const end=same?destination.f:passageEnd[id+':'+target];
@@ -129,6 +138,7 @@ function go(target){
 let suppressClick=false;
 stage.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+ startPortAudio();
  drag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,panX:walk?.lookX??panX,panY:walk?.lookY??panY,moved:false,onMarker:!!e.target.closest('button,a')};
  if(!drag.onMarker)stage.setPointerCapture(e.pointerId);
 });
@@ -155,10 +165,12 @@ stage.addEventListener('pointerup',e=>{
 });
 stage.addEventListener('pointercancel',e=>{if(drag?.pointerId===e.pointerId)drag=null});
 stage.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}},true);
-window.addEventListener('keydown',e=>{if(walk||e.target.closest?.('button,a'))return;const delta=45;if(e.key==='ArrowLeft')panX-=delta;else if(e.key==='ArrowRight')panX+=delta;else if(e.key==='ArrowUp')panY-=delta;else if(e.key==='ArrowDown')panY+=delta;else return;e.preventDefault();resume()});
+window.addEventListener('keydown',e=>{if(walk||e.target.closest?.('button,a'))return;const delta=45;if(e.key==='ArrowLeft')panX-=delta;else if(e.key==='ArrowRight')panX+=delta;else if(e.key==='ArrowUp')panY-=delta;else if(e.key==='ArrowDown')panY+=delta;else return;e.preventDefault();startPortAudio();resume()});
 window.addEventListener('popstate',()=>{const p=readPlace();if(p!==id||stage.dataset.walk==='walking'){walk=null;drag=null;state.motion=0;stage.dataset.walk='walking';void finish(p,true)}});
 addEventListener('resize',resume);
 reduced.addEventListener('change',resume);
+const unsubscribeAudio=sharedAudio?.subscribe?.(playing=>{if(playing){startPortAudio();resume()}});
+window.addEventListener('pagehide',e=>{if(!e.persisted)unsubscribeAudio?.()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(frame);frame=0;last=0}else{if(walk&&hiddenAt)walk.start+=performance.now()-hiddenAt;hiddenAt=0;resume()}});
 load(places[id].art).then(loaded=>{scene=loaded;state.f=places[id].f;fallback.src=loaded.image.src;fallback.alt=places[id].title;title.textContent=places[id].title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();resume()}).catch(()=>{status.textContent='Le petit port ne peut pas se charger.';stage.dataset.walk='error'});
 

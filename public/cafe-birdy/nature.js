@@ -1,6 +1,7 @@
 import {phaseAt} from './island-time.mjs'
 import {paintBird} from './vol.mjs'
 import {pose} from './motion.mjs'
+import {createSpatialVoice,spatialTarget} from '../spatial-audio.js?v=studio-spatial-1'
 
 const $=id=>document.getElementById(id)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -73,7 +74,7 @@ export function flying(on,restart=false){
 $('freeze').onclick=()=>{held=!held;flying(true)}
 document.addEventListener('visibilitychange',()=>{if(active)flying(true)})
 
-let ctx,bus,enabled=false,salt=0,next,ambient,chirps=[],pulse,away=false
+let ctx,bus,enabled=false,salt=0,next,ambient,chirps=[],pulse,away=false,sceneBus,seaVoice,seaProjection=null,walkProgress=0,unsubscribe; const mediaNodes=[];
 const seaURL='mer.mp3'
 let hostAudio
 try{if(parent!==window)hostAudio=parent.blacklaceSharedAudio}catch{}
@@ -87,8 +88,30 @@ function source(name,loop=false){
  clip.preload='auto'
  return clip
 }
+const audible=()=>enabled&&!away&&!document.hidden&&(!hostAudio||hostAudio.playing);
+function setup(){
+ if(ctx)return true;
+ try{
+  if(hostAudio){sceneBus=hostAudio.createSceneBus?.();if(!sceneBus)return false;ctx=sceneBus.gain.context;}
+  else{const CTX=window.AudioContext||window.webkitAudioContext;ctx=new CTX()}
+  const output=sceneBus?.gain??ctx.destination;
+  bus=ctx.createGain();bus.gain.value=.18;bus.connect(output);
+  ambient=source(seaURL,true);chirps=[0,1,2].map(n=>source('chant'+n+'.mp3'));
+  // Every existing recorded source stays in the same context and host bus.
+  seaVoice=createSpatialVoice(ctx,output);const seaNode=ctx.createMediaElementSource(ambient);mediaNodes.push(seaNode);seaNode.connect(seaVoice.input);ambient.volume=1;
+  for(const clip of [...chirps,piano,swing,...steps]){const n=ctx.createMediaElementSource(clip);mediaNodes.push(n);n.connect(output)}
+  ambientMix();return true;
+ }catch{return false}
+}
+function ambientMix(){
+ if(!seaVoice)return;
+ const target=seaProjection?spatialTarget('birdy-bay',{u:.5,v:.5,approach:.65*walkProgress},seaProjection.x,{reduced:seaProjection.reduced}):{gain:.18+.17*walkProgress,pan:0,mode:'ambient'};
+ seaVoice.apply(target);
+}
+export function setBaySpatial(projection){seaProjection=projection;ambientMix()}
+export function birdySpatialSnapshot(){return {sea:seaVoice?.snapshot()??null,shared:Boolean(sceneBus),mediaCount:mediaNodes.length}}
 function call(){
- if(!enabled||away||document.hidden)return
+ if(!audible()||!ctx)return
  if(phaseAt()==='night'){next=setTimeout(call,4000);return}
  let bird=chirps[salt++%3]
  bird.currentTime=0;bird.playbackRate=.92+.18*Math.random()
@@ -98,29 +121,22 @@ function call(){
 function reset(){
  score()
  clearTimeout(next);ambient?.pause();chirps.forEach(s=>s.pause())
- if(!enabled||away||document.hidden){
-   if(ctx)ctx.suspend().catch(()=>{})
- }else{
-   ctx?.resume().catch(()=>{});ambient.play().catch(()=>{})
+ if(!audible()){
+   if(ctx&&!hostAudio)ctx.suspend().catch(()=>{})
+ }else if(setup()){
+   score();if(!hostAudio)ctx.resume().catch(()=>{});ambient.play().catch(()=>{})
    next=setTimeout(call,1800)
  }
 }
 export function noise(on){
- if(on&&(!enabled||ctx?.state==='suspended')){
-   if(!ambient){ambient=source(seaURL,true);chirps=[0,1,2].map(n=>source('chant'+n+'.mp3'))}
-   if(!ctx)try{
-      const CTX=window.AudioContext||window.webkitAudioContext
-      ctx=new CTX();bus=ctx.createGain();bus.gain.value=.18;bus.connect(ctx.destination)
-   }catch{}
- }
- enabled=on
+ enabled=on;
  $('sound').querySelector('use').setAttribute('href',enabled?'#bell':'#muted')
  $('sound').title=enabled?'Couper les sons':'Activer les sons de la baie'
  $('sound').setAttribute('aria-label',$('sound').title);$('sound').setAttribute('aria-pressed',String(enabled))
  reset()
 }
 export function whistle(n,delay=0,answer=false){
- if(!ctx||!enabled||away||document.hidden)return
+ if(!ctx||!audible())return
  const start=ctx.currentTime+delay,f=[783.99,880,987.77][n]*(answer?1.5:1)
  const osc=ctx.createOscillator(),v=ctx.createGain()
  osc.frequency.setValueAtTime(f*.91,start);osc.frequency.exponentialRampToValueAtTime(f,start+.032)
@@ -132,9 +148,9 @@ export function birdcall(seq=[0,2,1],answer=false){
  $('pico').classList.add('sung');clearTimeout(pulse);pulse=setTimeout(()=>$('pico').classList.remove('sung'),seq.length*365+300)
  seq.forEach((v,i)=>whistle(v,i*(answer?.185:.365),answer))
 }
-$('sound').onclick=()=>{noise(!enabled);storeSound(enabled);if(enabled&&phaseAt()!=='night')birdcall()}
+$('sound').onclick=()=>{const on=!enabled;storeSound(on);noise(on);if(on&&hostAudio&&!hostAudio.playing)void hostAudio.start?.().catch(()=>{});if(enabled&&phaseAt()!=='night')birdcall()}
 document.addEventListener('visibilitychange',reset)
-window.addEventListener('pagehide',()=>{away=true;reset()})
+window.addEventListener('pagehide',e=>{away=true;reset();if(!e.persisted){unsubscribe?.();mediaNodes.forEach(n=>n.disconnect());seaVoice?.disconnect();bus?.disconnect();if(sceneBus)sceneBus.release();else ctx?.close().catch(()=>{})}})
 window.addEventListener('pageshow',()=>{away=false;reset()})
 
 const piano=source('bach.mp3',true)
@@ -144,11 +160,11 @@ const swing=source('birdy-swing.mp3',true)
 swing.volume=.12
 let index=0
 function score(){
- const audible=enabled&&!document.hidden&&!away
+ const playing=audible()&&Boolean(ctx)
  const atNight=phaseAt()==='night'&&location.hash==='#soiree'
- if(audible&&atNight)swing.play().catch(()=>{})
+ if(playing&&atNight)swing.play().catch(()=>{})
  else swing.pause()
- if(audible&&!atNight&&location.hash==='#terrasse')piano.play().catch(()=>{})
+ if(playing&&!atNight&&location.hash==='#terrasse')piano.play().catch(()=>{})
  else piano.pause()
 }
 window.addEventListener('birdy-island-phase',reset)
@@ -156,16 +172,19 @@ export function enter(){
  distance(0)
 }
 export function foot(){
- if(enabled&&!away&&!document.hidden){
+ if(audible()&&ctx){
   const step=steps[index++%4];step.volume=.13;step.currentTime=0;step.play().catch(()=>{})
  }
 }
 export function distance(x){
  piano.volume=.074-.025*x
- if(ambient)ambient.volume=.18+.17*x
+ walkProgress=Math.max(0,Math.min(1,x));ambientMix()
 }
 
 window.addEventListener('hashchange',()=>{if(location.hash==='#soiree')chirps.forEach(c=>c.pause());score()})
 score()
 
-try{if(hostAudio?.enabled??(sessionStorage.getItem('blacklace-audio')==='on'))noise(true)}catch{}
+try{
+ if(hostAudio){unsubscribe=hostAudio.subscribe?.(()=>{noise(hostAudio.enabled);score()});}
+ else if(sessionStorage.getItem('blacklace-audio')==='on')noise(true);
+}catch{}

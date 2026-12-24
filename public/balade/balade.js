@@ -1,5 +1,6 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter} from './paysage.js?v=raccord-lanternes-2'
-import {startSound,toggle,step,environment,chime} from './son.js?v=marche-continue-1'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter,projectScenePoint} from './paysage.js?v=raccord-lanternes-2'
+import {startSound,toggle,step,environment,chime,fallsSea} from './son.js?v=studio-spatial-1'
+import {anchors,walkListener} from '../spatial-audio.js?v=studio-spatial-1'
 import {coastalAssets} from '../coastal-assets.js?v=masters-nuit-1'
 import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'
 import {mountCollectionUI} from '../collection-ui.js?v=poche-cotiere-1'
@@ -331,6 +332,11 @@ function tick(now){
  state.pitch=reducedLook.matches?0:mix(state.pitch,faceLook?headY*PI/60:0,turn)
  state.intro=mix(state.intro,mode==='welcome'?1:0,1-exp(-dt*(calm?12:2.55)))
  camera=paint(scene,state,seconds,dt)
+ if(scene.id==='waterfall'){
+  const day=phaseFor(scene)==='day',w=view.clientWidth,h=view.clientHeight;
+  const x=day&&w?projectScenePoint(scene,camera,...anchors.waterfall.uv,w,h)[0]/w:null;
+  fallsSea(day?'waterfall':null,walkListener(scene.keys,state.f,state.f*.45),x,reducedLook.matches,.36+state.f*.23);
+ }else fallsSea(null,null,null,false,0)
  // Unwind panning overshoot at the edge for an immediate return swipe.
  if(h?.drag||left||right){
   aimX=clamp(aimX,camera.panX-250,camera.panX+250)

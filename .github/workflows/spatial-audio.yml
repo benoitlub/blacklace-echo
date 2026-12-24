@@ -1,0 +1,42 @@
+name: Spatialisation audio de l'île
+on:
+  pull_request:
+    paths:
+      - 'public/spatial-audio.js'
+      - 'public/balade/**'
+      - 'public/coastal-walk/**'
+      - 'public/petit-port-rotas/**'
+      - 'public/cafe-birdy/**'
+      - 'public/island-session.js'
+      - 'public/island-shell.js'
+      - 'public/island-audio.js'
+      - 'scripts/spatial-audio*'
+      - '.github/workflows/spatial-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: node --test scripts/spatial-audio.test.mjs scripts/petit-port-footsteps.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Tester sur les pages réelles et le bus de l'île
+        run: |
+          site=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE/public" "$site/blacklace-echo"
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory "$site" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 10); do
+            curl -fsS http://127.0.0.1:8080/blacklace-echo/petit-port-rotas/index.html >/dev/null && break
+            sleep 1
+          done
+          node scripts/spatial-audio-smoke.mjs

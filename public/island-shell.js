@@ -4,7 +4,7 @@ import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
 import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=presence-pilot-2';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=studio-spatial-1';
 
 import { count } from './anonymous-traffic.js?v=ardoise-1';
 import { installFaceParallax } from './face-parallax.js';
@@ -64,7 +64,7 @@ function navigate(value, { push = true } = {}) {
   scenery?.destroy();
   scenery = null;
   session.leaveScene();
-  if(isCafe(url)) session.shared.holdAmbience();
+  if(isCafe(url)||url.pathname.includes('/petit-port-rotas')){const environment=isCafe(url)?'cafe-birdy':'petit-port';session.shared.nature.setScene(environment);session.shared.music.setScene(environment);}
   musicProfile = '';
   frame.src = url.href;
   return true;
@@ -101,9 +101,10 @@ frame.addEventListener('load', () => {
   }
   const walking = url.pathname === new URL('balade/', base).pathname;
   const cavePilot = url.pathname === new URL('grotte-splat/', base).pathname;
-  if (walking || atPort || cavePilot) {
+  const smallPort=url.pathname.includes('/petit-port-rotas');
+  if (walking || atPort || cavePilot || smallPort || atCafe) {
     // The film supplies its own seashore, wind and footfalls.
-    const environment = walking ? 'balade' : cavePilot ? 'cave' : 'port';
+    const environment = walking ? 'balade' : cavePilot ? 'cave' : smallPort ? 'petit-port' : atCafe ? 'cafe-birdy' : 'port';
     session.shared.nature.setScene(environment);
     session.shared.music.setScene(environment);
   }

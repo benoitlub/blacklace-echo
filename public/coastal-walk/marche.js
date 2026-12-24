@@ -1,5 +1,6 @@
 import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=terrasses-moscovium-1'
-import { startSound, step } from '../balade/son.js?v=marche-continue-1'
+import { startSound, step, fallsSea } from '../balade/son.js?v=studio-spatial-1'
+import { anchors,walkListener } from '../spatial-audio.js?v=studio-spatial-1'
 import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
@@ -38,7 +39,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   if(!scene||running||paused||finished||busy())return
   running=true
   // Use only footsteps on the island's shared bus. No extra ambient loops.
-  if(host?.blacklaceSharedAudio)startSound(true)
+  if(host?.blacklaceSharedAudio)startSound(scene.id==='waterfall'?'falls':true)
   raf=requestAnimationFrame(frame)
  }
  function reset(){
@@ -58,7 +59,10 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   state.panX+=((track?0:x*(overlook?440:terraces?280:48))-state.panX)*k
   state.panY+=((track?0:y*28)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
-  if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));}
+  if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));
+   const day=phase==='day',x=day&&w?project(...anchors.waterfall.uv)[0]/w:null;
+   fallsSea(day?'waterfall':null,walkListener(scene.keys,state.f,state.f*.45),x,reduced.matches,.36+state.f*.23);
+  }
   if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
    const w=surface.clientWidth,h=surface.clientHeight
    const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);
@@ -109,6 +113,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   place=id;phase=light;leg=animation
   const request=++token
   stop();scene=null
+  fallsSea(null,null,null,false,0);
   window.dispatchEvent(new CustomEvent('blacklace-rbs-projection'));
   surface.classList.remove('visible');projectNight?.(null)
   const index=stops.get(leg)
@@ -154,7 +159,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  curtain?.addEventListener('click',afterControl)
  reduced.addEventListener('change',preference)
  return {select,holdLook(on){looking=on;if(on)stop();else play()},refreshLook(){if(scene&&looking)draw(performance.now(),.12)},destroy(){
-  token++;stop()
+  token++;stop();fallsSea(null,null,null,false,0)
   window.removeEventListener('keydown',key)
   window.removeEventListener('resize',refresh)
   window.removeEventListener('pageshow',resume)
