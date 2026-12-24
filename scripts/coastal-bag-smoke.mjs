@@ -38,6 +38,32 @@ async function consumed(page, key) {
   assert.equal(await page.evaluate(k => Number.isFinite(JSON.parse(localStorage.getItem('blacklace.finds.v1'))[k].consumedAt), key), true);
 }
 try {
+  // Test physical drag in motion, before the accelerated-clock continuity check.
+  for(const viewport of [{width:393,height:851},{width:851,height:393}]){
+    const c=await browser.newContext({viewport,hasTouch:true,isMobile:viewport.width<viewport.height,reducedMotion:'no-preference'});
+    await c.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
+    await c.route('**/api/**',route=>route.fulfill({json:{entries:[],residents:[],phase:'phase-signal',night:false}}));
+    const page=await c.newPage();
+    await page.goto(base+'coastal-walk/#coast');
+    await page.locator('#stage[data-walk="walking"]').waitFor();
+    await page.waitForFunction(()=>Number(document.querySelector('#walk-progress').style.transform.match(/scaleX\\((.+)\\)/)?.[1])>.015);
+    const cdp=await c.newCDPSession(page);
+    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(x),y:Math.round(y)}]});
+    const read=()=>page.locator('#stage').evaluate(e=>({progress:Number(document.querySelector('#walk-progress').style.transform.match(/scaleX\\((.+)\\)/)?.[1]),look:Number(e.style.getPropertyValue('--x')),camera:+e.dataset.cameraX,scene:document.querySelector('#world').dataset.scene}));
+    const y=viewport.height*.68,x=viewport.width*.43;
+    await touch('touchStart',x,y);
+    const prior=await read();
+    await touch('touchMove',viewport.width*.72,y);
+    await page.waitForTimeout(400);
+    const during=await read();
+    assert.ok(during.progress>prior.progress+.012,'walk continues while finger is held '+JSON.stringify({prior,during}));
+    assert.ok(Math.abs(during.look-prior.look)>.3&&Math.abs(during.camera-prior.camera)>12,'same camera changes direction');
+    assert.equal(during.scene,'coast','drag stays on current trail segment');
+    await touch('touchEnd',viewport.width*.72,y);
+    await page.locator('#walk-pause').tap();
+    const paused=await read();await page.waitForTimeout(200);assert.equal((await read()).progress,paused.progress,'explicit pause still works');
+    console.log('PASS marche et regard simultanés',viewport);await c.close();
+  }
   const cx=await fixture(), coastal=await cx.newPage();
   const errors=[];
   coastal.on('pageerror', e => errors.push(e.message));

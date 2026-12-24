@@ -34,6 +34,19 @@ try{
  await p.goto(origin+'max-liberty-sortie/?phase=day');await p.locator('#stage[data-walk=idle]').waitFor();
  await p.locator('#markers button[data-target=plage]').tap();await p.locator('#stage[data-walk=walking]').waitFor();
  assert.ok(await p.locator('#vista').evaluate(c=>c.width>0&&c.height>0));
+ // A real held touchscreen gesture must move the live camera while distance advances.
+ const cdp=await c.newCDPSession(p);
+ const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+ await p.waitForFunction(()=>Number(document.querySelector('#stage').dataset.walkProgress)>.03);
+ await touch('touchStart',280,250);
+ const prior=await p.locator('#stage').evaluate(e=>({progress:+e.dataset.walkProgress,camera:+e.dataset.cameraX}));
+ await touch('touchMove',550,250);
+ await p.waitForTimeout(360);
+ const during=await p.locator('#stage').evaluate(e=>({progress:+e.dataset.walkProgress,camera:+e.dataset.cameraX,scene:e.dataset.scene}));
+ assert.ok(during.progress>prior.progress+.025,'progress continues during actual touch drag: '+JSON.stringify({prior,during}));
+ assert.ok(during.camera<prior.camera-25,'the painted camera turns in the port convention');
+ assert.equal(during.scene,'junction','a swipe cannot choose a path');
+ await touch('touchEnd',550,250);
  await p.locator('#stage[data-scene=plage][data-walk=idle]').waitFor({timeout:15000});
  assert.ok(await p.locator('#wave-clip').isVisible());assert.ok(await p.locator('#cloud-clip').isVisible());
  assert.notEqual(await p.locator('#wave').evaluate(e=>getComputedStyle(e).animationName),'none');

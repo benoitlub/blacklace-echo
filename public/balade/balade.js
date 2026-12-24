@@ -313,7 +313,7 @@ function tick(now){
  state.motion=mix(state.motion,abs(traveled/max(.001,dt)),1-exp(-dt*12))
  state.phase+=traveled*PI*1.68
  if(target&&traveled>0&&state.phase>.49+stepCount*PI){stepCount=1+Math.floor((state.phase-.49)/PI);step()}
- if(!changing&&mode==='walk'&&state.f>=1&&target>=0&&!guide.open&&!bagOpen()){
+ if(!changing&&mode==='walk'&&state.f>=1&&target>=0&&!guide.open&&!bagOpen()&&!h?.drag){
   const next=moving?onward():undefined
   if(next===undefined)fork()
   else void travel(next,true)
