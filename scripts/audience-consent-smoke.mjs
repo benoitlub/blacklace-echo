@@ -24,9 +24,9 @@ try {
       if(url.includes('/api/aloisia/ambience'))return route.fulfill({json:{night:false,phase:'phase-feuch'}});
       return route.abort();
     });
-    const page=await context.newPage();
+    let page=await context.newPage();
     await page.goto(remote+'island/');
-    const scene=page.frameLocator('#scene');
+    let scene=page.frameLocator('#scene');
     const link=scene.getByRole('button',{name:'Statistiques facultatives'});
     await link.waitFor();
     assert.equal(requests.length,0);
@@ -57,8 +57,12 @@ try {
     await modal.getByRole('button',{name:'Refuser',exact:true}).tap();
     assert.equal(await page.locator('#audience-measurement').count(),0);
     assert.equal(await page.evaluate(()=>document.cookie.includes('blacklaceaudience_ga')),false);
-    // Force a new document rather than a same-document hash navigation.
-    await page.goto(remote+'island/?return=1');
+    // New tab shares localStorage but not the port's sessionStorage arrival state.
+    // This exercises a new actual visit rather than the resumed dock.
+    await page.close();
+    page=await context.newPage();
+    scene=page.frameLocator('#scene');
+    await page.goto(remote+'island/');
     await scene.getByRole('button',{name:'Aller directement au quai'}).tap();
     await page.waitForFunction(()=>document.documentElement.hasAttribute('data-visitor-entered'));
     assert.equal(await page.locator('#audience-measurement').count(),0);
