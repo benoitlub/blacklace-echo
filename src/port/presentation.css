@@ -8,6 +8,7 @@
 #port-presentation figure{margin:0;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden;isolation:isolate;touch-action:none;cursor:grab;background:#07131f;border-radius:10px}
 #port-presentation figure:active{cursor:grabbing}
 #port-presentation figure canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#port-presentation:not([data-tour-scene]) figure canvas{visibility:hidden}
 #port-presentation-air{z-index:1}
 #port-presentation-transition{z-index:2;opacity:0;transition:opacity .32s ease}
 #port-presentation-transition.visible{opacity:1;transition:none}

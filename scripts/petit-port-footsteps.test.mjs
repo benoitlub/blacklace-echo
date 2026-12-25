@@ -27,9 +27,11 @@ test('port footsteps are 62% of the shared trail level; other callers keep the o
     startSound(true);
     await new Promise(resolve=>setImmediate(resolve));
     const source=await readFile(new URL('../public/petit-port-rotas/port.js',import.meta.url),'utf8');
-    const level=Number(source.match(/STEP_LEVEL=(\.\d+)/)?.[1]);
+    const {STEP_LEVEL:level}=await import('../public/petit-port-rotas/route.js');
     assert.equal(level,.62);
     assert.match(source,/step\(STEP_LEVEL\)/);
+    const guided=await readFile(new URL('../public/port-tour.js',import.meta.url),'utf8');
+    assert.match(guided,/footsteps\?\.step\(STEP_LEVEL\)/);
     step();
     assert.equal(gains.at(-1).gain.value,.52+.5*.15);
     step(level);

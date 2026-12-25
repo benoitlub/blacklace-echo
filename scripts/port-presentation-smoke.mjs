@@ -67,6 +67,11 @@ try {
   assert.ok(Math.abs(await look())<1||Math.abs(await look())<beforeCenter,'Le regard revient vers son axe naturel');
   assert.equal(await f(),stopped,'Recentrer ne fait pas avancer');
   await play.tap();
+  // The host's bag remains usable without the guide moving behind the dialogue.
+  const bag=page.locator('#bag-dialog');await page.locator('#island-bag').tap();await bag.waitFor();
+  await page.waitForTimeout(100);const bagPosition=await f();await page.waitForTimeout(450);
+  assert.equal(await f(),bagPosition,'Le sac ouvert suspend la marche sans perdre la position');
+  await bag.getByRole('button',{name:'Fermer',exact:true}).tap();await bag.waitFor({state:'hidden'});
   await wait(async()=>await dialog.getAttribute('data-tour-scene')==='porsa-rond-point',25000,'Raccord réel quai → rond-point');
   assert.match(await dialog.locator('#port-presentation-title').textContent(),/rond-point/);
   await wait(async()=>(await f())>.025,10000,'Marche autour du rond-point');

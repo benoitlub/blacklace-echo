@@ -1,11 +1,14 @@
 import {createPainter,clamp} from './balade/paysage.js?v=port-tour-1';
 import {buildPortTour} from './port-tour-route.js?v=port-tour-1';
+import {STEP_RATE,STEP_LEVEL} from './petit-port-rotas/route.js?v=port-tour-1';
 
 export function mountPortTour(doc,reduced){
  const get=id=>doc.getElementById('port-presentation-'+id);
  const view=doc.querySelector('#port-presentation'),world=get('world'),air=get('air'),transition=get('transition');
  const title=get('title'),caption=get('caption'),count=get('count'),status=get('status'),play=get('play'),close=get('close'),center=get('center');
  const meter=get('meter').querySelector('i');
+ let hostDoc;try{if(parent!==window)hostDoc=parent.document;}catch{}
+ const busy=()=>doc.hidden||Boolean(doc.querySelector('#bag-dialog[open]')||hostDoc?.querySelector('#bag-dialog[open]'));
  let route=[],scene,paint,cam,state,index=0,elapsed=0,raf=0,last=null,ticket=0,finishTimer=0,fadeTimer=0;
  let open=false,running=false,loading=false,failed=null,arrived=false,drag=null,trigger,face,detachFace;
  let headX=0,headY=0,pendingBoundary=false,footsteps,audio,stepCount=0;
@@ -47,7 +50,7 @@ export function mountPortTour(doc,reduced){
   fadeTimer=setTimeout(()=>transition.classList.remove('visible'),60);
  }
  function arm(){
-  if(open&&running&&!loading&&!arrived&&!doc.hidden&&!raf&&!pendingBoundary&&scene)raf=requestAnimationFrame(frame);
+  if(open&&running&&!loading&&!arrived&&!busy()&&!raf&&!pendingBoundary&&scene)raf=requestAnimationFrame(frame);
  }
  async function select(i){
   if(!open)return;
@@ -78,7 +81,7 @@ export function mountPortTour(doc,reduced){
   }
  }
  function advance(){
-  if(!open||!running||loading||drag||doc.hidden||!pendingBoundary)return;
+  if(!open||!running||loading||drag||busy()||!pendingBoundary)return;
   pendingBoundary=false;
   if(index+1===route.length){
    stopFrame();running=false;arrived=true;update();showStatus('Retour au port de Rotas.');
@@ -92,18 +95,18 @@ export function mountPortTour(doc,reduced){
   if(!audio?.playing||reduced.matches)return;
   if(state.phase>.49+stepCount*Math.PI){
    stepCount=1+Math.floor((state.phase-.49)/Math.PI);
-   footsteps?.step(.62);
+   footsteps?.step(STEP_LEVEL);
   }
  }
  function frame(now){
-  raf=0;if(!open||!running||loading||doc.hidden||arrived||!scene){last=null;return;}
+  raf=0;if(!open||!running||loading||busy()||arrived||!scene){last=null;return;}
   const dt=last===null?0:clamp((now-last)/1000,0,.25);last=now;
   const leg=route[index];elapsed=Math.min(leg.seconds,elapsed+dt);
   const t=clamp(elapsed/leg.seconds),smooth=t*t*(3-2*t);
   // Follow the same calibrated points and steady-paced interpolation as the
   // manual small-port walk. The projection's depth and optical gaze are shared.
   state.f=leg.from+(leg.to-leg.from)*(t*.78+smooth*.22);
-  state.phase=elapsed*Math.PI*1.68;
+  state.phase=elapsed*Math.PI*STEP_RATE;
   state.motion=reduced.matches?0:clamp(Math.min(t,1-t)*9);
   maybeFootstep();draw(now,dt);
   if(t===1){state.motion=0;pendingBoundary=true;last=null;advance();return;}
@@ -132,6 +135,7 @@ export function mountPortTour(doc,reduced){
   if(open)return;
   trigger=button;open=true;running=!reduced.matches;loading=true;failed=null;arrived=false;
   elapsed=0;index=0;scene=null;cam=null;state=still();pendingBoundary=false;
+  for(const key of ['tourScene','tourLeg','tourProgress','tourArt','tourCameraX','tourCameraY','tourCameraZ','tourLookX','tourLookY'])delete view.dataset[key];
   // Preserve the actual phase, not a series of forced day/night slides.
   const phase=doc.querySelector('#port').dataset.night==='true'?'night':'day';
   view.dataset.tourPhase=phase;
@@ -182,9 +186,13 @@ export function mountPortTour(doc,reduced){
  });
  // Keep the arrival page's gaze handlers from also responding to this walk.
  ['pointerdown','pointermove','pointerup','pointercancel'].forEach(event=>view.addEventListener(event,e=>e.stopPropagation()));
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopFrame();else{advance();arm();}});
+ const resume=()=>{if(busy())stopFrame();else{advance();arm();}};
+ doc.addEventListener('visibilitychange',resume);
+ const delayedResume=()=>queueMicrotask(resume);
+ doc.addEventListener('close',delayedResume,true);
+ hostDoc?.addEventListener('close',delayedResume,true);
  reduced.addEventListener('change',()=>{if(reduced.matches&&running)toggle();});
  window.addEventListener('resize',()=>{if(open)refresh();});
- window.addEventListener('pagehide',stop);
+ window.addEventListener('pagehide',e=>{stop();if(!e.persisted)hostDoc?.removeEventListener('close',delayedResume,true);});
  return {begin};
 }

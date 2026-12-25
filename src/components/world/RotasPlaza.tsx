@@ -455,7 +455,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       <div className="rv-vignette" aria-hidden="true" />
       {sceneId === "bookshop" && <RotasBookshop onExit={() => go("square")}/> }
       <header className="rv-header"><button className="rv-full" aria-label="Plein écran" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void root.current?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
-        <a ref={back} href={`${import.meta.env.BASE_URL}${new URLSearchParams(location.search).get("from")==="porsa-rotas"?"porsa-rotas/#rond":"port/"}`} className="rv-back">{new URLSearchParams(location.search).get("from")==="porsa-rotas"?"← Rond-point de Porsa Rotas":"← Port de Porsa Rotas"}</a>
+        <a ref={back} href={`${import.meta.env.BASE_URL}${new URLSearchParams(location.search).get("from")==="porsa-rotas"?"porsa-rotas/#rond":"port/"}`} className="rv-back" aria-label={new URLSearchParams(location.search).get("from")==="porsa-rotas"?"← Rond-point de Porsa Rotas":"← Port de Porsa Rotas"}>{new URLSearchParams(location.search).get("from")==="porsa-rotas"?"← Rond-point de Porsa Rotas":"← Port de Porsa Rotas"}</a>
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
           <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
