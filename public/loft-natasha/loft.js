@@ -1,6 +1,8 @@
 import {mountNatashaLoft} from '../natasha-loft-live.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
+import {createLoftLiving} from './loft-living.js?v=window-4';
+import {watchIslandMotion} from '../island-ambience.js';
 import {startSound,step as footfall} from '../balade/son.js?v=marche-continue-1';
 
 const quay='../petit-port-rotas/index.html?scene=quai';
@@ -31,6 +33,24 @@ function updateFreeTalk(status){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let stage, live, scene, painter, motion, raf=0, last, drag, ready=false, serial=0;
+let living, livingRaf=0, stopWeather, livingClock=0;
+const livingSurface=$('#loft-living');
+function stopLiving(){ cancelAnimationFrame(livingRaf);livingRaf=0;livingClock=0;stopWeather?.();stopWeather=undefined;living?.clear();living=undefined;delete livingSurface.dataset.ready;document.body.style.removeProperty('--loft-look-x');document.body.style.removeProperty('--loft-look-y'); }
+function drawLiving(t=performance.now()){
+  if(!living||stage!=='interieur'||motion||document.hidden||reduced.matches)return;
+  const x=state.panX/430,y=state.panY/210;
+  document.body.style.setProperty('--loft-look-x',`${45+x*36}%`);
+  document.body.style.setProperty('--loft-look-y',`${50+y*38}%`);
+  living.draw(t,{x,y,animate:true});
+}
+function livingTick(t){livingRaf=0;if(!living||stage!=='interieur'||motion||document.hidden||reduced.matches)return;
+  if(t-livingClock>=32){livingClock=t;drawLiving(t);}
+  livingRaf=requestAnimationFrame(livingTick);
+}
+function resumeLiving(){if(living&&!livingRaf&&!motion&&!document.hidden&&!reduced.matches)livingRaf=requestAnimationFrame(livingTick);}
+function startLiving(){if(reduced.matches||!scene||stage!=='interieur')return;
+ try{living=createLoftLiving(livingSurface,frames.get('interieur'));livingSurface.dataset.ready='true';stopWeather=watchIslandMotion('rotas',v=>living?.setMotion(v));drawLiving();resumeLiving();}catch{stopLiving();}
+}
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,motion:0,phase:0,intro:0};
 // The lights are drawn directly into a temporary copy of each original photograph.
  // This keeps their anchors on the bougainvillea, timber and window even when
@@ -114,6 +134,7 @@ function stop(){
 }
 function render(t=performance.now(),dt=0){
   if(!scene||reduced.matches)return;
+  if(stage==='interieur'&&!motion){drawLiving(t);return;}
   try {
     document.body.dataset.loftFrame='true';
     painter??=createPainter(vista,$('#loft-air'));
@@ -151,6 +172,7 @@ async function start(id,destination,reverse=false){
   try{
     const image=await prepareFrame(id);
     if(current!==serial||document.hidden||reduced.matches)return;
+    if(stage==='interieur')stopLiving();
     scene={...conf,id,image,index:23,stableGeometry:true};
     Object.assign(state,{f:reverse?1:0,panX:0,panY:0,phase:0,motion:0});
     motion={destination,reverse,elapsed:0,duration:conf.time,stride:-1,paused:false};
@@ -182,7 +204,7 @@ function sync(force=false){
   const id=location.hash.slice(1), next=Object.hasOwn(stages,id)?id:'approche';
   if(next===stage&&!force)return;
   const step=stages[next], current=++serial;
-  stop();stage=next;ready=false;scene=undefined;
+  stop();stopLiving();stage=next;ready=false;scene=undefined;
   $('#loft-christmas')?.remove();
   document.body.dataset.loftStage=stage;document.body.dataset.loftFrame='false';
   back.href=step.previous;back.textContent=step.back;
@@ -197,7 +219,7 @@ function sync(force=false){
       showStaticFrame(image);
       scene={...step,id:stage,image,index:23,stableGeometry:true};
       Object.assign(state,{f:0,panX:0,panY:0,phase:0,motion:0});
-      ready=true;
+      ready=true;if(stage==='interieur')startLiving();
     }).catch(()=>{});
   }
   live?.destroy();live=undefined;updateFreeTalk('away');figure.hidden=true;
@@ -212,11 +234,13 @@ function sync(force=false){
 }
 document.body.addEventListener('pointerdown',e=>{
   if(!scene||reduced.matches||!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,select,form,[role="dialog"],#conversation'))return;
+  if(stage==='interieur')e.preventDefault();
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:state.panX,panY:state.panY};
   document.body.setPointerCapture?.(e.pointerId);stopFrame();
 });
 document.body.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
+  if(stage==='interieur')e.preventDefault();
   state.panX=clamp(drag.panX-(e.clientX-drag.x)*1.45,-430,430);
   state.panY=clamp(drag.panY-(e.clientY-drag.y)*1.12,-210,210);
   state.motion=0;render();
@@ -225,7 +249,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture']){
   document.body.addEventListener(event,e=>{if(drag?.id===e.pointerId){drag=undefined;schedule();}});
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){drag=undefined;stopFrame();}else schedule();
+  if(document.hidden){drag=undefined;stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;}else{schedule();resumeLiving();}
 });
 reduced.addEventListener('change',()=>{
   const destination=motion?.destination;
@@ -234,6 +258,6 @@ reduced.addEventListener('change',()=>{
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
 addEventListener('hashchange',()=>sync());
-addEventListener('pagehide',event=>{stopFrame();if(!event.persisted){live?.destroy();dialogue?.destroy();dialogue=null;}});
-addEventListener('pageshow',schedule);
+addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopLiving();live?.destroy();dialogue?.destroy();dialogue=null;}});
+addEventListener('pageshow',()=>{schedule();resumeLiving();});
 sync();
