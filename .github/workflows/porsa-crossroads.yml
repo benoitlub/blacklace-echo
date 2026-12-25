@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
+      - run: npm install
       - run: npm run build
         env:
           VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
