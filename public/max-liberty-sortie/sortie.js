@@ -9,7 +9,8 @@ let night=phaseOverride==='night'||(phaseOverride!=='day'&&(new Date().getHours(
 let phase=night?'night':'day',id,scene,walk=null,revision=0,frame=0,last=0,stepIndex=0,head=[0,0],look=[0,0],cam,drag=null;
 const portrait=matchMedia('(orientation: portrait)');
 const directions={cote:'↖',plage:'↑',port:'↗','coast-exit':'↗','port-exit':'↗',return:'↶'};
-const framed=()=>portrait.matches&&(id==='junction'||id==='cote');
+const horizontalCrop=matchMedia('(max-aspect-ratio:16/9)');
+const framed=()=>!portrait.matches||id==='junction'||id==='cote';
 let gaze=0;
 function shiftGaze(value){gaze=clamp(value,-1,1);view.style.setProperty('--gaze',String(gaze));}
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
@@ -109,7 +110,7 @@ root.addEventListener('pointerdown',e=>{
 });
 root.addEventListener('pointermove',e=>{
  if(!drag||drag.id!==e.pointerId)return;
- if(drag.idle){shiftGaze(drag.gaze+(drag.x-e.clientX)/Math.max(1,root.clientWidth*.44));return;}
+ if(drag.idle){const delta=horizontalCrop.matches?(drag.x-e.clientX)/Math.max(1,root.clientWidth*.44):(drag.y-e.clientY)/Math.max(1,root.clientHeight*.44);shiftGaze(drag.gaze+delta);return;}
  if(!cam||!walk)return;
  look=[clamp(drag.startX-(e.clientX-drag.x)*cam.w/root.clientWidth,-1400,1400),clamp(drag.startY-(e.clientY-drag.y)*cam.h/root.clientHeight,-800,800)]
 });
@@ -118,10 +119,11 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEv
 });
 view.addEventListener('keydown',e=>{
  if(e.target!==view||!framed()||root.dataset.walk!=='idle'||reduced.matches)return;
- if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
- e.preventDefault();shiftGaze(e.key==='Home'?0:gaze+(e.key==='ArrowRight'?.2:-.2));
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
+ e.preventDefault();shiftGaze(e.key==='Home'?0:gaze+(['ArrowRight','ArrowDown'].includes(e.key)?.2:-.2));
 });
 portrait.addEventListener('change',()=>shiftGaze(0));
+horizontalCrop.addEventListener('change',()=>shiftGaze(0));
 reduced.addEventListener('change',()=>shiftGaze(0));
 let hidden=0;
 addEventListener('visibilitychange',()=>{if(document.hidden){hidden=performance.now();cancelAnimationFrame(frame);frame=0}else if(walk){walk.start+=performance.now()-hidden;last=0;frame=requestAnimationFrame(tick)}});
