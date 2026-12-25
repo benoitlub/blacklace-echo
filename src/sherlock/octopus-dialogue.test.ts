@@ -15,6 +15,9 @@ describe("Octopus dialogue mission adapter", () => {
         const request = JSON.parse(String(init?.body));
         expect(request.context.metadata.place).toBe("rotas");
         expect(request.context.metadata).not.toHaveProperty("hidden");
+        expect(request.context.metadata.civicTopics[0].id).toBe("civic.rotas.short-term-rentals");
+        expect(request.prompt).toContain("Aucun vote");
+        expect(request.prompt).toContain("Ne force pas le sujet");
         return new Response(JSON.stringify({
           status: "completed", operationId: request.operationId,
           output: { dialogue: {

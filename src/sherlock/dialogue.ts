@@ -1,4 +1,5 @@
 import type { EncounterMemory } from "./social-memory";
+import { civicTopicsForPlace, CIVIC_DIALOGUE_GUIDANCE } from "./civic-topics";
 
 /** A dialogue proposal is not a canonical event until separately approved and persisted. */
 export type DialogueTurn = { speaker: string; text: string };
@@ -10,6 +11,7 @@ export type DialogueProposal = {
 };
 
 export function dialogueContext(memory: EncounterMemory, prior: readonly EncounterMemory[]) {
+  const civicTopics = civicTopicsForPlace(memory.place);
   return {
     encounterId: memory.id,
     cycle: memory.cycle,
@@ -18,7 +20,8 @@ export function dialogueContext(memory: EncounterMemory, prior: readonly Encount
     priorEncounters: prior.filter(item =>
       item.cycle < memory.cycle && item.participants.some(actor => memory.participants.includes(actor))
     ).map(item => ({ cycle: item.cycle, place: item.place, participants: item.participants })),
-    instruction: "Generate a short in-character dialogue in French. Only the two participants may speak. Treat environmental anomalies as observations, never proof of hidden causes. Do not invent shared memories or assert that the dialogue has occurred.",
+    ...(civicTopics.length ? { civicTopics } : {}),
+    instruction: "Generate a short in-character dialogue in French. Only the two participants may speak. Treat environmental anomalies as observations, never proof of hidden causes. Do not invent shared memories or assert that the dialogue has occurred." + (civicTopics.length ? " " + CIVIC_DIALOGUE_GUIDANCE : ""),
   };
 }
 
