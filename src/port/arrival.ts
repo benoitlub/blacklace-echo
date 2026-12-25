@@ -79,7 +79,7 @@ function setPhase(next: string) {
   }
   if (next === 'explore') {
     sessionStorage.setItem('blacklace-port-arrived', 'yes');
-    document.querySelector<HTMLButtonElement>('.landmark[data-place="rotas"]')!.focus({ preventScroll: true });
+    document.querySelector<HTMLButtonElement>('.landmark[data-place="roundabout"]')!.focus({ preventScroll: true });
   }
 }
 function updateLine() {

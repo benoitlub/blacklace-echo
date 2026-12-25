@@ -195,7 +195,7 @@ export default function MaxLiberty({ onBack }: Props) {
     <button ref={faceButton} className="max-face-local" type="button" aria-pressed="false" title="Activer le suivi du visage">◎ Visage</button>
     <button className="max-full-icon" aria-label={full?"Quitter le plein écran":"Plein écran"} onClick={()=>{if(document.fullscreenElement){sessionStorage.setItem("blacklace-fullscreen","off");void document.exitFullscreen().catch(()=>{});}else{sessionStorage.setItem("blacklace-fullscreen","on");void document.documentElement.requestFullscreen?.().catch(()=>{});}}}>⛶</button>
     <a className="max-map-marker" href={`${import.meta.env.BASE_URL}rotas/`}>Rotas ↖</a>
-    <a className="max-port-marker" href={`${import.meta.env.BASE_URL}port/`}>↙ Port de Porsa Rotas</a>
+    <a className="max-port-marker" href={`${import.meta.env.BASE_URL}${new URLSearchParams(location.search).get("from")==="porsa-rotas"?"porsa-rotas/#plage":"port/"}`} >{new URLSearchParams(location.search).get("from")==="porsa-rotas"?"↙ Plage de Porsa":"↙ Port de Porsa Rotas"}</a>
     <a className="max-coast-marker" href={`${import.meta.env.BASE_URL}max-liberty-sortie/`}>Sortir du Max ↗</a>
     <button type="button" className="max-scene-switch max-beach-marker" hidden={tablet}
       onClick={() => { setRadioOpen(false); setRadioPower(false); setClip(null); setScene(value => value === "bar" ? "plage" : "bar"); setEncounterActor(undefined); setMissing(false); }}>

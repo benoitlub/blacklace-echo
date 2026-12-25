@@ -40,6 +40,11 @@ if(params.get('from')==='max-junction'){
  passageEnd['sortie:max-junction']=.24;
  exits['max-junction']='../max-liberty-sortie/?scene=port';
 }
+if(params.get('from')==='porsa-rotas'){
+ places.sortie.links.push(['porsa-rotas','Retour au rond-point',.49,.81]);
+ passageEnd['sortie:porsa-rotas']=.24;
+ exits['porsa-rotas']='../porsa-rotas/#rond';
+}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),stage=document.querySelector('#scene'),fallback=document.querySelector('#decor'),surface=document.querySelector('#vista'),air=document.querySelector('#air'),snapshot=document.querySelector('#transition'),water=document.querySelector('#water'),markers=document.querySelector('#markers'),status=document.querySelector('#status'),title=document.querySelector('#title');
 const cache=new Map(),paint=createPainter(surface,air);
 let id=readPlace(params),scene,cam,drag,walk=null,frame=0,last=0,steps=0,panX=0,panY=0,revision=0,hiddenAt=0;

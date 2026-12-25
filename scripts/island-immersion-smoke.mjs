@@ -34,7 +34,11 @@ try {
     assert.equal(await host.locator('#explore,.landmark[data-place="max"],.landmark[data-place="institute"],.landmark[data-place="sator"],.landmark[data-place="coast"]').count(),0);
     await host.locator('#walk-to-mj').click();
     await host.locator('#mj-exterior-explore').click();
-    await host.locator('[data-place="rotas"]').click();
+    await host.locator('[data-place="roundabout"]').click();
+    await host.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rond]').click();
+    await host.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rotas]').click();
     await host.locator('.rotas-visit').waitFor();
     await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
     await host.getByRole('link',{name:/Longer les maisons blanches/}).click();
@@ -90,7 +94,11 @@ try {
     await page.screenshot({ path: `artifacts/island-${name}.png` });
     await page.locator('#full').click();
     await page.waitForFunction(() => !document.fullscreenElement);
-    await host.locator('[data-place="rotas"]').click();
+    await host.locator('[data-place="roundabout"]').click();
+    await host.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rond]').click();
+    await host.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rotas]').click();
     await host.locator('.rotas-visit').waitFor();
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), false, 'voluntary exit is respected');
     await host.getByRole('button', { name: 'Salon de thé', exact: true }).click();
