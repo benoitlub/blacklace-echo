@@ -48,8 +48,10 @@ function showMarkers(){
  markers.replaceChildren();
  for(const [target,label,x,y] of paths[id].links){
   const b=document.createElement('button');b.type='button';b.dataset.target=target;b.style.setProperty('--marker-x',(x*100)+'%');b.style.setProperty('--marker-y',(y*100)+'%');
-  const arrow=document.createElement('span');arrow.className='direction';arrow.setAttribute('aria-hidden','true');arrow.textContent=directions[target]||'→';
-  const title=document.createElement('span');title.className='direction-label';title.textContent=label;b.append(arrow,title);
+  if(id==='junction'||id==='cote'){
+   const arrow=document.createElement('span');arrow.className='direction';arrow.setAttribute('aria-hidden','true');arrow.textContent=directions[target]||'→';
+   const title=document.createElement('span');title.className='direction-label';title.textContent=label;b.append(arrow,title);
+  }else b.textContent=label;
   b.addEventListener('click',()=>go(target));markers.append(b)
  }
 }
