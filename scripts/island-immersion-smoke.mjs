@@ -136,6 +136,16 @@ try {
       assert.ok(a.l>=0&&a.t>=0&&a.r<=width+1&&a.b<=height+1,'HUD fits: '+a.id);
       for(const b of hud)if(a.id!==b.id)assert.ok(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t,'HUD overlap: '+a.id+' / '+b.id);
     }
+    // The existing volcanic views now follow Benoît's agreed descending order.
+    await host.locator('#forward-marker[href="#furnace"]').waitFor();
+    assert.equal(await host.locator('#forward-marker').getAttribute('href'), '#furnace');
+    await host.locator('#forward-marker').click();
+    await host.locator('#world[data-scene="furnace"]').waitFor();
+    const furnace = host.locator(`#world > [data-layer="far"][src$="/furnace/${expectedPhase}/far.webp"]:not([hidden])`);
+    await furnace.waitFor();
+    await furnace.evaluate(img => img.decode());
+    assert.equal(await host.locator('#back-marker').getAttribute('href'), '#celestial-plateau');
+    assert.equal(await host.locator('#forward-marker').getAttribute('href'), '#mushroom-garden');
     await host.locator('#forward-marker').click();
     const garden = host.locator(`[data-layer="far"][src$="/mushroom-garden/${expectedPhase}/master.webp"]`);
     await garden.waitFor();

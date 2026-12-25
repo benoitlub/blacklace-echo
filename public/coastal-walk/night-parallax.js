@@ -20,7 +20,7 @@ export function attachNightParallax(world, stage) {
   Object.assign(slot.style,{position:'absolute',inset:'0',pointerEvents:'none'});
   world.insertBefore(slot,walk);
   const style=document.createElement('style');
-  style.textContent='#stage[data-walk=arrived] #world[data-night-parallax] #walk-surface.visible{opacity:0}';
+  style.textContent='#stage[data-walk=arrived][data-walk-leg=lantern-path] #world[data-night-parallax] #walk-surface.visible{opacity:0}';
   document.head.append(style);
   let generation=0,selection='',manifest=null;const cache=new Map();
   function scale() {
