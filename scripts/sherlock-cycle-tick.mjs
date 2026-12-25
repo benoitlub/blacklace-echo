@@ -9,7 +9,13 @@ function assert(condition,message){if(!condition)throw new Error(message)}
 function time(value){return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)?value.replace(' ','T')+'Z':value)}
 async function readJson(fetcher,url,init={},label='read'){
   const res=await fetcher(url,{...init,signal:AbortSignal.timeout(30000)});
-  assert(res.ok,`${label}: HTTP ${res.status}`);
+  if(!res.ok){
+    // Authenticated error bodies may contain private details; log only a stable category.
+    let body={};try{body=await res.json()}catch{}
+    const msg=String(body?.error??body?.message??'');
+    const category=/quota|daily limit|rate limit|exceed|exhaust|too many|429/i.test(msg)?'quota-or-rate-limit':/no such table|no such column|schema/i.test(msg)?'schema-mismatch':/locked|busy|overload|temporar/i.test(msg)?'database-busy-or-unavailable':/D1|database|SQL/i.test(msg)?'database-error':/session not found/i.test(msg)?'session-not-found':/unauthor/i.test(msg)?'authorization':'unclassified';
+    throw new Error(`${label}: HTTP ${res.status} (${category})`);
+  }
   return res.json();
 }
 function proof(session){
@@ -31,7 +37,7 @@ async function heldToday(fetcher,env,now){
   const day=new Date(now).toISOString().slice(0,10);
   return data.workflow_runs.some(r=>r.status==='completed'&&['failure','timed_out','cancelled'].includes(r.conclusion)&&String(r.created_at).slice(0,10)===day);
 }
-export async function tick({fetcher=fetch,env=process.env,now=Date.now(),report=console.log}={}){
+export async function tick({fetcher=fetch,env=process.env,now=Date.now(),report=console.log,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   assert(env.SHERLOCK_API_TOKEN,'Existing Sherlock token is not configured');
   if(await heldToday(fetcher,env,now)){report('HOLD: previous unsuccessful run today; no world request.');return {status:'held'}}
   const endpoint=`${BASE}/api/sherlock/sessions/${SESSION}`;
@@ -58,7 +64,12 @@ export async function tick({fetcher=fetch,env=process.env,now=Date.now(),report=
     throw new Error('Cycle response unsuccessful; state reread; next scheduled attempt held until tomorrow UTC.');
   }
   assert(after.cycle===before.cycle+1&&response?.state?.cycle===after.cycle&&response.source==='octopus'&&response.operationId===after.operationId,'Cycle response and persisted decision disagree');
-  const feed=await readJson(fetcher,BASE+'/api/sherlock/public-feed',{headers:{Origin:ORIGIN}},'public feed');
+  const readFeed=()=>readJson(fetcher,BASE+'/api/sherlock/public-feed',{headers:{Origin:ORIGIN}},'public feed');
+  let feed=await readFeed();
+  if(Number.isSafeInteger(feed.world?.cycle)&&feed.world.cycle<after.cycle){
+    report('WAIT: public cache may hold the preceding verified snapshot; one read-only recheck.');
+    await wait(65000);feed=await readFeed();
+  }
   assert(feed.world?.cycle>=after.cycle&&Array.isArray(feed.residents)&&feed.residents.length>0,'Public feed is not current');
   report(`PASS: persisted Octopus cycle ${before.cycle} -> ${after.cycle}; public feed ${feed.world.cycle}.`);
   return {status:'advanced',before:before.cycle,cycle:after.cycle};
