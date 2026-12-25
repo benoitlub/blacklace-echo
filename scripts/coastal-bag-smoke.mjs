@@ -109,8 +109,8 @@ try {
   // Forest is now a local walk, not a still photograph (#225). Wait
   // for the active state rather than observing the brief loading state.
   await child.locator('#stage[data-walk="walking"]').waitFor();
-  assert.ok(await child.locator('#walk-controls').isVisible());
-  assert.ok(await child.locator('#walk-surface.visible').isVisible());
+  assert.ok(await child.locator('#walk-controls').isVisible(),'local forest walk exposes pause and progress');
+  assert.ok(await child.locator('#walk-surface.visible').isVisible(),'local forest uses the animated painter');
   await child.locator('#stage[data-walk="arrived"]').waitFor();
   await tour.goto(base+'balade/');
   await tour.locator('#stage[data-scene="lantern-path"]').waitFor();
