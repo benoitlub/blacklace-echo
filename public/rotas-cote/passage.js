@@ -1,9 +1,10 @@
-import {mountBaySound} from './bay-audio.js';
+import {mountBaySound} from './bay-audio.js?v=maisons-walk-2';
 import {createPainter,clamp} from '../balade/paysage.js?v=raccord-lanternes-2';
 
 const rotas='../map?place=rotas&room=cote', coast='../coastal-walk/#coast';
 const duration=14;
-const returnTrip=new URLSearchParams(location.search).get('sens')==='retour';
+const params=new URLSearchParams(location.search),returnTrip=params.get('sens')==='retour';
+const origin=returnTrip?(params.get('segment')==='maisons'?'overlook.html?sens=retour':coast):rotas;
 const route=returnTrip
  ? {id:'rotas-retour',name:'Retour vers Rotas',keys:[[728,566],[775,530],[827,465],[868,421],[880,394]],z:2.45,index:5,stableGeometry:true,sea:.89,birds:.83,end:rotas}
  : {id:'rotas-maisons',name:'Les dernières maisons de Rotas',keys:[[766,572],[786,560],[837,512],[914,475],[968,416]],z:2.45,index:1,stableGeometry:true,waterMask:6,sea:.75,birds:.75,end:coast};
@@ -35,57 +36,147 @@ if(host) {
 }
 const baySound=mountBaySound(returnTrip?'bay-return':'bay-houses',host);
 
-let render, raf=0, last, stopped=false, endOfWalk=false, active=false, footfalls=0, xn=0,yn=0,faceX=0,faceY=0;
+// These are the two authored views, not synthetic extra stops. The projected
+// trajectory is reversible inside each view; only its far threshold can
+// select the separately photographed counterview.
+let render,cam,raf=0,last,stopped=false,endOfWalk=false,active=false,direction=1,intent=null,footfalls=0,panX=0,panY=0,faceX=0,faceY=0,drag=null,leaving=false;
 const position={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
-const detach=host?.blacklaceSharedFace?.subscribe((x,y)=>{faceX=x;faceY=y;if(stopped)draw(0);});
+const lookHint=document.querySelector('#look'),optionalBay=document.querySelector('#vue-baie');
+const detach=host?.blacklaceSharedFace?.subscribe((x,y)=>{faceX=x;faceY=y;if(stopped||endOfWalk)draw(performance.now());});
 function showPause(){
   pause.hidden=!active||reduced.matches||endOfWalk;
   pause.textContent=stopped?'▶':'Ⅱ';
   pause.setAttribute('aria-label',stopped?'Reprendre la marche':'Suspendre la marche');
+  pause.setAttribute('aria-pressed',String(stopped));
 }
-function draw(t){
+function controls(){
+  const walking=active&&!reduced.matches;
+  // In reduced motion or image fallback preserve both ordinary links.
+  if(!walking){turn.textContent='↶ Demi-tour';turn.href=returnTrip?'./':'?sens=retour';}
+  else if(direction<0){turn.textContent='→ Reprendre le chemin';turn.href=returnTrip?route.end:(end.getAttribute('href')||coast);}
+  else if(position.f>=.999){turn.textContent='↶ Demi-tour';turn.href=returnTrip?'./':'?sens=retour';}
+  else{turn.textContent='↶ Revenir sur ses pas';turn.href=origin;}
+  lookHint.hidden=!walking;
+  stage.dataset.walk=!walking?'static':stopped?'paused':endOfWalk?'arrived':direction<0?'reversing':'walking';
+  // Announce a selected exit while preserving all branch links and pause.
+  if(intent)stage.dataset.destination=intent.url;else delete stage.dataset.destination;
+  if(endOfWalk&&position.f>=.999)end.dataset.arrived='true';else delete end.dataset.arrived;
+  showPause();
+}
+function draw(t,dt=0){
   if(!render||reduced.matches)return;
-  position.panX=(host?.blacklaceSharedFace?.active?0:xn*34);
-  position.panY=(host?.blacklaceSharedFace?.active?0:yn*24);
-  position.yaw=host?.blacklaceSharedFace?.active?faceX*.065:0;
-  position.pitch=host?.blacklaceSharedFace?.active?faceY*.042:0;
-  render(route,position,t/1000,0);
-  baySound.setJourney(position.f,host?.blacklaceSharedFace?.active?faceX:xn);
+  const face=host?.blacklaceSharedFace?.active&&!drag;
+  position.panX=panX;position.panY=panY;
+  position.yaw=face?faceX*.065:0;position.pitch=face?faceY*.042:0;
+  cam=render(route,position,t/1000,dt);
+  const look=face?faceX:Math.max(-1,Math.min(1,panX/380));
+  baySound.setJourney(position.f,look);
+  stage.dataset.progress=position.f.toFixed(5);
+  stage.dataset.cameraX=cam.cx.toFixed(3);stage.dataset.cameraY=cam.cy.toFixed(3);stage.dataset.cameraZ=cam.z.toFixed(4);
+  stage.dataset.lookX=panX.toFixed(2);stage.dataset.lookY=panY.toFixed(2);
+}
+function navigate(url){
+  if(leaving)return;leaving=true;position.motion=0;
+  const destination=new URL(url,location.href).href;
+  if(!host?.blacklaceImmersion?.navigate(destination))location.href=destination;
 }
 function advance(t){
-  raf=0;
+  raf=0;if(!active||reduced.matches||document.hidden||stopped||endOfWalk||leaving)return;
   const dt=last===undefined?0:Math.min(.2,(t-last)/1000);last=t;
-  position.f=clamp(position.f+dt/duration);position.phase=position.f*duration*Math.PI*1.68;
+  const next=clamp(position.f+direction*dt/duration);
+  const moved=Math.abs(next-position.f);position.f=next;position.phase+=moved*duration*Math.PI*1.68;
   position.motion=clamp(Math.min(position.f,1-position.f)*14);
-  if(position.phase>footfalls*Math.PI+.49){footfalls++;baySound.footstep();}
-  draw(t);
-  if(position.f<1){raf=requestAnimationFrame(advance);return;}
-  endOfWalk=true;showPause();
-  // Stay at the junction; an explicit step leaves time to look or turn around.
-  end.dataset.arrived='true';
+  const crossed=Math.floor((position.phase+.49)/Math.PI);
+  if(crossed>footfalls&&moved){footfalls=crossed;
+    baySound.footstep();
+  }
+  const arrived=direction>0?position.f===1:position.f===0;
+  if(arrived)position.motion=0;
+  draw(t,dt);
+  if(!arrived){raf=requestAnimationFrame(advance);return;}
+  endOfWalk=true;controls();
+  if(intent){const target=intent;intent=null;navigate(target.url);}
 }
 function sync(){
   cancelAnimationFrame(raf);raf=0;last=undefined;
   const moving=active&&!reduced.matches;
-  stage.dataset.motion=moving?'marche':'halte';showPause();
+  stage.dataset.motion=moving?'marche':'halte';controls();
   if(!moving)return;
-  draw(0);
-  if(!document.hidden&&!stopped&&!endOfWalk)raf=requestAnimationFrame(advance);
+  if(stopped||endOfWalk)position.motion=0;
+  draw(performance.now());
+  if(!document.hidden&&!stopped&&!endOfWalk&&!leaving)raf=requestAnimationFrame(advance);
 }
-pause.onclick=()=>{stopped=!stopped;sync();};
-stage.addEventListener('pointermove',e=>{
-  if(e.target.closest?.('nav,button'))return;
-  if(e.pointerType!=='mouse' && e.buttons===0)return;
-  xn=2*e.clientX/stage.clientWidth-1;yn=2*e.clientY/stage.clientHeight-1;
-  if(stopped||endOfWalk)draw(0);
+function startToward(url,dir){
+  if(leaving)return;
+  if(dir>0&&position.f>=.999||dir<0&&position.f<=.001){navigate(url);return;}
+  direction=dir;intent={url};stopped=false;endOfWalk=false;sync();
+}
+function turnAround(){
+  if(direction<0){direction=1;intent=null;stopped=false;endOfWalk=false;sync();return;}
+  if(position.f>=.999){navigate(returnTrip?'./':'?sens=retour');return;}
+  // Midway the countershot doesn't exist. Retrace the actual camera path to
+  // its source instead of teleporting to the beginning of the opposite art.
+  startToward(origin,-1);
+}
+function action(control){
+  if(control===pause){stopped=!stopped;sync();return;}
+  if(control===turn)turnAround();
+  else startToward(control.getAttribute('href'),control===optionalBay?-1:1);
+}
+const controlOf=target=>target.closest?.('#pause,#demi-tour,#sortie,#vue-baie');
+let controlTouch=null,suppressedControl=null,suppressUntil=0;
+// Android occasionally drops the synthesized click just after a look drag.
+// A stationary touch activates its actual control once. Mouse and keyboard
+// still take the native click route, and drag/cancel cannot select a path.
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'){suppressedControl=null;return;}
+  const control=controlOf(e.target);
+  if(active&&!reduced.matches&&e.isPrimary&&control)controlTouch={id:e.pointerId,x:e.clientX,y:e.clientY,control};
+},true);
+document.addEventListener('pointermove',e=>{if(controlTouch?.id===e.pointerId&&Math.hypot(e.clientX-controlTouch.x,e.clientY-controlTouch.y)>9)controlTouch=null;},true);
+document.addEventListener('pointercancel',e=>{if(controlTouch?.id===e.pointerId)controlTouch=null;},true);
+document.addEventListener('pointerup',e=>{
+  if(controlTouch?.id!==e.pointerId)return;
+  const touch=controlTouch;controlTouch=null;
+  if(!active||reduced.matches||controlOf(e.target)!==touch.control||Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>9)return;
+  e.preventDefault();suppressedControl=touch.control;suppressUntil=performance.now()+800;action(touch.control);
+},true);
+// The island shell also intercepts anchor navigation at document capture.
+// Register during module load, before the shell load handler, to defer only
+// explicit paths until the physical threshold has been reached.
+document.addEventListener('click',e=>{
+  const control=controlOf(e.target);
+  if(!control||e.defaultPrevented)return;
+  if(e.detail!==0&&control===suppressedControl&&performance.now()<suppressUntil){e.preventDefault();return;}
+  if(!active||reduced.matches||leaving||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey)return;
+  e.preventDefault();action(control);
+},true);
+stage.addEventListener('pointerdown',e=>{
+  if(!active||reduced.matches||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest?.('nav,button'))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,oldX:panX,oldY:panY};stage.setPointerCapture(e.pointerId);
 });
-reduced.addEventListener('change',sync);
+stage.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||!cam)return;
+  // Identical independent look mapping to the existing petit-port walk;
+  // looking left/right never changes the progression or selects a link.
+  panX=clamp(drag.oldX-(e.clientX-drag.x)*cam.w/stage.clientWidth,-1400,1400);
+  panY=clamp(drag.oldY-(e.clientY-drag.y)*cam.h/stage.clientHeight,-800,800);
+  if(stopped||endOfWalk)draw(performance.now());
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{if(drag?.id!==e.pointerId)return;drag=null;if(type!=='lostpointercapture'&&stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);});
+stage.addEventListener('keydown',e=>{
+  if(!active||reduced.matches||e.target.closest?.('nav,button'))return;
+  const delta=50;if(e.key==='ArrowLeft')panX-=delta;else if(e.key==='ArrowRight')panX+=delta;else if(e.key==='ArrowUp')panY+=delta;else if(e.key==='ArrowDown')panY-=delta;else if(e.key==='Home')panX=panY=0;else return;
+  e.preventDefault();panX=clamp(panX,-1400,1400);panY=clamp(panY,-800,800);if(stopped||endOfWalk)draw(performance.now());
+});
+reduced.addEventListener('change',()=>{if(reduced.matches&&intent){const target=intent;intent=null;sync();navigate(target.url);}else sync();});
 document.addEventListener('visibilitychange',sync);
+window.addEventListener('resize',()=>{if(active&&(stopped||endOfWalk))draw(performance.now());});
 window.addEventListener('pagehide',e=>{
   cancelAnimationFrame(raf);raf=0;last=undefined;
   if(!e.persisted)detach?.();
 });
-window.addEventListener('pageshow',sync);
+window.addEventListener('pageshow',e=>{if(e.persisted)leaving=false;sync();});
 image.decode().then(()=>{
   route.image=image;
   try {
@@ -96,4 +187,3 @@ image.decode().then(()=>{
     active=false;sync();
   }
 }).catch(()=>{});
-

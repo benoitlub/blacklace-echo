@@ -8,7 +8,11 @@ test('overlook is an optional bidirectional route confined to Rotas coast',async
  const js=await readFile(new URL('overlook.js',dir),'utf8');
  const css=await readFile(new URL('overlook.css',dir),'utf8');
  assert.match(p,/const duration=14/);
- assert.doesNotMatch(p,/location\.(replace|assign)|location\.href\s*=/);
+ assert.doesNotMatch(p,/location\.(replace|assign)/);
+ // Only the explicit navigational intent may leave a walking section.
+ assert.match(p,/if\(intent\)\{const target=intent;intent=null;navigate\(target.url\);\}/);
+ assert.equal((p.match(/location\.href\s*=/g)||[]).length,1);
+ assert.match(p,/const arrived=direction>0\?position.f===1:position.f===0/);
  assert.match(p,/optionalBay\.hidden=false/);
  const entry=await readFile(new URL('index.html',dir),'utf8');
  assert.match(entry,/id="vue-baie" href="overlook\.html\?sens=retour" hidden/);

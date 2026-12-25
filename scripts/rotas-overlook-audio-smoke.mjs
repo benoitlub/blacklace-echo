@@ -32,13 +32,16 @@ try {
   assert.ok(end.footstepCount>=8);assert.ok(end.voices.gulls.gain>start.voices.gulls.gain);
   // A real finger look changes the stereo position without leaving a scene.
   const cdp=await c.newCDPSession(p),oldUrl=p.url();
-  const x=width*.82,y=height*.40;
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width*.40,y}]});
+  // Drag the photographed world left to look right (the shared free-look mapping).
+  const x=width*.23,y=height*.40;
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width*.82,y}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.ok(+(await f.locator('#promenade').getAttribute('data-look-x'))>0,'rightward gaze, not a navigation');
   await wait(p,()=>blacklaceSharedAudio.nature.soundscapeSnapshot().voices.ocean.pan<.15,'look changes pan');
   assert.equal(p.url(),oldUrl);await cdp.detach();
   await f.locator('#sortie[href="overlook.html"]').click();
+  await f.locator('#overlook').waitFor({timeout:30000});
   await wait(p,()=>{const s=blacklaceSharedAudio.nature.soundscapeSnapshot();return s.scene==='bay-overlook'&&s.voices.ocean.cutoff<550&&s.voices.ocean.gain<.19&&s.voices.gulls.gain>.07&&s.voices.birds.gain<.003},'overlook');
   const s=await snapshot();console.log(width,height,'overlook',s);
   assert.equal(s.state,'running');assert.ok(s.voices.wind.gain>.043);
@@ -56,7 +59,7 @@ try {
   console.log(width,height,'return end',await snapshot());
   assert.equal(requests.steps,4,'four existing paved samples loaded exactly once across both houses directions');
   // Real route out of bay: revisit the overlook in reverse and follow sentier.
-  await f.locator('#vue-baie').click();await wait(p,()=>blacklaceSharedAudio.nature.soundscapeSnapshot().scene==='bay-overlook','reverse overlook');
+  await f.locator('#vue-baie').click();await f.locator('#overlook').waitFor({timeout:30000});await wait(p,()=>blacklaceSharedAudio.nature.soundscapeSnapshot().scene==='bay-overlook','reverse overlook');
   await f.locator('#back-link').click();
   await wait(p,()=>{const s=blacklaceSharedAudio.nature.soundscapeSnapshot();return s.scene==='coast'&&s.voices.ocean.cutoff>20000&&s.voices.ocean.gain>.28&&s.voices.wind.gain<.003&&s.voices.gulls.gain<.003&&s.voices.water.gain<.003&&s.voices.courtyard.gain<.003&&(s.night?s.voices.birds.gain<.003:s.voices.birds.gain>.07)},'ordinary coast restored');
   console.log(width,height,'ordinary coast',await snapshot());
