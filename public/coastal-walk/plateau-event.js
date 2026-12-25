@@ -1,5 +1,12 @@
-// Isolated, silent overlay. No route changes and no changes to the island's clock.
-export function mountPlateauEvent(world, activeEvent, now = Date.now) {
+// Reusable, silent décor layer. Mount once per world, passing the event clock
+// predicate (now => {id,startMs,endMs} | null) from its calendar. Optional
+// scene IDs must correspond to real master-picture routes; finale can select
+// the alternate composition for any event. The default remains Plateau only.
+export function mountPlateauEvent(world, activeEvent, now = Date.now, {
+  scenes = ['celestial-plateau'],
+  finale = event => event.endMs - event.startMs > 90000,
+} = {}) {
+  const destinations = new Set(scenes);
   const stage = world.closest('#stage');
   if (!stage || typeof activeEvent !== 'function') return () => {};
   const master = world.querySelector(':scope > img[data-layer="far"]');
@@ -63,7 +70,8 @@ export function mountPlateauEvent(world, activeEvent, now = Date.now) {
   function sync() {
     clearTimeout(timer);
     if (stopped) return;
-    if (world.dataset.scene !== 'celestial-plateau' || document.hidden || !master || master.hidden || !master.getAttribute('src')?.includes('/celestial-plateau/')) {
+    const scene = world.dataset.scene;
+    if (!destinations.has(scene) || document.hidden || !master || master.hidden || !master.getAttribute('src')?.includes('/'+scene+'/')) {
       sky.hidden = true;
       previousId = null;
       return;
@@ -77,7 +85,7 @@ export function mountPlateauEvent(world, activeEvent, now = Date.now) {
     }
     const still = motion.matches || document.querySelector('#calm')?.getAttribute('aria-pressed') === 'true';
     sky.dataset.still = String(still);
-    sky.dataset.finale = String(event.endMs-event.startMs > 90000);
+    sky.dataset.finale = String(Boolean(finale(event)));
     if (previousId !== event.id) {
       sky.style.setProperty('--plateau-elapsed', -(t - event.startMs) / 1000 + 's');
       previousId = event.id;
