@@ -55,3 +55,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b201f}
 }
 @media(prefers-reduced-motion:reduce){#markers .direction,#markers .direction-label{animation:none}
  #stage[data-walk=idle] #look-hint{display:none}}
+
+/* The native master is 16:9. On wide devices crop the top/bottom only,
+   preserve its aspect and make that bounded crop adjustable. */
+@media(orientation:landscape){
+ #view{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+ #decor{object-fit:cover;object-position:50% calc(50% + var(--gaze,0) * 50%)}
+ #fill{display:none}
+ #markers button{left:clamp(max(8%,env(safe-area-inset-left)),var(--marker-x,50%),calc(100% - max(8%,env(safe-area-inset-right))));top:clamp(12%,var(--marker-y,80%),83%)}
+ #markers button[data-target=return]{top:auto;bottom:max(36px,calc(env(safe-area-inset-bottom) + 16px));translate:0 50%}
+ #stage[data-scene=junction] #markers button:not([data-target=return]){top:66%}
+ #stage[data-scene=cote] #markers button[data-target=coast-exit]{top:56%}
+ #wave-clip,#cloud-clip{width:max(100vw,177.7778dvh);height:max(100dvh,56.25vw);left:50%;top:calc((100% - max(100dvh,56.25vw)) * (.5 + var(--gaze,0) * .5));transform:translateX(-50%);right:auto;bottom:auto}
+ #wave,#cloud{object-fit:cover}
+ #stage[data-walk=idle] #look-hint{position:absolute;display:block;z-index:3;top:max(env(safe-area-inset-top),12px);left:0;right:0;margin:0;text-align:center;color:#fff1cf;font:600 13px system-ui;text-shadow:0 1px 3px #000,0 0 10px #000}
+ @media(prefers-reduced-motion:reduce){#stage[data-walk=idle] #look-hint{display:none}}
+}
