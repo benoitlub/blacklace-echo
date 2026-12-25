@@ -1,0 +1,26 @@
+name: Blacklace celebrations
+on:
+  pull_request:
+    paths:
+      - 'public/blacklace-events.mjs'
+      - 'public/blacklace-fireworks.mjs'
+      - 'public/max-liberty-sortie/**'
+      - 'scripts/blacklace-celebration*'
+      - '.github/workflows/blacklace-celebrations.yml'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/blacklace-celebrations.test.mjs
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: |
+          mkdir -p /tmp/blacklace-public
+          ln -s "$PWD/dist" /tmp/blacklace-public/blacklace-echo
+          python3 -m http.server 8080 --directory /tmp/blacklace-public & 
+          node scripts/blacklace-celebrations-smoke.mjs

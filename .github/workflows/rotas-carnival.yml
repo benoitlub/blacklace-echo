@@ -23,14 +23,7 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm run build
-      - name: Use central manifest (temporary exact fixture only until central PR lands)
-        run: |
-          if [ ! -f dist/blacklace-events.mjs ]; then
-            cp scripts/fixtures/carnival-manifest-temporary.mjs dist/blacklace-events.mjs
-            echo "Testing with exact central PR fixture; requires retest once #239 merges."
-          else
-            echo "Testing deployed build's central manifest."
-          fi
+      - run: test -f dist/blacklace-events.mjs
       - run: npx playwright install --with-deps chromium
       - run: |
           npm run preview -- --host 127.0.0.1 --port 8080 &
