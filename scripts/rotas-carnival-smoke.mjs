@@ -59,6 +59,14 @@ try {
     assert.equal(errors.length,0,errors.join("\n"));
     await context.close();
   }
+  const interiorContext=await browser.newContext({serviceWorkers:"block"});
+  const interior = await interiorContext.newPage();
+  await interior.clock.setFixedTime(new Date(start+30000));
+  await interior.goto(base+"map?place=rotas&room=librairie",{waitUntil:"domcontentloaded"});
+  await interior.locator('.rotas-visit[data-scene="bookshop"]').waitFor();
+  await interior.waitForTimeout(1000);
+  assert.equal(await interior.locator("[data-rotas-carnival]").count(),0,"unconfigured interior stays untouched");
+  await interiorContext.close();
   const context = await browser.newContext({serviceWorkers:"block"});
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(start+30000));

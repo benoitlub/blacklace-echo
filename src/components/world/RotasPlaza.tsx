@@ -416,7 +416,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           }} />
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
-          {!imageLoading && !imageError && (sceneId === "square" || sceneId === "shop") && <RotasCarnival scene={sceneId} night={night}/>}
+          {!imageLoading && !imageError && <RotasCarnival scene={sceneId} night={night}/>}
           {christmas && sceneId === "square" && !imageLoading && !imageError && <>
             <RotasFestiveLights night={night}/>
             <RotasChristmasTree onParcels={()=>{setGiftIndex(null);setSelected({id:"christmas-parcels",label:"Les cadeaux du sapin",x:64,y:75,description:"Trois paquets ont été déposés cette nuit. Ils portent tous un petit mot, mais aucun destinataire."});requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>(".rv-note-close")?.focus());}}/>

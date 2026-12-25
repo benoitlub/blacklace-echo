@@ -2,19 +2,19 @@ import { useEffect, useState } from "react";
 import type { RotasSceneId } from "@/data/rotasLighting";
 import "./rotas-carnival.css";
 
-type CarnivalEvent = { id: string; startMs: number; endMs: number; timeLabel: string; label: string };
-type CarnivalClock = (now?: number) => CarnivalEvent | null;
+type ScenicEvent = { id: string; startMs: number; endMs: number; timeLabel: string; label: string };
+type ScenicClock = (now?: number) => ScenicEvent | null;
 
-function useCarnivalEvent() {
-  const [event, setEvent] = useState<CarnivalEvent | null>(null);
+function useCalendarDecorEvent(selector: string) {
+  const [event, setEvent] = useState<ScenicEvent | null>(null);
   useEffect(() => {
     let disposed = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     const url = new URL("blacklace-events.mjs", new URL(import.meta.env.BASE_URL, location.origin));
     // The local calendar is the only authority; missing/invalid data means no parade.
     void import(/* @vite-ignore */ url.href).then((manifest) => {
-      if (disposed || typeof manifest.activeCarnivalEvent !== "function") return;
-      const active: CarnivalClock = manifest.activeCarnivalEvent;
+      if (disposed || typeof manifest[selector] !== "function") return;
+      const active: ScenicClock = manifest[selector];
       const sync = () => {
         if (disposed) return;
         try {
@@ -31,11 +31,12 @@ function useCarnivalEvent() {
     }).catch(() => { if (!disposed) setEvent(null); });
     let removeSync: (() => void) | undefined;
     return () => { disposed = true; if (timer !== undefined) clearInterval(timer); removeSync?.(); };
-  }, []);
+  }, [selector]);
   return event;
 }
 
-function Lantern({tone}: {tone: "warm" | "cool" | "violet"}) {
+type LanternTone = "warm" | "cool" | "violet";
+function Lantern({tone}: {tone: LanternTone}) {
   const [outer, paper, rim] = tone === "warm" ? ["#b84c21", "#ffe4a0", "#f7b347"] : tone === "cool" ? ["#196b83", "#b7ffdf", "#66d9c9"] : ["#644982", "#ffd6ef", "#df8de3"];
   return <g>
     <path d="M0 -31V-23M0 22V32" stroke="#ad995f" strokeWidth="2"/>
@@ -90,29 +91,62 @@ function LanternFloat() {
   </g>;
 }
 
-const paths = {
-  square: { height: 750, floats: [[382, 563, .64], [505, 599, .78], [627, 552, .55]], lights: [[386, 456],[454, 399],[549, 433],[624, 415]], motes: [[411,520],[470,510],[552,510],[596,490],[515,448],[356,486]] },
-  shop: { height: 1778, floats: [[321, 1095, 1.15], [514, 1170, 1.45], [695, 1061, .95]], lights: [[250,797],[407,760],[588,795],[743,751]], motes:[[290,980],[462,940],[638,990],[730,915],[523,865],[353,890]] },
-} as const;
+type FloatArt = "lantern" | "mask" | "moth";
+type SceneLayout = {
+  height: number;
+  floats: readonly (readonly [x: number, y: number, scale: number, art: FloatArt])[];
+  lights: readonly (readonly [x: number, y: number, tone: LanternTone])[];
+  motes: readonly (readonly [x: number, y: number])[];
+  lampScale: number;
+  moteScale: number;
+};
+type CarnivalOptions = {
+  calendarSelector: string;
+  layouts: Partial<Record<RotasSceneId, SceneLayout>>;
+};
 
-export default function RotasCarnival({scene, night}: {scene: RotasSceneId; night: boolean}) {
-  const event = useCarnivalEvent();
-  if (!event || (scene !== "square" && scene !== "shop")) return null;
-  const layout = paths[scene];
+/**
+ * Reuse the parade without another timed renderer:
+ * - calendarSelector names a function exported by the shared public calendar.
+ *   Only that calendar controls visibility, event ID, date and duration.
+ * - layouts is the scene mask, with authored SVG master coordinates (width=1000,
+ *   height follows image ratio), float artwork/scale, lamp tone, and moth anchors.
+ * - select original art using "lantern", "mask", "moth"; expand FloatArt and
+ *   FLOAT_ARTWORK for additional hand-drawn props. No runtime overlays or routes.
+ * All overlays retain the existing view's camera and reduced-motion behavior.
+ */
+const ROTAS_CARNIVAL_OPTIONS: CarnivalOptions = {
+  calendarSelector: "activeCarnivalEvent",
+  layouts: {
+    square: { height: 750, floats: [[382, 563, .64, "lantern"], [505, 599, .78, "mask"], [627, 552, .55, "moth"]], lights: [[386, 456,"warm"],[454, 399,"cool"],[549, 433,"violet"],[624, 415,"warm"]], motes: [[411,520],[470,510],[552,510],[596,490],[515,448],[356,486]], lampScale:.43, moteScale:.75 },
+    shop: { height: 1778, floats: [[321, 1095, 1.15,"lantern"], [514, 1170, 1.45,"mask"], [695, 1061, .95,"moth"]], lights: [[250,797,"warm"],[407,760,"cool"],[588,795,"violet"],[743,751,"warm"]], motes:[[290,980],[462,940],[638,990],[730,915],[523,865],[353,890]], lampScale:.65, moteScale:1.25 },
+  },
+};
+const FLOAT_ARTWORK = { lantern: LanternFloat, mask: MaskFloat, moth: MothFloat } as const;
+
+export default function RotasCarnival({scene, night, options=ROTAS_CARNIVAL_OPTIONS}: {scene: RotasSceneId; night: boolean; options?: CarnivalOptions}) {
+  const layout = options.layouts[scene];
+  if (!layout) return null;
+  return <TimedParade key={options.calendarSelector} layout={layout} night={night} selector={options.calendarSelector}/>;
+}
+
+function TimedParade({layout, night, selector}: {layout: SceneLayout; night: boolean; selector: string}) {
+  const event = useCalendarDecorEvent(selector);
+  if (!event) return null;
   return <svg className="rv-carnival" aria-hidden="true" focusable="false" data-rotas-carnival={event.id} data-night={night}
       viewBox={`0 0 1000 ${layout.height}`} preserveAspectRatio="none">
     <g className="rv-carnival-lamps">
-      {layout.lights.map(([x,y],i) => <g key={i} transform={`translate(${x} ${y}) scale(${scene === "square" ? .43 : .65})`}>
-        <circle cy="-1" r="36" fill="#ffc978" opacity=".11"/><Lantern tone={i%3===0?"warm":i%3===1?"cool":"violet"}/>
+      {layout.lights.map(([x,y,tone],i) => <g key={i} transform={`translate(${x} ${y}) scale(${layout.lampScale})`}>
+        <circle cy="-1" r="36" fill="#ffc978" opacity=".11"/><Lantern tone={tone}/>
       </g>)}
     </g>
-    {layout.floats.map(([x,y,scale],i) => <g key={i} transform={`translate(${x} ${y}) scale(${scale})`}>
+    {layout.floats.map(([x,y,scale,art],i) => {const Artwork=FLOAT_ARTWORK[art];return <g key={i} transform={`translate(${x} ${y}) scale(${scale})`}>
       <g className="rv-carnival-float" style={{animationDelay:`-${i*5}s`}}>
-        {i===0?<LanternFloat/>:i===1?<MaskFloat/>:<MothFloat/>}
+        <Artwork/>
       </g>
-    </g>)}
+    </g>})}
     <g className="rv-carnival-motes">
-      {layout.motes.map(([x,y],i)=><g key={i} transform={`translate(${x} ${y}) scale(${scene==="shop"?1.25:.75})`}>
+      {layout.motes.map(([x,y],i)=><g key={i} transform={`translate(${x} ${y}) scale(${layout.moteScale})`}>
         <g className="rv-carnival-mote" style={{animationDelay:`-${i*1.6}s`}}>
           <circle r="13" fill={i%2?"#fbd88c":"#a6f1d8"} opacity=".13"/>
           <path d="M-2 0Q-16 -14 -10 1L0 5L10 1Q16 -14 2 0Z" fill={i%2?"#f5d894":"#92e8db"} opacity=".8"/>
