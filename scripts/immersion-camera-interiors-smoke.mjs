@@ -198,16 +198,18 @@ try {
       assert.equal(await page.evaluate(() => window.blacklaceSharedFace.active), false);
     }
     const volcanicImage = async (scene, file) => {
-      const image = frame.locator(`#world[data-scene="${scene}"] img[data-layer="far"]`);
+      const image = frame.locator(`#world[data-scene="${scene}"] > img[data-layer="far"]`);
       await image.waitFor({state:'visible'});
       assert.ok(await image.evaluate(img => img.complete && img.naturalWidth > 0), `${scene} artwork loaded`);
       if (file) assert.ok((await image.getAttribute('src')).endsWith(file));
     };
-    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#furnace'));
-    await volcanicImage('furnace');
-    await frame.locator('#forward-marker').click();
+    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#volcanic-descent'));
     await volcanicImage('volcanic-descent', '/volcanic-descent/day/master.webp');
-    await frame.locator('#forward-marker').click();
+    await frame.locator('#forward-marker[href="#celestial-plateau"]').click();
+    await volcanicImage('celestial-plateau', '/celestial-plateau/day/master.webp');
+    await frame.locator('#forward-marker[href="#furnace"]').click();
+    await volcanicImage('furnace', '/furnace/day/far.webp');
+    await frame.locator('#back-marker[href="#celestial-plateau"]').click();
     await volcanicImage('celestial-plateau', '/celestial-plateau/day/master.webp');
     await frame.locator('#branch-marker').click();
     await frame.locator('#world[data-scene=observatory]').waitFor();
@@ -222,7 +224,7 @@ try {
     for (const [scene, file] of [
       ['celestial-plateau', '/celestial-plateau/day/master.webp'],
       ['volcanic-descent', '/volcanic-descent/day/master.webp'],
-      ['furnace'],
+      ['mangrove', '/mangrove/day/far.webp'],
     ]) {
       await frame.locator('#back-marker').click();
       await volcanicImage(scene, file);
