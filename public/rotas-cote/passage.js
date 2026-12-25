@@ -1,3 +1,4 @@
+import {mountBaySound} from './bay-audio.js';
 import {createPainter,clamp} from '../balade/paysage.js?v=raccord-lanternes-2';
 import {startSound,step} from '../balade/son.js?v=marche-continue-1';
 
@@ -32,9 +33,8 @@ let host;
 try{ if(parent!==window && parent.blacklaceImmersion)host=parent; }catch{}
 if(host) {
   document.documentElement.dataset.islandEmbedded='true';
-  host.blacklaceSharedAudio?.nature.setScene('coast');
-  host.blacklaceSharedAudio?.music.setScene('coast');
 }
+const baySound=mountBaySound(returnTrip?'bay-return':'bay-houses',host);
 
 let render, raf=0, last, stopped=false, endOfWalk=false, active=false, footfalls=0, xn=0,yn=0,faceX=0,faceY=0;
 const position={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
@@ -51,6 +51,7 @@ function draw(t){
   position.yaw=host?.blacklaceSharedFace?.active?faceX*.065:0;
   position.pitch=host?.blacklaceSharedFace?.active?faceY*.042:0;
   render(route,position,t/1000,0);
+  baySound.setPerspective(host?.blacklaceSharedFace?.active?faceX:xn);
 }
 function advance(t){
   raf=0;

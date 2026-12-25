@@ -5,6 +5,8 @@ on:
       - 'public/rotas-cote/**'
       - 'public/cafe-birdy/**'
       - 'public/bay-weather.js'
+      - 'public/island-nature.js'
+      - 'public/island-session.js'
       - 'scripts/birdy-bay-smoke.mjs'
       - 'scripts/rotas-overlook*.mjs'
       - '.github/workflows/rotas-overlook.yml'
@@ -36,3 +38,4 @@ jobs:
           done
           node scripts/rotas-overlook-smoke.mjs
           node scripts/birdy-bay-smoke.mjs
+          node scripts/rotas-overlook-audio-smoke.mjs
