@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useEventAnnouncement, posterUrl, EventPosterDialog } from "./EventPoster";
 
 export default function RotasShopSignal() {
   const [playing, setPlaying] = useState(false);
+  const announcement=useEventAnnouncement();
+  const [posterOpen,setPosterOpen]=useState(false);
+  const video=useRef<HTMLVideoElement>(null);
+  useEffect(()=>{if(!announcement)setPosterOpen(false);},[announcement]);
   return <div className="rv-shop-signal" data-playing={playing}>
     <svg className="rv-shop-circuit" viewBox="0 0 1000 1778" preserveAspectRatio="none" aria-hidden="true">
       <g className="rv-shop-traces">
@@ -14,12 +19,15 @@ export default function RotasShopSignal() {
       </g>
     </svg>
     <div className="rv-shop-broadcast" role="region" aria-label="Écran de la boutique">
-      <video playsInline controls preload="metadata" aria-label="Vidéo de Natasha"
+      <video ref={video} hidden={Boolean(announcement&&posterOpen)} playsInline controls preload="metadata" aria-label="Vidéo de Natasha"
         onPlaying={() => setPlaying(true)} onWaiting={() => setPlaying(false)}
         onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
         onError={() => setPlaying(false)}
         src={`${import.meta.env.BASE_URL}assets/videos/natasha-live.mp4`} />
+      {announcement&&posterOpen&&<img className="bl-event-shop-screen-art" src={posterUrl(announcement)} alt="" />}
       <p><i aria-hidden="true" />Natasha · Enregistrement</p>
+      {announcement&&<button className="bl-event-shop-toggle" type="button" aria-label={"Voir l’affiche : "+announcement.title} title={announcement.title} onClick={()=>{video.current?.pause();setPosterOpen(true);}}>✦ {announcement.title}</button>}
+      {announcement&&posterOpen&&<EventPosterDialog announcement={announcement} onClose={()=>setPosterOpen(false)}/> }
     </div>
   </div>;
 }

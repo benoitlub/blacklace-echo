@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 
 const base = process.env.SMOKE_BASE || process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 mkdirSync('artifacts', { recursive: true });
-const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
-const browser = await chromium.launch(launch);
-try {
-  for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
+const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
+// Each viewport gets its own Chromium process, including its own software-GPU context.
+// This avoids accumulating large composited surfaces across mobile and desktop runs.
+for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
+  const browser = await chromium.launch(launch);
+  try {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
     // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
     // Expiration boundaries remain covered by cocktail-perception.test.ts.
@@ -138,5 +140,5 @@ try {
     assert.deepEqual(svgErrors,[]);
     console.log(`PASS ${width}×${height}: bar, plage, Rotas, arrêt et confort visuel`);
     await page.close();
-  }
-} finally { await browser.close(); }
+  } finally { await browser.close(); }
+}

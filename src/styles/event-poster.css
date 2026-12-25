@@ -1,0 +1,15 @@
+/* A temporary, silent programme, physically tied to the existing screens. */
+.bl-event-max-screen-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#070e25}
+.bl-event-max-toggle,.bl-event-shop-toggle{appearance:none;box-sizing:border-box;min-height:44px;min-width:44px;padding:8px 12px;border:1px solid #e8b969ad;border-radius:8px;color:#fff0d4;background:#091628ed;font:600 13px/1.1 Georgia,serif;text-shadow:0 1px 5px #000;white-space:nowrap;max-width:136px;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+.bl-event-max-toggle{position:absolute;z-index:11;transform:translateX(-50%)}
+.bl-event-shop-toggle{position:absolute;top:calc(100% + 28px);left:50%;transform:translateX(-50%);z-index:7}
+.rv-shop-broadcast video[hidden]{display:none}
+.bl-event-shop-screen-art{width:100%;aspect-ratio:16/9;object-fit:contain;display:block;background:#070e25}
+.bl-event-poster-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(680px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 24px);overflow:auto;padding:12px;background:#071528;color:#ffe9b7;border:1px solid #ebc078;border-radius:12px;box-shadow:0 0 36px #16082e;pointer-events:auto}
+.bl-event-poster-dialog::backdrop{background:#010a18c9}
+.bl-event-poster-art{display:block;width:100%;height:auto;max-height:calc(100dvh - 156px);min-height:46px;object-fit:contain}
+.bl-event-poster-close{position:absolute;top:8px;right:8px;z-index:1;width:44px;min-height:44px;border:1px solid #edc17a;background:#13213c;color:#fff0db;border-radius:50%;font:26px/1 system-ui;cursor:pointer}
+.bl-event-poster-info{clear:both;display:grid;gap:3px;text-align:center;padding:8px 0 3px;color:#f8dfaf;font:13px/1.35 system-ui}
+.bl-event-poster-info strong{font:700 19px/1.2 Georgia,serif}
+@media (orientation:landscape) and (max-height:520px){.bl-event-poster-dialog{width:min(600px,calc(100vw - 30px));padding:6px}.bl-event-poster-art{max-height:calc(100dvh - 132px)}.bl-event-poster-info{padding:3px}}
+@media (prefers-reduced-motion:reduce){.bl-event-poster-dialog,.bl-event-max-toggle,.bl-event-shop-toggle{transition:none;animation:none}}
