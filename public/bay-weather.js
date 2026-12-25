@@ -14,7 +14,9 @@ export const bayProfiles=Object.freeze({
     night:true
   },
   overlook:{
-    sky:[p(.351,.026,.985,.023,.988,.342,.902,.329,.84,.285,.811,.29,.735,.265,.671,.198,.59,.185,.506,.207,.445,.227,.39,.218,.348,.185)],
+    // Trace above the actual promontory and right of the palm. The
+    // margin is wider than the vertical feather; no mountain pixels enter.
+    sky:[p(.442,0,.998,0,.998,.337,.937,.334,.916,.301,.882,.307,.845,.319,.815,.286,.786,.247,.749,.207,.696,.202,.656,.175,.609,.17,.56,.177,.515,.196,.474,.19,.442,.17)],
     externalWater:true
   }
 });
@@ -22,26 +24,46 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 export function inverseDepth(x,y){return {far:[-x*6,-y*3],mid:[-x*15,-y*9],near:[-x*26,-y*15]};}
 const load=url=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;});
 const canvasFor=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-function polygonMask(w,h,polygons){
+function polygonMask(w,h,polygons,blur=1.7){
   const mask=canvasFor(w,h),g=mask.getContext('2d');
   // Feather a few source pixels entirely inside the safe openings.
-  g.filter='blur(1.7px)';g.fillStyle='white';
+  g.filter=`blur(${blur}px)`;g.fillStyle='white';
   for(const points of polygons??[]){
     g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x*w,y*h):g.moveTo(x*w,y*h));g.closePath();g.fill();
   }
   g.filter='none';return mask;
 }
-function imageMask(w,h,img){
+function imageMask(w,h,img,margin=0){
   const mask=canvasFor(w,h),g=mask.getContext('2d',{willReadFrequently:true});
   g.drawImage(img,0,0,w,h);const data=g.getImageData(0,0,w,h);
   for(let i=0;i<data.data.length;i+=4){
     const l=Math.round((data.data[i]*.213+data.data[i+1]*.715+data.data[i+2]*.072)*data.data[i+3]/255);
     data.data[i]=data.data[i+1]=data.data[i+2]=255;data.data[i+3]=l;
   }
+  if(margin){
+    // Two separable minimum passes with a short taper: no sample from land
+    // enters the water mask even at the strongest displacement. Once on load.
+    const src=new Uint8Array(w*h),horizontal=new Uint8Array(w*h),safe=new Uint8Array(w*h);
+    for(let i=0;i<src.length;i++)src[i]=data.data[i*4+3];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let m=255;for(let j=Math.max(0,x-margin);j<=Math.min(w-1,x+margin);j++)m=Math.min(m,src[y*w+j]);horizontal[y*w+x]=m;
+    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let m=255;for(let j=Math.max(0,y-margin);j<=Math.min(h-1,y+margin);j++)m=Math.min(m,horizontal[j*w+x]);safe[y*w+x]=m;
+    }
+    // Feather inward at the deepest part of the footprint, not into land.
+    const feather=Math.max(2,Math.round(margin/2));
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let m=0,n=0;for(let j=Math.max(0,x-feather);j<=Math.min(w-1,x+feather);j++){m+=safe[y*w+j];n++;}horizontal[y*w+x]=m/n;
+    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let m=0,n=0;for(let j=Math.max(0,y-feather);j<=Math.min(h-1,y+feather);j++){m+=horizontal[j*w+x];n++;}data.data[(y*w+x)*4+3]=Math.min(src[y*w+x],Math.round(m/n));
+    }
+  }
   g.putImageData(data,0,0);return mask;
 }
 export function createBayWeather(canvas){
-  const g=canvas.getContext('2d',{alpha:true});let picture,profile,stage,masks={},generation=0,ready=false,w=0,h=0;
+  const g=canvas.getContext('2d',{alpha:true});let picture,profile,stage,skyWork,masks={},generation=0,ready=false,w=0,h=0;
   let points=[],target={wind:1,sea:1,cloud:1,light:1},motion={...target},cloudClock=0,seaClock=0,previous=null;
   function setMotion(value){for(const key of Object.keys(target)){const next=Number(value?.[key]);target[key]=Number.isFinite(next)?clamp(next,.35,1.8):1;}}
   function clear(){if(g)g.clearRect(0,0,canvas.width,canvas.height);}
@@ -52,12 +74,15 @@ export function createBayWeather(canvas){
       const [art,ocean]=await Promise.all([load(url),waterMask?load(waterMask):Promise.resolve(null)]);
       if(token!==generation)return false;
       picture=art;profile=next;
-      w=Math.min(1100,art.naturalWidth);h=Math.round(w*art.naturalHeight/art.naturalWidth);
+      // Render the layered bay at a bounded mobile-friendly resolution. Source
+      // art remains full size in the registered static three layers.
+      const renderWidth=next.externalWater?clamp(Math.round(canvas.clientWidth||1100),960,1440):1100;
+      w=Math.min(renderWidth,art.naturalWidth);h=Math.round(w*art.naturalHeight/art.naturalWidth);
       canvas.width=w;canvas.height=h;
-      stage=canvasFor(w,h);masks={
+      stage=canvasFor(w,h);skyWork=profile.externalWater?canvasFor(w,h):null;masks={
         depth:profile.depth?polygonMask(w,h,profile.depth):null,
-        sky:polygonMask(w,h,profile.sky),
-        water:ocean?imageMask(w,h,ocean):polygonMask(w,h,profile.water)
+        sky:polygonMask(w,h,profile.sky,profile.externalWater?Math.max(4,w*.006):1.7),
+        water:ocean?imageMask(w,h,ocean,profile.externalWater?Math.max(5,Math.round(w*.014)):0):polygonMask(w,h,profile.water)
       };
       // Pick genuine sea pixels, including highlights already in the photograph.
       const probe=canvasFor(w,h),ctx=probe.getContext('2d',{willReadFrequently:true});
@@ -83,14 +108,91 @@ export function createBayWeather(canvas){
     b.globalCompositeOperation='destination-in';b.drawImage(mask,0,0);b.globalCompositeOperation='source-over';
     g.drawImage(stage,0,0);
   }
+  function cappedSky(seconds,fx,fy){
+    if(!masks.sky)return;
+    // Advance the actual photographed cumulus texture (not faux sprites).
+    // Cross-dissolve the wrapped samples over eight seconds; the main interval
+    // is a steady slow drift. The mask is anchored to the registered plate.
+    const duration=34,elapsed=seconds%duration,blendStart=26;
+    const speed=w*.00155;
+    const dx=elapsed*speed,other=(elapsed-duration)*speed;
+    const b=stage.getContext('2d');b.clearRect(0,0,w,h);
+    const work=skyWork.getContext('2d');
+    const crop=(offset,opacity)=>{
+      const shift=fx+offset;
+      work.clearRect(0,0,w,h);
+      work.drawImage(picture,shift,fy,w,h);
+      // Both sampled and destination sky must be inside calibrated openings.
+      // A horizontal shift never samples a mountain, tree, or roof; the edge
+      // reveals the undistorted master rather than stretching an image border.
+      work.globalCompositeOperation='destination-in';work.drawImage(masks.sky,shift,fy);work.globalCompositeOperation='source-over';
+      b.globalAlpha=opacity;b.drawImage(skyWork,0,0);b.globalAlpha=1;
+    };
+    crop(dx,1);
+    if(elapsed>blendStart){const a=(elapsed-blendStart)/(duration-blendStart);crop(other,a*a*(3-2*a));}
+    b.globalCompositeOperation='destination-in';b.drawImage(masks.sky,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,0,0);
+    canvas.dataset.cloudTravel=dx.toFixed(2);
+  }
+  function coastalWaves(t,fx,fy){
+    const b=stage.getContext('2d');b.clearRect(0,0,w,h);
+    const horizon=.359,base=.095,frequency=26,velocity=1.34;
+    const phase=y=>frequency*Math.log(base+Math.max(0,y/h-horizon))-t*velocity;
+    const band=Math.max(2,Math.round(h/180));
+    // The foamy photographed water is advected in perspective bands: the
+    // same crest progresses towards shore and the front at the horizon moves
+    // more slowly. Warp is bounded by the eroded sea mask above.
+    for(let y=Math.floor(h*horizon)-4;y<h;y+=band){
+      const near=Math.max(0,y/h-horizon),a=phase(y),scale=Math.min(1,near/.32);
+      const dy=Math.sin(a)*h*.009*scale + Math.sin(a*.51+.9)*h*.0025*scale;
+      const dx=Math.cos(a+.35)*w*.0026*scale+fx*.5;
+      const sy=clamp(y+dy-fy*.4,0,h-band),sh=Math.min(band,h-y);
+      b.drawImage(picture,0,sy*picture.naturalHeight/h,picture.naturalWidth,sh*picture.naturalHeight/h,dx,y,w,sh+.3);
+      if(dx>0)b.drawImage(picture,0,sy*picture.naturalHeight/h,1,sh*picture.naturalHeight/h,0,y,dx,sh+.3);
+      else if(dx<0)b.drawImage(picture,picture.naturalWidth-1,sy*picture.naturalHeight/h,1,sh*picture.naturalHeight/h,w+dx,y,-dx,sh+.3);
+    }
+    // Let crests emerge in irregular broken lengths, not parallel neon bars.
+    // The same analytic wave phase used by the source drives their progression.
+    b.globalCompositeOperation='screen';b.lineCap='round';
+    const rand=(n)=>{const a=Math.sin(n*78.233+19.19)*43758.5453;return a-Math.floor(a);};
+    let frontCount=0;
+    const first=Math.floor((phase(h*horizon))/(2*Math.PI))-1,last=Math.ceil(phase(h)/(2*Math.PI))+1;
+    for(let k=first;k<=last;k++){
+      const d=Math.exp((k*Math.PI*2+t*velocity)/frequency)-base;
+      if(d<.028||d>.475)continue;
+      const y=(horizon+d)*h,near=clamp(d/.38,0,1),reveal=Math.min(1,(d-.028)/.045,(.475-d)/.05);
+      if(reveal<=0)continue;frontCount++;
+      for(let j=0;j<20;j++){
+        const seed=k*37+j*3,exist=rand(seed);if(exist<.34)continue;
+        let x=(j/20+.028*(rand(seed+1)-.5))*w;
+        const span=(.018+rand(seed+2)*.057)*w*(.55+near*.65),yy=y+near*(x/w-.42)*h*.043+Math.sin(x/w*14+k*.73)*h*.006*near;
+        const flicker=.65+.35*Math.sin(t*.8+seed*3.1),alpha=reveal*flicker*(.10+near*.17)*(.5+.5*exist)*motion.light;
+        const grad=b.createLinearGradient(x-span*.5,yy,x+span*.5,yy);grad.addColorStop(0,'rgba(226,255,255,0)');grad.addColorStop(.24,`rgba(205,243,250,${alpha*.55})`);grad.addColorStop(.56,`rgba(246,255,251,${alpha})`);grad.addColorStop(1,'rgba(226,255,255,0)');
+        b.strokeStyle=grad;b.lineWidth=.65+near*.9;b.beginPath();b.moveTo(x-span*.5,yy-2*near);b.quadraticCurveTo(x,yy+.7,x+span*.5,yy+2.6*near);b.stroke();
+      }
+    }
+    // Photo-derived individual glints, correlated with the passing wave front.
+    for(const v of points){
+      const near=Math.max(0,v.y/h-horizon),a=phase(v.y),glint=Math.max(0,Math.sin(t*v.speed+v.phase))**3*(.35+.65*Math.max(0,Math.cos(a))**2);
+      if(glint<.03)continue;
+      const cx=v.x+fx*.5+Math.cos(a)*w*.002*near/.38,cy=v.y+Math.sin(a)*h*.009*near/.38,rw=v.size*(.8+near*2.7),opacity=glint*(.22+v.lum*.46)*motion.light;
+      const glow=b.createLinearGradient(cx-rw,cy,cx+rw,cy);glow.addColorStop(0,'rgba(230,255,255,0)');glow.addColorStop(.5,`rgba(245,255,246,${opacity})`);glow.addColorStop(1,'rgba(230,255,255,0)');b.fillStyle=glow;b.fillRect(cx-rw,cy,rw*2,.8+near*2);
+    }
+    b.globalCompositeOperation='destination-in';b.drawImage(masks.water,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,0,0);
+    canvas.dataset.waveFronts=String(frontCount);
+    canvas.dataset.waveTravel=(t*velocity).toFixed(2);
+  }
   function draw(seconds,{x=0,y=0,animate=true}={}){
     if(!ready||!g)return;
     clear();const dt=previous===null?0:clamp(seconds-previous,0,.2);previous=seconds;
     for(const key of Object.keys(motion))motion[key]+=(target[key]-motion[key])*(1-Math.exp(-dt*1.3));
-    if(animate){cloudClock+=dt*motion.cloud;seaClock+=dt*motion.sea;}
+    if(animate){cloudClock+=dt*motion.cloud*(profile.externalWater?motion.wind:1);seaClock+=dt*motion.sea;}
     const tc=animate?cloudClock:0,t=animate?seaClock:0;
     canvas.dataset.motionCloud=motion.cloud.toFixed(2);canvas.dataset.motionSea=motion.sea.toFixed(2);
     const fx=clamp(x,-12,12)*w/1000,fy=clamp(y,-8,8)*h/700;
+    if(profile.externalWater){
+      if(animate){cappedSky(tc,fx,fy);coastalWaves(t,fx,fy);}
+      return;
+    }
     if(masks.depth)layer(masks.depth,fx,fy);
     // Actual cloud texture moves very slowly. The sky mask never crosses the horizon.
     const cloud=animate?Math.sin(tc/29)*w*.009*motion.wind:0;
