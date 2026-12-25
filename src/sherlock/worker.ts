@@ -15,6 +15,7 @@ import { visitorDialogue } from "./visitor-dialogue";
 import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentProjection } from "./resident-projection";
 import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
+import { materializedFeed, type FeedBuild } from "./materialized-feed";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
@@ -133,8 +134,13 @@ export default {
       const scope = ["feed",sessionId,origin,env.SHERLOCK_WORLD_TIMEZONE ?? "Europe/Paris",env.SHERLOCK_NARRATIVE_ENABLED ?? "false",env.SHERLOCK_COMIC_INCIDENTS_ENABLED ?? "false"];
       return readPublicSnapshot(request,scope,cloudflarePublicCache(),async()=>{
       try {
+        const now = new Date();
+        const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" };
+        const response = (body:string) => new Response(body,{headers});
+        const build=async():Promise<FeedBuild>=>{
+        let materialize=true;
         const session = await loadSession(db, sessionId);
-        if (!session) return json({ error: "Public feed unavailable" }, 503);
+        if (!session) return {response:json({ error: "Public feed unavailable" }, 503),materialize:false};
         const verified = new Map(session.decisions
           .filter(decision => decision.source === "octopus" && decision.action.actor === decision.actorId)
           .map(decision => [`${decision.cycle}:${decision.actorId}`, decision.action]));
@@ -209,14 +215,22 @@ export default {
         let sceneProps:ReturnType<typeof publicMissionProps>|undefined;
         if(env.SHERLOCK_NARRATIVE_ENABLED==="true"){
           try{const mission=await loadMission(db,sessionId);if(mission)sceneProps=publicMissionProps(FRUNCH,mission,session);}
-          catch{/* Keep ordinary feed usable; no prop on unverifiable records. */}
+          catch{materialize=false;/* Never persist a partial projection of a temporary failure. */}
         }
         let comicIncidents:ComicIncident[]=[];
         if(env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true"){
           try{comicIncidents=publicComicIncidents(session,await loadComicRecord(db,sessionId));}
           catch{/* Optional projection fails closed; no private data, no effect. */}
         }
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        return {response:response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, now, env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) })),materialize};
+        };
+        // Comic effects expire within a minute and must use the live path.
+        // Ordinary feed is reusable until the world changes or local hour changes.
+        if(env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true")return (await build()).response;
+        let hour:string;
+        try{hour=new Intl.DateTimeFormat("en-GB",{timeZone:env.SHERLOCK_WORLD_TIMEZONE??"Europe/Paris",hour:"numeric",hourCycle:"h23"}).format(now);}
+        catch{hour=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",hour:"numeric",hourCycle:"h23"}).format(now);}
+        return await materializedFeed(db,sessionId,JSON.stringify(["v1",...scope,hour]),build,response);
       } catch { return json({ error: "Public feed unavailable" }, 503); }
       });
     }
@@ -322,3 +336,4 @@ export default {
     return json({ error: "Method not allowed" }, 405);
   },
 };
+
