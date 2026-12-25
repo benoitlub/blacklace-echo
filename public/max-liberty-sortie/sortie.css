@@ -71,3 +71,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b201f}
  #stage[data-walk=idle] #look-hint{position:absolute;display:block;z-index:3;top:max(env(safe-area-inset-top),12px);left:0;right:0;margin:0;text-align:center;color:#fff1cf;font:600 13px system-ui;text-shadow:0 1px 3px #000,0 0 10px #000}
  @media(prefers-reduced-motion:reduce){#stage[data-walk=idle] #look-hint{display:none}}
 }
+
+@media(orientation:landscape) and (max-aspect-ratio:16/9){
+ #decor{object-position:calc(50% + var(--gaze,0) * 50%) 50%}
+ #wave-clip,#cloud-clip{left:calc((100% - max(100vw,177.7778dvh)) * (.5 + var(--gaze,0) * .5));top:50%;transform:translateY(-50%)}
+}
