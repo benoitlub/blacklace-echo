@@ -1,0 +1,22 @@
+name: Deposit fictional Frunch letters
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sherlock-worker-production
+  cancel-in-progress: false
+jobs:
+  deposit:
+    # No scheduled run, branch override, arbitrary endpoint or session input.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'benoitlub/blacklace-echo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Deposit once, then reread the existing authored offer
+        env:
+          TOKEN: ${{ secrets.SHERLOCK_API_TOKEN }}
+        run: bash scripts/sherlock-frunch-offer.sh

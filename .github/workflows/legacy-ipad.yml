@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci
+      - run: npm install
       - name: Generate the exact deploy-path static tour
         run: |
           python3 -m venv "$RUNNER_TEMP/legacy-tour-venv"

@@ -177,4 +177,18 @@ describe("Narrative mission provenance and choice",()=>{
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({error:"Narrative missions disabled"});
  });
+ it("rejects a public-scope mismatch before touching D1",async()=>{
+  const publicId="11111111-1111-1111-1111-111111111111";
+  const wrong="22222222-2222-2222-2222-222222222222";
+  const env={SHERLOCK_API_TOKEN:"test",SHERLOCK_NARRATIVE_ENABLED:"true",SHERLOCK_PUBLIC_SESSION_ID:publicId,SHERLOCK_DB:{} as never};
+  for(const method of ["GET","POST"]){
+   const url="https://test/api/sherlock/sessions/"+wrong+"/narrative?scope=public";
+   const response=await worker.fetch(new Request(url,{method,headers:{authorization:"Bearer test"}}),env);
+   expect(response.status).toBe(409);
+   expect(await response.json()).toEqual({error:"Configured public session mismatch"});
+  }
+  const missing=await worker.fetch(new Request("https://test/api/sherlock/sessions/"+publicId+"/narrative?scope=public",{method:"POST",headers:{authorization:"Bearer test"}}),{...env,SHERLOCK_PUBLIC_SESSION_ID:undefined});
+  expect(missing.status).toBe(409);
+ });
+
 });
