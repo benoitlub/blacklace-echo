@@ -1,7 +1,7 @@
 // Source-registered window in the 1672×941 loft master. Only clear glass is
 // reprojected; timber, foliage, mullions, microphone, chair and lamps occlude
 // the exterior. No independent zoom, invented scenery or replacement master.
-import {loftProfile as profile} from './loft-profile.js?v=window-2';
+import {loftProfile as profile} from './loft-profile.js?v=window-3';
 const [W,H]=profile.size,rect=profile.window;
 const [bay,skyProfile,seaProfile]=profile.plates;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -42,21 +42,40 @@ function createProjection(img,opening,sky,sea){
  for(let i=0;i<w*h;i++)if(alpha[i*4+3]>8){
   active.push(i);out.data[i*4+3]=alpha[i*4+3];
  }
- function draw(dx,dy,cloud,waveTime,animate){
+ function draw(dx,dy,cloudA,cloudB,blend,waveTime,animate){
   const count=active.length,d=out.data;
   for(let n=0;n<count;n++){
    const i=active[n],p=i*4,x=i%w,y=(i-x)/w,skyWeight=sw[p+3]/255,seaWeight=ww[p+3]/255;
    const depth=1+(skyProfile.depth-1)*skyWeight+(seaProfile.depth-1)*seaWeight;
    // Transition continuously between zones and to zero at each glass edge.
    // Source lookup cannot enter a masked foreground pixel even diagonally.
-   const fade=smooth(distance[i]/30),seaShift=animate?Math.sin(waveTime*.71+y*.051)*1.5:0;
-   let u=(dx*depth+cloud*skyWeight+seaShift*seaWeight)*fade;
-   let v=(dy*(1-.44*skyWeight-.2*seaWeight)+(animate?Math.sin(waveTime*.47+y*.018)*seaWeight:0))*fade;
+   const fade=smooth(distance[i]/30);
+   // Wave phase travels toward greater y (the near shore), unlike global texture wobble.
+   const phase=y*.18-waveTime*2.1+Math.sin(x*.027)*.55;
+   const seaShift=animate?Math.sin(phase)*1.1:0;
+   let u=(dx*depth+cloudA*skyWeight+seaShift*seaWeight)*fade;
+   let v=(dy*(1-.44*skyWeight-.2*seaWeight)+(animate?Math.sin(phase)*2.1*seaWeight:0))*fade;
    const magnitude=Math.hypot(u,v),limit=Math.max(0,distance[i]-2)*.60;
    if(magnitude>limit){const f=limit/magnitude;u*=f;v*=f;}
    const sx=clamp(x-u,0,w-2),sy=clamp(y-v,0,h-2),ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy;
    const a=(iy*w+ix)*4,b=a+4,k=a+w*4,l=k+4;
    for(let j=0;j<3;j++)d[p+j]=(source[a+j]*(1-fx)+source[b+j]*fx)*(1-fy)+(source[k+j]*(1-fx)+source[l+j]*fx)*fy;
+   // Two advected cloud samples exchange gently at the cycle seam. The source
+   // texture moves in one direction; the cloud never jumps backwards.
+   if(animate&&skyWeight>.025&&blend<.999){
+    let u2=(dx*depth+cloudB*skyWeight+seaShift*seaWeight)*fade;
+    const mag2=Math.hypot(u2,v),scale2=mag2>limit?limit/mag2:1;
+    const x2=clamp(x-u2*scale2,0,w-2),y2=clamp(y-v*scale2,0,h-2),ix2=Math.floor(x2),iy2=Math.floor(y2),fx2=x2-ix2,fy2=y2-iy2;
+    const a2=(iy2*w+ix2)*4,b2=a2+4,k2=a2+w*4,l2=k2+4;
+    for(let j=0;j<3;j++){const c2=(source[a2+j]*(1-fx2)+source[b2+j]*fx2)*(1-fy2)+(source[k2+j]*(1-fx2)+source[l2+j]*fx2)*fy2;d[p+j]=d[p+j]*blend+c2*(1-blend);}
+   }
+   if(animate&&seaWeight>.025){
+    // Real bright water pixels reveal each advancing crest. Irregular x modulation
+    // avoids a painted white line across the entire pane.
+    const peak=Math.max(0,Math.cos(phase))**7,texture=(.55+.45*Math.sin(x*.13+y*.28)),lum=(d[p]+d[p+1]+d[p+2])/765;
+    const crest=peak*seaWeight*fade*texture*(.2+.8*lum)*22;
+    d[p]=Math.min(255,d[p]+crest*.55);d[p+1]=Math.min(255,d[p+1]+crest*.92);d[p+2]=Math.min(255,d[p+2]+crest);
+   }
   }
   g.putImageData(out,0,0);return c;
  }
@@ -69,7 +88,7 @@ export function createLoftLiving(surface,master){
  const opening=mask(bay.polygons),sky=intersect(mask(skyProfile.polygons),opening),sea=intersect(mask(seaProfile.polygons),opening);
  const projection=createProjection(master,opening,sky,sea);
  const stage=canvas(rect.w,rect.h),b=stage.getContext('2d');
- let clock=0,seaClock=0,last=null;let target={wind:1,sea:1,cloud:1,light:1,night:false};let motion={...target};
+ let clock=0,seaClock=0,cloudClock=0,last=null;let target={wind:1,sea:1,cloud:1,light:1,night:false};let motion={...target};
  const shimmer=[]; const data=projection.source;
  const a=sea.getContext('2d').getImageData(0,0,rect.w,rect.h).data;
  let seed=123; const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -95,7 +114,7 @@ export function createLoftLiving(surface,master){
  function draw(ms,{x=0,y=0,animate=true}={}){
   const dt=last===null?0:clamp((ms-last)/1000,0,.1);last=ms;
   for(const k of ['wind','sea','cloud','light'])motion[k]+=(target[k]-motion[k])*(1-Math.exp(-dt*1.3));
-  if(animate){clock+=dt;seaClock+=dt*motion.sea;}
+  if(animate){clock+=dt;seaClock+=dt*motion.sea;cloudClock+=dt*(.65+.65*motion.cloud)*(.8+.2*motion.wind);}
   g.clearRect(0,0,W,H);
   const dx=-clamp(x,-1,1)*profile.maxOffset[0],dy=-clamp(y,-1,1)*profile.maxOffset[1];
   // No night master exists yet; keep the exact original art even at night.
@@ -103,12 +122,14 @@ export function createLoftLiving(surface,master){
   // At exactly neutral, animation disabled, compositing is
   // empty: the native unaltered image (and seasonal lights) is the display.
   if(!animate&&!dx&&!dy){surface.dataset.frame='neutral';return;}
-  const cloud=animate?Math.sin(clock*.13*motion.cloud)*5*motion.wind:0;
-  g.drawImage(projection.draw(dx,dy,cloud,seaClock,animate),rect.x,rect.y);
+  const phaseA=animate?(cloudClock/7)%1:.5,phaseB=(phaseA+.5)%1;
+  const cloudA=animate?(phaseA-.5)*14:0,cloudB=animate?(phaseB-.5)*14:0,blend=animate?smooth(1-Math.abs(2*phaseA-1)):1;
+  g.drawImage(projection.draw(dx,dy,cloudA,cloudB,blend,seaClock,animate),rect.x,rect.y);
   if(animate){
    b.clearRect(0,0,rect.w,rect.h);
    b.globalCompositeOperation='screen';
-   for(const v of shimmer){const amp=Math.max(0,Math.sin(seaClock*v.speed+v.phase))**5*.33*motion.light;if(amp<.025)continue;
+   for(const v of shimmer){const phase=v.y*.18-seaClock*2.1+Math.sin(v.x*.027)*.55;
+    const amp=(Math.max(0,Math.cos(phase))**6*.60+Math.max(0,Math.sin(seaClock*v.speed+v.phase))**5*.24)*motion.light;if(amp<.025)continue;
     const px=v.x+dx*seaProfile.depth+Math.sin(seaClock*.67+v.phase)*1.5,py=v.y+dy*.8;
     const grad=b.createLinearGradient(px-v.w,py,px+v.w,py);
     const rgb=night?'133,201,255':'219,249,255';
@@ -118,7 +139,7 @@ export function createLoftLiving(surface,master){
    b.globalCompositeOperation='destination-in';b.drawImage(sea,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,rect.x,rect.y);
   }
   if(animate)animateRoom(clock);
-  surface.dataset.frame='living';surface.dataset.night=String(night);surface.dataset.master='day';surface.dataset.depth=[dx*skyProfile.depth,dx,dx*seaProfile.depth].map(v=>v.toFixed(2)).join(',');surface.dataset.wind=motion.wind.toFixed(2);
+  surface.dataset.frame='living';surface.dataset.night=String(night);surface.dataset.master='day';surface.dataset.depth=[dx*skyProfile.depth,dx,dx*seaProfile.depth].map(v=>v.toFixed(2)).join(',');surface.dataset.wind=motion.wind.toFixed(2);surface.dataset.waveClock=seaClock.toFixed(2);surface.dataset.cloudClock=cloudClock.toFixed(2);
  }
  return {draw,setMotion,clear:()=>g.clearRect(0,0,W,H)};
 }

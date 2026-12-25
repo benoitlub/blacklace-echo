@@ -1,7 +1,7 @@
 import {mountNatashaLoft} from '../natasha-loft-live.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
-import {createLoftLiving} from './loft-living.js?v=window-2';
+import {createLoftLiving} from './loft-living.js?v=window-3';
 import {watchIslandMotion} from '../island-ambience.js';
 import {startSound,step as footfall} from '../balade/son.js?v=marche-continue-1';
 

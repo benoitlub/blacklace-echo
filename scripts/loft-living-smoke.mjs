@@ -23,10 +23,16 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
    assert.equal(await surface.isHidden(),true);assert.equal(await surface.getAttribute('data-ready'),null);
   }else{
    await loft.locator('#loft-living[data-ready=true]').waitFor();await loft.locator('#loft-living[data-frame=living]').waitFor();
+   if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-neutral.png'});
    const info=await surface.evaluate(async c=>{
-    const g=c.getContext('2d');const sample=()=>Array.from(g.getImageData(1080,180,180,110).data);
-    const a=sample();await new Promise(r=>setTimeout(r,850));const b=sample();let changes=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>4)changes++;
-    const mod=await import(new URL('loft-living.js?v=window-2',location.href));
+    const g=c.getContext('2d');const sample=()=>g.getImageData(950,155,300,185).data,water=()=>g.getImageData(1275,380,70,70).data;
+    const a=sample(),wa=water(),time0=[+c.dataset.cloudClock,+c.dataset.waveClock];
+    const deadline=performance.now()+8000;
+    while((+c.dataset.cloudClock<time0[0]+1.2||+c.dataset.waveClock<time0[1]+.7)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,120));
+    const b=sample(),wb=water(),time1=[+c.dataset.cloudClock,+c.dataset.waveClock];
+    const diff=(a,b)=>{let changes=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>2)changes++;return changes;};
+    const changes=diff(a,b),seaChanges=diff(wa,wb);
+    const mod=await import(new URL('loft-living.js?v=window-3',location.href));
     const detached=document.createElement('canvas'),m=mod.createLoftLiving(detached,document.querySelector('#decor'));m.draw(0,{animate:false});
     const p=detached.getContext('2d').getImageData(0,0,1672,941).data;
     let nonzero=0;for(let i=3;i<p.length;i+=4)if(p[i])nonzero++;
@@ -34,9 +40,9 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     const d=detached.getContext('2d');const safe=[[1075,270],[1262,310],[1137,352],[813,540],[747,610],[90,200]].map(([x,y])=>d.getImageData(x,y,1,1).data[3]);
     const depth=detached.dataset.depth.split(',').map(Number);
     const crops=['#decor','#loft-living','#figure','#loft-christmas'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition);
-    return {changes,nonzero,safe,depth,crops,night:c.dataset.night,master:c.dataset.master};
+    return {changes,seaChanges,time0,time1,nonzero,safe,depth,crops,night:c.dataset.night,master:c.dataset.master};
    });
-   assert.ok(info.changes>50,JSON.stringify(info));assert.equal(info.nonzero,0);assert.deepEqual(info.safe,[0,0,0,0,0,0]);assert.ok(info.depth[0]<0&&info.depth[2]<info.depth[1]&&info.depth[1]<info.depth[0]);
+   assert.ok(info.changes>50&&info.seaChanges>30&&info.time1.every((v,i)=>v>info.time0[i]),JSON.stringify(info));assert.equal(info.nonzero,0);assert.deepEqual(info.safe,[0,0,0,0,0,0]);assert.ok(info.depth[0]<0&&info.depth[2]<info.depth[1]&&info.depth[1]<info.depth[0]);
    assert.equal(info.night,String(night));assert.equal(info.master,'day');assert.ok(info.crops.every(p=>p===info.crops[0]));
    const box=await surface.boundingBox();const x=box.x+box.width*.50,y=box.y+box.height*.40;
    const touch=await context.newCDPSession(page);
