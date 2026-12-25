@@ -26,3 +26,31 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b201f}
 @keyframes shore-crest{from{transform:translate(0,-1px)}to{transform:translate(1px,2px)}}
 @keyframes cloud-drift{from{transform:translateX(-1px)}to{transform:translateX(5px)}}
 @media(prefers-reduced-motion:reduce){#wave-clip,#cloud-clip{display:none!important}}
+
+/* Direction labels share the warm floating wayfinding of the island's paths.
+   Keep the hitboxes fixed; only light and arrow move. */
+#markers button{left:var(--marker-x,50%);top:var(--marker-y,80%);display:flex;align-items:center;justify-content:center;gap:.28em}
+#markers .direction{display:inline-block;flex:none;color:#ffdc91;font-size:1.15em;text-shadow:0 1px 3px #000,0 0 7px #ffbd5b80;animation:route-light 3.2s ease-in-out infinite alternate}
+#markers button:focus-visible .direction,#markers button:hover .direction{color:#fff7d9;text-shadow:0 0 8px #ffcf74}
+#markers .direction-label{animation:route-text-light 4s ease-in-out infinite alternate}
+#view:focus-visible{outline:2px solid #fff4bc;outline-offset:-3px}
+#look-hint{display:none;pointer-events:none}
+@keyframes route-light{from{transform:translateY(0)}to{transform:translateY(-3px);opacity:.78}}
+@keyframes route-text-light{from{text-shadow:0 2px 3px #000,0 0 8px #000}to{text-shadow:0 2px 3px #000,0 0 9px #f4ae59c0}}
+@media(orientation:portrait){
+ :is(#stage[data-scene=junction],#stage[data-scene=cote]) #view{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+ :is(#stage[data-scene=junction],#stage[data-scene=cote]) #decor{object-fit:cover;object-position:calc(50% + (var(--gaze,0) * 50%)) 50%}
+ :is(#stage[data-scene=junction],#stage[data-scene=cote]) #fill{display:none}
+ :is(#stage[data-scene=junction],#stage[data-scene=cote])[data-walk=idle] #look-hint{
+  position:absolute;display:block;z-index:3;top:max(env(safe-area-inset-top),18px);left:0;right:0;margin:0;text-align:center;
+  color:#fff1cf;font:600 13px system-ui;text-shadow:0 1px 3px #000,0 0 10px #000;
+ }
+ #stage[data-scene=junction] #markers button{max-width:31%;font-size:clamp(12px,3.8vw,17px)}
+ #stage[data-scene=junction] #markers button[data-target=cote]{left:19%;top:63%}
+ #stage[data-scene=junction] #markers button[data-target=plage]{left:50%;top:60%}
+ #stage[data-scene=junction] #markers button[data-target=port]{left:81%;top:63%}
+ :is(#stage[data-scene=junction],#stage[data-scene=cote]) #markers button[data-target=return]{top:auto;bottom:max(86px,calc(env(safe-area-inset-bottom) + 66px));translate:0 50%;max-width:70%}
+ #stage[data-scene=cote] #markers button[data-target=coast-exit]{top:57%;max-width:65%;font-size:clamp(14px,4.2vw,20px)}
+}
+@media(prefers-reduced-motion:reduce){#markers .direction,#markers .direction-label{animation:none}
+ #stage[data-walk=idle] #look-hint{display:none}}
