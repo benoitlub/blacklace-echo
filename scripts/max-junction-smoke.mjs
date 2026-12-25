@@ -13,7 +13,7 @@ async function prepare(viewport,night,reduce){
  return c
 }
 try{
- for(const viewport of [{width:390,height:844},{width:844,height:390}])for(const night of [false,true]){
+ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1640,height:720}])for(const night of [false,true]){
   const c=await prepare(viewport,night,'reduce'),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   const phase=night?'night':'day';
   await p.goto(origin+'map?place=max');await p.locator('.max-coast-marker').tap();
@@ -27,7 +27,8 @@ try{
   async function framing(place){
    const screen=await p.locator('#decor').evaluate(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,fit:getComputedStyle(e).objectFit}});
    const isPortrait=viewport.height>viewport.width;
-   assert.equal(screen.fit,isPortrait?'cover':'contain');
+   assert.equal(screen.fit,'cover');
+   assert.ok(Math.abs(screen.w-viewport.width)<2);
    assert.ok(Math.abs(screen.h-(isPortrait?viewport.height:viewport.height))<2);
    assert.ok(await p.locator('#markers .direction').count()>=2);
    assert.equal(await p.locator('#markers .direction').first().evaluate(e=>getComputedStyle(e).animationName),'none');
@@ -60,6 +61,17 @@ try{
  await phone.keyboard.press('Enter');
  await phone.locator('#stage[data-scene=cote][data-walk=idle]').waitFor({timeout:15000});
  await narrow.close();
+ const wide=await prepare({width:1640,height:720},false,'no-preference'),land=await wide.newPage();
+ await land.goto(origin+'map?place=max');await land.locator('.max-coast-marker').tap();
+ await land.locator('#stage[data-scene=junction][data-walk=idle]').waitFor();
+ await land.locator('#view').focus();await land.keyboard.press('ArrowDown');
+ assert.notEqual(await land.locator('#decor').evaluate(e=>getComputedStyle(e).objectPosition),'50% 50%');
+ await land.keyboard.press('Home');
+ const wideTouch=await wide.newCDPSession(land);
+ for(const [type,points] of [['touchStart',[{x:800,y:220}]],['touchMove',[{x:800,y:100}]],['touchEnd',[]]])await wideTouch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+ assert.notEqual(await land.locator('#decor').evaluate(e=>getComputedStyle(e).objectPosition),'50% 50%');
+ assert.equal(await land.locator('#stage').getAttribute('data-scene'),'junction');
+ await wide.close();
  const c=await prepare({width:851,height:393},false,'no-preference'),p=await c.newPage();
  await p.goto(origin+'max-liberty-sortie/?phase=day');await p.locator('#stage[data-walk=idle]').waitFor();
  await p.locator('#markers button[data-target=plage]').tap();await p.locator('#stage[data-walk=walking]').waitFor();
