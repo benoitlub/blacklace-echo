@@ -106,7 +106,12 @@ try {
   assert.equal(await child.locator('#forward-marker').getAttribute('href'),'#forest');
   await child.locator('#forward-marker').tap();
   await child.locator('#world[data-scene="forest"]').waitFor();
-  assert.ok(await child.locator('#walk-controls').isHidden());
+  // Forest is now a local walk, not a still photograph (#225). Wait
+  // for the active state rather than observing the brief loading state.
+  await child.locator('#stage[data-walk="walking"]').waitFor();
+  assert.ok(await child.locator('#walk-controls').isVisible());
+  assert.ok(await child.locator('#walk-surface.visible').isVisible());
+  await child.locator('#stage[data-walk="arrived"]').waitFor();
   await tour.goto(base+'balade/');
   await tour.locator('#stage[data-scene="lantern-path"]').waitFor();
   await tour.locator('#stage[data-scene="coast"]').waitFor();

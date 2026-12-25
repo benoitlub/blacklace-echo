@@ -59,7 +59,7 @@ try{
  assert.equal(await phone.locator('#stage').getAttribute('data-walk'),'idle');
  await phone.locator('#markers button[data-target=cote]').focus();
  await phone.keyboard.press('Enter');
- await phone.locator('#stage[data-scene=cote][data-walk=idle]').waitFor({timeout:15000});
+ await phone.locator('#stage[data-scene=cote][data-walk=idle]').waitFor({timeout:35000});
  await narrow.close();
  const wide=await prepare({width:1640,height:720},false,'no-preference'),land=await wide.newPage();
  await land.goto(origin+'map?place=max');await land.locator('.max-coast-marker').tap();
@@ -83,15 +83,25 @@ try{
  await touch('touchStart',280,250);
  const prior=await p.locator('#stage').evaluate(e=>({progress:+e.dataset.walkProgress,camera:+e.dataset.cameraX}));
  await touch('touchMove',550,250);
- await p.waitForTimeout(360);
+ await p.waitForTimeout(800);
  const during=await p.locator('#stage').evaluate(e=>({progress:+e.dataset.walkProgress,camera:+e.dataset.cameraX,scene:e.dataset.scene}));
  assert.ok(during.progress>prior.progress+.025,'progress continues during actual touch drag: '+JSON.stringify({prior,during}));
  assert.ok(during.camera<prior.camera-25,'the painted camera turns in the port convention');
  assert.equal(during.scene,'junction','a swipe cannot choose a path');
  await touch('touchEnd',550,250);
- await p.locator('#stage[data-scene=plage][data-walk=idle]').waitFor({timeout:15000});
+ await p.locator('#stage[data-scene=plage][data-walk=idle]').waitFor({timeout:35000});
  assert.ok(await p.locator('#wave-clip').isVisible());assert.ok(await p.locator('#cloud-clip').isVisible());
  assert.notEqual(await p.locator('#wave').evaluate(e=>getComputedStyle(e).animationName),'none');
- await p.locator('#markers button[data-target=return]').tap();await p.locator('#stage[data-scene=junction][data-walk=idle]').waitFor({timeout:15000});
+ await p.locator('#markers button[data-target=beach-walk]').tap();
+ await p.waitForFunction(()=>Number(document.querySelector('#stage').dataset.walkProgress)>.04);
+ await p.getByRole('button',{name:'Pause',exact:true}).tap();
+ await p.locator('#stage[data-paused=true]').waitFor();
+ const stopped=await p.locator('#stage').getAttribute('data-walk-progress');
+ await p.waitForTimeout(500);
+ assert.equal(await p.locator('#stage').getAttribute('data-walk-progress'),stopped);
+ await p.getByRole('button',{name:'Reprendre',exact:true}).tap();
+ await p.locator('#stage[data-walk-finished=true][data-scene=plage]').waitFor({timeout:35000});
+ await p.getByRole('button',{name:'Retour à la bifurcation',exact:true}).tap();
+ await p.locator('#stage[data-scene=junction][data-walk=idle]').waitFor({timeout:35000});
  console.log('PASS animated walking, real localized beach texture and return');await c.close()
 }finally{await browser.close()}

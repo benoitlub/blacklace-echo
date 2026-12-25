@@ -1,4 +1,4 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=forest-volcano-walk-1'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=walking-feel-2'
 import { startSound, step, fallsSea } from '../balade/son.js?v=studio-spatial-1'
 import { anchors,walkListener } from '../spatial-audio.js?v=studio-spatial-1'
 import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'

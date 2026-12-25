@@ -1,5 +1,6 @@
-import {createPainter,clamp} from '../balade/paysage.js';
-import {loadPorsaScene,PORSA_BRANCHES} from './route.js';
+import {createPainter,clamp} from '../balade/paysage.js?v=walking-feel-2';
+import {startSound,step} from '../balade/son.js?v=studio-spatial-1';
+import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=walking-feel-2';
 import {resolveIslandAmbience} from '../island-ambience.js';
 const $=id=>document.getElementById(id);
 const stage=$('porsa'),art=$('porsa-art'),choices=$('porsa-choices'),title=$('porsa-title'),back=$('porsa-back'),status=$('porsa-status'),pause=$('porsa-pause'),cancel=$('porsa-cancel');
@@ -17,7 +18,7 @@ const destinations={
   places:[{id:'max',label:'Longer le sable vers Max Liberty',dir:'↑',x:52,y:53,nx:50,ny:54,href:'../map?place=max&from=porsa-rotas'}]}
 };
 const params=new URLSearchParams(location.search);
-let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0;
+let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
 let host;try{if(parent!==window)host=parent.blacklaceImmersion}catch{}
 function phase(){const requested=params.get('phase');return requested==='night'||requested==='day'?requested:resolveIslandAmbience(ambience).night?'night':'day'}
@@ -31,7 +32,7 @@ function draw(now=performance.now(),dt=0){
  state.panX=panX;state.panY=panY;
  try{
   if(!paint&&!reduced.matches){stage.dataset.painter='true';paint=createPainter($('vista'),$('air'));}
-  if(paint&&!reduced.matches){paint(scene,state,now/1000,dt);stage.dataset.painter='true';}
+  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';}
   else stage.dataset.painter='false';
  }catch{stage.dataset.painter='false';paint=null;}
  stage.dataset.progress=state.f.toFixed(3);
@@ -41,10 +42,12 @@ function stop(){playing=false;last=0;cancelAnimationFrame(raf);raf=0;state.motio
 function finish(target){stop();walk=null;stage.dataset.walk='idle';if(target.local)local(target.local);else routeHref(target.href)}
 function tick(now){
  if(!playing||!walk||document.hidden){stop();return}
- const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
- state.f=Math.min(1,state.f+dt/5.5);state.phase+=dt*5.2;state.motion=.82;
- state.intro=Math.max(0,1-state.f*4);draw(now,dt);
- if(state.f>=1){finish(walk);return}
+ const dt=last?Math.min(.25,(now-last)/1000):0;last=now;
+ state.f=Math.min(1,state.f+dt/scene.time);state.phase=state.f*scene.time*Math.PI*1.68;
+ state.motion=clamp(Math.min(state.f,1-state.f)*12);
+ state.intro=Math.max(0,1-state.f*8);draw(now,dt);
+ if(state.phase>.49+steps*Math.PI){step(.62);steps=1+Math.floor((state.phase-.49)/Math.PI);}
+ if(state.f>=1&&!pointer){finish(walk);return}
  raf=requestAnimationFrame(tick);
 }
 function resume(){if(!walk||playing)return;playing=true;last=0;pause.textContent='Pause';pause.setAttribute('aria-pressed','true');raf=requestAnimationFrame(tick)}
@@ -54,7 +57,7 @@ function choose(target){
  walk=target;scene={...scene,...(PORSA_BRANCHES[target.id]||{})};
  stage.dataset.walk='walking';choices.hidden=true;pause.hidden=cancel.hidden=false;
  status.textContent='En direction de '+target.label.toLowerCase()+'…';
- state.f=0;state.intro=1;resume();
+ state.f=0;state.phase=0;state.intro=1;steps=0;startSound(true);resume();
 }
 // A touch browser can drop the synthetic click after a captured scenery
 // drag (reproduced in Chromium touch emulation). Handle a stationary touch on this control at pointerup, exactly once.
