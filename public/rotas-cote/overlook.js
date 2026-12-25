@@ -1,3 +1,4 @@
+import {mountBaySound} from './bay-audio.js';
 import {watchIslandMotion} from "../island-ambience.js";
 import {createBayWeather,inverseDepth} from '../bay-weather.js';
 const q=selector=>document.querySelector(selector);
@@ -14,9 +15,8 @@ let host;
 try{ if(parent!==window && parent.blacklaceImmersion)host=parent; }catch{}
 if(host){
   document.documentElement.dataset.islandEmbedded='true';
-  host.blacklaceSharedAudio?.nature.setScene('coast');
-  host.blacklaceSharedAudio?.music.setScene('coast');
 }
+const baySound=mountBaySound('bay-overlook',host);
 const clamp=v=>Math.max(-1,Math.min(1,v));
 let depth=false,userPaused=false,x=0,y=0,pointer=null,detach,frame=0,last=0,time=0;
 const weather=createBayWeather(q('#bay-weather'));
@@ -30,6 +30,7 @@ function runWeather(){cancelAnimationFrame(frame);last=0;if(depth&&!reduced.matc
 function draw(){
   const moving=depth&&!reduced.matches&&!userPaused;
   const px=moving?x:0,py=moving?y:0;
+  baySound.setPerspective(px);
   for(const [name,[dx,dy]] of Object.entries(inverseDepth(px,py))){
     root.style.setProperty('--'+name+'-x',dx+'px');
     root.style.setProperty('--'+name+'-y',dy+'px');
