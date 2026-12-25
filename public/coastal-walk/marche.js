@@ -1,4 +1,4 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=terrasses-moscovium-1'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=forest-volcano-walk-1'
 import { startSound, step, fallsSea } from '../balade/son.js?v=studio-spatial-1'
 import { anchors,walkListener } from '../spatial-audio.js?v=studio-spatial-1'
 import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
@@ -12,7 +12,12 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  const surface=document.querySelector('#walk-surface')
  const bar=document.querySelector('#walk-progress')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- const stops=new Map([...paths,...sidePaths].map((p,i)=>[p.id,i]))
+ const allLegs=[...paths,...sidePaths]
+ const stops=new Map(allLegs.map((p,i)=>[p.id,i]))
+ // Only existing verified continuous coastal legs auto-advance. A new local
+ // walking master is an actual stop, not proof of the intervening geography.
+ const autoNext={coast:'coast-forest','coast-forest':'sator'}
+ const localStart=document.querySelector('#local-walk-start')
  let paint,scene,state,raf=0,token=0,last,previousStep,place,leg,phase,next
  let running=false,paused=false,finished=false,looking=false,pendingAdvance=false
  let firstHold=new URLSearchParams(location.search).get('halte')==='1'
@@ -64,10 +69,10 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
    const day=phase==='day',x=day&&w?project(...anchors.waterfall.uv)[0]/w:null;
    fallsSea(day?'waterfall':null,walkListener(scene.keys,state.f,state.f*.45),x,reduced.matches,.36+state.f*.23);
   }
-  if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')){
+  if(scene.lanternNight||scene.id==='mushroom-garden'||scene.id.startsWith('moscovium-')||(phase==='night'&&['volcanic-descent','celestial-plateau'].includes(scene.id))){
    const w=surface.clientWidth,h=surface.clientHeight
    const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);
-   if(scene.lanternNight)projectNight?.(project);
+   if(scene.lanternNight||phase==='night'&&['volcanic-descent','celestial-plateau'].includes(scene.id))projectNight?.(project);
    else projectFoliage?.(project,w,h);
   }
   bar.style.transform='scaleX('+state.f+')'
@@ -125,13 +130,14 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   if(index===undefined)delete stage.dataset.walkLeg
   else stage.dataset.walkLeg=leg
   const sideWalk=index>=paths.length
+  const localStop=Boolean(allLegs[index]?.localStop)
+  localStart.hidden=!(firstHold&&localStop&&!reduced.matches)
   link.hidden=index===undefined||sideWalk||(!firstHold&&!reduced.matches)
   if(index!==undefined&&!sideWalk)link.href='../balade/?depart='+encodeURIComponent(leg)+(light==='night'?'&phase=night':'')
   update()
   if(index===undefined||firstHold||reduced.matches)return
-  const i=scenes.findIndex(([key])=>key===id)
-  const following=scenes[i+1]?.[0]
-  next=i>=0&&!['refuge','gateway'].includes(id)&&stops.has(following)?following:null
+  const following=autoNext[id]
+  next=!localStop&&stops.has(following)?following:null
   const variant=key=>coastalAssets[key]?.[light]?.master?light:'day'
   getScene(index,variant(leg==='lantern-return'?'lantern-path':leg)).then(loaded=>{
    if(request!==token)return
@@ -149,6 +155,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
    surface.classList.remove('visible');projectNight?.(null)
   })
  }
+ localStart.onclick=()=>{firstHold=false;const id=place;place=null;select(id,phase,leg)}
  function preference(){const id=place;place=null;select(id,phase,leg)}
  function visibility(){if(document.hidden)stop();else resume()}
  function leave(){stop()}

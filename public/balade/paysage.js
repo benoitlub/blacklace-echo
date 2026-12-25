@@ -19,6 +19,14 @@ export const sidePaths=[
  {id:'moscovium-terraces',time:8,sea:.04,birds:.68,stableGeometry:true,keys:[[775,629],[768,591],[744,540],[719,500],[700,458]],z:2.28},
  {id:'moscovium-lower',assetId:'moscovium-terraces',time:7,sea:.03,birds:.65,stableGeometry:true,keys:[[811,650],[827,626],[863,593],[890,548],[899,510]],z:1.75},
  {id:'moscovium-return',time:8,sea:.2,birds:.68,stableGeometry:true,keys:[[767,625],[777,582],[790,535],[799,490],[805,449]],z:2.13},
+ // Existing canonical masters: only the walkable portion visible in each image.
+ // No inferred reverse camera, no bridge to an unseen volcanic approach.
+ {id:'forest',time:12,sea:0,birds:1.48,stableGeometry:true,localStop:true,keys:[[710,613],[657,545],[627,467],[625,391],[629,309]],z:2.5},
+ {id:'mangrove',time:12,sea:.15,birds:1.08,stableGeometry:true,localStop:true,keys:[[349,635],[380,567],[414,499],[445,443],[466,387]],z:2.3},
+ {id:'volcanic-descent',time:13,sea:.30,birds:.72,stableGeometry:true,localStop:true,keys:[[805,650],[796,588],[867,516],[1048,458],[1152,412]],z:2.4},
+ {id:'celestial-plateau',time:9,sea:.2,birds:.66,stableGeometry:true,localStop:true,keys:[[797,664],[822,610],[851,556],[882,508],[902,480]],z:1.65},
+ {id:'furnace',time:10,sea:.08,birds:.53,stableGeometry:true,localStop:true,keys:[[727,706],[685,650],[599,609],[539,572],[475,524]],z:1.85},
+
 ]
 export const master = (s,phase='day') => new URL(
  s.id==='lantern-return'&&phase==='night'
