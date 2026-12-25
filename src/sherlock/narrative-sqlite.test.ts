@@ -45,11 +45,18 @@ describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter fo
   const sessionId="11111111-1111-1111-1111-111111111111";
   await createSession(db,sessionId,initialWorld([{id:"natasha",place:"rotas"},{id:"marty",place:"port"}]));
   const env={SHERLOCK_DB:db,SHERLOCK_API_TOKEN:"test",SHERLOCK_NARRATIVE_ENABLED:"true"};
+  const scopedEnv={...env,SHERLOCK_PUBLIC_SESSION_ID:sessionId};
+  const wrongScope="https://test/api/sherlock/sessions/"+legacySession+"/narrative?scope=public";
+  expect((await worker.fetch(new Request(wrongScope,{method:"POST",headers:{authorization:"Bearer test"}}),scopedEnv)).status).toBe(409);
+  expect(await loadMission(db,legacySession)).toBeNull();
   const url="https://test/api/sherlock/sessions/"+sessionId+"/narrative";
   const request=(method:string)=>worker.fetch(new Request(url,{method,headers:{authorization:"Bearer test"}}),env);
   expect(await (await request("GET")).json()).toEqual({status:"not-offered"});
-  expect((await request("POST")).status).toBe(200);
-  expect((await request("POST")).status).toBe(200);
+  const scopedRequest=(method:string)=>worker.fetch(new Request(url+"?scope=public",{method,headers:{authorization:"Bearer test"}}),scopedEnv);
+  expect(await (await scopedRequest("GET")).json()).toEqual({status:"not-offered",scope:"public",sessionId});
+  expect(await (await scopedRequest("POST")).json()).toMatchObject({scope:"public",sessionId,offerSource:"authored-fiction"});
+  expect((await scopedRequest("POST")).status).toBe(200);
+  expect((await request("GET")).status).toBe(200);
   expect((await loadMission(db,sessionId))?.offeredAtCycle).toBe(0);
   await commitOctopusCycle(db,sessionId,"natasha",async req=>{
    expect(req.narrative).toBeUndefined();
