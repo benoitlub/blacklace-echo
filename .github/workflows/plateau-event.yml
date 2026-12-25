@@ -1,0 +1,31 @@
+name: Plateau seasonal layer
+on:
+  pull_request:
+    paths:
+      - 'public/coastal-walk/plateau-event.js'
+      - 'public/coastal-walk/index.html'
+      - 'public/blacklace-events.mjs'
+      - 'scripts/plateau-event-smoke.mjs'
+      - '.github/workflows/plateau-event.yml'
+permissions:
+  contents: read
+jobs:
+  viewport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8080/blacklace-echo/coastal-walk/ > /dev/null && break
+            sleep 1
+          done
+          node scripts/plateau-event-smoke.mjs
