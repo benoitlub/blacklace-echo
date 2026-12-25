@@ -84,8 +84,16 @@ try{for(const viewport of [{width:393,height:851},{width:851,height:393}])for(co
   await page.waitForTimeout(250);
   const looked=await institutAnchor(st,true);assert.ok(Math.hypot(looked.x-initial.x,looked.y-initial.y)>10,'touch did not change camera');
   assertAnchor(looked,'Institut projected after touch',2.5);
+  await st.evaluate(el=>{
+   window._rbsDebug=[];
+   for(const name of ['pointerdown','pointerup','pointercancel','lostpointercapture','click'])document.addEventListener(name,e=>window._rbsDebug.push({name,tag:e.target?.tagName,pointer:e.pointerType,id:e.pointerId,at:[e.clientX,e.clientY]}),true);
+  });
   await st.getByRole('button',{name:'Ouvrir la borne Fée Belette'}).tap();
-  const dial=f.getByRole('dialog',{name:'Borne Fée Belette'});await dial.waitFor();
+  const dial=f.getByRole('dialog',{name:'Borne Fée Belette'});
+  try{await dial.waitFor({timeout:5000})}catch(err){
+   console.error('RBS tap trace',await st.evaluate(el=>({events:window._rbsDebug,dialog:[...document.querySelectorAll('dialog')].map(d=>({open:d.open,label:d.getAttribute('aria-label')})),button:el.querySelector('button').getBoundingClientRect().toJSON(),interacting:el.getAttribute('data-interacting')})),errors);
+   throw err;
+  }
   assert.equal(await dial.getByRole('link',{name:/Commencer le Sable sonore/}).getAttribute('target'),'_blank');
   await dial.getByRole('button',{name:'Retour au décor'}).tap();await dial.waitFor({state:'hidden'});
   await f.locator('#back').tap();await far('virage');assert.equal(await st.count(),0);

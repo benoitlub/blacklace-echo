@@ -50,8 +50,27 @@ export function mountRbsStation(host,{site,night=false,x=.5,y=.7,height=.23,cove
  actions.append(open,close);dialog.append(title,large,actions);doc.body.append(dialog);host.append(button);
  function setPhase(n){phase=Boolean(n);host.dataset.phase=phase?'night':'day';picture.src=source(site,phase);if(dialog.open)large.src=picture.src;}
  setPhase(night);
- button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('pointerup',e=>e.stopPropagation());
- button.addEventListener('click',e=>{e.stopPropagation();if(dialog.open)return;large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()});
+ function openStation(){
+  if(dialog.open)return;
+  large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()
+ }
+ // Touch activation must survive a preceding scene swipe. Do not rely solely
+ // on the compatibility click, which a browser can suppress after a gesture.
+ // Only a primary contact that starts and ends here without dragging opens it.
+ let contact=null;
+ button.addEventListener('pointerdown',e=>{
+  e.stopPropagation();
+  if(e.pointerType==='touch'&&e.isPrimary)contact={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+ });
+ button.addEventListener('pointermove',e=>{if(contact?.id===e.pointerId&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>12)contact.moved=true});
+ button.addEventListener('pointercancel',()=>{contact=null});
+ button.addEventListener('pointerup',e=>{
+  e.stopPropagation();
+  if(contact?.id!==e.pointerId)return;
+  const tap=!contact.moved&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)<=12;contact=null;
+  if(tap)openStation();
+ });
+ button.addEventListener('click',e=>{e.stopPropagation();openStation()});
  dialog.addEventListener('close',()=>{if(!dialog.open)clearInteraction()});
  let observer,staticUpdate,projected=false;
  if(cover){host.dataset.cover=site;const scene=host.parentElement;const [iw,ih,overscan]=cover;staticUpdate=()=>{if(projected)return;const {clientWidth:w,clientHeight:h}=scene;if(!w||!h)return;const scale=Math.max(w/iw,h/ih)*overscan;host.style.left=((w-iw*scale)/2+iw*scale*x)+'px';host.style.top=((h-ih*scale)/2+ih*scale*y)+'px';host.style.setProperty('--rbs-height',ih*scale*height+'px')};observer=new ResizeObserver(staticUpdate);observer.observe(scene);staticUpdate()}
