@@ -1,4 +1,6 @@
 import { FRUNCH, missionContext, projectMission, validateNarrativeChoice, type NarrativeContext } from "./narrative-missions";
+import { COMIC_MISSION_ID, comicContext, validateComicChoice, loadComicRecord, type ComicContext } from "./comic-incidents";
+import type { MissionRecord } from "./narrative-missions";
 import { loadMission } from "./narrative-persistence";
 import { appendCycle, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
@@ -13,7 +15,7 @@ export type DecisionRequest = {
   state: WorldState;
   allowedActions: readonly ProposedAction[];
   residence?: ResidencePressure;
-  narrative?: NarrativeContext;
+  narrative?: NarrativeContext|ComicContext;
 };
 export type DecisionResult = {
   action: ProposedAction;
@@ -49,6 +51,7 @@ export async function commitOctopusCycle(
   actorId: string,
   decide: DecisionExecutor,
   narrativeEnabled = false,
+  comicEnabled = false,
 ): Promise<CommittedCycle> {
   if (!sessionId.trim()) throw new Error("Session ID required");
   const session = await loadSession(db, sessionId);
@@ -57,7 +60,13 @@ export async function commitOctopusCycle(
   const allowedActions = rhythmChoices(allowedActionsFor(session.state, actorId), session.state, actorId, residence);
   const mission = narrativeEnabled ? await loadMission(db,sessionId) : null;
   const canEngage=allowedActions.some(a=>a.kind==="wait"&&(!a.occupation||a.occupation===session.state.characters[actorId]?.occupation));
-  const narrative = mission&&canEngage ? missionContext(FRUNCH,mission,session,actorId) : undefined;
+  const frunchContext = mission&&canEngage ? missionContext(FRUNCH,mission,session,actorId) : undefined;
+  let comicRecord:MissionRecord|null=null, comic:ComicContext|undefined;
+  if(comicEnabled&&canEngage&&!frunchContext){
+    try{comicRecord=await loadComicRecord(db,sessionId);comic=comicContext(session,comicRecord,actorId);}
+    catch{/* No optional incident if the ledger is unavailable; ordinary choices continue. */}
+  }
+  const narrative=frunchContext??comic;
   let decision = await decide({
     sessionId,
     cycle: session.state.cycle + 1,
@@ -96,9 +105,10 @@ export async function commitOctopusCycle(
   let choice:string|undefined;
   // The optional story cannot derail a separately valid ordinary world choice.
   // An invalid sidecar gets no ledger/provenance, never a substitute choice.
-  if(narrative)try{choice=validateNarrativeChoice(narrative,decision.narrativeChoice,decision.action,session);}catch{/* no narrative decision */}
+  if(frunchContext)try{choice=validateNarrativeChoice(frunchContext,decision.narrativeChoice,decision.action,session);}catch{/* no narrative decision */}
+  if(comic)choice=validateComicChoice(comic,decision.narrativeChoice,decision.action,session);
   const result = runCycle(session.state, [decision.action]);
-  await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action }, choice ? {missionId:FRUNCH.id,choice} : undefined);
+  await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action }, choice ? {missionId:comic?COMIC_MISSION_ID:FRUNCH.id,choice,...(comic&&!comicRecord?{offeredAtCycle:session.state.cycle}:{})} : undefined);
   const persisted = await loadSession(db, sessionId);
   if (!persisted || persisted.state.cycle !== result.state.cycle ||
       JSON.stringify(persisted.state) !== JSON.stringify(result.state)) {
@@ -107,7 +117,10 @@ export async function commitOctopusCycle(
   const provenance = persisted.decisions.find(item => item.cycle === result.state.cycle);
   if (!provenance || provenance.operationId !== decision.operationId || provenance.actorId !== actorId ||
       JSON.stringify(provenance.action) !== JSON.stringify(decision.action)) throw new Error("Persisted provenance verification failed");
-  if(choice){
+  if(choice&&comic){
+    const saved=await loadComicRecord(db,sessionId);
+    if(!saved||!saved.entries.some(e=>e.cycle===result.state.cycle&&e.actor===actorId&&e.operationId===decision.operationId&&e.choice===choice))throw new Error("Persisted comic decision verification failed");
+  }else if(choice){
     const saved=await loadMission(db,sessionId);
     if(!saved||!saved.entries.some(e=>e.cycle===result.state.cycle&&e.actor===actorId&&e.operationId===decision.operationId&&e.choice===choice))throw new Error("Persisted narrative verification failed");
     projectMission(FRUNCH,saved,persisted);

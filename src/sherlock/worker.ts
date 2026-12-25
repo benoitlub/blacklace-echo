@@ -1,4 +1,5 @@
 import { loadMission, offerMission, missionReport } from "./narrative-persistence";
+import { loadComicRecord, publicComicIncidents, type ComicIncident } from "./comic-incidents";
 import { FRUNCH, publicMissionProps } from "./narrative-missions";
 import { createSession, ensureSessionCharacters, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
@@ -20,6 +21,7 @@ export interface SherlockBindings {
   VISITOR_COUNTS_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
   SHERLOCK_API_TOKEN?: string;
   SHERLOCK_NARRATIVE_ENABLED?: string;
+  SHERLOCK_COMIC_INCIDENTS_ENABLED?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
@@ -206,7 +208,12 @@ export default {
           try{const mission=await loadMission(env.SHERLOCK_DB,env.SHERLOCK_PUBLIC_SESSION_ID);if(mission)sceneProps=publicMissionProps(FRUNCH,mission,session);}
           catch{/* Keep ordinary feed usable; no prop on unverifiable records. */}
         }
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        let comicIncidents:ComicIncident[]=[];
+        if(env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true"){
+          try{comicIncidents=publicComicIncidents(session,await loadComicRecord(env.SHERLOCK_DB,env.SHERLOCK_PUBLIC_SESSION_ID));}
+          catch{/* Optional projection fails closed; no private data, no effect. */}
+        }
+        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);
@@ -270,7 +277,7 @@ export default {
         if (!session) throw new Error("Session not found");
         const actors = Object.keys(session.state.characters).sort();
         const actorId = actors[session.state.cycle % actors.length];
-        const result = await commitOctopusCycle(db, sessionId, actorId, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true");
+        const result = await commitOctopusCycle(db, sessionId, actorId, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true");
         // A genuine cycle in the public island is the sole automatic trigger.
         // An unavailable ambience service must never turn a committed cycle into a retry.
         let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";
