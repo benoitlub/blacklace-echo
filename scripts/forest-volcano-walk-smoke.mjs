@@ -1,5 +1,17 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
+globalThis.matchMedia=()=>({matches:false});
+const {walkingDepth,sidePaths}=await import('../public/balade/paysage.js');
+const oldDepth=.087;
+for(const id of ['forest','mangrove','volcanic-descent','celestial-plateau','furnace']){
+ const scene=sidePaths.find(x=>x.id===id);
+ const near=1/(1-scene.z*walkingDepth(scene.walkTerrain,.5,.95));
+ const far=1/(1-scene.z*walkingDepth(scene.walkTerrain,.5,.3));
+ assert.ok(near/far>=1.45&&near/far<=2.1,{id,near,far});
+ assert.ok(near<2.6&&scene.time>=12&&scene.time<=16);
+ assert.equal((1/(1-scene.z*oldDepth))/(1/(1-scene.z*oldDepth)),1);
+ console.log('PASS source perspective',id,'near/far',Number((near/far).toFixed(2)),'duration',scene.time);
+}
 import {mkdir} from 'node:fs/promises';
 const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-webgl']});

@@ -3,6 +3,15 @@ export const clamp=(n,lo=0,hi=1)=>max(lo,min(hi,n))
 export const mix=(a,b,t)=>a+(b-a)*t
 export const ease=x=>clamp(x)**2*(3-2*clamp(x))
 const bell=(x,y,a,b)=>exp(-((x/a)**2+(y/b)**2))
+// Conservative depth envelopes calibrated against the real coastal camera.
+// A smooth ground plane joins the distant background: no cutout, no invented
+// geometry. A bound on near depth keeps the optical expansion below 2.6×.
+const WALK_TERRAIN={bridge:[.052,.168,.42,.95,.012],basalt:[.048,.178,.40,.96,.012],terrace:[.048,.151,.44,.95,.009],paved:[.045,.158,.40,.95,.009],beach:[.042,.157,.43,.98,.004]}
+export function walkingDepth(profile,x,y){
+ const [far,near,start,end,side]=WALK_TERRAIN[profile]??WALK_TERRAIN.paved;
+ const ground=ease((y-start)/(end-start));
+ return mix(far,near,ground)+side*ground*ease((Math.abs(x-.5)-.28)/.22)
+}
 export const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
 export const paths=[
  {id:'lantern-path',name:'Le chemin des lanternes',to:[1,2],time:14, sea:.64, birds:1, keys:[[954,441],[770,508],[622,550],[638,455],[651,357]],z:4.03},
@@ -21,11 +30,11 @@ export const sidePaths=[
  {id:'moscovium-return',time:8,sea:.2,birds:.68,stableGeometry:true,keys:[[767,625],[777,582],[790,535],[799,490],[805,449]],z:2.13},
  // Existing canonical masters: only the walkable portion visible in each image.
  // No inferred reverse camera, no bridge to an unseen volcanic approach.
- {id:'forest',time:12,sea:0,birds:1.48,stableGeometry:true,localStop:true,keys:[[710,613],[657,545],[627,467],[625,391],[629,309]],z:2.5},
- {id:'mangrove',time:12,sea:.15,birds:1.08,stableGeometry:true,localStop:true,keys:[[349,635],[380,567],[414,499],[445,443],[466,387]],z:2.3},
- {id:'volcanic-descent',time:13,sea:.30,birds:.72,stableGeometry:true,localStop:true,keys:[[805,650],[796,588],[867,516],[1048,458],[1152,412]],z:2.4},
- {id:'celestial-plateau',time:9,sea:.2,birds:.66,stableGeometry:true,localStop:true,keys:[[797,664],[822,610],[851,556],[882,508],[902,480]],z:1.65},
- {id:'furnace',time:10,sea:.08,birds:.53,stableGeometry:true,localStop:true,keys:[[727,706],[685,650],[599,609],[539,572],[475,524]],z:1.85},
+ {id:'forest',time:15,sea:0,birds:1.48,walkTerrain:'bridge',stride:1.12,localStop:true,keys:[[710,613],[657,545],[627,467],[625,391],[629,309]],z:3.05},
+ {id:'mangrove',time:15,sea:.15,birds:1.08,walkTerrain:'bridge',stride:1.12,localStop:true,keys:[[349,635],[380,567],[414,499],[445,443],[466,387]],z:3.0},
+ {id:'volcanic-descent',time:16,sea:.30,birds:.72,walkTerrain:'basalt',stride:1.12,localStop:true,keys:[[805,650],[796,588],[867,516],[1048,458],[1152,412]],z:3.15},
+ {id:'celestial-plateau',time:12,sea:.2,birds:.66,walkTerrain:'terrace',stride:1.12,localStop:true,keys:[[797,664],[822,610],[851,556],[882,508],[902,480]],z:2.8},
+ {id:'furnace',time:13,sea:.08,birds:.53,walkTerrain:'basalt',stride:1.12,localStop:true,keys:[[727,706],[685,650],[599,609],[539,572],[475,524]],z:2.8},
 
 ]
 export const master = (s,phase='day') => new URL(
@@ -53,6 +62,7 @@ export function getScene(i,phase='day'){
  return ready
 }
 function sample(scene,i,j){
+ if(scene.walkTerrain)return [walkingDepth(scene.walkTerrain,i/168,j/96),0]
  // The painted stonework, shutter frames and railings must not bend as
  // the camera advances. These views use camera motion over a stable plane.
  if(scene.stableGeometry||scene.id==='lantern-return'||scene.lanternNight)return [.087,0]
@@ -285,7 +295,7 @@ function software(canvas){
  }
 }
 export function camera(s,state,aspect,t){
- const f=state.f,step=state.phase,walk=calm?0:state.motion
+ const f=state.f,step=state.phase,walk=calm?0:state.motion*(s.stride??1)
  const start=state.intro,wide=clamp((aspect-.6)/1.1)
  const k=min(3,Math.floor(f*4)),q=f*4-k
  const axis=d=>{
