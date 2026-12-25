@@ -1,36 +1,11 @@
 import {createPainter,projectScenePoint,clamp} from '../balade/paysage.js?v=petit-port-marche-3';
 import {startSound,step,portSea} from '../balade/son.js?v=studio-spatial-1';
 import {anchors,walkListener} from '../spatial-audio.js?v=studio-spatial-1';
+import {photographs,places,passageEnd,STEP_RATE,STEP_LEVEL,FULL_PATH_MS,loadPortScene} from './route.js?v=port-tour-1';
 let sharedAudio;try{if(parent!==window)sharedAudio=parent.blacklaceSharedAudio}catch{}
 let soundStarted=false;
 function startPortAudio(){if(!soundStarted&&sessionStorage.getItem('blacklace-audio')!=='off')soundStarted=Boolean(startSound('port'));}
 
-// Each stopping point is a position on one of the published photographs. The
-// same coastal camera moves between positions before changing photograph.
-const photographs={
- sortie:{keys:[[765,548],[775,527],[798,492],[826,450],[858,405]],z:2.4,water:[[.24,.58],[.28,.58],[.28,.63],[.24,.63]]},
- quai:{keys:[[765,521],[789,502],[827,485],[871,455],[899,421]],z:2.25,water:[[.34,.64],[.43,.64],[.45,.69],[.34,.70]]},
- terrasse:{keys:[[760,506],[769,484],[792,467],[809,441],[820,419]],z:2.1,water:[[.02,.55],[.11,.55],[.11,.62],[.02,.62]]},
- retour:{keys:[[765,530],[748,508],[724,480],[700,447],[677,417]],z:2.2,water:[[.79,.71],[.94,.71],[.94,.76],[.79,.76]]}
-};
-// Coordinates are in the photographed scene; projectScenePoint keeps markers
-// on the same paving stones while the shared coastal camera moves or turns.
-const places={
- sortie:{title:'La sortie de Rotas',art:'sortie',f:0,links:[['descente','Descendre vers le quai',.52,.62],['rotas','Remonter vers Rotas',.44,.72]]},
- descente:{title:'La descente entre les maisons',art:'sortie',f:.36,links:[['approche','Continuer la descente',.53,.57],['sortie','Vers Rotas',.46,.72]]},
- approche:{title:'Les mâts du petit port',art:'sortie',f:.68,links:[['quai','Rejoindre le quai',.54,.56],['descente','Remonter la descente',.46,.72]]},
- quai:{title:'Le petit quai de Rotas',art:'quai',f:0,links:[['abords','La terrasse sous les arcades',.61,.49],['approche','Vers Rotas',.68,.74],['retour','Vers les lanternes',.84,.53],['loft','Loft de Natasha',.57,.43]]},
- abords:{title:'Au pied des arcades',art:'quai',f:.38,links:[['terrasse','Entrer sous les arcades',.61,.49],['quai','Revenir au quai',.68,.72]]},
- terrasse:{title:'Sous les arcades',art:'terrasse',f:0,links:[['abords','Revenir au quai',.65,.69],['retour','Continuer vers les lanternes',.72,.59]]},
- retour:{title:'Le chemin du retour',art:'retour',f:0,links:[['quai','Rejoindre le quai',.53,.61],['approche','Remonter vers Rotas',.46,.53],['lanternes','Revenir vers les lanternes',.60,.68]]}
-};
-// Aim for the far end of the photographed section before changing images.
-const passageEnd={
- 'sortie:rotas':.29,'approche:quai':.98,'quai:approche':.30,'quai:retour':.39,
- 'quai:loft':.28,'abords:terrasse':.79,'terrasse:abords':.29,'terrasse:retour':.36,
- 'retour:quai':.34,'retour:approche':.30,'retour:lanternes':.38
-};
-const STEP_RATE=1.68,STEP_LEVEL=.62,FULL_PATH_MS=7100;
 const exits={rotas:'../map?place=rotas&room=cote',lanternes:'../coastal-walk/index.html#lantern-path',loft:'../loft-natasha/'};
 const params=new URLSearchParams(location.search),requested=params.get('phase');
 const readPlace=(query=new URLSearchParams(location.search))=>Object.hasOwn(places,query.get('scene'))?query.get('scene'):'sortie';
@@ -46,16 +21,10 @@ if(params.get('from')==='porsa-rotas'){
  exits['porsa-rotas']='../porsa-rotas/#rond';
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),stage=document.querySelector('#scene'),fallback=document.querySelector('#decor'),surface=document.querySelector('#vista'),air=document.querySelector('#air'),snapshot=document.querySelector('#transition'),water=document.querySelector('#water'),markers=document.querySelector('#markers'),status=document.querySelector('#status'),title=document.querySelector('#title');
-const cache=new Map(),paint=createPainter(surface,air);
+const paint=createPainter(surface,air);
 let id=readPlace(params),scene,cam,drag,walk=null,frame=0,last=0,steps=0,panX=0,panY=0,revision=0,hiddenAt=0;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
-function load(art){
- if(!cache.has(art)){
-  const image=new Image();image.src=`../assets/petit-port-rotas/provisoire/${art}-${phase==='night'?'nuit':'jour'}.webp`;
-  cache.set(art,image.decode().then(()=>({id:'petit-port-'+art,index:-1,stableGeometry:true,image,...photographs[art]})).catch(error=>{cache.delete(art);throw error}));
- }
- return cache.get(art);
-}
+const load=art=>loadPortScene(art,phase);
 function snapshotFrame(){
  const canvas=document.querySelector('#vista');snapshot.width=canvas.width;snapshot.height=canvas.height;
  snapshot.getContext('2d').drawImage(canvas,0,0);snapshot.classList.add('fade');

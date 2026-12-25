@@ -380,15 +380,16 @@ export function createPainter(surface=document.querySelector('#vista'),air=docum
   if(!w||!h)return
   const factor=min(devicePixelRatio||1,Math.sqrt((gpu?1900000:940000)/(w*h)))*zoom
   ratio=w/h
-  surface.width=max(1,Math.round(w*factor));surface.height=max(1,Math.round(h*factor))
-  air.width=surface.width;air.height=surface.height
+  const width=max(1,Math.round(w*factor)),height=max(1,Math.round(h*factor))
+  if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
+  if(air.width!==width||air.height!==height){air.width=width;air.height=height}
  }
  if(!gpu)fallback()
  else surface.addEventListener('webglcontextlost',fallback,{once:true})
  size()
  window.addEventListener('resize',size)
  let frames=0,elapsed=0
- return (scene,state,time,dt)=>{
+ const render=(scene,state,time,dt)=>{
   if(++frames===24){
    if(elapsed>1.3&&zoom>.64&&state.motion>.5){zoom*=.79;size()}
    frames=0;elapsed=0
@@ -399,4 +400,6 @@ export function createPainter(surface=document.querySelector('#vista'),air=docum
   atmosphere(scene,cam,time,gpu)
   return cam
  }
+ render.resize=size
+ return render
 }
