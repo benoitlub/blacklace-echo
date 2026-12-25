@@ -1,0 +1,91 @@
+import {describe,it,expect} from "vitest";
+import {initialWorld,runCycle,type ProposedAction} from "./world-core";
+import {FRUNCH,missionContext,projectMission,validateNarrativeChoice,type MissionRecord,type NarrativeMission} from "./narrative-missions";
+import type {PersistedSession} from "./persistence";
+import worker from "./worker";
+import {createOctopusHttpExecutor} from "./octopus-http";
+
+function world(){
+ const state=initialWorld([{id:"natasha",place:"rotas"},{id:"marty",place:"port"}]);
+ return {initial:state,state,events:[],decisions:[]} as PersistedSession;
+}
+function step(s:PersistedSession,action:ProposedAction,record?:MissionRecord,choice?:string){
+ const next=runCycle(s.state,[action]);s.state=next.state;s.events.push(...next.events);
+ const d={cycle:s.state.cycle,actorId:action.actor,action,operationId:"test-"+s.state.cycle,source:"octopus" as const,recordedAt:"2026-12-25T10:00:00Z"};
+ s.decisions.push(d);
+ if(choice&&record)record.entries.push({cycle:d.cycle,actor:d.actorId,choice,operationId:d.operationId});
+}
+const wait=(actor:string,occupation?: "studio-session"|"rest"|"work")=>({actor,kind:"wait" as const,occupation});
+const move=(actor:string,to:"port"|"rotas"|"max")=>({actor,kind:"move" as const,to});
+const testDef:NarrativeMission={...FRUNCH,roles:[FRUNCH.roles[0],{...FRUNCH.roles[1],receipt:{place:"port",occupation:"work"}}]}; // Test-only fictional location fixture, never production canon.
+describe("Narrative mission provenance and choice",()=>{
+ it("does not confer physical presence or acceptance simply from authored letters",()=>{
+  const s=world(),r={offeredAtCycle:0,entries:[]};
+  expect(projectMission(FRUNCH,r,s).statuses).toEqual({natasha:"pending",marty:"pending"});
+  expect(missionContext(FRUNCH,r,s,"natasha")).toBeUndefined();
+  step(s,wait("natasha","studio-session"));
+  expect(missionContext(FRUNCH,r,s,"natasha")?.options).toEqual(["accept","postpone","refuse"]);
+  expect(missionContext(FRUNCH,r,s,"natasha")?.statuses).toEqual({natasha:"pending"});
+  step(s,wait("marty","work"));
+  expect(missionContext(FRUNCH,r,s,"marty")).toBeUndefined();
+  step(s,wait("natasha","rest"));
+  expect(missionContext(FRUNCH,r,s,"natasha")).toBeUndefined();
+ });
+ it("respects postponement, refusal, nap and forged operation rejection",()=>{
+  const s=world(),r:MissionRecord={offeredAtCycle:0,entries:[]};
+  step(s,wait("natasha","studio-session"));
+  const c=missionContext(FRUNCH,r,s,"natasha");
+  expect(()=>validateNarrativeChoice(c,"accept",wait("natasha","rest"),s)).toThrow();
+  expect(validateNarrativeChoice(c,null,wait("natasha","rest"),s)).toBeUndefined();
+  step(s,wait("natasha"),r,"postpone");
+  expect(projectMission(FRUNCH,r,s).statuses.natasha).toBe("postponed");
+  step(s,wait("natasha"),r,"refuse");
+  expect(projectMission(FRUNCH,r,s).statuses.natasha).toBe("refused");
+  expect(missionContext(FRUNCH,r,s,"natasha")).toBeUndefined();
+  r.entries[1].operationId="forged";
+  expect(()=>projectMission(FRUNCH,r,s)).toThrow("provenance");
+ });
+ it("requires independent acceptances, a new proven encounter, and matching concepts",()=>{
+  const s=world(),r:MissionRecord={offeredAtCycle:0,entries:[]};
+  step(s,wait("natasha","studio-session"));
+  step(s,wait("natasha"),r,"accept");
+  step(s,wait("marty","work"));
+  step(s,wait("marty"),r,"accept");
+  expect(projectMission(testDef,r,s).meeting).toBeUndefined();
+  expect(missionContext(testDef,r,s,"marty")).toBeUndefined();
+  step(s,move("marty","rotas"));
+  expect(projectMission(testDef,r,s).meeting?.location).toBe("rotas");
+  step(s,wait("natasha"),r,"concept:beach");
+  step(s,wait("marty"),r,"concept:rotas");
+  expect(projectMission(testDef,r,s).ready).toBe(false);
+  step(s,wait("marty"),r,"concept:beach");
+  const p=projectMission(testDef,r,s);
+  expect(p.ready).toBe(true);
+  expect(p.concept?.location).toBe("max");
+  expect(p.handoffs).toEqual(["metaverse-creator","gerard-publisher"]);
+  expect(FRUNCH.signature).toBe("Soyez flex et feuch, buvez du frunch");
+  expect(missionContext(testDef,r,s,"natasha")).toBeUndefined();
+  expect(()=>projectMission(FRUNCH,r,s)).toThrow("Invalid narrative transition");
+ });
+ it("rejects model narrative choice not actually offered; no fabricated intent",async()=>{
+  const s=world(),r:MissionRecord={offeredAtCycle:0,entries:[]};
+  step(s,wait("natasha","studio-session"));
+  const c=missionContext(FRUNCH,r,s,"natasha")!;
+  const decide=createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:async(_url,init)=>{
+   const sent=JSON.parse(String(init?.body));
+   expect(sent.context.metadata.narrative.options).toEqual(c.options);
+   return new Response(JSON.stringify({status:"completed",operationId:sent.operationId,output:{text:JSON.stringify({action:wait("natasha"),narrativeChoice:"postpone"})}}));
+  }});
+  const result=await decide({sessionId:"test",cycle:2,state:s.state,allowedActions:[wait("natasha")],narrative:c});
+  expect(result.narrativeChoice).toBe("postpone");
+  expect(validateNarrativeChoice(c,result.narrativeChoice,result.action,s)).toBe("postpone");
+  expect(()=>validateNarrativeChoice(c,"concept:beach",result.action,s)).toThrow();
+ });
+ it("blocks unauthenticated offer and leaves authenticated mission disabled by default",async()=>{
+  const url="https://test/api/sherlock/sessions/11111111-1111-1111-1111-111111111111/narrative";
+  expect((await worker.fetch(new Request(url,{method:"POST"}),{SHERLOCK_API_TOKEN:"test"})).status).toBe(401);
+  const response=await worker.fetch(new Request(url,{method:"POST",headers:{authorization:"Bearer test"}}),{SHERLOCK_API_TOKEN:"test",SHERLOCK_DB:{} as never});
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({error:"Narrative missions disabled"});
+ });
+});

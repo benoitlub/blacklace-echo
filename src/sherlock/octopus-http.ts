@@ -32,15 +32,17 @@ function parseDecision(value: unknown): ProposedAction {
     return { actor: value.actor, kind: "move", to: value.to as PlaceId };
   throw new Error("Invalid Octopus action shape");
 }
-function decodeOutput(output: unknown): ProposedAction {
+function decodeOutput(output: unknown): {action:ProposedAction;narrativeChoice?:string|null} {
   if (!record(output)) throw new Error("Octopus output missing");
   let candidate: unknown = output.action ?? output.decision;
   if (candidate === undefined && typeof output.text === "string") {
     const stripped = output.text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
     try { candidate = JSON.parse(stripped); } catch { throw new Error("Octopus decision is not valid JSON"); }
   }
+  const choice = record(candidate) && "action" in candidate ? candidate.narrativeChoice : output.narrativeChoice;
+  if(choice!==undefined&&choice!==null&&typeof choice!=="string")throw new Error("Invalid narrative choice shape");
   if (record(candidate) && "action" in candidate) candidate = candidate.action;
-  return parseDecision(candidate);
+  return {action:parseDecision(candidate),...(choice===undefined?{}:{narrativeChoice:choice as string|null})};
 }
 
 /** Calls the existing Octopus POST /mission contract; rejects incomplete or unverifiable responses. */
@@ -75,6 +77,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
     const rhythm = rhythms[actorId ?? ""] ?? "Follow personal interests and observable encounters.";
     const residence = request.residence;
     const pressure = residence?.reason === "leave-visit" ? "This long visit is over: choose your own next reachable place among the offered moves. Think about your interests, companions and returning to your daily activities." : residence?.reason === "change-activity" ? "The current activity has become repetitive. Decide freely among a different activity here or a nearby destination." : residence?.reason === "curiosity" ? "You have already been here on your own recent turn(s). Consider a new experience or a change of activity, not merely repeating the previous action. You may still choose to stay." : "Choose naturally, without needless motion. A genuine work, rest or welcome shift can continue."
+    const narrativePrompt=request.narrative ? ` A fictional physical letter is available from the persisted world, not a real-world commission. Optional narrative decision: choose one of the exact options only if you choose to stay in the current occupation; otherwise omit narrativeChoice. You may always decline to engage by omitting it, rest or proceed with ordinary activity. Never move or claim another actor agrees. Return JSON {"action":<allowed action>,"narrativeChoice":<option or null>}. Narrative context: ${JSON.stringify(request.narrative)}.` : "";
     const response = await send(url.toString(), {
       method: "POST",
       headers: { "content-type": "application/json", ...(config.authorization ? { authorization: config.authorization } : {}) },
@@ -84,8 +87,8 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
         objective: "Choose exactly one permitted action. Copy its actor, kind and destination exactly; do not invent places. Select wait only if it appears in the supplied actions. NEVER move to the current place.",
         requiredCapabilities: ["copy.generate"],
         context: { id: `sherlock:${request.sessionId}:${request.cycle}`, label: "Blacklace world cycle",
-          metadata: { sessionId: request.sessionId, cycle: request.cycle, state: publicState, allowedActions: request.allowedActions, localSignals, hour, period, rhythm, residence } },
-        prompt: `You are deciding only for ${request.allowedActions[0]?.actor}. Character drive: ${CHARACTER_DRIVES[request.allowedActions[0]?.actor] ?? "Explore Blacklace according to the current situation."} Choose exactly one action from this JSON array. The drive influences the choice but never overrides allowedActions. Island local hour: ${hour}, period: ${period}. Personal rhythm: ${rhythm}. These are soft preferences, not schedules. Residence history: ${JSON.stringify(residence ?? null)}. ${pressure} Consider nearby companions, observable signal intensity and the possibility of staying only if a wait is offered. If a desired place is not directly reachable, choose only a permitted adjacent step, or wait if offered. Choose a permitted wait action with occupation to start or continue an activity. Plain wait retains current occupation; moving ends it. Copy occupation exactly when present. Do not claim to be broadcasting or performing merely because of a movement. Staying in the current place requires kind wait, never a move to the same place. Return ONLY JSON {"action":<chosen action>}: ${JSON.stringify(request.allowedActions)}. Locally observable signals: ${JSON.stringify(localSignals)}. You may react to these observations, but never infer or name a hidden cause that is not present in the signal trace. Current observable world state: ${JSON.stringify(publicState)}`,
+          metadata: { sessionId: request.sessionId, cycle: request.cycle, state: publicState, allowedActions: request.allowedActions, localSignals, hour, period, rhythm, residence, ...(request.narrative ? {narrative:request.narrative} : {}) } },
+        prompt: `You are deciding only for ${request.allowedActions[0]?.actor}. Character drive: ${CHARACTER_DRIVES[request.allowedActions[0]?.actor] ?? "Explore Blacklace according to the current situation."} Choose exactly one action from this JSON array. The drive influences the choice but never overrides allowedActions. Island local hour: ${hour}, period: ${period}. Personal rhythm: ${rhythm}. These are soft preferences, not schedules. Residence history: ${JSON.stringify(residence ?? null)}. ${pressure} Consider nearby companions, observable signal intensity and the possibility of staying only if a wait is offered. If a desired place is not directly reachable, choose only a permitted adjacent step, or wait if offered. Choose a permitted wait action with occupation to start or continue an activity. Plain wait retains current occupation; moving ends it. Copy occupation exactly when present. Do not claim to be broadcasting or performing merely because of a movement. Staying in the current place requires kind wait, never a move to the same place. Return ONLY JSON {"action":<chosen action>}: ${JSON.stringify(request.allowedActions)}. Locally observable signals: ${JSON.stringify(localSignals)}. You may react to these observations, but never infer or name a hidden cause that is not present in the signal trace. Current observable world state: ${JSON.stringify(publicState)}${narrativePrompt}`,
       }),
     });
     if (!response.ok) {
@@ -95,13 +98,14 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
     const payload: unknown = await response.json();
     if (!record(payload) || payload.status !== "completed" || payload.operationId !== operationId)
       throw new Error("Octopus mission was not completed or operation ID mismatched");
-    const proposed = decodeOutput(payload.output);
+    const decoded = decodeOutput(payload.output);
+    const proposed=decoded.action;
     // Octopus sometimes encodes "stay here" as a move to its current place.
     // This is a semantic normalization, not a fabricated route or a fallback
     // decision: the agent explicitly chose not to change locations.
     const action: ProposedAction = proposed.kind === "move" && proposed.actor === actorId && proposed.to === actorPlace
       ? { actor: proposed.actor, kind: "wait" }
       : proposed;
-    return { action, operationId, source: "octopus" };
+    return { action, operationId, source: "octopus", ...(decoded.narrativeChoice===undefined?{}:{narrativeChoice:decoded.narrativeChoice}) };
   };
 }

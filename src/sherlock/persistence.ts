@@ -48,7 +48,7 @@ export async function loadSession(db: D1Database, sessionId: string): Promise<Pe
  * committing the same cycle. D1 batch is transactional: failure rolls back all.
  */
 export async function appendCycle(
-  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit
+  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string}
 ): Promise<WorldState> {
   if (!Number.isSafeInteger(expectedCycle) || expectedCycle < 0) throw new Error("Invalid expected cycle");
   if (!events.length || events[0].type !== "cycle.started" || events[0].cycle !== expectedCycle + 1)
@@ -68,6 +68,7 @@ export async function appendCycle(
     "INSERT INTO sherlock_events (session_id, cycle, position, event_id, event_json) VALUES (?, ?, ?, ?, ?)"
   ).bind(sessionId, event.cycle, i, event.id, JSON.stringify(event)));
   statements.push(db.prepare("INSERT INTO sherlock_cycle_decisions (session_id, cycle, operation_id, source, actor_id, action_json) VALUES (?, ?, ?, ?, ?, ?)").bind(sessionId, expectedCycle + 1, decision.operationId, decision.source, decision.actorId, JSON.stringify(decision.action)));
+  if(narrative) statements.push(db.prepare("INSERT INTO sherlock_narrative_choices(session_id,mission_id,cycle,actor_id,operation_id,choice) VALUES(?,?,?,?,?,?)").bind(sessionId,narrative.missionId,expectedCycle+1,decision.actorId,decision.operationId,narrative.choice));
   await db.batch(statements);
   return next;
 }
