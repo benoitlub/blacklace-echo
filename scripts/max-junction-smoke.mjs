@@ -1,6 +1,9 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
 const origin=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
+const captures=process.env.MAX_JUNCTION_CAPTURES;
+if(captures)mkdirSync(captures,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl']});
 async function prepare(viewport,night,reduce){
  const c=await browser.newContext({viewport,hasTouch:true,reducedMotion:reduce});
@@ -10,7 +13,7 @@ async function prepare(viewport,night,reduce){
  return c
 }
 try{
- for(const viewport of [{width:393,height:851},{width:851,height:393}])for(const night of [false,true]){
+ for(const viewport of [{width:390,height:844},{width:844,height:390}])for(const night of [false,true]){
   const c=await prepare(viewport,night,'reduce'),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   const phase=night?'night':'day';
   await p.goto(origin+'map?place=max');await p.locator('.max-coast-marker').tap();
@@ -21,15 +24,42 @@ try{
   }
   async function go(target){await p.locator('#markers button[data-target='+target+']').tap()}
   await scene('junction');
+  async function framing(place){
+   const screen=await p.locator('#decor').evaluate(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,fit:getComputedStyle(e).objectFit}});
+   const isPortrait=viewport.height>viewport.width;
+   assert.equal(screen.fit,isPortrait?'cover':'contain');
+   assert.ok(Math.abs(screen.h-(isPortrait?viewport.height:viewport.height))<2);
+   assert.ok(await p.locator('#markers .direction').count()>=2);
+   assert.equal(await p.locator('#markers .direction').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+   if(captures)await p.screenshot({path:captures+'/'+place+'-'+phase+'-'+viewport.width+'.png'});
+  }
+  await framing('junction');
   const box=await p.locator('#markers button').evaluateAll(a=>a.map(e=>{let b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}}));
   assert.equal(box.length,4);for(let i=0;i<box.length;i++){let b=box[i];assert.ok(b.w>=44&&b.h>=44&&b.x>=0&&b.y>=0&&b.x+b.w<=viewport.width+1&&b.y+b.h<=viewport.height+1,JSON.stringify({viewport,b}));for(let j=i+1;j<box.length;j++){let q=box[j];assert.ok(b.x+b.w<=q.x||q.x+q.w<=b.x||b.y+b.h<=q.y||q.y+q.h<=b.y,'directions overlap')}}  
   await go('plage');await scene('plage');assert.equal(await p.locator('#wave-clip').isVisible(),false);await go('return');await scene('junction');
-  await go('cote');await scene('cote');await go('coast-exit');await p.locator('#world[data-scene=coast]').waitFor();assert.match(await p.locator('#back-marker').getAttribute('href'),/max-liberty-sortie\/\?scene=cote/);
+  await go('cote');await scene('cote');await framing('cote');await go('coast-exit');await p.locator('#world[data-scene=coast]').waitFor();assert.match(await p.locator('#back-marker').getAttribute('href'),/max-liberty-sortie\/\?scene=cote/);
   await p.locator('#back-marker').tap();await scene('cote');await go('return');await scene('junction');
   await go('port');await scene('port');await go('port-exit');await p.locator('#scene[data-place=sortie][data-walk=idle]').waitFor();assert.match(p.url(),/petit-port-rotas/);
   await p.locator('#markers button[data-target=max-junction]').tap();await scene('port');await go('return');await scene('junction');await go('return');await p.locator('.max-visit').waitFor();
   assert.deepEqual(errors,[]);console.log('PASS three actual branches and reciprocal paths',viewport,phase);await c.close()
  }
+ const narrow=await prepare({width:390,height:844},false,'no-preference'),phone=await narrow.newPage();
+ await phone.goto(origin+'map?place=max');await phone.locator('.max-coast-marker').tap();
+ await phone.locator('#stage[data-scene=junction][data-walk=idle]').waitFor();
+ assert.notEqual(await phone.locator('.direction-label').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+ await phone.locator('#view').focus();
+ await phone.keyboard.press('ArrowRight');
+ assert.notEqual(await phone.locator('#decor').evaluate(e=>getComputedStyle(e).objectPosition),'50% 50%');
+ await phone.keyboard.press('Home');
+ const touchPanel=await narrow.newCDPSession(phone);
+ for(const [type,points] of [['touchStart',[{x:285,y:325}]],['touchMove',[{x:140,y:325}]],['touchEnd',[]]])await touchPanel.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+ assert.notEqual(await phone.locator('#decor').evaluate(e=>getComputedStyle(e).objectPosition),'50% 50%');
+ assert.equal(await phone.locator('#stage').getAttribute('data-scene'),'junction');
+ assert.equal(await phone.locator('#stage').getAttribute('data-walk'),'idle');
+ await phone.locator('#markers button[data-target=cote]').focus();
+ await phone.keyboard.press('Enter');
+ await phone.locator('#stage[data-scene=cote][data-walk=idle]').waitFor({timeout:15000});
+ await narrow.close();
  const c=await prepare({width:851,height:393},false,'no-preference'),p=await c.newPage();
  await p.goto(origin+'max-liberty-sortie/?phase=day');await p.locator('#stage[data-walk=idle]').waitFor();
  await p.locator('#markers button[data-target=plage]').tap();await p.locator('#stage[data-walk=walking]').waitFor();
