@@ -1,6 +1,6 @@
 import {mountBaySound} from './bay-audio.js';
 import {watchIslandMotion} from "../island-ambience.js";
-import {createBayWeather,inverseDepth} from '../bay-weather.js';
+import {createBayWeather,inverseDepth} from '../bay-weather.js?v=bay-motion-3';
 const q=selector=>document.querySelector(selector);
 const root=q('#overlook'), view=q('#view'), master=q('#master'), still=q('#still');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');

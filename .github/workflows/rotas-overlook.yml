@@ -39,3 +39,8 @@ jobs:
           node scripts/rotas-overlook-smoke.mjs
           node scripts/birdy-bay-smoke.mjs
           node scripts/rotas-overlook-audio-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bay-motion-visual-proof
+          path: artifacts/overlook-*.png
