@@ -44,3 +44,9 @@ body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-living[d
 
 body[data-loft-stage="interieur"]{user-select:none;touch-action:none}
 body[data-loft-stage="interieur"] :is(input,textarea){user-select:text}
+
+/* Physical envelopes occupy a known desk plane, including reduced motion. */
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-letter:not([hidden]){
+ visibility:visible;object-fit:cover;object-position:var(--loft-look-x,45%) var(--loft-look-y,50%);pointer-events:none
+}
+[data-loft-letter-note]:not([hidden]){font-size:.84rem;color:#e8cfa3;margin-top:.25rem!important}

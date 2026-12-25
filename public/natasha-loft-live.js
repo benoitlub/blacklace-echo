@@ -38,7 +38,12 @@ export function readNatashaLoft(payload) {
   return {status:'here',place:null,story:null};
 }
 
-export function mountNatashaLoft(root, {endpoint, read, interval=15000, onPose} = {}) {
+export function readLoftLetters(payload) {
+  if(!Number.isSafeInteger(payload?.world?.cycle)||payload.world.cycle<1||!Array.isArray(payload.sceneProps))return [];
+  const allowed=['natasha','marty'];
+  return allowed.filter(recipient=>payload.sceneProps.some(p=>p?.scene==='natasha-loft'&&p.kind==='frunch-letter'&&p.recipient===recipient));
+}
+export function mountNatashaLoft(root, {endpoint, read, interval=15000, onPose, onLetters} = {}) {
   const presence=root.querySelector('[data-loft-presence]');
   const choices=root.querySelector('[data-loft-choices]');
   const line=root.querySelector('[data-loft-line]');
@@ -48,12 +53,12 @@ export function mountNatashaLoft(root, {endpoint, read, interval=15000, onPose} 
     busy:'Natasha est au loft, mais elle n’est pas disponible.',
     here:'Natasha est au studio.'};
   let status='unknown', pose='notes', current=unverified(), generation=0, controller, timeout, timer, destroyed=false;
-  function show(next) {
+  function show(next,letters=[]) {
     if (destroyed) return;
     if(next.status!==status || next.story!==current.story){line.textContent='';pose='notes';}
     current=next;status=next.status;root.dataset.presence=status;
     presence.textContent=status==='away'&&next.place?`${labels.away} Sherlock la situe ${at(next.place)}.`:labels[status];
-    choices.hidden=status!=='here'; onPose?.(status,status==='busy'?'notes':pose);
+    choices.hidden=status!=='here'; onPose?.(status,status==='busy'?'notes':pose); onLetters?.(letters);
     if(status==='here'&&!line.textContent)line.textContent='J’allais enregistrer. Tu veux les nouvelles ou on parle micro ?';
   }
   const reply=event=>{
@@ -73,7 +78,7 @@ export function mountNatashaLoft(root, {endpoint, read, interval=15000, onPose} 
       const data=read?await read(controller.signal):
         await fetch(endpoint,{method:'GET', cache:'no-store', credentials:'omit',signal:controller.signal})
           .then(r=>{if(!r.ok)throw Error('Feed unavailable');return r.json();});
-      if(g===generation)show(readNatashaLoft(data));
+      if(g===generation)show(readNatashaLoft(data),readLoftLetters(data));
     } catch { if(g===generation)show(unverified()); }
     finally { if(g===generation){clearTimeout(timeout);controller=null;} }
   }
@@ -82,5 +87,5 @@ export function mountNatashaLoft(root, {endpoint, read, interval=15000, onPose} 
   document.addEventListener('visibilitychange',wake);
   show(current);void refresh();timer=setInterval(refresh,interval);
   return {refresh,destroy(){destroyed=true;generation++;clearInterval(timer);clearTimeout(timeout);controller?.abort();
-    document.removeEventListener('visibilitychange',wake);root.removeEventListener('click',reply);}};
+    document.removeEventListener('visibilitychange',wake);root.removeEventListener('click',reply);onLetters?.([]);}};
 }

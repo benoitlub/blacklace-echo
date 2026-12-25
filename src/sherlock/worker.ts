@@ -1,4 +1,5 @@
 import { loadMission, offerMission, missionReport } from "./narrative-persistence";
+import { FRUNCH, publicMissionProps } from "./narrative-missions";
 import { createSession, ensureSessionCharacters, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
 import { initialWorld, worldSignals } from "./world-core";
@@ -198,7 +199,14 @@ export default {
             .map((turn, i) => ({ id: item.encounterId + ":" + i, cycle: item.cycle,
               place: encounter.place, speaker: turn.speaker, text: turn.text }));
         }).slice(-24);
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        // The optional prop is read-only and fail-soft. It does not disclose
+        // resident decisions, mission/operation/session IDs or exact meetings.
+        let sceneProps:ReturnType<typeof publicMissionProps>|undefined;
+        if(env.SHERLOCK_NARRATIVE_ENABLED==="true"){
+          try{const mission=await loadMission(env.SHERLOCK_DB,env.SHERLOCK_PUBLIC_SESSION_ID);if(mission)sceneProps=publicMissionProps(FRUNCH,mission,session);}
+          catch{/* Keep ordinary feed usable; no prop on unverifiable records. */}
+        }
+        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);

@@ -1,4 +1,5 @@
-import {mountNatashaLoft} from '../natasha-loft-live.js';
+import {mountNatashaLoft} from '../natasha-loft-live.js?v=letter-1';
+import {drawLoftLetters} from './loft-letter.js?v=letter-1';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
 import {createLoftLiving} from './loft-living.js?v=window-4';
@@ -17,6 +18,12 @@ const root=$('#loft'), decor=$('#decor'), figure=$('#figure'), vista=$('#loft-vi
 const walk=$('#walk'), back=$('#back'), forward=$('#forward'), progress=$('#steps'), pause=$('#pause-walk');
 const convo=$('#conversation'), endpoint=window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL;
 const freeTalk=$('#natasha-free-dialogue');
+const letterCanvas=$('#loft-letter'),letterNote=$('[data-loft-letter-note]');
+function showLetters(recipients){
+ drawLoftLetters(letterCanvas,recipients);
+ letterNote.hidden=!recipients.length;
+ letterNote.textContent=recipients.length===2?'Deux enveloppes Frunch sur le bureau, dont une à remettre à Marty.':recipients[0]==='marty'?'Une enveloppe Frunch pour Marty, à remettre en main propre.':recipients.length?'Une enveloppe Frunch attend Natasha.':'';
+}
 const dialogueEndpoint='https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/visitor-dialogue';
 let dialogue=null;
 function updateFreeTalk(status){
@@ -229,7 +236,7 @@ function sync(force=false){
       if(!figure.hidden)figure.src='assets/'+portraits[pose];
       updateFreeTalk(status);
     };
-    live=mountNatashaLoft(root,{endpoint,onPose:present});
+    live=mountNatashaLoft(root,{endpoint,onPose:present,onLetters:showLetters});
   }
 }
 document.body.addEventListener('pointerdown',e=>{
