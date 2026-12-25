@@ -14,6 +14,7 @@ import { refreshIntervention } from "./aloisia-interventions";
 import { visitorDialogue } from "./visitor-dialogue";
 import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentProjection } from "./resident-projection";
+import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
@@ -127,10 +128,12 @@ export default {
     }
     // Opt-in, read-only projection: never expose session snapshots, IDs, operation IDs or secrets.
     if (request.method === "GET" && url.pathname === "/api/sherlock/public-feed") {
-      const origin = env.SHERLOCK_PUBLIC_ORIGIN;
-      if (!origin || !env.SHERLOCK_DB || !env.SHERLOCK_PUBLIC_SESSION_ID || !validId(env.SHERLOCK_PUBLIC_SESSION_ID)) return json({ error: "Public feed unavailable" }, 503);
+      const origin = env.SHERLOCK_PUBLIC_ORIGIN, db = env.SHERLOCK_DB, sessionId = env.SHERLOCK_PUBLIC_SESSION_ID;
+      if (!origin || !db || !sessionId || !validId(sessionId)) return json({ error: "Public feed unavailable" }, 503);
+      const scope = ["feed",sessionId,origin,env.SHERLOCK_WORLD_TIMEZONE ?? "Europe/Paris",env.SHERLOCK_NARRATIVE_ENABLED ?? "false",env.SHERLOCK_COMIC_INCIDENTS_ENABLED ?? "false"];
+      return readPublicSnapshot(request,scope,cloudflarePublicCache(),async()=>{
       try {
-        const session = await loadSession(env.SHERLOCK_DB, env.SHERLOCK_PUBLIC_SESSION_ID);
+        const session = await loadSession(db, sessionId);
         if (!session) return json({ error: "Public feed unavailable" }, 503);
         const verified = new Map(session.decisions
           .filter(decision => decision.source === "octopus" && decision.action.actor === decision.actorId)
@@ -190,7 +193,7 @@ export default {
           ? signal
           : { place: signal.place, observable: false, intensity: signal.intensity, trace: signal.trace });
         // Public projection of persisted, Octopus-verified dialogue only. Never expose session or operation IDs.
-        const stored = await loadDialogues(env.SHERLOCK_DB, env.SHERLOCK_PUBLIC_SESSION_ID);
+        const stored = await loadDialogues(db, sessionId);
         const encounters = new Map(encounterMemories(session.events).map(e => [e.id, e]));
         const dialogues = stored.flatMap(item => {
           const encounter = encounters.get(item.encounterId);
@@ -205,16 +208,17 @@ export default {
         // resident decisions, mission/operation/session IDs or exact meetings.
         let sceneProps:ReturnType<typeof publicMissionProps>|undefined;
         if(env.SHERLOCK_NARRATIVE_ENABLED==="true"){
-          try{const mission=await loadMission(env.SHERLOCK_DB,env.SHERLOCK_PUBLIC_SESSION_ID);if(mission)sceneProps=publicMissionProps(FRUNCH,mission,session);}
+          try{const mission=await loadMission(db,sessionId);if(mission)sceneProps=publicMissionProps(FRUNCH,mission,session);}
           catch{/* Keep ordinary feed usable; no prop on unverifiable records. */}
         }
         let comicIncidents:ComicIncident[]=[];
         if(env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true"){
-          try{comicIncidents=publicComicIncidents(session,await loadComicRecord(env.SHERLOCK_DB,env.SHERLOCK_PUBLIC_SESSION_ID));}
+          try{comicIncidents=publicComicIncidents(session,await loadComicRecord(db,sessionId));}
           catch{/* Optional projection fails closed; no private data, no effect. */}
         }
         return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
       } catch { return json({ error: "Public feed unavailable" }, 503); }
+      });
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);
     if (!env.SHERLOCK_API_TOKEN || request.headers.get("authorization") !== `Bearer ${env.SHERLOCK_API_TOKEN}`)

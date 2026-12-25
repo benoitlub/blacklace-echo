@@ -37,7 +37,7 @@ async function heldToday(fetcher,env,now){
   const day=new Date(now).toISOString().slice(0,10);
   return data.workflow_runs.some(r=>r.status==='completed'&&['failure','timed_out','cancelled'].includes(r.conclusion)&&String(r.created_at).slice(0,10)===day);
 }
-export async function tick({fetcher=fetch,env=process.env,now=Date.now(),report=console.log}={}){
+export async function tick({fetcher=fetch,env=process.env,now=Date.now(),report=console.log,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   assert(env.SHERLOCK_API_TOKEN,'Existing Sherlock token is not configured');
   if(await heldToday(fetcher,env,now)){report('HOLD: previous unsuccessful run today; no world request.');return {status:'held'}}
   const endpoint=`${BASE}/api/sherlock/sessions/${SESSION}`;
@@ -64,7 +64,12 @@ export async function tick({fetcher=fetch,env=process.env,now=Date.now(),report=
     throw new Error('Cycle response unsuccessful; state reread; next scheduled attempt held until tomorrow UTC.');
   }
   assert(after.cycle===before.cycle+1&&response?.state?.cycle===after.cycle&&response.source==='octopus'&&response.operationId===after.operationId,'Cycle response and persisted decision disagree');
-  const feed=await readJson(fetcher,BASE+'/api/sherlock/public-feed',{headers:{Origin:ORIGIN}},'public feed');
+  const readFeed=()=>readJson(fetcher,BASE+'/api/sherlock/public-feed',{headers:{Origin:ORIGIN}},'public feed');
+  let feed=await readFeed();
+  if(Number.isSafeInteger(feed.world?.cycle)&&feed.world.cycle<after.cycle){
+    report('WAIT: public cache may hold the preceding verified snapshot; one read-only recheck.');
+    await wait(65000);feed=await readFeed();
+  }
   assert(feed.world?.cycle>=after.cycle&&Array.isArray(feed.residents)&&feed.residents.length>0,'Public feed is not current');
   report(`PASS: persisted Octopus cycle ${before.cycle} -> ${after.cycle}; public feed ${feed.world.cycle}.`);
   return {status:'advanced',before:before.cycle,cycle:after.cycle};
