@@ -9,7 +9,13 @@ function assert(condition,message){if(!condition)throw new Error(message)}
 function time(value){return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)?value.replace(' ','T')+'Z':value)}
 async function readJson(fetcher,url,init={},label='read'){
   const res=await fetcher(url,{...init,signal:AbortSignal.timeout(30000)});
-  assert(res.ok,`${label}: HTTP ${res.status}`);
+  if(!res.ok){
+    // Authenticated error bodies may contain private details; log only a stable category.
+    let body={};try{body=await res.json()}catch{}
+    const msg=String(body?.error??body?.message??'');
+    const category=/quota|daily limit|rate limit|exceed|exhaust|too many|429/i.test(msg)?'quota-or-rate-limit':/no such table|no such column|schema/i.test(msg)?'schema-mismatch':/locked|busy|overload|temporar/i.test(msg)?'database-busy-or-unavailable':/D1|database|SQL/i.test(msg)?'database-error':/session not found/i.test(msg)?'session-not-found':/unauthor/i.test(msg)?'authorization':'unclassified';
+    throw new Error(`${label}: HTTP ${res.status} (${category})`);
+  }
   return res.json();
 }
 function proof(session){
