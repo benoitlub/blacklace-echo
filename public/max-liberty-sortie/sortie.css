@@ -29,7 +29,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b201f}
 
 /* Direction labels share the warm floating wayfinding of the island's paths.
    Keep the hitboxes fixed; only light and arrow move. */
-#markers button{left:var(--marker-x,50%);top:var(--marker-y,80%);display:flex;align-items:center;justify-content:center;gap:.28em}
+#markers button{left:var(--marker-x,50%);top:var(--marker-y,80%)}
+:is(#stage[data-scene=junction],#stage[data-scene=cote]) #markers button{display:flex;align-items:center;justify-content:center;gap:.28em}
 #markers .direction{display:inline-block;flex:none;color:#ffdc91;font-size:1.15em;text-shadow:0 1px 3px #000,0 0 7px #ffbd5b80;animation:route-light 3.2s ease-in-out infinite alternate}
 #markers button:focus-visible .direction,#markers button:hover .direction{color:#fff7d9;text-shadow:0 0 8px #ffcf74}
 #markers .direction-label{animation:route-text-light 4s ease-in-out infinite alternate}
