@@ -2,13 +2,14 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#172623"><title>Les dernières maisons de Rotas · Blacklace Island</title>
-<link rel="stylesheet" href="passage.css?v=1">
+<link rel="stylesheet" href="passage.css?v=maisons-marche-2">
 </head><body>
-<main id="promenade" data-route="aller" aria-label="Le chemin des dernières maisons">
+<main id="promenade" data-route="aller" aria-label="Le chemin des dernières maisons" tabindex="0">
   <img id="paysage-fixe"  alt="Maisons blanches, bougainvilliers et petit chemin de pierre qui longe la mer" fetchpriority="high">
   <script>document.getElementById("paysage-fixe").src=(new URLSearchParams(location.search).get("sens")==="retour"?"rotas-retour":"rotas-maisons")+".webp";</script>
   <canvas id="vista" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas>
   <h1 id="titre">Les dernières maisons de Rotas</h1>
+  <p id="look" aria-hidden="true" hidden>Glisser pour regarder tout en marchant</p>
   <button id="pause" type="button" aria-label="Suspendre la marche" hidden>Ⅱ</button>
   <nav aria-label="Directions">
     <a id="demi-tour" href="?sens=retour">↶ Demi-tour</a>
@@ -16,6 +17,6 @@
     <a id="sortie" href="../coastal-walk/#coast">Suivre le sentier →</a>
   </nav>
 </main>
-<script type="module" src="passage.js?v=retour-pied-1"></script>
+<script type="module" src="passage.js?v=maisons-marche-2"></script>
 </body></html>
 
