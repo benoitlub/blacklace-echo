@@ -7,7 +7,7 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
  try{
   await context.addInitScript(({night})=>{window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL='/test-feed';Date.prototype.getHours=()=>night?22:14;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>25;sessionStorage.setItem('blacklace-audio','off');},{night});
   await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-reboot',night}}));
-  await context.route('**/test-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'chat',available:true}]}}));
+  await context.route('**/test-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'chat',available:true}],sceneProps:(resident?['natasha','marty']:['marty']).map(recipient=>({scene:'natasha-loft',kind:'frunch-letter',recipient}))}}));
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
   const loft=page.frameLocator('#scene');
@@ -18,6 +18,20 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
   await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=interieur]').waitFor({timeout:20000});
   const figure=loft.locator('#figure');
   if(resident){await loft.locator('#figure[src$="lit-ses-notes.png"]').waitFor();}else{await loft.locator('#loft[data-presence=around]').waitFor();assert.equal(await figure.isHidden(),true);}
+  const letter=loft.locator('#loft-letter');
+  await letter.waitFor({state:'visible'});
+  const envelope=await letter.evaluate(canvas=>{
+    const pix=canvas.getContext('2d').getImageData(0,0,1672,941).data;
+    let count=0,x0=1672,y0=941,x1=0,y1=0;
+    for(let i=3;i<pix.length;i+=4)if(pix[i]){const n=(i-3)/4,x=n%1672,y=Math.floor(n/1672);count++;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+    const css=getComputedStyle(canvas);
+    return {count,box:[x0,y0,x1,y1],fit:css.objectFit,position:css.objectPosition,masterPosition:getComputedStyle(document.querySelector('#decor')).objectPosition,events:css.pointerEvents};
+  });
+  assert.ok(envelope.count>300&&envelope.box[0]>=600&&envelope.box[1]>=575&&envelope.box[2]<740&&envelope.box[3]<630,JSON.stringify(envelope));
+  assert.equal(envelope.fit,'cover');assert.equal(envelope.position,envelope.masterPosition);assert.equal(envelope.events,'none');
+  assert.match(await loft.locator('[data-loft-letter-note]').textContent(),/Marty/);
+  if(!resident)assert.equal(await figure.isHidden(),true);
+  console.log('Physical letter crop',width,height,reducedMotion,JSON.stringify(envelope));
   const surface=loft.locator('#loft-living');const status=loft.locator('#loft');
   if(reducedMotion==='reduce'){
    assert.equal(await surface.isHidden(),true);assert.equal(await surface.getAttribute('data-ready'),null);
@@ -39,7 +53,7 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     m.draw(16,{x:.9,y:.3,animate:false});
     const d=detached.getContext('2d');const safe=[[1075,270],[1262,310],[1137,352],[813,540],[747,610],[90,200]].map(([x,y])=>d.getImageData(x,y,1,1).data[3]);
     const depth=detached.dataset.depth.split(',').map(Number);
-    const crops=['#decor','#loft-living','#figure','#loft-christmas'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition);
+    const crops=['#decor','#loft-living','#figure','#loft-christmas','#loft-letter'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition);
     return {changes,seaChanges,time0,time1,nonzero,safe,depth,crops,night:c.dataset.night,master:c.dataset.master,maskPixels:c.dataset.maskPixels.split(',').map(Number)};
    });
    assert.ok(info.maskPixels.every(v=>v>1000));assert.ok(info.changes>50&&info.seaChanges>30&&info.time1.every((v,i)=>v>info.time0[i]),JSON.stringify(info));assert.equal(info.nonzero,0);assert.deepEqual(info.safe,[0,0,0,0,0,0]);assert.ok(info.depth[0]<0&&info.depth[2]<info.depth[1]&&info.depth[1]<info.depth[0]);
@@ -50,13 +64,13 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     await touch.send('Input.dispatchTouchEvent',{type,touchPoints:xy?[{x:xy[0],y:xy[1]}]:[]});
    }
    await page.waitForTimeout(100);
-   const looked=await surface.evaluate(c=>({depth:c.dataset.depth.split(',').map(Number),crops:['#decor','#loft-living','#figure','#loft-christmas'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition)}));
+   const looked=await surface.evaluate(c=>({depth:c.dataset.depth.split(',').map(Number),crops:['#decor','#loft-living','#figure','#loft-christmas','#loft-letter'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition)}));
    assert.ok(looked.depth[0]<0,JSON.stringify(looked));assert.ok(looked.crops.every(p=>p===looked.crops[0]));
    if(resident){await loft.locator('[data-loft-topic=news]').tap();await loft.locator('#figure[src$="accueille.png"]').waitFor();await loft.locator('[data-loft-topic=studio]').tap();await loft.locator('#figure[src$="au-micro.png"]').waitFor();}
    console.log('Registered layers',width,height,night,JSON.stringify(info),JSON.stringify(looked));
   }
   if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+reducedMotion+'.png'});
-  await loft.locator('#back').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});assert.equal(await surface.getAttribute('data-ready'),null);
+  await loft.locator('#back').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
   assert.deepEqual(errors,[]);console.log('Loft journey:',width,height,night,reducedMotion,resident);
  }finally{await context.close();}
 }

@@ -56,7 +56,8 @@ export async function commitOctopusCycle(
   const residence = residencePressure(session.state, actorId, session.decisions);
   const allowedActions = rhythmChoices(allowedActionsFor(session.state, actorId), session.state, actorId, residence);
   const mission = narrativeEnabled ? await loadMission(db,sessionId) : null;
-  const narrative = mission ? missionContext(FRUNCH,mission,session,actorId) : undefined;
+  const canEngage=allowedActions.some(a=>a.kind==="wait"&&(!a.occupation||a.occupation===session.state.characters[actorId]?.occupation));
+  const narrative = mission&&canEngage ? missionContext(FRUNCH,mission,session,actorId) : undefined;
   let decision = await decide({
     sessionId,
     cycle: session.state.cycle + 1,
@@ -92,7 +93,10 @@ export async function commitOctopusCycle(
     const allowed = allowedActions.map(action => action.kind === "wait" ? "wait" : `move:${action.to}`);
     throw new Error(`Decision is not an allowed action (expected actor=${actorId}, proposed actor=${proposed.actor}, kind=${proposed.kind}${proposed.kind === "move" ? `, to=${proposed.to}` : ""}; allowed=${allowed.join(",")})`);
   }
-  const choice = narrative ? validateNarrativeChoice(narrative,decision.narrativeChoice,decision.action,session) : undefined;
+  let choice:string|undefined;
+  // The optional story cannot derail a separately valid ordinary world choice.
+  // An invalid sidecar gets no ledger/provenance, never a substitute choice.
+  if(narrative)try{choice=validateNarrativeChoice(narrative,decision.narrativeChoice,decision.action,session);}catch{/* no narrative decision */}
   const result = runCycle(session.state, [decision.action]);
   await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action }, choice ? {missionId:FRUNCH.id,choice} : undefined);
   const persisted = await loadSession(db, sessionId);

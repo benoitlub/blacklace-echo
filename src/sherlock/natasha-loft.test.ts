@@ -2,7 +2,7 @@ import {describe,expect,it} from "vitest";
 import { initialWorld, occupationsFor, runCycle } from "./world-core";
 import { allowedActionsFor } from "./octopus-cycle";
 import { publicResidentProjection } from "./resident-projection";
-import {readNatashaLoft} from "../../public/natasha-loft-live.js";
+import {readNatashaLoft, readLoftLetters} from "../../public/natasha-loft-live.js";
 const n="natasha", m="marty";
 const visited=[{id:"8:1",cycle:8,kind:"met",actors:["marty","marie-jeanne"],place:"port"}];
 const payload=(occupation:string|null,place="rotas",scene?:string,entries:unknown[]=visited)=>{
@@ -29,6 +29,13 @@ describe("Natasha at the loft",()=>{
    data.residents.push({...data.residents[0],place:"max"});
    expect(readNatashaLoft(data).status).toBe("unknown");
    expect(readNatashaLoft({entries:visited}).status).toBe("unknown");
+ });
+ it("reads only whitelisted anchored envelopes independently of Natasha's presence",()=>{
+   const p={...payload(null,"max"),sceneProps:[{scene:"natasha-loft",kind:"frunch-letter",recipient:"marty"},{scene:"natasha-loft",kind:"frunch-letter",recipient:"marty"},{scene:"marty-studio",kind:"frunch-letter",recipient:"natasha"},{scene:"natasha-loft",kind:"spoof",recipient:"natasha"}]};
+   expect(readLoftLetters(p)).toEqual(["marty"]);
+   expect(readNatashaLoft(p).status).toBe("away");
+   expect(readLoftLetters(payload(null))).toEqual([]);
+   expect(readLoftLetters({...p,world:{cycle:"9"}})).toEqual([]);
  });
  it("tells only recent, approved public event information while present",()=>{
    expect(readNatashaLoft(payload("studio-session","rotas","natasha-loft")).story).toMatch(/Marty et Marie Jeanne/);

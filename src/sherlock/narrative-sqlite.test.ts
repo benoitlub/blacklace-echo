@@ -78,6 +78,49 @@ describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter fo
   },true);
   expect((await loadMission(db,sessionId))?.entries).toHaveLength(1);
   expect((await loadSession(db,sessionId))?.state.cycle).toBe(3);
+  // The actual public-feed Worker entry point reads only scene props; off and
+  // on use the same test DB and expose no narrative choices or provenance.
+  sqlite.exec(migration("0003_dialogues"));
+  const publicEnv={...env,SHERLOCK_PUBLIC_SESSION_ID:sessionId,SHERLOCK_PUBLIC_ORIGIN:"https://test"};
+  const feed=async(enabled:boolean)=>(await worker.fetch(new Request("https://test/api/sherlock/public-feed"),{...publicEnv,SHERLOCK_NARRATIVE_ENABLED:String(enabled)})).json();
+  expect(await feed(false)).not.toHaveProperty("sceneProps");
+  expect((await feed(true)).sceneProps).toEqual([{scene:"natasha-loft",kind:"frunch-letter",recipient:"marty"}]);
+  const turn=async(actor:string,action:Parameters<typeof runCycle>[1][number],choice?:string,expected?:string)=>{
+   const previous=(await loadSession(db,sessionId))!.state.cycle;
+   await commitOctopusCycle(db,sessionId,actor,async req=>{
+    if(expected)expect(req.narrative?.options).toContain(expected);
+    return {action,source:"octopus",operationId:"relay-"+previous,...(choice?{narrativeChoice:choice}:{})};
+   },true);
+  };
+  await turn("natasha",{actor:"natasha",kind:"wait"},"carry-letter","carry-letter");
+  expect((await feed(true)).sceneProps).toEqual([]);
+  await turn("natasha",{actor:"natasha",kind:"move",to:"max"});
+  await turn("marty",{actor:"marty",kind:"move",to:"max"});
+  await turn("natasha",{actor:"natasha",kind:"wait"},"offer-letter","offer-letter");
+  await turn("marty",{actor:"marty",kind:"wait"},"receive-letter","receive-letter");
+  const received=(await (await request("GET")).json());
+  expect(received.progress.relay.received.meeting.location).toBe("max");
+  expect(received.progress.statuses.marty).toBe("pending");
+  expect(received.preparedBrief).toBeNull();
+  // Invalid sidecar must not cancel an ordinary nap; no fabricated consent.
+  await turn("marty",{actor:"marty",kind:"wait",occupation:"rest"},"accept","accept");
+  expect((await loadSession(db,sessionId))?.state.characters.marty.occupation).toBe("rest");
+  expect((await (await request("GET")).json()).progress.statuses.marty).toBe("pending");
+  await turn("marty",{actor:"marty",kind:"wait",occupation:"chat"});
+  await turn("marty",{actor:"marty",kind:"wait"},"accept","accept");
+  await turn("natasha",{actor:"natasha",kind:"wait"},"concept:beach","concept:beach");
+  await turn("marty",{actor:"marty",kind:"wait"},"concept:beach","concept:beach");
+  const finished=await (await request("GET")).json();
+  expect(finished.progress.ready).toBe(true);
+  expect(finished.preparedBrief.targets).toEqual(["metaverse-creator","gerard-publisher"]);
+  expect(finished.preparedBrief.concept.location).toBe("max");
+  expect(finished.handoffDispatched).toBe(false);
+  const projection=await feed(true);
+  expect(projection.sceneProps).toEqual([]);
+  expect(projection).not.toHaveProperty("record");
+  expect(projection).not.toHaveProperty("progress");
+  expect(projection).not.toHaveProperty("preparedBrief");
+  expect(projection).not.toHaveProperty("operationId");
   sqlite.close();
  });
 });

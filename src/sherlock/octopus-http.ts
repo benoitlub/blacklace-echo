@@ -40,9 +40,10 @@ function decodeOutput(output: unknown, narrativeOffered:boolean): {action:Propos
     try { candidate = JSON.parse(stripped); } catch { throw new Error("Octopus decision is not valid JSON"); }
   }
   const choice = narrativeOffered ? (record(candidate) && "action" in candidate ? candidate.narrativeChoice : output.narrativeChoice) : undefined;
-  if(choice!==undefined&&choice!==null&&typeof choice!=="string")throw new Error("Invalid narrative choice shape");
+  // Optional malformed narrative output never invalidates a verified core action.
+  const sidecar=choice===null||typeof choice==="string"?choice:undefined;
   if (record(candidate) && "action" in candidate) candidate = candidate.action;
-  return {action:parseDecision(candidate),...(choice===undefined?{}:{narrativeChoice:choice as string|null})};
+  return {action:parseDecision(candidate),...(sidecar===undefined?{}:{narrativeChoice:sidecar as string|null})};
 }
 
 /** Calls the existing Octopus POST /mission contract; rejects incomplete or unverifiable responses. */
