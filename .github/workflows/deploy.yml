@@ -39,6 +39,11 @@ jobs:
         run: npm run build
         env:
           VITE_SHERLOCK_PUBLIC_FEED_URL: ${{ vars.VITE_SHERLOCK_PUBLIC_FEED_URL || 'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed' }}
+      - name: Build static JPEG tour for legacy Safari
+        run: |
+          python3 -m venv "$RUNNER_TEMP/legacy-tour-venv"
+          "$RUNNER_TEMP/legacy-tour-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/legacy-tour-venv/bin/python" scripts/build-legacy-tour.py public dist/visite-legere
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist

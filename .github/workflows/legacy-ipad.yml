@@ -1,0 +1,36 @@
+name: Blacklace legacy iPad tour
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'public/island/index.html'
+      - 'public/island-shell.js'
+      - 'scripts/build-legacy-tour.py'
+      - 'scripts/legacy-tour-smoke.mjs'
+      - '.github/workflows/legacy-ipad.yml'
+      - '.github/workflows/deploy.yml'
+permissions:
+  contents: read
+jobs:
+  legacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Generate the exact deploy-path static tour
+        run: |
+          python3 -m venv "$RUNNER_TEMP/legacy-tour-venv"
+          "$RUNNER_TEMP/legacy-tour-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          mkdir -p legacy-qa/blacklace-echo/island
+          cp public/island/index.html legacy-qa/blacklace-echo/island/
+          "$RUNNER_TEMP/legacy-tour-venv/bin/python" scripts/build-legacy-tour.py public legacy-qa/blacklace-echo/visite-legere
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the entry and navigable JPEG tour without JavaScript
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory legacy-qa &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ >/dev/null && break; sleep 1; done
+          node scripts/legacy-tour-smoke.mjs

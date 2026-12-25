@@ -9,6 +9,11 @@ import { createIslandSession, resolveIslandScene } from './island-session.js?v=r
 import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';
 
+// Leave the static, JPEG-only entrance visible on browsers that lack APIs
+// used throughout the immersive scenes (Safari prior to iPadOS 15.4, etc.).
+if (typeof Object.hasOwn !== 'function' || typeof window.PointerEvent !== 'function' || typeof HTMLImageElement.prototype.decode !== 'function') {
+  throw new Error('Immersive browser features unavailable; use the static visit.');
+}
 const frame = document.querySelector('#scene');
 const base = new URL('../', location.href);
 const presence = mountPresence({frame,base});
@@ -166,3 +171,4 @@ resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les
 document.addEventListener('visibilitychange', session.sync);
 window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();portPhaseObserver?.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();
+document.documentElement.setAttribute('data-modern-ready', '');
