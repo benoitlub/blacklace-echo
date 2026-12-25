@@ -229,11 +229,19 @@ export default {
     if(match[2]==="narrative"){
       if(env.SHERLOCK_NARRATIVE_ENABLED!=="true")return json({error:"Narrative missions disabled"},503);
       if(request.method!=="GET"&&request.method!=="POST")return json({error:"Method not allowed"},405);
+      // The manual authored-offer workflow opts into a server-verified public
+      // scope, not a guessed session based only on equal world cycles.
+      const publicScope=url.searchParams.get("scope")==="public";
+      if(publicScope&&(!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID)||sessionId!==env.SHERLOCK_PUBLIC_SESSION_ID))
+        return json({error:"Configured public session mismatch"},409);
       try{
         const session=await loadSession(db,sessionId);
         if(!session)return json({error:"Session not found"},404);
         const record=request.method==="POST"?await offerMission(db,sessionId,session):await loadMission(db,sessionId);
-        return record?json(missionReport(record,session)):json({status:"not-offered"});
+        const result=record?missionReport(record,session):{status:"not-offered"};
+        // Private response explicitly attests the new scope guard ran. A
+        // stale Worker that ignores the query cannot authorize the workflow.
+        return json(publicScope?{...result,scope:"public",sessionId}:result);
       }catch{return json({error:"Narrative mission unavailable; read before retrying"},503);}
     }
     if (request.method === "GET" && !match[2] && url.searchParams.get("view") === "dialogues") {

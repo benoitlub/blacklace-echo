@@ -5,6 +5,9 @@ on:
     paths:
       - 'src/sherlock/**'
       - '.github/workflows/sherlock-d1-smoke.yml'
+      - '.github/workflows/sherlock-frunch-offer.yml'
+      - 'scripts/sherlock-frunch-offer*'
+      - 'wrangler.sherlock.toml'
       - 'public/resident-policy.js'
       - 'src/blacklace/**'
       - 'src/pages/Index.tsx'
@@ -29,6 +32,7 @@ jobs:
           cache: npm
       # The committed lockfile is currently out of sync; use install to expose test/type errors.
       # Restore npm ci after regenerating and committing package-lock.json.
+      - run: node --test scripts/sherlock-frunch-offer.test.mjs
       - run: npm install
       - uses: actions/upload-artifact@v4
         with:

@@ -20,6 +20,8 @@ migrations_dir = "src/sherlock/migrations"
 [vars]
 VISITOR_DIALOGUE_ENABLED = "true"
 VISITOR_COUNTS_ENABLED = "true"
+# Explicitly enable the narrative reader/author route; letters still require the one-time authenticated workflow.
+SHERLOCK_NARRATIVE_ENABLED = "true"
 
 [[ratelimits]]
 name = "VISITOR_DIALOGUE_LIMIT"
