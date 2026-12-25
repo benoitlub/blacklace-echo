@@ -35,6 +35,8 @@ try {
     assert.equal(await overlay.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
     assert.equal(await overlay.locator(".rv-carnival-float").first().evaluate(el=>getComputedStyle(el).animationName), reducedMotion === "reduce" ? "none" : "rv-carnival-procession");
     assert.equal(await overlay.evaluate(el=>el.parentElement.classList.contains("rv-canvas")),true,"camera-plane anchoring");
+    const onscreen = await overlay.locator(".rv-carnival-float").evaluateAll(els=>els.some(el=>{const b=el.getBoundingClientRect();return b.width>0 && b.height>0 && b.left<innerWidth && b.right>0 && b.top<innerHeight && b.bottom>0;}));
+    assert.ok(onscreen,"at least one actual float in viewport");
     assert.equal(await overlay.locator("audio,video,button,a").count(),0);
     // Compare actual plane bounds (not viewport fixed) before and after the documented zoom keyboard gesture.
     const before = await overlay.boundingBox();
