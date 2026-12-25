@@ -26,7 +26,7 @@ export default function RotasShopSignal() {
         src={`${import.meta.env.BASE_URL}assets/videos/natasha-live.mp4`} />
       {announcement&&posterOpen&&<img className="bl-event-shop-screen-art" src={posterUrl(announcement)} alt="" />}
       <p><i aria-hidden="true" />Natasha · Enregistrement</p>
-      {announcement&&<button className="bl-event-shop-toggle" type="button" aria-label="Voir l’affiche des feux du 31" onClick={()=>{video.current?.pause();setPosterOpen(true);}}>✦ Les feux du 31</button>}
+      {announcement&&<button className="bl-event-shop-toggle" type="button" aria-label={"Voir l’affiche : "+announcement.title} title={announcement.title} onClick={()=>{video.current?.pause();setPosterOpen(true);}}>✦ {announcement.title}</button>}
       {announcement&&posterOpen&&<EventPosterDialog announcement={announcement} onClose={()=>setPosterOpen(false)}/> }
     </div>
   </div>;
