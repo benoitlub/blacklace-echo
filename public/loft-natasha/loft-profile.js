@@ -44,5 +44,5 @@ const waterPolys=[
 export const loftProfile=Object.freeze({
  schema:1,master:'assets/interieur.webp',size:[1672,941],window:{x:780,y:0,w:756,h:478},
  plates:[{id:'bay',polygons:polys,depth:1},{id:'sky',polygons:skyPolys,depth:.57},{id:'sea',polygons:waterPolys,depth:1.34}],
- maxOffset:[15,8],protected:['window mullions','timber arch','hanging foliage','desk','microphone and arm','figure'],nightMaster:null
+ maxOffset:[11,5],protected:['window mullions','timber arch','hanging foliage','desk','microphone and arm','figure'],nightMaster:null
 });

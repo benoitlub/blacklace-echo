@@ -6,6 +6,7 @@ on:
       - 'public/loft-natasha/**'
       - 'public/natasha-loft-live.js'
       - 'scripts/loft-natasha-marche-smoke.mjs'
+      - 'scripts/loft-living-smoke.mjs'
       - 'public/balade/paysage.js'
       - 'scripts/petit-port-marche-smoke.mjs'
       - 'scripts/petit-port-footsteps.test.mjs'
@@ -17,7 +18,7 @@ permissions:
 jobs:
   promenade:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,3 +41,10 @@ jobs:
           done
           node scripts/petit-port-marche-smoke.mjs
           node scripts/loft-natasha-marche-smoke.mjs
+          mkdir -p artifacts
+          LOFT_SHOTS=artifacts node scripts/loft-living-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loft-living-window
+          path: artifacts/

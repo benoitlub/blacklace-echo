@@ -12,10 +12,10 @@ Exemple de profil minimal :
  {id:'bay',polygons:[[[950,169],[1065,162],[1065,346],[950,366]]],depth:1},
  {id:'sky',polygons:[[[953,171],[1063,165],[1063,261],[953,298]]],depth:.57},
  {id:'sea',polygons:[],depth:1.34}
-],maxOffset:[15,8],protected:['frame','foreground','plants'],nightMaster:null}
+],maxOffset:[11,5],protected:['frame','foreground','plants'],nightMaster:null}
 ```
 
-Le calcul construit une plaque hors-écran par masque ; il prolonge chaque bord derrière les masques par propagation des vrais pixels visibles les plus proches (pas d'échantillonnage du montant ou du meuble). Toute transformation est recoupée aux occultations statiques avant la composition. Le ciel et l'eau ont leurs propres projections et horloges, la montagne est plus stable. À déplacement nul, sans animation, la couche est entièrement transparente : image native inchangée. À droite, les trois plaques bougent à gauche selon environ 8,6/15/20 px à amplitude maximale (échelle du master). Le même objet-fit et la même position enregistrent master, Noël, fenêtre et personnage ; pas de zoom global simulant la profondeur.
+Le calcul mesure la distance de chaque pixel de verre dégagé à l'occultation la plus proche. Un champ continu inverse prélève les pixels du master en interpolation bilinéaire ; son amplitude décroit près de l'occultation et reste en dessous de la distance disponible. Aucun pixel du meuble ou du cadre ne peut entrer dans la vitre, aucun prolongement de ligne par recopie. Les pondérations ciel et eau sont adoucies pour éviter une rupture au bord des collines. Les effets ont leurs propres horloges, la montagne est plus stable. À déplacement nul, sans animation, la couche est entièrement transparente : image native inchangée. À droite, les trois plaques bougent à gauche selon environ 6,3/11/14,7 px à amplitude maximale (échelle du master). Le même objet-fit et la même position enregistrent master, Noël, fenêtre et personnage ; pas de zoom global simulant la profondeur.
 
 La lumière et la console ont des halos très discrets positionnés sur les lampes et touches du master, la vapeur est une animation de traits translucides ancrés à la tasse. Les vagues et nuages réutilisent la texture réelle du master et les reflets existants ; le module `watchIslandMotion('rotas')` fournit les coefficients d'Aloisia sans inventer des événements. Aucune animation en mode mouvement réduit, lorsque la page est cachée ou pendant la marche entre vues. Pas de présence synthétique : Natasha reste gérée par Sherlock et rien ne change son emploi du temps.
 

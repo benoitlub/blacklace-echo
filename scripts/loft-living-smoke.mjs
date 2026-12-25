@@ -5,9 +5,9 @@ const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 async function test(width,height,night,reducedMotion='no-preference',resident=true){
  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
  try{
-  await context.addInitScript(({night})=>{Date.prototype.getHours=()=>night?22:14;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>25;sessionStorage.setItem('blacklace-audio','off');},{night});
+  await context.addInitScript(({night})=>{window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL='/test-feed';Date.prototype.getHours=()=>night?22:14;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>25;sessionStorage.setItem('blacklace-audio','off');},{night});
   await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-reboot',night}}));
-  await context.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'stroll',available:true}]}}));
+  await context.route('**/test-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'chat',available:true}]}}));
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
   const loft=page.frameLocator('#scene');
@@ -26,7 +26,7 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
    const info=await surface.evaluate(async c=>{
     const g=c.getContext('2d');const sample=()=>Array.from(g.getImageData(1080,180,180,110).data);
     const a=sample();await new Promise(r=>setTimeout(r,850));const b=sample();let changes=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>4)changes++;
-    const mod=await import(new URL('loft-living.js?v=window-1',location.href));
+    const mod=await import(new URL('loft-living.js?v=window-2',location.href));
     const detached=document.createElement('canvas'),m=mod.createLoftLiving(detached,document.querySelector('#decor'));m.draw(0,{animate:false});
     const p=detached.getContext('2d').getImageData(0,0,1672,941).data;
     let nonzero=0;for(let i=3;i<p.length;i+=4)if(p[i])nonzero++;
@@ -39,7 +39,10 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
    assert.ok(info.changes>50,JSON.stringify(info));assert.equal(info.nonzero,0);assert.deepEqual(info.safe,[0,0,0,0,0,0]);assert.ok(info.depth[0]<0&&info.depth[2]<info.depth[1]&&info.depth[1]<info.depth[0]);
    assert.equal(info.night,String(night));assert.equal(info.master,'day');assert.ok(info.crops.every(p=>p===info.crops[0]));
    const box=await surface.boundingBox();const x=box.x+box.width*.50,y=box.y+box.height*.40;
-   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-100,y+22,{steps:8});await page.mouse.up();
+   const touch=await context.newCDPSession(page);
+   for(const [type,xy] of [['touchStart',[x,y]],['touchMove',[x-45,y+10]],['touchMove',[x-100,y+22]],['touchEnd',null]]){
+    await touch.send('Input.dispatchTouchEvent',{type,touchPoints:xy?[{x:xy[0],y:xy[1]}]:[]});
+   }
    await page.waitForTimeout(100);
    const looked=await surface.evaluate(c=>({depth:c.dataset.depth.split(',').map(Number),crops:['#decor','#loft-living','#figure','#loft-christmas'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition)}));
    assert.ok(looked.depth[0]<0,JSON.stringify(looked));assert.ok(looked.crops.every(p=>p===looked.crops[0]));

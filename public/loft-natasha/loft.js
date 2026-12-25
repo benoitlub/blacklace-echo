@@ -1,7 +1,7 @@
 import {mountNatashaLoft} from '../natasha-loft-live.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
-import {createLoftLiving} from './loft-living.js?v=window-1';
+import {createLoftLiving} from './loft-living.js?v=window-2';
 import {watchIslandMotion} from '../island-ambience.js';
 import {startSound,step as footfall} from '../balade/son.js?v=marche-continue-1';
 
@@ -234,11 +234,13 @@ function sync(force=false){
 }
 document.body.addEventListener('pointerdown',e=>{
   if(!scene||reduced.matches||!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,select,form,[role="dialog"],#conversation'))return;
+  if(stage==='interieur')e.preventDefault();
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:state.panX,panY:state.panY};
   document.body.setPointerCapture?.(e.pointerId);stopFrame();
 });
 document.body.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
+  if(stage==='interieur')e.preventDefault();
   state.panX=clamp(drag.panX-(e.clientX-drag.x)*1.45,-430,430);
   state.panY=clamp(drag.panY-(e.clientY-drag.y)*1.12,-210,210);
   state.motion=0;render();

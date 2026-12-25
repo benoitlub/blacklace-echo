@@ -41,3 +41,6 @@ body[data-loft-frame="true"] #loft-christmas{visibility:hidden}
 body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) .scene :is(#decor,#loft-christmas,#loft-living,#figure){object-fit:cover;object-position:var(--loft-look-x,45%) var(--loft-look-y,50%);pointer-events:none}
 body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-living[data-ready="true"]{visibility:visible}
 @media(prefers-reduced-motion:reduce){#loft-living{visibility:hidden!important}}
+
+body[data-loft-stage="interieur"]{user-select:none;touch-action:none}
+body[data-loft-stage="interieur"] :is(input,textarea){user-select:text}

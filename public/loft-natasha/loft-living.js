@@ -1,7 +1,7 @@
 // Source-registered window in the 1672×941 loft master. Only clear glass is
 // reprojected; timber, foliage, mullions, microphone, chair and lamps occlude
 // the exterior. No independent zoom, invented scenery or replacement master.
-import {loftProfile as profile} from './loft-profile.js';
+import {loftProfile as profile} from './loft-profile.js?v=window-2';
 const [W,H]=profile.size,rect=profile.window;
 const [bay,skyProfile,seaProfile]=profile.plates;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -12,41 +12,69 @@ function mask(list){
  g.filter='none';return c;
 }
 function intersect(a,b){const g=a.getContext('2d');g.globalCompositeOperation='destination-in';g.drawImage(b,0,0);g.globalCompositeOperation='source-over';return a;}
-function paintPlate(img,opening){
- // Nearest visible pixels extend the plate behind the glass edges. Padded
- // source never samples the timber or plants when the camera moves.
- const c=canvas(rect.w,rect.h),g=c.getContext('2d',{willReadFrequently:true});
- g.drawImage(img,-rect.x,-rect.y,W,H);
- const im=g.getImageData(0,0,rect.w,rect.h),a=opening.getContext('2d').getImageData(0,0,rect.w,rect.h).data;
- const n=rect.w*rect.h, src=new Int32Array(n).fill(-1),q=new Int32Array(n);let head=0,tail=0;
- for(let i=0;i<n;i++)if(a[i*4+3]>235){src[i]=i;q[tail++]=i;}
- while(head<tail){
-  const i=q[head++],x=i%rect.w;
-  for(const j of [x>0?i-1:-1,x<rect.w-1?i+1:-1,i-rect.w,i+rect.w]){
-   if(j<0||j>=n||src[j]!==-1)continue;src[j]=src[i];q[tail++]=j;
-  }
+function smooth(a){a=clamp(a,0,1);return a*a*(3-2*a);}
+function distanceMap(alpha,w,h){
+ // Manhattan clearance from occlusion, multiplied by a conservative factor
+ // below to bound 2D movement. No edge extension or repeated pixel rows.
+ const dist=new Uint16Array(w*h);
+ for(let i=0;i<dist.length;i++)dist[i]=alpha[i*4+3]>245?65535:0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;
+  dist[i]=Math.min(dist[i],x?dist[i-1]+1:0,y?dist[i-w]+1:0);
  }
- for(let i=0;i<n;i++)if(a[i*4+3]<=235&&src[i]>=0){const s=src[i]*4;im.data.set(im.data.subarray(s,s+4),i*4);}
- g.putImageData(im,0,0);return c;
+ for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){
+  const i=y*w+x;
+  dist[i]=Math.min(dist[i],x<w-1?dist[i+1]+1:0,y<h-1?dist[i+w]+1:0);
+ }
+ return dist;
+}
+function softWeights(mask){
+ const c=canvas(rect.w,rect.h),g=c.getContext('2d',{willReadFrequently:true});
+ g.filter='blur(8px)';g.drawImage(mask,0,0);return g.getImageData(0,0,rect.w,rect.h).data;
+}
+function createProjection(img,opening,sky,sea){
+ const w=rect.w,h=rect.h,c=canvas(w,h),g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(img,-rect.x,-rect.y,W,H);
+ const source=g.getImageData(0,0,w,h).data;
+ const alpha=opening.getContext('2d').getImageData(0,0,w,h).data;
+ const distance=distanceMap(alpha,w,h),sw=softWeights(sky),ww=softWeights(sea);
+ const out=g.createImageData(w,h),active=[];
+ for(let i=0;i<w*h;i++)if(alpha[i*4+3]>8){
+  active.push(i);out.data[i*4+3]=alpha[i*4+3];
+ }
+ function draw(dx,dy,cloud,waveTime,animate){
+  const count=active.length,d=out.data;
+  for(let n=0;n<count;n++){
+   const i=active[n],p=i*4,x=i%w,y=(i-x)/w,skyWeight=sw[p+3]/255,seaWeight=ww[p+3]/255;
+   const depth=1+(skyProfile.depth-1)*skyWeight+(seaProfile.depth-1)*seaWeight;
+   // Transition continuously between zones and to zero at each glass edge.
+   // Source lookup cannot enter a masked foreground pixel even diagonally.
+   const fade=smooth(distance[i]/30),seaShift=animate?Math.sin(waveTime*.71+y*.051)*1.5:0;
+   let u=(dx*depth+cloud*skyWeight+seaShift*seaWeight)*fade;
+   let v=(dy*(1-.44*skyWeight-.2*seaWeight)+(animate?Math.sin(waveTime*.47+y*.018)*seaWeight:0))*fade;
+   const magnitude=Math.hypot(u,v),limit=Math.max(0,distance[i]-2)*.60;
+   if(magnitude>limit){const f=limit/magnitude;u*=f;v*=f;}
+   const sx=clamp(x-u,0,w-2),sy=clamp(y-v,0,h-2),ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy;
+   const a=(iy*w+ix)*4,b=a+4,k=a+w*4,l=k+4;
+   for(let j=0;j<3;j++)d[p+j]=(source[a+j]*(1-fx)+source[b+j]*fx)*(1-fy)+(source[k+j]*(1-fx)+source[l+j]*fx)*fy;
+  }
+  g.putImageData(out,0,0);return c;
+ }
+ return {draw,source};
 }
 export function createLoftLiving(surface,master){
  if(master.naturalWidth!==W||master.naturalHeight!==H)throw Error('Loft master does not match mask profile');
  surface.width=W;surface.height=H;
  const g=surface.getContext('2d');if(!g)throw Error('Loft canvas unavailable');
  const opening=mask(bay.polygons),sky=intersect(mask(skyProfile.polygons),opening),sea=intersect(mask(seaProfile.polygons),opening);
- const plates=[opening,sky,sea].map(m=>paintPlate(master,m));
+ const projection=createProjection(master,opening,sky,sea);
  const stage=canvas(rect.w,rect.h),b=stage.getContext('2d');
  let clock=0,seaClock=0,last=null;let target={wind:1,sea:1,cloud:1,light:1,night:false};let motion={...target};
- const shimmer=[]; const data=plates[2].getContext('2d').getImageData(0,0,rect.w,rect.h).data;
+ const shimmer=[]; const data=projection.source;
  const a=sea.getContext('2d').getImageData(0,0,rect.w,rect.h).data;
  let seed=123; const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  for(let i=0;i<3500&&shimmer.length<100;i++){const x=Math.floor(random()*rect.w),y=Math.floor(random()*rect.h),p=(y*rect.w+x)*4;
   if(a[p+3]>245&&data[p+2]>data[p]+20&&data[p+2]>130)shimmer.push({x,y,phase:random()*Math.PI*2,w:1+3*random(),speed:.6+1.4*random()});
- }
- function layer(mask,img,dx,dy,paint){
-  b.clearRect(0,0,rect.w,rect.h);b.drawImage(img,dx,dy);paint?.(b);
-  b.globalCompositeOperation='destination-in';b.drawImage(mask,0,0);b.globalCompositeOperation='source-over';
-  g.drawImage(stage,rect.x,rect.y);
  }
  function glow(x,y,r,color,intensity){const halo=g.createRadialGradient(x,y,0,x,y,r);halo.addColorStop(0,'rgba('+color+','+intensity+')');halo.addColorStop(1,'rgba('+color+',0)');g.fillStyle=halo;g.fillRect(x-r,y-r,2*r,2*r);}
  function animateRoom(t){
@@ -72,23 +100,23 @@ export function createLoftLiving(surface,master){
   const dx=-clamp(x,-1,1)*profile.maxOffset[0],dy=-clamp(y,-1,1)*profile.maxOffset[1];
   // No night master exists yet; keep the exact original art even at night.
   const night=target.night;
-  // At exactly neutral, daytime and animation disabled, compositing is
+  // At exactly neutral, animation disabled, compositing is
   // empty: the native unaltered image (and seasonal lights) is the display.
   if(!animate&&!dx&&!dy){surface.dataset.frame='neutral';return;}
-  const imgs=plates;
-  if(dx||dy)layer(opening,imgs[0],dx,dy);
   const cloud=animate?Math.sin(clock*.13*motion.cloud)*5*motion.wind:0;
-  if(animate||dx||dy)layer(sky,imgs[1],dx*skyProfile.depth+cloud,dy*.56);
-  if(animate||dx||dy)layer(sea,imgs[2],dx*seaProfile.depth+(animate?Math.sin(seaClock*.71)*1.6:0),dy*.8+(animate?Math.sin(seaClock*.47):0),(c)=>{
-   if(!animate)return;c.globalCompositeOperation='screen';
-   for(const v of shimmer){const amp=Math.max(0,Math.sin(seaClock*v.speed+v.phase))**5*.36*motion.light;if(amp<.025)continue;
+  g.drawImage(projection.draw(dx,dy,cloud,seaClock,animate),rect.x,rect.y);
+  if(animate){
+   b.clearRect(0,0,rect.w,rect.h);
+   b.globalCompositeOperation='screen';
+   for(const v of shimmer){const amp=Math.max(0,Math.sin(seaClock*v.speed+v.phase))**5*.33*motion.light;if(amp<.025)continue;
     const px=v.x+dx*seaProfile.depth+Math.sin(seaClock*.67+v.phase)*1.5,py=v.y+dy*.8;
-    const grad=c.createLinearGradient(px-v.w,py,px+v.w,py);
+    const grad=b.createLinearGradient(px-v.w,py,px+v.w,py);
     const rgb=night?'133,201,255':'219,249,255';
     grad.addColorStop(0,'rgba('+rgb+',0)');grad.addColorStop(.5,'rgba('+rgb+','+amp+')');grad.addColorStop(1,'rgba('+rgb+',0)');
-    c.fillStyle=grad;c.fillRect(px-v.w,py,2*v.w,1.4);
-   }c.globalCompositeOperation='source-over';
-  });
+    b.fillStyle=grad;b.fillRect(px-v.w,py,2*v.w,1.4);
+   }
+   b.globalCompositeOperation='destination-in';b.drawImage(sea,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,rect.x,rect.y);
+  }
   if(animate)animateRoom(clock);
   surface.dataset.frame='living';surface.dataset.night=String(night);surface.dataset.master='day';surface.dataset.depth=[dx*skyProfile.depth,dx,dx*seaProfile.depth].map(v=>v.toFixed(2)).join(',');surface.dataset.wind=motion.wind.toFixed(2);
  }
