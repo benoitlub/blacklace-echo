@@ -55,6 +55,16 @@ describe("Comic incidents: verified voluntary fictional choices",()=>{
   const noProof={...s,decisions:s.decisions.filter(d=>d.actorId!=="slobodane")};
   expect(comicContext(noProof,null,"lolo",t+2000)).toBeUndefined();
  });
+ it("does not turn a sleeping co-location at arrival into a real meeting after waking",()=>{
+  const s=fixture();
+  turn(s,{actor:"lolo",kind:"wait",occupation:"rest"});
+  turn(s,{actor:"slobodane",kind:"move",to:"max"});
+  turn(s,{actor:"lolo",kind:"wait",occupation:"cocktails"});
+  expect(comicContext(s,null,"lolo",t+3000)).toBeUndefined();
+  turn(s,{actor:"slobodane",kind:"move",to:"rotas"});
+  turn(s,{actor:"slobodane",kind:"move",to:"max"});
+  expect(comicContext(s,null,"lolo",t+5000)?.options).toContain("propose-surprise");
+ });
  it("honours refusal and invalidates a proposal after departure or nap",()=>{
   const a=setup(),b=setup();
   a.r.entries.push({...turn(a.s,{actor:"slobodane",kind:"wait"}),choice:"decline-surprise"});

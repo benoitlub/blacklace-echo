@@ -42,7 +42,8 @@ function verifiedMeeting(s:PersistedSession,now:number){
   if(e.type!=="characters.met"||e.at!=="max"||!e.actors.includes("lolo")||!e.actors.includes("slobodane"))continue;
   const move=s.decisions.find(d=>d.cycle===e.cycle&&e.actors.includes(d.actorId)&&d.action.actor===d.actorId&&d.source==="octopus"&&d.action.kind==="move"&&d.action.to==="max"&&s.events.some(v=>v.type==="character.moved"&&v.actor===d.actorId&&v.cycle===d.cycle&&v.to==="max"));
   const time=move?ms(move.recordedAt):NaN;
-  if(Number.isFinite(time)&&now>=time&&now-time<=MEETING_MS&&presentSince(s,["lolo","slobodane"],e.cycle,"max"))return e.cycle;
+  const meeting=at(s,e.cycle);
+  if(awake(meeting,"lolo","max")&&awake(meeting,"slobodane","max")&&Number.isFinite(time)&&now>=time&&now-time<=MEETING_MS&&presentSince(s,["lolo","slobodane"],e.cycle,"max"))return e.cycle;
  }
 }
 function active(s:PersistedSession,p:Progress,now:number):ComicIncident|undefined{
