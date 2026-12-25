@@ -5,9 +5,17 @@
 #port-presentation header span{font:700 clamp(14px,2.4vw,20px) Georgia,serif;color:#f5d399}
 #port-presentation button{min-height:44px;min-width:44px;background:#1a353b;color:#ffeccc;border:1px solid #d5b57880;border-radius:12px;padding:8px 14px;font:inherit}
 #port-presentation button:hover,#port-presentation button:focus-visible{background:#365652}
-#port-presentation figure{margin:0;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden}
-#port-presentation-art{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center}
-#port-presentation-status{position:absolute;text-align:center;max-width:29em;padding:12px;background:#07131fe8;border-radius:10px}
+#port-presentation figure{margin:0;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden;isolation:isolate;touch-action:none;cursor:grab;background:#07131f;border-radius:10px}
+#port-presentation figure:active{cursor:grabbing}
+#port-presentation figure canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#port-presentation-air{z-index:1}
+#port-presentation-transition{z-index:2;opacity:0;transition:opacity .32s ease}
+#port-presentation-transition.visible{opacity:1;transition:none}
+#port-presentation-meter{position:absolute;bottom:0;left:0;right:0;height:4px;z-index:3;background:#132a32a0;pointer-events:none}
+#port-presentation-meter i{display:block;height:100%;background:#ffe3a2;transform:scaleX(0);transform-origin:left center}
+@media(prefers-reduced-motion:reduce){#port-presentation-transition{transition:none}}
+#port-presentation-status{position:absolute;z-index:4;text-align:center;max-width:90%;padding:12px;background:#07131fe8;border-radius:10px}
+#port-presentation-status[hidden]{display:none}
 #port-presentation footer{text-align:center;margin:auto;width:min(95%,760px);display:grid;gap:6px}
 #port-presentation-title{font:700 clamp(20px,4.2vw,32px) Georgia,serif;color:#ffdca1;margin:0}
 #port-presentation-caption{font-size:clamp(12px,2.8vw,16px);margin:0;line-height:1.35}

@@ -360,13 +360,17 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
     </footer>
   </section>
   <dialog id="port-presentation" aria-label="Présentation de Blacklace Island">
-    <header><span>Blacklace Island · Visite de l’île</span><button id="port-presentation-close" type="button">Retour au port</button></header>
-    <figure><img id="port-presentation-art" alt=""><p id="port-presentation-status" role="status">Chargement de la présentation…</p></figure>
-    <footer><h2 id="port-presentation-title">Blacklace Island</h2><p id="port-presentation-caption" aria-live="off"></p>
-      <nav aria-label="Commandes de la présentation">
-        <button id="port-presentation-prev" type="button" aria-label="Vue précédente">←</button>
-        <button id="port-presentation-play" type="button" aria-pressed="false">Pause</button>
-        <button id="port-presentation-next" type="button" aria-label="Vue suivante">→</button>
+    <header><span>Blacklace Island · Balade guidée</span><button id="port-presentation-close" type="button">Retour au port</button></header>
+    <figure id="port-presentation-world" tabindex="0" aria-label="Chemin à parcourir. Glisse pour regarder autour de toi.">
+      <canvas id="port-presentation-vista"></canvas><canvas id="port-presentation-air" aria-hidden="true"></canvas>
+      <canvas id="port-presentation-transition" aria-hidden="true"></canvas>
+      <p id="port-presentation-status" role="status">Le sentier se dessine…</p>
+      <div id="port-presentation-meter" aria-hidden="true"><i></i></div>
+    </figure>
+    <footer><h2 id="port-presentation-title">Blacklace Island</h2><p id="port-presentation-caption" aria-live="off">Glisse pour regarder autour de toi.</p>
+      <nav aria-label="Commandes de la promenade">
+        <button id="port-presentation-center" type="button" aria-label="Recentrer le regard">◎</button>
+        <button id="port-presentation-play" type="button" aria-pressed="false">Marche</button>
         <span id="port-presentation-count" aria-label="Étape"></span>
       </nav>
     </footer>
