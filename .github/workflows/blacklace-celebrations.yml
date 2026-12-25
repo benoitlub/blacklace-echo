@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'public/blacklace-events.mjs'
+      - 'public/timed-event-registry.mjs'
+      - 'scripts/timed-event-registry.test.mjs'
       - 'public/blacklace-fireworks.mjs'
       - 'public/max-liberty-sortie/**'
       - 'scripts/blacklace-celebration*'
@@ -15,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/blacklace-celebrations.test.mjs
+      - run: node --test scripts/blacklace-celebrations.test.mjs scripts/timed-event-registry.test.mjs
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm run build
