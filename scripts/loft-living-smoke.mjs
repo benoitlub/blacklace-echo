@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
+async function test(width,height,night,reducedMotion='no-preference',resident=true){
+ const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
+ try{
+  await context.addInitScript(({night})=>{Date.prototype.getHours=()=>night?22:14;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>25;sessionStorage.setItem('blacklace-audio','off');},{night});
+  await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-reboot',night}}));
+  await context.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'stroll',available:true}]}}));
+  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
+  const loft=page.frameLocator('#scene');
+  await loft.locator('button[data-target="loft"]').waitFor();await page.locator('#enter').tap();
+  await loft.locator('button[data-target="loft"]').press('Enter');
+  await loft.locator('body[data-loft-stage=approche]').waitFor();
+  await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});
+  await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=interieur]').waitFor({timeout:20000});
+  const figure=loft.locator('#figure');
+  if(resident){await loft.locator('#figure[src$="lit-ses-notes.png"]').waitFor();}else{await loft.locator('#loft[data-presence=around]').waitFor();assert.equal(await figure.isHidden(),true);}
+  const surface=loft.locator('#loft-living');const status=loft.locator('#loft');
+  if(reducedMotion==='reduce'){
+   assert.equal(await surface.isHidden(),true);assert.equal(await surface.getAttribute('data-ready'),null);
+  }else{
+   await loft.locator('#loft-living[data-ready=true]').waitFor();await loft.locator('#loft-living[data-frame=living]').waitFor();
+   const info=await surface.evaluate(async c=>{
+    const g=c.getContext('2d');const sample=()=>Array.from(g.getImageData(1080,180,180,110).data);
+    const a=sample();await new Promise(r=>setTimeout(r,850));const b=sample();let changes=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>4)changes++;
+    const mod=await import(new URL('loft-living.js?v=window-1',location.href));
+    const detached=document.createElement('canvas'),m=mod.createLoftLiving(detached,document.querySelector('#decor'));m.draw(0,{animate:false});
+    const p=detached.getContext('2d').getImageData(0,0,1672,941).data;
+    let nonzero=0;for(let i=3;i<p.length;i+=4)if(p[i])nonzero++;
+    m.draw(16,{x:.9,y:.3,animate:false});
+    const d=detached.getContext('2d');const safe=[[1075,270],[1262,310],[1137,352],[813,540],[747,610],[90,200]].map(([x,y])=>d.getImageData(x,y,1,1).data[3]);
+    const depth=detached.dataset.depth.split(',').map(Number);
+    const crops=['#decor','#loft-living','#figure','#loft-christmas'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition);
+    return {changes,nonzero,safe,depth,crops,night:c.dataset.night,master:c.dataset.master};
+   });
+   assert.ok(info.changes>50,JSON.stringify(info));assert.equal(info.nonzero,0);assert.deepEqual(info.safe,[0,0,0,0,0,0]);assert.ok(info.depth[0]<0&&info.depth[2]<info.depth[1]&&info.depth[1]<info.depth[0]);
+   assert.equal(info.night,String(night));assert.equal(info.master,'day');assert.ok(info.crops.every(p=>p===info.crops[0]));
+   const box=await surface.boundingBox();const x=box.x+box.width*.50,y=box.y+box.height*.40;
+   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-100,y+22,{steps:8});await page.mouse.up();
+   await page.waitForTimeout(100);
+   const looked=await surface.evaluate(c=>({depth:c.dataset.depth.split(',').map(Number),crops:['#decor','#loft-living','#figure','#loft-christmas'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition)}));
+   assert.ok(looked.depth[0]<0,JSON.stringify(looked));assert.ok(looked.crops.every(p=>p===looked.crops[0]));
+   if(resident){await loft.locator('[data-loft-topic=news]').tap();await loft.locator('#figure[src$="accueille.png"]').waitFor();await loft.locator('[data-loft-topic=studio]').tap();await loft.locator('#figure[src$="au-micro.png"]').waitFor();}
+   console.log('Registered layers',width,height,night,JSON.stringify(info),JSON.stringify(looked));
+  }
+  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+reducedMotion+'.png'});
+  await loft.locator('#back').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});assert.equal(await surface.getAttribute('data-ready'),null);
+  assert.deepEqual(errors,[]);console.log('Loft journey:',width,height,night,reducedMotion,resident);
+ }finally{await context.close();}
+}
+try{await test(390,844,false);await test(844,390,true,'no-preference',false);await test(390,844,true,'reduce');}finally{await browser.close();}

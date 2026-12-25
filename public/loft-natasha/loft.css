@@ -36,3 +36,8 @@ body[data-loft-walking="true"] :is(#forward,#conversation,#figure){display:none}
    painter samples the same canvas; never float lights over a moving view. */
 .scene #loft-christmas{visibility:visible;object-fit:cover;object-position:45% 50%;pointer-events:none}
 body[data-loft-frame="true"] #loft-christmas{visibility:hidden}
+
+/* Native master, seasonal copy, window and Natasha share precisely one crop. */
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) .scene :is(#decor,#loft-christmas,#loft-living,#figure){object-fit:cover;object-position:var(--loft-look-x,45%) var(--loft-look-y,50%);pointer-events:none}
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-living[data-ready="true"]{visibility:visible}
+@media(prefers-reduced-motion:reduce){#loft-living{visibility:hidden!important}}
