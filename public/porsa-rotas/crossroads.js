@@ -37,7 +37,7 @@ function draw(now=performance.now(),dt=0){
  stage.dataset.progress=state.f.toFixed(3);
  stage.dataset.lookX=panX.toFixed(2);
 }
-function stop(){playing=false;last=0;cancelAnimationFrame(raf);raf=0;state.motion=0;pause.textContent='Reprendre';}
+function stop(){playing=false;last=0;cancelAnimationFrame(raf);raf=0;state.motion=0;pause.textContent='Reprendre';pause.setAttribute('aria-pressed','false');}
 function finish(target){stop();walk=null;stage.dataset.walk='idle';if(target.local)local(target.local);else routeHref(target.href)}
 function tick(now){
  if(!playing||!walk||document.hidden){stop();return}
@@ -47,7 +47,7 @@ function tick(now){
  if(state.f>=1){finish(walk);return}
  raf=requestAnimationFrame(tick);
 }
-function resume(){if(!walk||playing)return;playing=true;last=0;pause.textContent='Pause';raf=requestAnimationFrame(tick)}
+function resume(){if(!walk||playing)return;playing=true;last=0;pause.textContent='Pause';pause.setAttribute('aria-pressed','true');raf=requestAnimationFrame(tick)}
 function choose(target){
  if(walk||!scene)return;
  if(reduced.matches){finish(target);return}
@@ -56,7 +56,33 @@ function choose(target){
  status.textContent='En direction de '+target.label.toLowerCase()+'…';
  state.f=0;state.intro=1;resume();
 }
-pause.addEventListener('click',()=>playing?stop():resume());
+// A touch browser can drop the synthetic click after a captured scenery
+// drag (reproduced in Chromium touch emulation). Handle a stationary touch on this control at pointerup, exactly once.
+// Keep native click for a mouse and keyboard (detail=0).
+let pauseTouch=null,ignoreTouchClickUntil=0;
+function togglePause(){if(walk)playing?stop():resume();}
+pause.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'){ignoreTouchClickUntil=0;return;}
+ if(!e.isPrimary||!walk)return;
+ pauseTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
+ e.preventDefault();e.stopPropagation();
+ pause.setPointerCapture?.(e.pointerId);
+});
+pause.addEventListener('pointerup',e=>{
+ if(pauseTouch?.id!==e.pointerId)return;
+ const stationary=Math.hypot(e.clientX-pauseTouch.x,e.clientY-pauseTouch.y)<=10;
+ pauseTouch=null;ignoreTouchClickUntil=performance.now()+800;
+ if(pause.hasPointerCapture?.(e.pointerId))pause.releasePointerCapture(e.pointerId);
+ e.preventDefault();e.stopPropagation();
+ if(stationary)togglePause();
+});
+for(const event of ['pointercancel','lostpointercapture'])pause.addEventListener(event,e=>{if(pauseTouch?.id===e.pointerId)pauseTouch=null});
+pause.addEventListener('click',e=>{
+ if(e.detail!==0&&performance.now()<ignoreTouchClickUntil){
+  e.preventDefault();e.stopPropagation();return;
+ }
+ togglePause();
+});
 cancel.addEventListener('click',()=>{stop();walk=null;void render()});
 back.addEventListener('click',()=>{stop();walk=null;if(id==='quai')routeHref('../port/');else if(id==='rond')local('quai');else local('rond')});
 function setChoices(view){
@@ -85,7 +111,11 @@ stage.addEventListener('pointerdown',e=>{
 stage.addEventListener('pointermove',e=>{
  if(pointer?.id!==e.pointerId)return;panX=clamp(pointer.px+(pointer.x-e.clientX)*1.8,-510,510);panY=clamp(pointer.py+(pointer.y-e.clientY)*1.4,-260,260);draw()
 });
-for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,e=>{
+ if(pointer?.id!==e.pointerId)return;
+ pointer=null;
+ if(event!=='lostpointercapture'&&stage.hasPointerCapture?.(e.pointerId))stage.releasePointerCapture(e.pointerId);
+});
 stage.addEventListener('keydown',e=>{
  if(e.target!==stage||!scene||reduced.matches)return;const x=e.key==='ArrowRight'?-30:e.key==='ArrowLeft'?30:0,y=e.key==='ArrowDown'?-30:e.key==='ArrowUp'?30:0;
  if(x||y){e.preventDefault();panX=clamp(panX+x,-510,510);panY=clamp(panY+y,-260,260);draw()}

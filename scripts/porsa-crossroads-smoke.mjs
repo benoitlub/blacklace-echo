@@ -69,10 +69,20 @@ try {
  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:235,y:260}]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  assert.ok(Math.abs(Number(await p.locator('#porsa').getAttribute('data-look-x')))>10);
- await p.locator('#porsa-pause').tap();const paused=await p.locator('#porsa').getAttribute('data-progress');
- await p.waitForTimeout(500);assert.equal(await p.locator('#porsa').getAttribute('data-progress'),paused);
+ const pause=p.locator('#porsa-pause');
+ const assertPause=async()=>{
+  await p.waitForFunction(()=>document.querySelector('#porsa-pause').textContent==='Reprendre'&&document.querySelector('#porsa-pause').getAttribute('aria-pressed')==='false');
+  const held=await p.locator('#porsa').getAttribute('data-progress');
+  await p.waitForTimeout(500);assert.equal(await p.locator('#porsa').getAttribute('data-progress'),held);
+  return held;
+ };
+ const assertResume=()=>p.waitForFunction(()=>document.querySelector('#porsa-pause').textContent==='Pause'&&document.querySelector('#porsa-pause').getAttribute('aria-pressed')==='true');
+ await pause.tap();const paused=await assertPause();
  assert.ok(Number(paused)>=Number(before));
- await p.locator('#porsa-pause').tap();
+ // Preserve the native keyboard and mouse controls after a tactile drag.
+ await pause.press('Space');await assertResume();
+ await pause.click();await assertPause();
+ await pause.tap();await assertResume();
  await p.locator('#porsa[data-place=rond][data-walk=idle]').waitFor({timeout:90000});await p.locator('#porsa-art').evaluate(i=>i.decode());
  console.log('PASS shared walking camera, independent gaze, pause and resume');
  await c.close();
