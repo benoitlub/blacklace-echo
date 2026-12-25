@@ -3,8 +3,8 @@ import { createCollectionSession } from './collection-session.js?v=pepin-roll-2'
 import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
-import { createIslandNature } from './island-nature.js?v=high-bay-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=porsa-crossroads-high-bay-1';
+import { createIslandNature } from './island-nature.js?v=rotas-walk-sound-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=rotas-walk-sound-1';
 
 import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';

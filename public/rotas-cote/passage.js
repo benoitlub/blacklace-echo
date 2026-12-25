@@ -1,6 +1,5 @@
 import {mountBaySound} from './bay-audio.js';
 import {createPainter,clamp} from '../balade/paysage.js?v=raccord-lanternes-2';
-import {startSound,step} from '../balade/son.js?v=marche-continue-1';
 
 const rotas='../map?place=rotas&room=cote', coast='../coastal-walk/#coast';
 const duration=14;
@@ -51,14 +50,14 @@ function draw(t){
   position.yaw=host?.blacklaceSharedFace?.active?faceX*.065:0;
   position.pitch=host?.blacklaceSharedFace?.active?faceY*.042:0;
   render(route,position,t/1000,0);
-  baySound.setPerspective(host?.blacklaceSharedFace?.active?faceX:xn);
+  baySound.setJourney(position.f,host?.blacklaceSharedFace?.active?faceX:xn);
 }
 function advance(t){
   raf=0;
   const dt=last===undefined?0:Math.min(.2,(t-last)/1000);last=t;
   position.f=clamp(position.f+dt/duration);position.phase=position.f*duration*Math.PI*1.68;
   position.motion=clamp(Math.min(position.f,1-position.f)*14);
-  if(position.phase>footfalls*Math.PI+.49){footfalls++;if(host?.blacklaceSharedAudio?.createSceneBus)step();}
+  if(position.phase>footfalls*Math.PI+.49){footfalls++;baySound.footstep();}
   draw(t);
   if(position.f<1){raf=requestAnimationFrame(advance);return;}
   endOfWalk=true;showPause();
@@ -91,7 +90,6 @@ image.decode().then(()=>{
   route.image=image;
   try {
     render=createPainter();active=true;
-    if(host?.blacklaceSharedAudio) { startSound(true); }
     sync();
   } catch {
     // The full-size photograph and both directions remain available.

@@ -1,4 +1,4 @@
-import {createIslandNature} from '../island-nature.js?v=high-bay-1';
+import {createIslandNature} from '../island-nature.js?v=rotas-walk-sound-1';
 
 // In the island the shell remains sole owner of mute, focus, and the audio
 // context. The direct link receives a simple user-gesture sound control.
@@ -26,5 +26,5 @@ export function mountBaySound(scene,host){
     window.addEventListener('pagehide',e=>{if(!e.persisted)nature.destroy();else nature.pause();});
     window.addEventListener('pageshow',()=>{if(started&&enabled&&!document.hidden)nature.resume();});
   }
-  return {setPerspective:x=>nature.setPerspective(x),snapshot:()=>nature.soundscapeSnapshot?.()};
+  return {setPerspective:x=>nature.setPerspective(x),setJourney:(f,x)=>nature.setBayJourney?.(scene,f,x),footstep:()=>nature.bayFootstep?.(scene),snapshot:()=>nature.soundscapeSnapshot?.()};
 }
