@@ -9,9 +9,9 @@ let night=phaseOverride==='night'||(phaseOverride!=='day'&&(new Date().getHours(
 let phase=night?'night':'day',id,scene,walk=null,revision=0,frame=0,last=0,stepIndex=0,head=[0,0],look=[0,0],cam,drag=null;
 const portrait=matchMedia('(orientation: portrait)');
 const horizontalCrop=matchMedia('(max-aspect-ratio:16/9)');
-const directions={cote:'↖',plage:'↑',port:'↗','coast-exit':'↗','port-exit':'↗',return:'↶'};
-const framed=()=>!portrait.matches||id==='junction'||id==='cote';
+const directions={cote:'↖',plage:'↑',port:'↗','coast-exit':'↗','port-exit':'↗','beach-walk':'↗',return:'↶'};
 let gaze=0;
+function defaultGaze(){return portrait.matches ? (id==='plage' ? .5 : id==='port' ? .25 : 0) : 0}
 function shiftGaze(value){gaze=clamp(value,-1,1);view.style.setProperty('--gaze',String(gaze));}
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
 // Controls stay above the photographic canvas, clear of the shared island HUD.
@@ -58,10 +58,10 @@ function showMarkers(){
  markers.replaceChildren();
  for(const [target,label,x,y] of paths[id].links){
   const b=document.createElement('button');b.type='button';b.dataset.target=target;b.style.setProperty('--marker-x',(x*100)+'%');b.style.setProperty('--marker-y',(y*100)+'%');
-  if(id==='junction'||id==='cote'){
+  {
    const arrow=document.createElement('span');arrow.className='direction';arrow.setAttribute('aria-hidden','true');arrow.textContent=directions[target]||'→';
    const title=document.createElement('span');title.className='direction-label';title.textContent=label;b.append(arrow,title);
-  }else b.textContent=label;
+  }
   if(reduced.matches&&target==='beach-walk')continue;b.addEventListener('click',()=>go(target));markers.append(b)
  }
 }
@@ -84,7 +84,7 @@ async function finish(target,fromHistory=false){
  try{
   const loaded=await load(target);if(token!==revision)return;
   scene={id:'max-sortie-'+target,index:-1,stableGeometry:true,image:loaded,keys:keys[target+':return'],z:1.55};
-  id=target;root.dataset.scene=id;root.dataset.phase=phase;state.f=state.motion=state.phase=0;drag=null;look=[0,0];shiftGaze(0);root.dataset.walkProgress='0';controls();
+  id=target;root.dataset.scene=id;root.dataset.phase=phase;state.f=state.motion=state.phase=0;drag=null;look=[0,0];shiftGaze(defaultGaze());root.dataset.walkProgress='0';controls();
   decor.src=loaded.src;decor.alt=paths[id].title;fill.src=loaded.src;document.querySelector('#wave').src=loaded.src;document.querySelector('#cloud').src=loaded.src;root.dataset.walk='idle';status.textContent='';
   showMarkers();if(!fromHistory)updateAddress(id)
  }catch{root.dataset.walk='error';status.textContent='Ce décor ne se charge pas. Revenir au bar et réessayer.';markers.replaceChildren();let b=document.createElement('button');b.type='button';b.dataset.target='return';b.style.left='50%';b.style.top='80%';b.textContent='Retour au Max';b.onclick=()=>navigateExit('../map?place=max');markers.append(b)}
@@ -124,7 +124,7 @@ function go(target){
 // The same source-space camera convention as the little port: progress
 // never depends on the finger, and dragging only changes the viewpoint.
 root.addEventListener('pointerdown',e=>{
- if((!walk&&(!framed()||root.dataset.walk!=='idle'||reduced.matches))||(walk&&!cam)||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a'))return;
+ if((!walk&&(root.dataset.walk!=='idle'||reduced.matches))||(walk&&!cam)||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a'))return;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,idle:!walk,gaze,startX:look[0]+head[0],startY:look[1]+head[1]};
  look=[drag.startX,drag.startY];root.setPointerCapture?.(e.pointerId)
 });
@@ -138,13 +138,13 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEv
  if(drag?.id===e.pointerId){if(!drag.idle)look=[look[0]-head[0],look[1]-head[1]];drag=null}
 });
 view.addEventListener('keydown',e=>{
- if(e.target!==view||!framed()||root.dataset.walk!=='idle'||reduced.matches)return;
+ if(e.target!==view||root.dataset.walk!=='idle'||reduced.matches)return;
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
- e.preventDefault();shiftGaze(e.key==='Home'?0:gaze+(['ArrowRight','ArrowDown'].includes(e.key)?.2:-.2));
+ e.preventDefault();shiftGaze(e.key==='Home'?defaultGaze():gaze+(['ArrowRight','ArrowDown'].includes(e.key)?.2:-.2));
 });
-portrait.addEventListener('change',()=>shiftGaze(0));
-horizontalCrop.addEventListener('change',()=>shiftGaze(0));
-reduced.addEventListener('change',()=>shiftGaze(0));
+portrait.addEventListener('change',()=>shiftGaze(defaultGaze()));
+horizontalCrop.addEventListener('change',()=>shiftGaze(defaultGaze()));
+reduced.addEventListener('change',()=>shiftGaze(defaultGaze()));
 addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else if(walk&&!walk.paused&&!walk.finished){last=0;frame=requestAnimationFrame(tick)}});
 addEventListener('popstate',()=>{walk=null;drag=null;cancelAnimationFrame(frame);frame=0;controls();void finish(current(),true)});
 function toggleWalk(){
