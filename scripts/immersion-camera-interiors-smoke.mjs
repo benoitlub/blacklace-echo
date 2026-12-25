@@ -97,7 +97,11 @@ try {
     await frame.locator('#walk-to-mj').waitFor({ timeout: 15000 });
     await frame.locator('#walk-to-mj').click();
     await frame.locator('#mj-exterior-explore').click();
-    await frame.locator('[data-place=rotas]').click();
+    await frame.locator('[data-place=roundabout]').click();
+    await frame.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await frame.locator('[data-target=rond]').click();
+    await frame.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await frame.locator('[data-target=rotas]').click();
     await frame.locator('.rotas-visit').waitFor();
     await frame.getByRole('button', { name: 'Salon de thé', exact: true }).click();
     await frame.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).press('Enter');

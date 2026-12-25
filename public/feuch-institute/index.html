@@ -554,7 +554,8 @@ setMotionLabel();
 </script>
 <script type="module">
 const parvisReturn=document.querySelector('#institute-parvis-return');
-if(new URLSearchParams(location.search).get('from')==='parvis')parvisReturn.hidden=false;
+const instituteEntry=new URLSearchParams(location.search);
+if(instituteEntry.get('from')==='parvis'){parvisReturn.hidden=false;if(instituteEntry.get('return')==='porsa-rotas')parvisReturn.href='../route-institut/?from=porsa-rotas#parvis';}
 import {installFaceParallax} from '../face-parallax.js';
 const gyroButton=document.querySelector('#gyro');
 const button=document.createElement('button');button.type='button';button.textContent='◎ Visage';button.setAttribute('aria-pressed','false');

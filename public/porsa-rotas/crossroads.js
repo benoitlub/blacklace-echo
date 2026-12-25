@@ -1,0 +1,105 @@
+import {createPainter,clamp} from '../balade/paysage.js';
+import {loadPorsaScene,PORSA_BRANCHES} from './route.js';
+import {resolveIslandAmbience} from '../island-ambience.js';
+const $=id=>document.getElementById(id);
+const stage=$('porsa'),art=$('porsa-art'),choices=$('porsa-choices'),title=$('porsa-title'),back=$('porsa-back'),status=$('porsa-status'),pause=$('porsa-pause'),cancel=$('porsa-cancel');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const destinations={
+ quai:{art:'quai',title:'Les maisons du quai',alt:'Le chemin pavé au bord du quai de Porsa Rotas.',caption:'Continue vers le carrefour. Glisse pour regarder autour de toi.',
+  places:[{id:'rond',label:'Suivre le quai',dir:'↗',x:67,y:63,nx:61,ny:62,local:'rond'}]},
+ rond:{art:'rond-point',title:'Le rond-point de Porsa Rotas',alt:'Trois chemins autour d’un îlot fleuri, face aux arches de Rotas.',caption:'À gauche, l’Institut. En face, Rotas. À droite, le petit port ou la plage.',
+  places:[
+   {id:'institut',label:'Institut du Feuch',dir:'↖',x:18,y:47,nx:18,ny:52,href:'../route-institut/?from=porsa-rotas#lisiere'},
+   {id:'rotas',label:'Rotas',dir:'↑',x:50,y:42,nx:48,ny:40,href:'../map?place=rotas&from=porsa-rotas'},
+   {id:'petit-port',label:'Petit port de Rotas',dir:'↗',x:81,y:52,nx:78,ny:52,href:'../petit-port-rotas/?scene=sortie&from=porsa-rotas'},
+   {id:'plage',label:'Plage de Max Liberty',dir:'↗',x:77,y:77,nx:70,ny:70,local:'plage'}]},
+ plage:{art:'plage-max',title:'La plage de Porsa',alt:'La plage devant le bar Max Liberty, au bord du ressac.',caption:'Le Max Liberty est au bout du sable.',
+  places:[{id:'max',label:'Longer le sable vers Max Liberty',dir:'↑',x:52,y:53,nx:50,ny:54,href:'../map?place=max&from=porsa-rotas'}]}
+};
+const params=new URLSearchParams(location.search);
+let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0;
+const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
+let host;try{if(parent!==window)host=parent.blacklaceImmersion}catch{}
+function phase(){const requested=params.get('phase');return requested==='night'||requested==='day'?requested:resolveIslandAmbience(ambience).night?'night':'day'}
+function current(){return Object.hasOwn(destinations,location.hash.slice(1))?location.hash.slice(1):'quai'}
+function routeHref(href){const url=new URL(href,location.href);if(host?.navigate(url.href))return;location.assign(url.href)}
+function local(next){if(current()===next){void render();return}location.hash=next}
+function draw(now=performance.now(),dt=0){
+ if(!scene)return;
+ // Keep the accepted artwork intact. The same painter as the coastal paths
+ // reprojects its camera along a calibrated road, independently of touch look.
+ state.panX=panX;state.panY=panY;
+ try{
+  if(!paint&&!reduced.matches){stage.dataset.painter='true';paint=createPainter($('vista'),$('air'));}
+  if(paint&&!reduced.matches){paint(scene,state,now/1000,dt);stage.dataset.painter='true';}
+  else stage.dataset.painter='false';
+ }catch{stage.dataset.painter='false';paint=null;}
+ stage.dataset.progress=state.f.toFixed(3);
+ stage.dataset.lookX=panX.toFixed(2);
+}
+function stop(){playing=false;last=0;cancelAnimationFrame(raf);raf=0;state.motion=0;pause.textContent='Reprendre';}
+function finish(target){stop();walk=null;stage.dataset.walk='idle';if(target.local)local(target.local);else routeHref(target.href)}
+function tick(now){
+ if(!playing||!walk||document.hidden){stop();return}
+ const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
+ state.f=Math.min(1,state.f+dt/5.5);state.phase+=dt*5.2;state.motion=.82;
+ state.intro=Math.max(0,1-state.f*4);draw(now,dt);
+ if(state.f>=1){finish(walk);return}
+ raf=requestAnimationFrame(tick);
+}
+function resume(){if(!walk||playing)return;playing=true;last=0;pause.textContent='Pause';raf=requestAnimationFrame(tick)}
+function choose(target){
+ if(walk||!scene)return;
+ if(reduced.matches){finish(target);return}
+ walk=target;scene={...scene,...(PORSA_BRANCHES[target.id]||{})};
+ stage.dataset.walk='walking';choices.hidden=true;pause.hidden=cancel.hidden=false;
+ status.textContent='En direction de '+target.label.toLowerCase()+'…';
+ state.f=0;state.intro=1;resume();
+}
+pause.addEventListener('click',()=>playing?stop():resume());
+cancel.addEventListener('click',()=>{stop();walk=null;void render()});
+back.addEventListener('click',()=>{stop();walk=null;if(id==='quai')routeHref('../port/');else if(id==='rond')local('quai');else local('rond')});
+function setChoices(view){
+ choices.replaceChildren();
+ for(const target of view.places){
+  const button=document.createElement('button');button.type='button';button.dataset.target=target.id;
+  for(const [name,value] of [['left',target.x],['top',target.y],['narrow-left',target.nx],['narrow-top',target.ny]])button.style.setProperty('--'+name,value+'%');
+  const direction=document.createElement('span');direction.className='dir';direction.textContent=target.dir;direction.setAttribute('aria-hidden','true');
+  button.append(direction,document.createTextNode(target.label));button.addEventListener('click',()=>choose(target));choices.append(button);
+ }
+}
+async function render(){
+ const token=++revision;stop();walk=null;id=current();const view=destinations[id];night=phase();stage.dataset.place=id;stage.dataset.phase=night;stage.dataset.walk='loading';
+ choices.hidden=true;pause.hidden=cancel.hidden=true;title.textContent=view.title;status.textContent='Le décor se charge…';
+ back.textContent=id==='quai'?'← Retour au port':id==='rond'?'← Retour au quai':'← Retour au rond-point';
+ try{
+  const loaded=await loadPorsaScene(view.art,night);if(token!==revision)return;
+  scene=loaded;art.src=loaded.image.src;art.alt=view.alt;panX=panY=0;
+  Object.assign(state,{f:0,phase:0,motion:0,intro:1});setChoices(view);choices.hidden=false;status.textContent=view.caption;stage.dataset.walk='idle';draw();
+ }catch{if(token===revision){stage.dataset.walk='error';stage.dataset.painter='false';status.textContent='Ce décor n’a pas pu être chargé. Le retour reste disponible.'}}
+}
+stage.addEventListener('pointerdown',e=>{
+ if(reduced.matches||!scene||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a'))return;
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY};stage.setPointerCapture?.(e.pointerId)
+});
+stage.addEventListener('pointermove',e=>{
+ if(pointer?.id!==e.pointerId)return;panX=clamp(pointer.px+(pointer.x-e.clientX)*1.8,-510,510);panY=clamp(pointer.py+(pointer.y-e.clientY)*1.4,-260,260);draw()
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null});
+stage.addEventListener('keydown',e=>{
+ if(e.target!==stage||!scene||reduced.matches)return;const x=e.key==='ArrowRight'?-30:e.key==='ArrowLeft'?30:0,y=e.key==='ArrowDown'?-30:e.key==='ArrowUp'?30:0;
+ if(x||y){e.preventDefault();panX=clamp(panX+x,-510,510);panY=clamp(panY+y,-260,260);draw()}
+});
+let unsubscribe;try{if(parent!==window)unsubscribe=parent.blacklaceSharedFace?.subscribe((x,y)=>{if(parent.blacklaceSharedFace.active&&!reduced.matches){panX=clamp(-x*300,-510,510);panY=clamp(-y*150,-260,260);draw()}})}catch{}
+window.addEventListener('pagehide',()=>{stop();unsubscribe?.()});
+window.addEventListener('hashchange',()=>void render());
+window.addEventListener('resize',()=>requestAnimationFrame(()=>draw()));
+reduced.addEventListener('change',()=>void render());
+let checking=false;
+async function refreshClock(){
+ if(checking||document.hidden||params.has('phase'))return;checking=true;
+ try{const response=await fetch('https://blacklace-sherlock.benoitlubert.workers.dev/api/aloisia/ambience',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)});if(response.ok)ambience=await response.json()}catch{}finally{checking=false}
+ if(phase()!==night&&!walk)void render()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else void refreshClock()});
+void render();void refreshClock();setInterval(refreshClock,30000);

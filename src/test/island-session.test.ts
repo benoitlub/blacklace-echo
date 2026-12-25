@@ -92,6 +92,7 @@ describe('island navigation scope', () => {
   it('preserves place queries and coastal fragments', () => {
     expect(resolveIslandScene('map?place=max', base)?.search).toBe('?place=max');
     expect(resolveIslandScene('coastal-walk/#sator', base)?.hash).toBe('#sator');
+    expect(resolveIslandScene('porsa-rotas/#rond', base)?.hash).toBe('#rond');
   });
   it('rejects nested hosts, assets, scripts and external destinations', () => {
     for (const path of ['island/', 'assets/audio/ocean.ogg', 'javascript:alert(1)', '../map', 'https://other.test/map']) expect(resolveIslandScene(path, base)).toBeNull();

@@ -33,7 +33,11 @@ try {
    await scene.locator('#leave-kiosk').tap();
    await scene.locator('#mj-exterior-explore').tap();
    assert.equal(await scene.locator('.landmark[data-place="coast"]').count(),0);
-   await scene.locator('[data-place="rotas"]').tap();
+   await scene.locator('[data-place="roundabout"]').tap();
+    await scene.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await scene.locator('[data-target=rond]').tap();
+    await scene.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await scene.locator('[data-target=rotas]').tap();
    await scene.locator('.rotas-visit').waitFor();
    await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
    await scene.getByRole('link',{name:'Longer les maisons blanches ↗',exact:true}).tap();

@@ -4,6 +4,8 @@ import {assetFor, normalizeStop, STOPS, routeIsReady, nextStep, ROTAS_STAIRS} fr
 const $=id=>document.getElementById(id);
 const stage=$('route'), art=$('scene-art'), title=$('stop-name'), status=$('status'), walk=$('walk'), back=$('back'), door=$('door');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const fromPorsa=new URLSearchParams(location.search).get('from')==='porsa-rotas';
+if(fromPorsa)door.href='../feuch-institute/?from=parvis&return=porsa-rotas#hall';
 let stop=null, scene, draw, raf=0, last=0, serial=0, payload, night=null, look=null, playing=false;
 const camera={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
 const clamp=(x,low,hi)=>Math.max(low,Math.min(hi,x));
@@ -17,8 +19,8 @@ function updateControls(){
  walk.textContent=playing?'Pause':camera.f?'Reprendre':'Avancer';
  door.hidden=!scene||!!forward;
  const previous=stop&&nextStep(stop,-1);
- back.href=previous?'#'+previous:ROTAS_STAIRS;
- back.textContent=previous?'Demi-tour':'Revenir aux escaliers';
+ back.href=previous?'#'+previous:fromPorsa?'../porsa-rotas/#rond':ROTAS_STAIRS;
+ back.textContent=previous?'Demi-tour':fromPorsa?'Revenir au rond-point':'Revenir aux escaliers';
 }
 function paint(now=performance.now(),dt=0){
  if(!scene)return;

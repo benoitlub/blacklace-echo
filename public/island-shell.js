@@ -64,7 +64,7 @@ function navigate(value, { push = true } = {}) {
   scenery?.destroy();
   scenery = null;
   session.leaveScene();
-  if(isCafe(url)||url.pathname.includes('/petit-port-rotas')){const environment=isCafe(url)?'cafe-birdy':'petit-port';session.shared.nature.setScene(environment);session.shared.music.setScene(environment);}
+  if(isCafe(url)||url.pathname.includes('/petit-port-rotas')||url.pathname.includes('/porsa-rotas')){const environment=isCafe(url)?'cafe-birdy':url.pathname.includes('/porsa-rotas')?'port':'petit-port';session.shared.nature.setScene(environment);session.shared.music.setScene(environment);}
   musicProfile = '';
   frame.src = url.href;
   return true;
@@ -102,7 +102,8 @@ frame.addEventListener('load', () => {
   const walking = url.pathname === new URL('balade/', base).pathname;
   const cavePilot = url.pathname === new URL('grotte-splat/', base).pathname;
   const smallPort=url.pathname.includes('/petit-port-rotas');
-  if (walking || atPort || cavePilot || smallPort || atCafe) {
+  const crossroads=url.pathname.includes('/porsa-rotas');
+  if (walking || atPort || cavePilot || smallPort || atCafe || crossroads) {
     // The film supplies its own seashore, wind and footfalls.
     const environment = walking ? 'balade' : cavePilot ? 'cave' : smallPort ? 'petit-port' : atCafe ? 'cafe-birdy' : 'port';
     session.shared.nature.setScene(environment);

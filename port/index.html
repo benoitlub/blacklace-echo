@@ -109,7 +109,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .landmark small{display:block;font-size:.65rem;opacity:.85;margin-top:3px}
 .landmark:before{content:"";position:absolute;left:50%;top:100%;height:clamp(16px,4vh,48px);border-left:1px solid #ffe8b68a}
 .landmark:after{content:"";position:absolute;left:calc(50% - 3px);top:calc(100% + clamp(16px,4vh,48px));width:7px;height:7px;border-radius:50%;background:#f6d99b;box-shadow:0 0 14px 4px #e9d39b66}
-.landmark[data-place="rotas"]{--x:22%;--y:45%;--depth:1.5}
+.landmark[data-place="roundabout"]{--x:22%;--y:45%;--depth:1.5}
 .landmark[data-place="institute"]{--x:51%;--y:35%;--depth:1}
 .landmark[data-place="max"]{--x:77%;--y:55%;--depth:1.9}
 .landmark[data-place="sator"]{--x:67%;--y:23%;--depth:.6}
@@ -123,7 +123,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .travel-title{font:700 clamp(2.8rem,10vw,9rem) Georgia,serif;color:#f8dda3;text-shadow:0 0 18px #f8d48c88,0 10px 45px #000;transform:translateZ(0) scale(.76);opacity:0;transition:transform 1.8s ease,opacity .7s}
 #port[data-phase="transition"] .travel-title{opacity:1;transform:scale(1.35)}
 .travel-note{position:absolute;bottom:14%;font-size:.85rem;color:#f5e5c7}
-@media(max-width:650px){.landmark{padding:8px;min-width:78px;min-height:44px}.landmark small{font-size:.58rem}.landmark[data-place="rotas"]{--x:20%;--y:43%}.landmark[data-place="institute"]{--x:54%;--y:32%}.landmark[data-place="max"]{--x:78%;--y:52%}.landmark[data-place="sator"]{--x:77%;--y:19%}.travel-title{font-size:clamp(2.1rem,10vw,5rem)}}
+@media(max-width:650px){.landmark{padding:8px;min-width:78px;min-height:44px}.landmark small{font-size:.58rem}.landmark[data-place="roundabout"]{--x:20%;--y:43%}.landmark[data-place="institute"]{--x:54%;--y:32%}.landmark[data-place="max"]{--x:78%;--y:52%}.landmark[data-place="sator"]{--x:77%;--y:19%}.travel-title{font-size:clamp(2.1rem,10vw,5rem)}}
 #port{min-height:0;touch-action:none}
 #title-canvas{width:100%;height:100%;display:block}
 #fallback-title{position:absolute;top:32%;width:100%;text-align:center;font:900 clamp(24px,7vw,100px) Georgia;color:#ffe1a0;text-shadow:0 6px 15px #000}
@@ -194,7 +194,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <div class="foreground" aria-hidden="true"></div>
   <div class="water" aria-hidden="true"></div><div class="fog" aria-hidden="true"></div>
   <nav class="landmarks" aria-label="Chemins depuis le port">
-    <button class="landmark" data-place="rotas" data-title="ROTAS" data-destination="../map?place=rotas" type="button"><strong>Vers Rotas ↗</strong></button>
+    <button class="landmark" data-place="roundabout" data-title="LE ROND-POINT" data-destination="../porsa-rotas/#quai" type="button"><strong>Vers le rond-point ↗</strong></button>
 
   <button id="mj-landmark" class="landmark" data-place="marie-jeanne" type="button"><strong>Guérite de Marie-Jeanne</strong></button>
   </nav>

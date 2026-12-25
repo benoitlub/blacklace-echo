@@ -1,0 +1,38 @@
+name: Porsa Rotas crossroads
+on:
+  pull_request:
+    paths:
+      - 'public/porsa-rotas/**'
+      - 'port/**'
+      - 'src/port/arrival.ts'
+      - 'scripts/porsa-crossroads-smoke.mjs'
+      - '.github/workflows/porsa-crossroads.yml'
+permissions:
+  contents: read
+jobs:
+  crossroads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
+            sleep 1
+          done
+          node scripts/porsa-crossroads-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: porsa-crossroads-proof
+          path: artifacts/
