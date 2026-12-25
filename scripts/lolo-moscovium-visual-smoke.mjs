@@ -84,7 +84,8 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const spec of [{name:'portrait',width:390,height:844,reducedMotion:'no-preference'},{name:'paysage',width:844,height:390,reducedMotion:'no-preference'},{name:'reduced',width:390,height:844,reducedMotion:'reduce'}]){
   const context=await browser.newContext({viewport:{width:spec.width,height:spec.height},isMobile:true,hasTouch:true,reducedMotion:spec.reducedMotion});
-  const p=await context.newPage();const errors=[];const outside=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith(url))outside.push(r.url())});
+  const p=await context.newPage();const errors=[];const outside=[];p.on('pageerror',e=>errors.push(e.message));// GLTFLoader decodes embedded GLB textures into same-origin blob URLs.
+  p.on('request',r=>{if(new URL(r.url()).origin!==new URL(url).origin)outside.push(r.url())});
   await p.goto(url);await p.waitForFunction(()=>window.fx||window.fixtureError,null,{timeout:45000});
   assert.equal(await p.evaluate(()=>window.fixtureError),undefined);
   await p.locator('#max').evaluate(i=>i.decode());const actor=p.locator('#actor'),cloud=p.locator('[data-lolo-moscovium-clouds]');
