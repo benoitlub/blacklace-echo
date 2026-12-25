@@ -36,22 +36,22 @@ export function drawCelebration(ctx,w,h,elapsedSeconds,staticMode=false){
   const current=Math.floor(t/3.6);
   for(let i=Math.max(0,current-2);i<=current;i++)drawBurst(ctx,w,h,i,t-i*3.6);
 }
-export function mountCelebrationSky(canvas,eligible){
+export function mountCelebrationSky(canvas,eligible,{eventAt=activeBlacklaceEvent,renderScene=drawCelebration}={}){
   const ctx=canvas.getContext("2d");if(!ctx)return ()=>{};
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let raf=0,last=-Infinity,shown=false,staticEvent="";
   const hide=()=>{canvas.hidden=true;canvas.removeAttribute("data-event");cancelAnimationFrame(raf);raf=0;last=-Infinity;shown=false;staticEvent="";ctx.clearRect(0,0,canvas.width,canvas.height);};
   function render(now=performance.now()){
     raf=0;
-    const stamp=Date.now(),event=activeBlacklaceEvent(stamp);
+    const stamp=Date.now(),event=eventAt(stamp);
     if(document.hidden||!event||!eligible()){if(shown)hide();return;}
     canvas.hidden=false;canvas.dataset.event=event.id;shown=true;
     if(reduced.matches){
-      if(staticEvent!==event.id){drawCelebration(ctx,canvas.width,canvas.height,0,true);staticEvent=event.id;}
+      if(staticEvent!==event.id){renderScene(ctx,canvas.width,canvas.height,0,true);staticEvent=event.id;}
       return;
     }
     staticEvent="";
-    if(now-last>=33){drawCelebration(ctx,canvas.width,canvas.height,(stamp-event.startMs)/1000);last=now;}
+    if(now-last>=33){renderScene(ctx,canvas.width,canvas.height,(stamp-event.startMs)/1000);last=now;}
     raf=requestAnimationFrame(render);
   }
   function update(){if(document.hidden){hide();return;}if(!raf)render();}
