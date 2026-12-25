@@ -1,7 +1,7 @@
 // Source-registered window in the 1672×941 loft master. Only clear glass is
 // reprojected; timber, foliage, mullions, microphone, chair and lamps occlude
 // the exterior. No independent zoom, invented scenery or replacement master.
-import {loftProfile as profile} from './loft-profile.js?v=window-3';
+import {loftProfile as profile} from './loft-profile.js?v=window-4';
 const [W,H]=profile.size,rect=profile.window;
 const [bay,skyProfile,seaProfile]=profile.plates;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -9,9 +9,9 @@ const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,heig
 function mask(list){
  const c=canvas(rect.w,rect.h),g=c.getContext('2d',{willReadFrequently:true});g.translate(-rect.x,-rect.y);g.fillStyle='white';g.filter='blur(1px)';
  for(const points of list){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();}
- g.filter='none';return c;
+ g.filter='none';g.resetTransform();return c;
 }
-function intersect(a,b){const g=a.getContext('2d');g.globalCompositeOperation='destination-in';g.drawImage(b,0,0);g.globalCompositeOperation='source-over';return a;}
+function intersect(a,b){const g=a.getContext('2d');g.resetTransform();g.globalCompositeOperation='destination-in';g.drawImage(b,0,0);g.globalCompositeOperation='source-over';return a;}
 function smooth(a){a=clamp(a,0,1);return a*a*(3-2*a);}
 function distanceMap(alpha,w,h){
  // Manhattan clearance from occlusion, multiplied by a conservative factor
@@ -86,6 +86,9 @@ export function createLoftLiving(surface,master){
  surface.width=W;surface.height=H;
  const g=surface.getContext('2d');if(!g)throw Error('Loft canvas unavailable');
  const opening=mask(bay.polygons),sky=intersect(mask(skyProfile.polygons),opening),sea=intersect(mask(seaProfile.polygons),opening);
+ const countMask=m=>{const a=m.getContext('2d').getImageData(0,0,rect.w,rect.h).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>235)n++;return n;};
+ const counts=[opening,sky,sea].map(countMask);if(counts.some(n=>n<1000))throw Error('Loft window mask empty');
+ surface.dataset.maskPixels=counts.join(',');
  const projection=createProjection(master,opening,sky,sea);
  const stage=canvas(rect.w,rect.h),b=stage.getContext('2d');
  let clock=0,seaClock=0,cloudClock=0,last=null;let target={wind:1,sea:1,cloud:1,light:1,night:false};let motion={...target};
