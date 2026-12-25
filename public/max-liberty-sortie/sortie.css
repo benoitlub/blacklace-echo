@@ -83,3 +83,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b201f}
  #decor{object-position:calc(50% + var(--gaze,0) * 50%) 50%}
  #wave-clip,#cloud-clip{left:calc((100% - max(100vw,177.7778dvh)) * (.5 + var(--gaze,0) * .5));top:50%;transform:translateY(-50%)}
 }
+
+/* Virtual celebration shares the master image coordinates and never intercepts gestures. */
+#celebration-sky{position:absolute;width:max(100vw,177.7778dvh);height:max(100dvh,56.25vw);left:50%;top:calc((100% - max(100dvh,56.25vw)) * (.5 + var(--gaze,0) * .5));transform:translateX(-50%);pointer-events:none;z-index:1}
+#markers{z-index:2}
+#celebration-sky[hidden]{display:none}
+@media(max-aspect-ratio:16/9){#celebration-sky{left:calc((100% - max(100vw,177.7778dvh)) * (.5 + var(--gaze,0) * .5));top:50%;transform:translateY(-50%)}}
