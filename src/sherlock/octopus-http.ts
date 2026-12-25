@@ -32,14 +32,14 @@ function parseDecision(value: unknown): ProposedAction {
     return { actor: value.actor, kind: "move", to: value.to as PlaceId };
   throw new Error("Invalid Octopus action shape");
 }
-function decodeOutput(output: unknown): {action:ProposedAction;narrativeChoice?:string|null} {
+function decodeOutput(output: unknown, narrativeOffered:boolean): {action:ProposedAction;narrativeChoice?:string|null} {
   if (!record(output)) throw new Error("Octopus output missing");
   let candidate: unknown = output.action ?? output.decision;
   if (candidate === undefined && typeof output.text === "string") {
     const stripped = output.text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
     try { candidate = JSON.parse(stripped); } catch { throw new Error("Octopus decision is not valid JSON"); }
   }
-  const choice = record(candidate) && "action" in candidate ? candidate.narrativeChoice : output.narrativeChoice;
+  const choice = narrativeOffered ? (record(candidate) && "action" in candidate ? candidate.narrativeChoice : output.narrativeChoice) : undefined;
   if(choice!==undefined&&choice!==null&&typeof choice!=="string")throw new Error("Invalid narrative choice shape");
   if (record(candidate) && "action" in candidate) candidate = candidate.action;
   return {action:parseDecision(candidate),...(choice===undefined?{}:{narrativeChoice:choice as string|null})};
@@ -98,7 +98,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
     const payload: unknown = await response.json();
     if (!record(payload) || payload.status !== "completed" || payload.operationId !== operationId)
       throw new Error("Octopus mission was not completed or operation ID mismatched");
-    const decoded = decodeOutput(payload.output);
+    const decoded = decodeOutput(payload.output, Boolean(request.narrative));
     const proposed=decoded.action;
     // Octopus sometimes encodes "stay here" as a move to its current place.
     // This is a semantic normalization, not a fabricated route or a fallback

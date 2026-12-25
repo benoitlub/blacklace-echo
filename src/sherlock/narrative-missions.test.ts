@@ -81,6 +81,17 @@ describe("Narrative mission provenance and choice",()=>{
   expect(validateNarrativeChoice(c,result.narrativeChoice,result.action,s)).toBe("postpone");
   expect(()=>validateNarrativeChoice(c,"concept:beach",result.action,s)).toThrow();
  });
+ it("preserves ordinary Octopus actions when no narrative was offered",async()=>{
+  const s=world();
+  const decide=createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:async(_url,init)=>{
+   const sent=JSON.parse(String(init?.body));
+   expect(sent.context.metadata).not.toHaveProperty("narrative");
+   return new Response(JSON.stringify({status:"completed",operationId:sent.operationId,output:{action:wait("natasha","rest"),narrativeChoice:{unexpected:"accept"}}}));
+  }});
+  const result=await decide({sessionId:"test",cycle:1,state:s.state,allowedActions:[wait("natasha","rest")]});
+  expect(result.action).toEqual(wait("natasha","rest"));
+  expect(result).not.toHaveProperty("narrativeChoice");
+ });
  it("blocks unauthenticated offer and leaves authenticated mission disabled by default",async()=>{
   const url="https://test/api/sherlock/sessions/11111111-1111-1111-1111-111111111111/narrative";
   expect((await worker.fetch(new Request(url,{method:"POST"}),{SHERLOCK_API_TOKEN:"test"})).status).toBe(401);

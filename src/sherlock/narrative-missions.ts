@@ -10,7 +10,7 @@ export type NarrativeMission = {
 };
 export const FRUNCH: NarrativeMission = {
  id:"frunch-drinks-sitcom-v1", sponsor:"Frunch Drinks",
- brief:"Proposition de collaboration fictive dans le sitcom Blacklace : Natasha présente, Marty réalise. Rémunération fictive généreuse, non chiffrée, sans obligation de résultat ni objectif de vente : être attractifs et surprenants. Vous pouvez accepter, remettre à plus tard ou refuser. Aucun argent réel, tournage réel ni publication externe.",
+ brief:"Proposition de collaboration fictive dans le sitcom Blacklace : Natasha présente, Marty réalise. Rémunération fictive généreuse, non chiffrée, sans obligation de résultat ni objectif de vente : être attractifs et surprenants. Frunch contient du Feuch, substance purement fictionnelle ternaire; univers visuel smart drinks énergique, aucune allégation de santé, de substance ou d’effet réel. Style proposé, concept et lieu à choisir librement. Vous pouvez accepter, remettre à plus tard ou refuser. Aucun argent réel, tournage réel ni publication externe.",
  signature:"Soyez flex et feuch, buvez du frunch",
  roles:[
   {actor:"natasha",letterAt:"natasha-loft",receipt:{place:"rotas",occupation:"studio-session"}},

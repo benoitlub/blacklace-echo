@@ -82,7 +82,7 @@ export async function commitOctopusCycle(
       state: session.state,
       allowedActions,
       residence,
-    ...(narrative ? {narrative} : {}),
+      ...(narrative ? {narrative} : {}),
     });
     if (decision.source !== "octopus" || !decision.operationId?.trim())
       throw new Error("Unverified Octopus decision");
@@ -92,7 +92,7 @@ export async function commitOctopusCycle(
     const allowed = allowedActions.map(action => action.kind === "wait" ? "wait" : `move:${action.to}`);
     throw new Error(`Decision is not an allowed action (expected actor=${actorId}, proposed actor=${proposed.actor}, kind=${proposed.kind}${proposed.kind === "move" ? `, to=${proposed.to}` : ""}; allowed=${allowed.join(",")})`);
   }
-  const choice = validateNarrativeChoice(narrative,decision.narrativeChoice,decision.action,session);
+  const choice = narrative ? validateNarrativeChoice(narrative,decision.narrativeChoice,decision.action,session) : undefined;
   const result = runCycle(session.state, [decision.action]);
   await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action }, choice ? {missionId:FRUNCH.id,choice} : undefined);
   const persisted = await loadSession(db, sessionId);

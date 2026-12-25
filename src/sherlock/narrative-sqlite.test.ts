@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
 import {describe,it,expect} from "vitest";
 import type {D1Database,D1Statement} from "./persistence";
 import {createSession,loadSession,appendCycle} from "./persistence";
@@ -7,13 +8,14 @@ import {commitOctopusCycle} from "./octopus-cycle";
 import {loadMission} from "./narrative-persistence";
 import {FRUNCH} from "./narrative-missions";
 import worker from "./worker";
+const migration=(name:string)=>readFileSync(resolve(process.cwd(),"src/sherlock/migrations",name+".sql"),"utf8");
 const hasSqlite=Number(process.versions.node.split(".")[0])>=22;
 describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter for D1)",()=>{
  it("exercises authenticated route, idempotent offer, atomic cycle, re-read and rollback",async()=>{
   const {DatabaseSync}=await import("node:sqlite");
   const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
-  for(const name of ["0001_world_log","0002_cycle_decisions","0007_narrative_missions"])
-   sqlite.exec(readFileSync(new URL("./migrations/"+name+".sql",import.meta.url),"utf8"));
+  for(const name of ["0001_world_log","0002_cycle_decisions"])
+   sqlite.exec(migration(name));
   class Statement implements D1Statement{
    vals:unknown[]=[];
    constructor(readonly sql:string){}
@@ -26,6 +28,20 @@ describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter fo
    sqlite.exec("BEGIN");try{const results=[];for(const stmt of statements)results.push(await stmt.run());sqlite.exec("COMMIT");return results;}
    catch(e){sqlite.exec("ROLLBACK");throw e;}
   }};
+  // Legacy world path must remain functional with the feature disabled, even
+  // before migration, when a provider accidentally returns a narrative field.
+  const legacySession="22222222-2222-2222-2222-222222222222";
+  await createSession(db,legacySession,initialWorld([{id:"natasha",place:"rotas"}]));
+  await commitOctopusCycle(db,legacySession,"natasha",async req=>{
+   expect(req.narrative).toBeUndefined();
+   return {action:{actor:"natasha",kind:"wait",occupation:"rest"},source:"octopus",operationId:"legacy-rest",narrativeChoice:"accept"};
+  });
+  const legacy=await loadSession(db,legacySession);
+  expect(legacy?.state.characters.natasha.occupation).toBe("rest");
+  expect(legacy?.state.cycle).toBe(1);
+  sqlite.exec(migration("0007_narrative_missions"));
+  expect(await loadMission(db,legacySession)).toBeNull();
+
   const sessionId="11111111-1111-1111-1111-111111111111";
   await createSession(db,sessionId,initialWorld([{id:"natasha",place:"rotas"},{id:"marty",place:"port"}]));
   const env={SHERLOCK_DB:db,SHERLOCK_API_TOKEN:"test",SHERLOCK_NARRATIVE_ENABLED:"true"};

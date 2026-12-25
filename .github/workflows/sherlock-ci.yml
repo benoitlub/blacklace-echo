@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/sherlock/**'
+      - '.github/workflows/sherlock-d1-smoke.yml'
       - 'public/resident-policy.js'
       - 'src/blacklace/**'
       - 'src/pages/Index.tsx'
@@ -37,3 +38,8 @@ jobs:
       - run: npm test -- src/sherlock src/blacklace
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify transactional narrative writes in isolated SQLite
+        run: npm test -- src/sherlock/narrative-sqlite.test.ts
