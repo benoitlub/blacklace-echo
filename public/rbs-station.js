@@ -14,7 +14,7 @@ function style(doc){
  .bl-rbs-station[data-site=rotas]::before{content:'';position:absolute;z-index:-1;left:8%;right:8%;bottom:-3%;height:13%;background:radial-gradient(ellipse,#15110cb3,transparent 71%);pointer-events:none}
  .bl-rbs-station[data-site=rotas][data-phase=day] button img{filter:saturate(.87) brightness(.93)}
  .bl-rbs-station[data-cover="cascade"]{translate:calc(var(--x,0)*-12px) calc(var(--y,0)*-7px)}
- .bl-rbs-station[data-cover="cascade"][data-projected]{translate:none}
+ .bl-rbs-station[data-cover][data-projected]{translate:none}
  .bl-rbs-station[data-site=cascade] button{filter:none;overflow:hidden}
  .bl-rbs-station[data-site=cascade] button img{clip-path:polygon(17% 26%,35% 12%,67% 12%,86% 28%,89% 72%,72% 86%,23% 86%,12% 67%);mask-image:radial-gradient(ellipse at 50% 50%,#000 46%,#000c 65%,transparent 86%);filter:saturate(.68) brightness(.83);transform:scale(1.13)}
  .bl-rbs-station[data-site=cascade][data-phase=night] button img{filter:saturate(.74) brightness(.83)}
@@ -50,17 +50,39 @@ export function mountRbsStation(host,{site,night=false,x=.5,y=.7,height=.23,cove
  actions.append(open,close);dialog.append(title,large,actions);doc.body.append(dialog);host.append(button);
  function setPhase(n){phase=Boolean(n);host.dataset.phase=phase?'night':'day';picture.src=source(site,phase);if(dialog.open)large.src=picture.src;}
  setPhase(night);
- button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('pointerup',e=>e.stopPropagation());
- button.addEventListener('click',e=>{e.stopPropagation();if(dialog.open)return;large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()});
+ function openStation(){
+  if(dialog.open)return;
+  large.src=picture.src;dialog.showModal();host.setAttribute('data-interacting','');button.setAttribute('aria-expanded','true');close.focus()
+ }
+ // Touch activation must survive a preceding scene swipe. Do not rely solely
+ // on the compatibility click, which a browser can suppress after a gesture.
+ // Only a primary contact that starts and ends here without dragging opens it.
+ let contact=null;
+ button.addEventListener('pointerdown',e=>{
+  e.stopPropagation();
+  if(e.pointerType==='touch'&&e.isPrimary)contact={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+ });
+ button.addEventListener('pointermove',e=>{if(contact?.id===e.pointerId&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>12)contact.moved=true});
+ button.addEventListener('pointercancel',()=>{contact=null});
+ button.addEventListener('pointerup',e=>{
+  e.stopPropagation();
+  if(contact?.id!==e.pointerId)return;
+  const tap=!contact.moved&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)<=12;contact=null;
+  if(tap)openStation();
+ });
+ button.addEventListener('click',e=>{e.stopPropagation();openStation()});
  dialog.addEventListener('close',()=>{if(!dialog.open)clearInteraction()});
  let observer,staticUpdate,projected=false;
  if(cover){host.dataset.cover=site;const scene=host.parentElement;const [iw,ih,overscan]=cover;staticUpdate=()=>{if(projected)return;const {clientWidth:w,clientHeight:h}=scene;if(!w||!h)return;const scale=Math.max(w/iw,h/ih)*overscan;host.style.left=((w-iw*scale)/2+iw*scale*x)+'px';host.style.top=((h-ih*scale)/2+ih*scale*y)+'px';host.style.setProperty('--rbs-height',ih*scale*height+'px')};observer=new ResizeObserver(staticUpdate);observer.observe(scene);staticUpdate()}
  function project(fn,w,h){
-  if(site!=='cascade')return;
+  if(site!=='cascade'&&site!=='institut')return;
   if(!fn){projected=false;delete host.dataset.projected;host.hidden=false;staticUpdate?.();return;}
   projected=true;host.dataset.projected='true';
   let [px,py]=fn(x,y),[tx,ty]=fn(x,y-height);
-  let size=Math.max(44,Math.min(h*.28,Math.hypot(tx-px,ty-py)));
+  // The Institut uses the same scene projection as its painted parvis.
+  // Preserve its authored image-relative height instead of capping it to the viewport.
+  const projectedHeight=Math.hypot(tx-px,ty-py);
+  const size=Math.max(44,site==='cascade'?Math.min(h*.28,projectedHeight):projectedHeight);
   host.hidden=!dialog.open&&(px<22||px>w-22||py<30||py>h+size*.1||py-size>h-22);
   host.style.left=px+'px';host.style.top=py+'px';host.style.setProperty('--rbs-height',size+'px');
  }

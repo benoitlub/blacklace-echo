@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'public/rbs-station.js'
+      - 'public/route-institut/**'
+      - 'src/styles/rotas-visit.css'
       - 'public/assets/props/rbs/**'
       - 'src/components/world/RbsStation.tsx'
       - 'scripts/rbs-stations-smoke.mjs'

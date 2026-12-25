@@ -1,4 +1,4 @@
-import {mountRbsStation} from '../rbs-station.js';
+import {mountRbsStation} from '../rbs-station.js?v=ground-anchor-1';
 import {resolveIslandAmbience} from '../island-ambience.js';
 import {assetFor, normalizeStop, STOPS, routeIsReady, nextStep, ROTAS_STAIRS} from './contract.mjs?v=2';
 const $=id=>document.getElementById(id);
@@ -27,8 +27,11 @@ function paint(now=performance.now(),dt=0){
  stage.style.setProperty('--look-x',clamp(camera.panX/15,-38,38)+'px');
  stage.style.setProperty('--look-y',clamp(camera.panY/15,-25,25)+'px');
  if(draw&&!reduced.matches){
-  try{draw(scene,camera,now/1000,dt)}catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
- }
+  try{
+   const cam=draw(scene,camera,now/1000,dt);
+   if(station&&cam&&cachedProject)station.project((u,v)=>cachedProject(scene,cam,u,v,stage.clientWidth,stage.clientHeight),stage.clientWidth,stage.clientHeight);
+  }catch{draw=null;station?.project(null);stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
+ }else station?.project(null);
 }
 function stopWalk(){playing=false;last=0;cancelAnimationFrame(raf);raf=0;updateControls();}
 function tick(now){
@@ -67,7 +70,7 @@ stage.addEventListener('keydown',e=>{
  const y=e.key==='ArrowDown'?-24:e.key==='ArrowUp'?24:0;
  if(x||y){e.preventDefault();camera.panX=clamp(camera.panX+x,-510,510);camera.panY=clamp(camera.panY+y,-260,260);paint();}
 });
-let cachedPainter,station,stationHost;
+let cachedPainter,cachedProject,station,stationHost;
 function clearStation(){station?.destroy();stationHost?.remove();station=stationHost=null;}
 async function render(){
  const token=++serial;
@@ -86,9 +89,9 @@ async function render(){
  status.textContent='';
  if(!reduced.matches){
   stage.querySelectorAll('canvas').forEach(x=>{x.hidden=false});
-  try{if(!cachedPainter){const mod=await import('../balade/paysage.js');if(token!==serial)return;cachedPainter=mod.createPainter($('vista'),$('air'));}draw=cachedPainter; }catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
+  try{if(!cachedPainter){const mod=await import('../balade/paysage.js');if(token!==serial)return;cachedPainter=mod.createPainter($('vista'),$('air'));cachedProject=mod.projectScenePoint;}draw=cachedPainter; }catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
  }else stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});
- if(stop==='parvis'){stationHost=document.createElement('div');stage.insertBefore(stationHost,stage.querySelector('.foot'));station=mountRbsStation(stationHost,{site:'institut',night:light,x:.48,y:.73,height:.25,cover:[1536,864,1.09]});}
+ if(stop==='parvis'){stationHost=document.createElement('div');stage.insertBefore(stationHost,stage.querySelector('.foot'));station=mountRbsStation(stationHost,{site:'institut',night:light,x:.48,y:.73,height:.25,cover:[1536,864,reduced.matches?1:1.09]});}
  updateControls();paint();
 }
 let live=false, checking=false;
