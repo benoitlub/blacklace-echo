@@ -1,3 +1,5 @@
+import { FRUNCH, missionContext, projectMission, validateNarrativeChoice, type NarrativeContext } from "./narrative-missions";
+import { loadMission } from "./narrative-persistence";
 import { appendCycle, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
 import { CONNECTIONS, runCycle, occupationsFor } from "./world-core";
@@ -11,9 +13,11 @@ export type DecisionRequest = {
   state: WorldState;
   allowedActions: readonly ProposedAction[];
   residence?: ResidencePressure;
+  narrative?: NarrativeContext;
 };
 export type DecisionResult = {
   action: ProposedAction;
+  narrativeChoice?: string | null;
   operationId: string;
   source: "octopus";
 };
@@ -44,18 +48,22 @@ export async function commitOctopusCycle(
   sessionId: string,
   actorId: string,
   decide: DecisionExecutor,
+  narrativeEnabled = false,
 ): Promise<CommittedCycle> {
   if (!sessionId.trim()) throw new Error("Session ID required");
   const session = await loadSession(db, sessionId);
   if (!session) throw new Error("Session not found");
   const residence = residencePressure(session.state, actorId, session.decisions);
   const allowedActions = rhythmChoices(allowedActionsFor(session.state, actorId), session.state, actorId, residence);
+  const mission = narrativeEnabled ? await loadMission(db,sessionId) : null;
+  const narrative = mission ? missionContext(FRUNCH,mission,session,actorId) : undefined;
   let decision = await decide({
     sessionId,
     cycle: session.state.cycle + 1,
     state: session.state,
     allowedActions,
     residence,
+    ...(narrative ? {narrative} : {}),
   });
   if (decision.source !== "octopus" || !decision.operationId?.trim()) {
     throw new Error("Unverified Octopus decision");
@@ -74,6 +82,7 @@ export async function commitOctopusCycle(
       state: session.state,
       allowedActions,
       residence,
+      ...(narrative ? {narrative} : {}),
     });
     if (decision.source !== "octopus" || !decision.operationId?.trim())
       throw new Error("Unverified Octopus decision");
@@ -83,8 +92,9 @@ export async function commitOctopusCycle(
     const allowed = allowedActions.map(action => action.kind === "wait" ? "wait" : `move:${action.to}`);
     throw new Error(`Decision is not an allowed action (expected actor=${actorId}, proposed actor=${proposed.actor}, kind=${proposed.kind}${proposed.kind === "move" ? `, to=${proposed.to}` : ""}; allowed=${allowed.join(",")})`);
   }
+  const choice = narrative ? validateNarrativeChoice(narrative,decision.narrativeChoice,decision.action,session) : undefined;
   const result = runCycle(session.state, [decision.action]);
-  await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action });
+  await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action }, choice ? {missionId:FRUNCH.id,choice} : undefined);
   const persisted = await loadSession(db, sessionId);
   if (!persisted || persisted.state.cycle !== result.state.cycle ||
       JSON.stringify(persisted.state) !== JSON.stringify(result.state)) {
@@ -93,5 +103,10 @@ export async function commitOctopusCycle(
   const provenance = persisted.decisions.find(item => item.cycle === result.state.cycle);
   if (!provenance || provenance.operationId !== decision.operationId || provenance.actorId !== actorId ||
       JSON.stringify(provenance.action) !== JSON.stringify(decision.action)) throw new Error("Persisted provenance verification failed");
+  if(choice){
+    const saved=await loadMission(db,sessionId);
+    if(!saved||!saved.entries.some(e=>e.cycle===result.state.cycle&&e.actor===actorId&&e.operationId===decision.operationId&&e.choice===choice))throw new Error("Persisted narrative verification failed");
+    projectMission(FRUNCH,saved,persisted);
+  }
   return { sessionId, state: persisted.state, events: result.events, operationId: provenance.operationId, source: provenance.source, recordedAt: provenance.recordedAt };
 }

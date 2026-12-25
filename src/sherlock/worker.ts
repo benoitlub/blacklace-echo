@@ -1,3 +1,4 @@
+import { loadMission, offerMission, missionReport } from "./narrative-persistence";
 import { createSession, ensureSessionCharacters, loadSession } from "./persistence";
 import type { D1Database } from "./persistence";
 import { initialWorld, worldSignals } from "./world-core";
@@ -17,6 +18,7 @@ export interface SherlockBindings {
   VISITOR_COUNTS_ENABLED?: string;
   VISITOR_COUNTS_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
   SHERLOCK_API_TOKEN?: string;
+  SHERLOCK_NARRATIVE_ENABLED?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
@@ -213,9 +215,19 @@ export default {
         return json({ sessionId, ...session }, 201);
       } catch (error) { return json({ error: errorMessage(error) }, 503); }
     }
-    const match = url.pathname.match(/^\/api\/sherlock\/sessions\/([^/]+)(?:\/(cycles))?$/);
+    const match = url.pathname.match(/^\/api\/sherlock\/sessions\/([^/]+)(?:\/(cycles|narrative))?$/);
     if (!match || !validId(match[1])) return json({ error: "Not found" }, 404);
     const sessionId = match[1];
+    if(match[2]==="narrative"){
+      if(env.SHERLOCK_NARRATIVE_ENABLED!=="true")return json({error:"Narrative missions disabled"},503);
+      if(request.method!=="GET"&&request.method!=="POST")return json({error:"Method not allowed"},405);
+      try{
+        const session=await loadSession(db,sessionId);
+        if(!session)return json({error:"Session not found"},404);
+        const record=request.method==="POST"?await offerMission(db,sessionId,session):await loadMission(db,sessionId);
+        return record?json(missionReport(record,session)):json({status:"not-offered"});
+      }catch{return json({error:"Narrative mission unavailable; read before retrying"},503);}
+    }
     if (request.method === "GET" && !match[2] && url.searchParams.get("view") === "dialogues") {
       try {
         const session = await loadSession(db, sessionId);
@@ -242,7 +254,7 @@ export default {
         if (!session) throw new Error("Session not found");
         const actors = Object.keys(session.state.characters).sort();
         const actorId = actors[session.state.cycle % actors.length];
-        const result = await commitOctopusCycle(db, sessionId, actorId, executor);
+        const result = await commitOctopusCycle(db, sessionId, actorId, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true");
         // A genuine cycle in the public island is the sole automatic trigger.
         // An unavailable ambience service must never turn a committed cycle into a retry.
         let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";

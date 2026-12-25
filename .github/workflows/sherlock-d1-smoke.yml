@@ -11,7 +11,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Cycle the configured public Sherlock session
+      - name: Read and verify existing public Sherlock history (no world mutation)
         env:
           TOKEN: ${{ secrets.SHERLOCK_API_TOKEN }}
         run: |
@@ -21,22 +21,41 @@ jobs:
           base=https://blacklace-sherlock.benoitlubert.workers.dev
           endpoint="$base/api/sherlock/sessions/$session_id"
 
-          code=$(curl -sS -o before.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$endpoint")
-          test "$code" = 200
+          # Deployment must not force a resident to move, rest, meet or decide.
+          # The separate CI SQLite test checks the transactional write path.
+          curl --fail --silent --show-error --max-time 30 --request GET \
+            -H "Authorization: Bearer $TOKEN" "$endpoint" > session.json
+          jq -e --arg id "$session_id" '
+            . as $s |
+            ($s.sessionId == $id) and
+            ($s.state.cycle | type == "number") and
+            any($s.decisions[]?;
+              . as $d |
+              ($d.source == "octopus") and
+              ($d.operationId | type == "string" and length > 0) and
+              ($d.actorId == $d.action.actor) and
+              ($d.cycle <= $s.state.cycle) and
+              any($s.events[]?;
+                (.cycle == $d.cycle) and (.actor == $d.actorId) and
+                ((.type == "character.moved" and $d.action.kind == "move" and .to == $d.action.to) or
+                 (.type == "character.waited" and $d.action.kind == "wait" and .occupation == $d.action.occupation))
+              )
+            )
+          ' session.json > /dev/null
+          echo "PASS: existing persisted Octopus provenance matches a historical D1 world event (no new cycle)"
 
-          code=$(curl -sS -o cycle.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" "$endpoint/cycles")
-          cat cycle.json
-          test "$code" = 200
+          curl --fail --silent --show-error --max-time 30 --request GET \
+            -H "Origin: https://benoitlub.github.io" "$base/api/sherlock/public-feed" > feed.json
+          jq -e --slurpfile previous session.json '
+            (.entries | type == "array" and length > 0) and
+            (.world.cycle | type == "number") and
+            (.world.cycle >= $previous[0].state.cycle) and
+            (.residents | type == "array" and length > 0) and
+            (has("sessionId") | not) and (has("decisions") | not)
+          ' feed.json > /dev/null
+          echo "PASS: public read-only feed exposes world and residents without private decision ledger"
 
-          code=$(curl -sS -o after.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$endpoint")
-          test "$code" = 200
-          jq -e --arg id "$session_id" '.sessionId == $id and (.decisions | any(.source == "octopus"))' after.json >/dev/null
-
-          code=$(curl -sS -o feed.json -w '%{http_code}' -H "Origin: https://benoitlub.github.io" "$base/api/sherlock/public-feed")
-          test "$code" = 200
-          cat feed.json
-          jq -e '.entries | length > 0' feed.json >/dev/null
-          echo "PASS: public Sherlock session cycled and feed contains an Octopus-backed event"
-          curl -fsS "$base/api/aloisia/ambience" > ambience.json
+          curl --fail --silent --show-error --max-time 30 --request GET \
+            "$base/api/aloisia/ambience" > ambience.json
           jq -e '.scope=="local" and (.worldCycle|type)=="number" and (.source=="aloisia-qwen" or .source=="aloisia-world-signals")' ambience.json >/dev/null
-          echo "PASS: Aloisia intervention recorded by the public world cycle"
+          echo "PASS: an existing Aloisia intervention is readable (no new intervention requested)"
