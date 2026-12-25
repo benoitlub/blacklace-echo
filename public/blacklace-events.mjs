@@ -6,7 +6,7 @@ const venue = "Plage de Max Liberty";
 const posterPath = "assets/events/feux-du-31.svg";
 const announcementStart = Date.parse("2026-12-25T23:00:00Z");
 export const celebrations = Object.freeze([
-  Object.freeze({id:"feux-2026-12-31-22h",startMs:Date.parse("2026-12-31T21:00:00Z"),endMs:Date.parse("2026-12-31T21:01:30Z"),timeLabel:"22h00",label:"Fête du 31"}),
+  Object.freeze({id:"feux-2026-12-31-22h",startMs:Date.parse("2026-12-31T21:00:00Z"),endMs:Date.parse("2026-12-31T21:01:30Z"),timeLabel:"22h00",label:"Naissance du Feuch"}),
   Object.freeze({id:"feux-2026-12-31-2359",startMs:Date.parse("2026-12-31T22:59:00Z"),endMs:Date.parse("2026-12-31T23:01:00Z"),timeLabel:"23h59",label:"Passage en 2027"}),
 ]);
 /** A pure clock predicate; neither imports nor calls any simulation or event API. */
