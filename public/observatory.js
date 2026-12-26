@@ -10,8 +10,8 @@ const map=document.createElement('a');map.id='observatory-secondary-map';map.hre
 const tools=document.createElement('div');tools.className='observatory-tools';tools.append(toggle,map);
 panel.append(heading,status,nav,output);root.append(tools,panel);stage.append(root);
 const tabs={residents:'Habitants',dialogues:'Conversations',entries:'Événements',signals:'Anomalies',bulletin:'BNN24'};
-const names={'marie-jeanne':'Marie-Jeanne',natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',lolo:'Lolo',nikolas:'Nikolas',ludmila:'Ludmila',max:'Max'};
-const places={port:'Port de Rotas',rotas:'Rotas',max:'Max Liberty',ludmila:'Le Miracle',sator:'SATOR',institute:'Institut du Feuch',fournaise:'Cratère du Feuch',reboot:'Cascade du Reboot',observatoire:'Observatoire'};
+const names={'marie-jeanne':'Marie-Jeanne',natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',lolo:'Lolo',nikolas:'Nikolas',ludmila:'Ludmila',max:'Max',birdy:'Birdy',pepin:'Pépin','ten-net':'Ten-Net'};
+const places={port:'Port de Rotas',rotas:'Rotas',max:'Max Liberty',ludmila:'Le Miracle',sator:'SATOR',institute:'Institut du Feuch',fournaise:'Cratère du Feuch',reboot:'Cascade du Reboot',observatoire:'Observatoire','birdy-cafe':'Café Birdy','feuch-rolls':'Feuch Rolls chez Pépin'};
 const occupations={rest:'Repos',chat:'Discussion',work:'Travail',broadcast:'Diffusion',dj:'Musique',meditate:'Méditation',deliver:'Livraison',cocktails:'Cocktails',gateway:'Gateway',welcome:'Accueil','harbor-watch':'Veille du port','tea-break':'Pause thé','exchange-news':'Échange de nouvelles'};
 const topics={discovery:'Découverte',party:'Fête',investigation:'Enquête',experiment:'Expérience',disagreement:'Désaccord'};
 const name=x=>names[x]??String(x??'');const place=x=>places[x]??String(x??'');const residentPlace=e=>e.available===true&&e.id==='natasha'&&e.scene==='natasha-loft'&&e.place==='rotas'&&e.occupation==='studio-session'?'Loft de Natasha':e.available===true&&e.id==='marie-jeanne'&&e.scene==='marie-jeanne-booth'&&e.place==='port'&&e.occupation==='welcome'?'Guérite de Marie-Jeanne':place(e.place);

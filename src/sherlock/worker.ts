@@ -1,7 +1,7 @@
 import { loadMission, offerMission, missionReport } from "./narrative-persistence";
 import { loadComicRecord, publicComicIncidents, type ComicIncident } from "./comic-incidents";
 import { FRUNCH, publicMissionProps } from "./narrative-missions";
-import { createSession, ensureSessionCharacters, loadSession } from "./persistence";
+import { createSession, ensureSessionCharacters, loadSession, loadInitial } from "./persistence";
 import type { D1Database } from "./persistence";
 import { initialWorld, worldSignals } from "./world-core";
 import type { CharacterState, PlaceId } from "./world-core";
@@ -51,6 +51,10 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
   { id: "nikolas", place: "sator" },
   { id: "ludmila", place: "ludmila" },
   { id: "max", place: "max" },
+  // New residents are initially unavailable until they make their own choices.
+  { id: "birdy", place: "birdy-cafe", occupation:"rest" },
+  { id: "pepin", place: "feuch-rolls", occupation:"rest" },
+  { id: "ten-net", place: "rotas", occupation:"rest" },
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
@@ -284,8 +288,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
     }
     if (request.method === "GET" && !match[2] && url.searchParams.get("view") === "dialogues") {
       try {
-        const session = await loadSession(db, sessionId);
-        if (!session) return json({ error: "Session not found" }, 404);
+        if (!await loadInitial(db,sessionId)) return json({ error: "Session not found" }, 404);
         const dialogues = await loadDialogues(db, sessionId);
         return json({ sessionId, dialogues });
       } catch (error) { return json({ error: errorMessage(error) }, 503); }
@@ -306,11 +309,9 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
           fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
         });
         await ensureSessionCharacters(db, sessionId, BLACKLACE_CAST);
-        const session = await loadSession(db, sessionId);
-        if (!session) throw new Error("Session not found");
-        const actors = Object.keys(session.state.characters).sort();
-        const actorId = actors[session.state.cycle % actors.length];
-        const result = await commitOctopusCycle(db, sessionId, actorId, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true");
+        // Select the resident from the same authoritative session used for the
+        // actual decision. Do not separately replay the entire world to choose.
+        const result = await commitOctopusCycle(db, sessionId, undefined, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true");
         // A genuine cycle in the public island is the sole automatic trigger.
         // An unavailable ambience service must never turn a committed cycle into a retry.
         let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";

@@ -1,6 +1,6 @@
 // Editable simulation defaults, not a canonical timetable or a movement engine.
-export const RESIDENT_NAMES = {natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',nikolas:'Nikolas',lolo:'Lolo',ludmila:'Ludmila','marie-jeanne':'Marie Jeanne',max:'Max',lili:'Lili'};
-const places = ['port','rotas','max','ludmila','sator','institute','fournaise','reboot','observatoire'];
+export const RESIDENT_NAMES = {natasha:'Natasha',marty:'Marty',slobodane:'Slobodane',nikolas:'Nikolas',lolo:'Lolo',ludmila:'Ludmila','marie-jeanne':'Marie Jeanne',max:'Max',birdy:'Birdy',pepin:'Pépin','ten-net':'Ten-Net',lili:'Lili'};
+const places = ['port','rotas','max','ludmila','sator','institute','fournaise','reboot','observatoire','birdy-cafe','feuch-rolls'];
 const occupations = ['rest','chat','work','broadcast','dj','meditate','deliver','cocktails','gateway','welcome','harbor-watch','tea-break','exchange-news','studio-session'];
 export function encounterContext(payload, date = new Date()) {
   const world = payload?.world;

@@ -31,12 +31,12 @@ export function parsePublicFeed(payload: unknown): PublicWorldEntry[] {
 export function describeWorldEntry(entry: PublicWorldEntry): { name: string; text: string } {
   const names: Record<string, string> = {
     "marie-jeanne": "MARIE JEANNE", natasha: "NATASHA", marty: "MARTY", slobodane: "SLOBODANE",
-    lolo: "LOLO", nikolas: "NIKOLAS", ludmila: "LUDMILA", max: "MAX",
+    lolo: "LOLO", nikolas: "NIKOLAS", ludmila: "LUDMILA", max: "MAX", birdy:"BIRDY",pepin:"PÉPIN","ten-net":"TEN-NET",
   };
   const places: Record<string, string> = {
     port: "Port Porsa Rotas", rotas: "Rotas", max: "Max Liberty", ludmila: "Club Ludmila",
     sator: "SATOR", institute: "Feuch Institute", fournaise: "Cratère du Feuch", reboot: "Cascade Reboot",
-    observatoire: "Observatoire",
+    observatoire: "Observatoire", "birdy-cafe":"Café Birdy","feuch-rolls":"Feuch Rolls",
   };
   if (entry.kind === "met") {
     const [a, b] = entry.actors;

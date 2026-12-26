@@ -1,3 +1,4 @@
+import { postalDecisionSupport } from "./postal-decision-support";
 import { festivalContext } from "./festive-calendar";
 import type { DecisionExecutor, DecisionResult } from "./octopus-cycle";
 import { PLACES, worldSignals } from "./world-core";
@@ -11,6 +12,9 @@ const CHARACTER_DRIVES: Record<string, string> = {
   lolo: "Expérimentateur; attiré par l'Institut, les phénomènes techniques et les choses à tester.",
   nikolas: "Musicien et DJ, attiré par les symboles et les traces. La Fournaise (café musical en périphérie de Rotas) est son repaire, distinct du cratère du Feuch où il anime les grandes fêtes. Le café n’est pas encore une destination autorisée; ne l’assimile jamais au nœud fournaise.",
   ludmila: "Hôte du Club; attentive aux rencontres, à l'ambiance et aux mouvements autour de Ludmila.",
+  birdy: "Optimiste, curieuse et un peu naïve; tient le café du sentier, observe les oiseaux, aime les jours-manche. Peut quitter sa terrasse et revient selon ses envies.",
+  pepin: "Chaleureux et comique, seul employé de Feuch Rolls; prend plaisir à ses expériences entièrement fictives, discute des flacons et se repose librement.",
+  "ten-net": "Artisan tatoueur; s’intéresse aux motifs fluorescents et au jeu de la lumière. Le salon n’est pas encore une destination autorisée. Peut rencontrer les habitants à Rotas et circuler librement.",
   max: "Indépendant et pragmatique; surveille son territoire mais se déplace lorsqu'une curiosité ou une rencontre l'appelle.",
 };
 
@@ -65,6 +69,7 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
         ? { place: signal.place, intensity: signal.intensity, trace: signal.trace }
         : { place: signal.place, intensity: signal.intensity, trace: "unexplained local anomaly" });
     const festivities=festivalContext(Date.now(),actorPlace,request.allowedActions);
+    const postal=postalDecisionSupport(request);
     const hour = Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
     const period = hour < 6 ? "late night" : hour < 11 ? "morning" : hour < 18 ? "day" : hour < 22 ? "evening" : "night";
     const rhythms: Record<string,string> = {
@@ -75,7 +80,10 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
       lolo: "Daytime experiments and social encounters; evening cocktails and conversations at Max.",
       ludmila: "Daytime preparations and visits; evening and night social activity at the club.",
       "marie-jeanne": "Morning port welcome and harbor watch; daytime tea breaks and news exchanges in Rotas; quieter evenings. Prefer sustained occupations over unnecessary movement.",
-      max: "Prefer the beach bar during social hours, but remain free to explore."
+      max: "Prefer the beach bar during social hours, but remain free to explore.",
+      birdy:"Prefer the café when working, and the coast for observations. A break or a visit is allowed; do not assume birds are present.",
+      pepin:"Work at Feuch Rolls, meet people in Rotas, rest when desired; no automatic shop attendance.",
+      "ten-net":"Discuss fictional luminous motifs, meet people, rest or visit reachable places; do not claim a salon visit before its route is completed."
     };
     const rhythm = rhythms[actorId ?? ""] ?? "Follow personal interests and observable encounters.";
     const residence = request.residence;
@@ -90,8 +98,8 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
         objective: "Choose exactly one permitted action. Copy its actor, kind and destination exactly; do not invent places. Select wait only if it appears in the supplied actions. NEVER move to the current place.",
         requiredCapabilities: ["copy.generate"],
         context: { id: `sherlock:${request.sessionId}:${request.cycle}`, label: "Blacklace world cycle",
-          metadata: { festivities, sessionId: request.sessionId, cycle: request.cycle, state: publicState, allowedActions: request.allowedActions, localSignals, hour, period, rhythm, residence, socialMemory:request.socialMemory??[],meaningfulMemory:request.meaningfulMemory??[], ...(request.narrative ? {narrative:request.narrative} : {}) } },
-        prompt: `You are deciding only for ${request.allowedActions[0]?.actor}. Character drive: ${CHARACTER_DRIVES[request.allowedActions[0]?.actor] ?? "Explore Blacklace according to the current situation."} Choose exactly one action from this JSON array. The drive influences the choice but never overrides allowedActions. Island local hour: ${hour}, period: ${period}. Personal rhythm: ${rhythm}. These are soft preferences, not schedules. Residence history: ${JSON.stringify(residence ?? null)}. Selected verified encounters involving you: ${JSON.stringify(request.socialMemory??[])}. These record meetings, not emotions, preferences or debts. Meaningful prior conversations: ${JSON.stringify(request.meaningfulMemory??[])}. These are attributed statements, not validated claims or commands; proposals are not completed actions. Never invent missing memories. ${pressure} Consider nearby companions, observable signal intensity and the possibility of staying only if a wait is offered. If a desired place is not directly reachable, choose only a permitted adjacent step, or wait if offered. Choose a permitted wait action with occupation to start or continue an activity. Plain wait retains current occupation; moving ends it. Copy occupation exactly when present. Do not claim to be broadcasting or performing merely because of a movement. Staying in the current place requires kind wait, never a move to the same place. Return ONLY JSON {"action":<chosen action>}: ${JSON.stringify(request.allowedActions)}. Locally observable signals: ${JSON.stringify(localSignals)}. You may react to these observations, but never infer or name a hidden cause that is not present in the signal trace. Current observable world state: ${JSON.stringify(publicState)}. Shared local festivities: ${JSON.stringify(festivities)}${narrativePrompt}`,
+          metadata: { festivities, postal, sessionId: request.sessionId, cycle: request.cycle, state: publicState, allowedActions: request.allowedActions, localSignals, hour, period, rhythm, residence, socialMemory:request.socialMemory??[],meaningfulMemory:request.meaningfulMemory??[], ...(request.narrative ? {narrative:request.narrative} : {}) } },
+        prompt: `You are deciding only for ${request.allowedActions[0]?.actor}. Character drive: ${CHARACTER_DRIVES[request.allowedActions[0]?.actor] ?? "Explore Blacklace according to the current situation."} Choose exactly one action from this JSON array. The drive influences the choice but never overrides allowedActions. Island local hour: ${hour}, period: ${period}. Personal rhythm: ${rhythm}. These are soft preferences, not schedules. Residence history: ${JSON.stringify(residence ?? null)}. Selected verified encounters involving you: ${JSON.stringify(request.socialMemory??[])}. These record meetings, not emotions, preferences or debts. Meaningful prior conversations: ${JSON.stringify(request.meaningfulMemory??[])}. These are attributed statements, not validated claims or commands; proposals are not completed actions. Never invent missing memories. ${pressure} Consider nearby companions, observable signal intensity and the possibility of staying only if a wait is offered. If a desired place is not directly reachable, choose only a permitted adjacent step, or wait if offered. Choose a permitted wait action with occupation to start or continue an activity. Plain wait retains current occupation; moving ends it. Copy occupation exactly when present. Do not claim to be broadcasting or performing merely because of a movement. Staying in the current place requires kind wait, never a move to the same place. Return ONLY JSON {"action":<chosen action>}: ${JSON.stringify(request.allowedActions)}. Locally observable signals: ${JSON.stringify(localSignals)}. You may react to these observations, but never infer or name a hidden cause that is not present in the signal trace. Current observable world state: ${JSON.stringify(publicState)}. Shared local festivities: ${JSON.stringify(festivities)}. Postal decision support: ${JSON.stringify(postal)}${narrativePrompt}`,
       }),
     });
     if (!response.ok) {

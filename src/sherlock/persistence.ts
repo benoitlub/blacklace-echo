@@ -1,4 +1,4 @@
-import { applyEvent, replay } from "./world-core";
+import { applyEvent, replay, runCycle } from "./world-core";
 import type { WorldEvent, WorldState } from "./world-core";
 
 /** Minimal D1 surface: no Cloudflare runtime required to typecheck this module. */
@@ -18,6 +18,10 @@ type DecisionRow = { cycle: number; operation_id: string; source: "octopus"; act
 export type DecisionProvenance = { cycle: number; operationId: string; source: "octopus"; actorId: string; action: import("./world-core").ProposedAction; recordedAt: string };
 export type DecisionCommit = Pick<DecisionProvenance, "operationId" | "source" | "actorId" | "action">;
 export type PersistedSession = { initial: WorldState; events: WorldEvent[]; state: WorldState; decisions: DecisionProvenance[] };
+/** Ordinary habits retain distinct provenance; never masquerade as an Octopus decision. */
+export type RoutineCommit = {operationId:string;source:"routine";actorId:string;action:import("./world-core").ProposedAction;reason:string};
+export type RoutineProvenance = RoutineCommit & {cycle:number;recordedAt:string};
+
 
 function parseJSON<T>(value: string): T { return JSON.parse(value) as T; }
 
@@ -28,19 +32,58 @@ export async function createSession(db: D1Database, sessionId: string, initial: 
     .bind(sessionId, JSON.stringify(initial))]);
 }
 
-/** Read all events in append order, then reconstruct state from the original snapshot. */
-export async function loadSession(db: D1Database, sessionId: string): Promise<PersistedSession | null> {
+/** Cheap baseline read for cast expansion and existence checks. */
+export async function loadInitial(db: D1Database, sessionId: string): Promise<WorldState | null> {
   const row = await db.prepare("SELECT initial_json FROM sherlock_sessions WHERE id = ?")
     .bind(sessionId).first<SessionRow>();
-  if (!row) return null;
+  return row ? parseJSON<WorldState>(row.initial_json) : null;
+}
+
+/** State reconstruction does not require the separate full decision ledger. */
+async function loadEventState(db: D1Database, sessionId: string): Promise<Omit<PersistedSession,"decisions"> | null> {
+  const initial=await loadInitial(db,sessionId);
+  if (!initial) return null;
   const eventRows = await db.prepare(
     "SELECT event_json FROM sherlock_events WHERE session_id = ? ORDER BY sequence ASC"
   ).bind(sessionId).all<EventRow>();
-  const initial = parseJSON<WorldState>(row.initial_json);
   const events = eventRows.results.map(row => parseJSON<WorldEvent>(row.event_json));
+  return {initial,events,state:replay(initial,events)};
+}
+
+/** Read the verified session for the actual decision, narrative, or explicit history request. */
+export async function loadSession(db: D1Database, sessionId: string): Promise<PersistedSession | null> {
+  const world = await loadEventState(db,sessionId);
+  if (!world) return null;
   const decisionRows = await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id = ? ORDER BY cycle ASC").bind(sessionId).all<DecisionRow>();
   const decisions = decisionRows.results.map(row => ({ cycle: row.cycle, operationId: row.operation_id, source: row.source, actorId: row.actor_id, action: parseJSON<DecisionProvenance["action"]>(row.action_json), recordedAt: row.recorded_at }));
-  return { initial, events, state: replay(initial, events), decisions };
+  return { ...world, decisions };
+}
+
+type CheckpointRow={revision:number;cycle:number|null;state_json:string|null};
+
+/** A checkpoint is a derived cache invalidated transactionally by every mutation of
+ * the authoritative baseline or event journal. Older isolated schemas may omit it.
+ * A quota/other DB error must fail closed rather than trigger a full replay.
+ */
+async function appendBasis(db:D1Database,sessionId:string):Promise<{state:WorldState;revision:number|null}|null>{
+  let row:CheckpointRow|null;
+  try{
+    row=await db.prepare("SELECT revision,cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?")
+      .bind(sessionId).first<CheckpointRow>();
+  }catch(error){
+    if(!/no such table:\s*(?:main\.)?sherlock_state_checkpoint/i.test(String(error)))throw error;
+    const world=await loadEventState(db,sessionId);
+    return world?{state:world.state,revision:null}:null;
+  }
+  if(!row)return null;
+  if(!Number.isSafeInteger(row.revision)||row.revision<0)throw new Error("Invalid state checkpoint revision");
+  if(row.state_json!==null&&row.cycle!==null){
+    const state=parseJSON<WorldState>(row.state_json);
+    if(state.cycle!==row.cycle||!state.characters||!state.hidden)throw new Error("Invalid state checkpoint");
+    return {state,revision:row.revision};
+  }
+  const world=await loadEventState(db,sessionId);
+  return world?{state:world.state,revision:row.revision}:null;
 }
 
 /** Append exactly one complete validated cycle, atomically.
@@ -48,15 +91,35 @@ export async function loadSession(db: D1Database, sessionId: string): Promise<Pe
  * committing the same cycle. D1 batch is transactional: failure rolls back all.
  */
 export async function appendCycle(
-  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string; offeredAtCycle?:number}
+  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string; offeredAtCycle?:number}, routine:readonly RoutineCommit[]=[]
 ): Promise<WorldState> {
   if (!Number.isSafeInteger(expectedCycle) || expectedCycle < 0) throw new Error("Invalid expected cycle");
   if (!events.length || events[0].type !== "cycle.started" || events[0].cycle !== expectedCycle + 1)
     throw new Error("A cycle must start with its next cycle.started event");
-  const session = await loadSession(db, sessionId);
-  if (!session) throw new Error("Session not found");
-  if (session.state.cycle !== expectedCycle) throw new Error("Stale cycle");
-  let next = session.state;
+  // Validate against fresh authoritative events; the historical decision ledger
+  // is not consulted by applyEvent or the transaction's unique constraints.
+  const basis = await appendBasis(db, sessionId);
+  if (!basis) throw new Error("Session not found");
+  if (basis.state.cycle !== expectedCycle) throw new Error("Stale cycle");
+  if(routine.length){
+    // No mixed narrative choice in this private pilot. Significant actors must
+    // be reserved for deliberation, not silently shifted by an ordinary habit.
+    if(narrative)throw new Error("Routine batch cannot accompany a narrative choice");
+    if(decision.actorId!==decision.action.actor)throw new Error("Invalid reserved decision actor");
+    const actors=new Set([decision.actorId]),ops=new Set([decision.operationId]);
+    for(const entry of routine){
+      const actor=basis.state.characters[entry.actorId];
+      if(!actor||entry.source!=="routine"||!entry.operationId.trim()||ops.has(entry.operationId)||
+          entry.action.actor!==entry.actorId||actors.has(entry.actorId)||
+          !entry.reason.trim()||entry.reason.length>512)throw new Error("Invalid routine provenance");
+      if(entry.action.kind==="wait"&&(!entry.action.occupation||entry.action.occupation===actor.occupation))
+         throw new Error("Routine requires an actual ordinary activity change");
+      actors.add(entry.actorId);ops.add(entry.operationId);
+    }
+    const proof=runCycle(basis.state,[decision.action,...routine.map(r=>r.action)]);
+    if(JSON.stringify(proof.events)!==JSON.stringify(events))throw new Error("Routine events do not match actions");
+  }
+  let next = basis.state;
   for (let i = 0; i < events.length; i++) {
     const event = events[i];
     if (event.id !== `${expectedCycle + 1}:${i}` || event.cycle !== expectedCycle + 1 ||
@@ -64,15 +127,27 @@ export async function appendCycle(
     next = applyEvent(next, event);
   }
   if (!decision.operationId.trim() || decision.source !== "octopus" || !decision.actorId.trim()) throw new Error("Invalid decision provenance");
-  const statements = events.map((event, i) => db.prepare(
-    "INSERT INTO sherlock_events (session_id, cycle, position, event_id, event_json) VALUES (?, ?, ?, ?, ?)"
-  ).bind(sessionId, event.cycle, i, event.id, JSON.stringify(event)));
+  const statements = events.map((event, i) => {
+    // The first event fails the NOT NULL constraint if baseline/events changed
+    // after our checkpoint read. Within the atomic batch, its trigger invalidates
+    // the old checkpoint; subsequent source writes and replacement are all-or-none.
+    if(i===0&&basis.revision!==null)return db.prepare(
+      "INSERT INTO sherlock_events(session_id,cycle,position,event_id,event_json) VALUES(CASE WHEN (SELECT revision FROM sherlock_state_checkpoint WHERE session_id=?)=? THEN ? ELSE NULL END,?,?,?,?)"
+    ).bind(sessionId,basis.revision,sessionId,event.cycle,i,event.id,JSON.stringify(event));
+    return db.prepare("INSERT INTO sherlock_events (session_id, cycle, position, event_id, event_json) VALUES (?, ?, ?, ?, ?)")
+      .bind(sessionId,event.cycle,i,event.id,JSON.stringify(event));
+  });
   statements.push(db.prepare("INSERT INTO sherlock_cycle_decisions (session_id, cycle, operation_id, source, actor_id, action_json) VALUES (?, ?, ?, ?, ?, ?)").bind(sessionId, expectedCycle + 1, decision.operationId, decision.source, decision.actorId, JSON.stringify(decision.action)));
+  for(const entry of routine)statements.push(db.prepare(
+    "INSERT INTO sherlock_routine_decisions(session_id,cycle,actor_id,operation_id,source,action_json,reason) VALUES(?,?,?,?,?,?,?)"
+  ).bind(sessionId,expectedCycle+1,entry.actorId,entry.operationId,entry.source,JSON.stringify(entry.action),entry.reason));
   if(narrative?.offeredAtCycle!==undefined){
     if(narrative.offeredAtCycle!==expectedCycle)throw new Error("Narrative offer must be contemporaneous");
     statements.push(db.prepare("INSERT INTO sherlock_narrative_offers(session_id,mission_id,offered_cycle) VALUES(?,?,?)").bind(sessionId,narrative.missionId,expectedCycle));
   }
   if(narrative) statements.push(db.prepare("INSERT INTO sherlock_narrative_choices(session_id,mission_id,cycle,actor_id,operation_id,choice) VALUES(?,?,?,?,?,?)").bind(sessionId,narrative.missionId,expectedCycle+1,decision.actorId,decision.operationId,narrative.choice));
+  if(basis.revision!==null)statements.push(db.prepare("UPDATE sherlock_state_checkpoint SET cycle=?,state_json=? WHERE session_id=?")
+    .bind(next.cycle,JSON.stringify(next),sessionId));
   await db.batch(statements);
   return next;
 }
@@ -84,13 +159,13 @@ export async function ensureSessionCharacters(
   sessionId: string,
   characters: readonly import("./world-core").CharacterState[],
 ): Promise<void> {
-  const session = await loadSession(db, sessionId);
-  if (!session) throw new Error("Session not found");
-  const missing = characters.filter(character => !session.initial.characters[character.id]);
+  const baseline = await loadInitial(db, sessionId);
+  if (!baseline) throw new Error("Session not found");
+  const missing = characters.filter(character => !baseline.characters[character.id]);
   if (!missing.length) return;
   const initial: WorldState = {
-    ...session.initial,
-    characters: { ...session.initial.characters },
+    ...baseline,
+    characters: { ...baseline.characters },
   };
   for (const character of missing) {
     if (!character.id.trim()) throw new Error("Invalid character ID");
@@ -99,4 +174,43 @@ export async function ensureSessionCharacters(
   // Existing events are replayed on top of this expanded immutable baseline.
   await db.batch([db.prepare("UPDATE sherlock_sessions SET initial_json = ? WHERE id = ?")
     .bind(JSON.stringify(initial), sessionId)]);
+}
+
+/** Verify only the newly committed indexed cycle, not the complete historical journal.
+ * The world has already been replayed and validated in appendCycle; the exact
+ * persisted batch is checked, including the decision's independent provenance.
+ */
+export async function verifyCommittedCycle(db:D1Database, sessionId:string,
+  expected:readonly WorldEvent[], commit:DecisionCommit):Promise<DecisionProvenance>{
+  const cycle=expected[0]?.cycle;
+  if(!cycle||!Number.isSafeInteger(cycle)||cycle<1)throw new Error("Invalid committed cycle");
+  const latest=await db.prepare("SELECT cycle FROM sherlock_events WHERE session_id=? ORDER BY cycle DESC LIMIT 1")
+    .bind(sessionId).first<{cycle:number}>();
+  if(latest?.cycle!==cycle)throw new Error("Persisted cycle verification failed");
+  const {results}=await db.prepare("SELECT event_json FROM sherlock_events WHERE session_id=? AND cycle=? ORDER BY position ASC")
+    .bind(sessionId,cycle).all<EventRow>();
+  if(results.length!==expected.length||results.some((r,i)=>JSON.stringify(parseJSON<WorldEvent>(r.event_json))!==JSON.stringify(expected[i])))
+    throw new Error("Persisted cycle verification failed");
+  const row=await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id=? AND cycle=?")
+    .bind(sessionId,cycle).first<DecisionRow>();
+  if(!row||row.cycle!==cycle||row.source!==commit.source||row.operation_id!==commit.operationId||
+     row.actor_id!==commit.actorId||JSON.stringify(parseJSON<DecisionProvenance["action"]>(row.action_json))!==JSON.stringify(commit.action))
+    throw new Error("Persisted provenance verification failed");
+  return {cycle,operationId:row.operation_id,source:row.source,actorId:row.actor_id,action:parseJSON(row.action_json),recordedAt:row.recorded_at};
+}
+
+/** Indexed re-read of this cycle only; no routine actions appear in the Octopus ledger. */
+export async function verifyRoutineDecisions(db:D1Database,sessionId:string,cycle:number,
+  expected:readonly RoutineCommit[]):Promise<RoutineProvenance[]>{
+ if(!sessionId.trim()||!Number.isSafeInteger(cycle)||cycle<1)throw new Error("Invalid routine cycle");
+ const {results}=await db.prepare("SELECT actor_id,operation_id,source,action_json,reason,recorded_at FROM sherlock_routine_decisions WHERE session_id=? AND cycle=? ORDER BY actor_id ASC")
+   .bind(sessionId,cycle).all<{actor_id:string;operation_id:string;source:"routine";action_json:string;reason:string;recorded_at:string}>();
+ const ordered=[...expected].sort((a,b)=>a.actorId<b.actorId?-1:a.actorId>b.actorId?1:0);
+ if(results.length!==ordered.length)throw new Error("Persisted routine proof verification failed");
+ return results.map((r,i)=>{
+   const e=ordered[i],action=parseJSON<RoutineCommit["action"]>(r.action_json);
+   if(r.actor_id!==e.actorId||r.source!=="routine"||r.operation_id!==e.operationId||r.reason!==e.reason||
+      JSON.stringify(action)!==JSON.stringify(e.action))throw new Error("Persisted routine proof verification failed");
+   return {cycle,actorId:r.actor_id,source:r.source,operationId:r.operation_id,action,reason:r.reason,recordedAt:r.recorded_at};
+ });
 }

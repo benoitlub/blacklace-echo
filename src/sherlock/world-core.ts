@@ -1,5 +1,5 @@
 /** SHERLOCK S-001: deterministic, model-free world simulation. No lore is canonized here. */
-export type PlaceId = "port" | "rotas" | "max" | "ludmila" | "sator" | "institute" | "fournaise" | "reboot" | "observatoire";
+export type PlaceId = "port" | "rotas" | "max" | "ludmila" | "sator" | "institute" | "fournaise" | "reboot" | "observatoire" | "birdy-cafe" | "feuch-rolls";
 export type CharacterId = string;
 export type HiddenEntityKind = "consciousness" | "incarnate" | "presence" | "artifact" | "resource";
 export type HiddenEntityId = "aloisia" | "lili" | "feuch" | "fee-belette" | "sator-network" | "moscovium";
@@ -61,12 +61,14 @@ export const BLACKLACE_HIDDEN: readonly HiddenEntityState[] = [
   { id: "moscovium", kind: "resource", observable: false, depth: "deep", state: "present", mood: "quiet", description: "Moscovium présent dans les profondeurs de l'île; non observable directement depuis la surface." },
 ];
 
-export const PLACES: readonly PlaceId[] = ["port", "rotas", "max", "ludmila", "sator", "institute", "fournaise", "reboot", "observatoire"];
+export const PLACES: readonly PlaceId[] = ["port", "rotas", "max", "ludmila", "sator", "institute", "fournaise", "reboot", "observatoire", "birdy-cafe", "feuch-rolls"];
 export const CONNECTIONS: Readonly<Record<PlaceId, readonly PlaceId[]>> = {
-  port: ["rotas"], rotas: ["port", "max", "ludmila", "sator", "institute", "observatoire"],
-  max: ["rotas", "ludmila"], ludmila: ["rotas", "max"], sator: ["rotas", "reboot"],
+  port: ["rotas"], rotas: ["port", "max", "ludmila", "sator", "institute", "observatoire", "birdy-cafe", "feuch-rolls"],
+  max: ["rotas", "ludmila", "birdy-cafe"], ludmila: ["rotas", "max"], sator: ["rotas", "reboot"],
   institute: ["rotas", "fournaise"], fournaise: ["institute"], reboot: ["sator"],
   observatoire: ["rotas"],
+  // Public walking access via the coast/white houses and the Max junction.
+  "birdy-cafe":["rotas","max"], "feuch-rolls":["rotas"],
 };
 
 export function initialWorld(characters: readonly CharacterState[]): WorldState {

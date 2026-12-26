@@ -32,3 +32,11 @@ describe('shared public encounter context', () => {
     expect(publicResidentProjection(state,date,'invalid').world).toMatchObject({hour:7,timeZone:'Europe/Paris'});
   });
 });
+
+
+describe("admission des trois habitants",()=>{
+ it("n'annonce pas les nouveaux habitants disponibles avant leurs propres choix",()=>{
+  const state=initialWorld([{id:"birdy",place:"birdy-cafe",occupation:"rest"},{id:"pepin",place:"feuch-rolls",occupation:"rest"},{id:"ten-net",place:"rotas",occupation:"rest"}]);
+  expect(publicResidentProjection(state).residents.every(row=>!row.available)).toBe(true);
+ });
+});
