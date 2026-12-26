@@ -9,7 +9,7 @@
   <script>
     // Select the real master before first paint; no daytime photograph fetched at night.
     const picture=document.getElementById('paysage-fixe'), base=new URLSearchParams(location.search).get('sens')==='retour'?'rotas-retour':'rotas-maisons';
-    const hour=Number(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'}).format(new Date()));
+    const hour=Number(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()).find(part=>part.type==='hour').value);
     const night=hour<7||hour>=19;
     picture.addEventListener('error',()=>{if(night)picture.src=base+'.webp';},{once:true});
     picture.src=night?base+'-nuit.png':base+'.webp';
