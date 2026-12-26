@@ -1,4 +1,4 @@
-import type { EncounterMemory } from "./social-memory";
+import { selectActiveMemories, type EncounterMemory } from "./social-memory";
 import { civicTopicsForPlace, CIVIC_DIALOGUE_GUIDANCE } from "./civic-topics";
 
 /** A dialogue proposal is not a canonical event until separately approved and persisted. */
@@ -17,11 +17,9 @@ export function dialogueContext(memory: EncounterMemory, prior: readonly Encount
     cycle: memory.cycle,
     place: memory.place,
     participants: memory.participants,
-    priorEncounters: prior.filter(item =>
-      item.cycle < memory.cycle && item.participants.some(actor => memory.participants.includes(actor))
-    ).map(item => ({ cycle: item.cycle, place: item.place, participants: item.participants })),
+    priorEncounters: selectActiveMemories(prior,memory.participants,memory.cycle).map(item => ({ cycle: item.cycle, place: item.place, participants: item.participants })),
     ...(civicTopics.length ? { civicTopics } : {}),
-    instruction: "Generate a short in-character dialogue in French. Only the two participants may speak. Treat environmental anomalies as observations, never proof of hidden causes. Do not invent shared memories or assert that the dialogue has occurred." + (civicTopics.length ? " " + CIVIC_DIALOGUE_GUIDANCE : ""),
+    instruction: "Generate a short in-character dialogue in French. Only the two participants may speak. Treat environmental anomalies as observations, never proof of hidden causes. Only the encounters listed are retained facts; absence from the selective memory does not prove a meeting never happened. Each speaker knows only encounters involving that speaker. Do not invent shared memories or assert that the dialogue has occurred." + (civicTopics.length ? " " + CIVIC_DIALOGUE_GUIDANCE : ""),
   };
 }
 
@@ -43,3 +41,4 @@ export function validateDialogue(memory: EncounterMemory, proposal: DialogueProp
     throw new Error("Invalid dialogue follow-up");
   return proposal;
 }
+

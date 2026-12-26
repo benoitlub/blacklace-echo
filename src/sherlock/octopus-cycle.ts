@@ -7,6 +7,7 @@ import type { D1Database } from "./persistence";
 import { CONNECTIONS, runCycle, occupationsFor } from "./world-core";
 import type { ProposedAction, WorldState } from "./world-core";
 import { residencePressure, rhythmChoices, type ResidencePressure } from "./resident-rhythm";
+import { encounterMemories, selectActiveMemories, type EncounterMemory } from "./social-memory";
 
 /** Boundary for an actual Octopus decision service. No scripted or local fallback. */
 export type DecisionRequest = {
@@ -15,6 +16,7 @@ export type DecisionRequest = {
   state: WorldState;
   allowedActions: readonly ProposedAction[];
   residence?: ResidencePressure;
+  socialMemory?: readonly Pick<EncounterMemory,"cycle"|"place"|"participants">[];
   narrative?: NarrativeContext|ComicContext;
 };
 export type DecisionResult = {
@@ -67,12 +69,14 @@ export async function commitOctopusCycle(
     catch{/* No optional incident if the ledger is unavailable; ordinary choices continue. */}
   }
   const narrative=frunchContext??comic;
+  const socialMemory=selectActiveMemories(encounterMemories(session.events),[actorId],session.state.cycle+1).map(({cycle,place,participants})=>({cycle,place,participants}));
   let decision = await decide({
     sessionId,
     cycle: session.state.cycle + 1,
     state: session.state,
     allowedActions,
     residence,
+    socialMemory,
     ...(narrative ? {narrative} : {}),
   });
   if (decision.source !== "octopus" || !decision.operationId?.trim()) {
@@ -92,6 +96,7 @@ export async function commitOctopusCycle(
       state: session.state,
       allowedActions,
       residence,
+      socialMemory,
       ...(narrative ? {narrative} : {}),
     });
     if (decision.source !== "octopus" || !decision.operationId?.trim())
@@ -127,3 +132,4 @@ export async function commitOctopusCycle(
   }
   return { sessionId, state: persisted.state, events: result.events, operationId: provenance.operationId, source: provenance.source, recordedAt: provenance.recordedAt };
 }
+

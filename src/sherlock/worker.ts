@@ -7,7 +7,7 @@ import { initialWorld, worldSignals } from "./world-core";
 import type { CharacterState, PlaceId } from "./world-core";
 import { commitOctopusCycle } from "./octopus-cycle";
 import { createOctopusHttpExecutor } from "./octopus-http";
-import { loadDialogues, appendDialogue } from "./dialogue-persistence";
+import { loadDialogues, appendDialogue, newestPendingEncounter } from "./dialogue-persistence";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
 import { refreshIntervention } from "./aloisia-interventions";
@@ -310,16 +310,16 @@ export default {
         // also prevents duplicate commits under concurrent requests.
         let dialogueStatus: "none" | "saved" | "unavailable" = "none";
         try {
-          const updated = await loadSession(db, sessionId);
-          if (updated) {
-            const existing = new Set((await loadDialogues(db, sessionId)).map(d => d.encounterId));
-            const pending = encounterMemories(updated.events).filter(e => !existing.has(e.id));
-            if (pending.length) {
+          const pending=await newestPendingEncounter(db,sessionId,result.state.cycle);
+          // When there is no eligible new dialogue, never load/replay the entire journal again.
+          if(pending){
+            const updated=await loadSession(db,sessionId);
+            const encounter=encounterMemories([pending])[0];
+            if(updated&&encounter&&encounter.participants.every(actor=>updated.state.characters[actor]?.place===encounter.place&&updated.state.characters[actor]?.occupation!=="rest")){
               const generate = createOctopusDialogueExecutor({
                 endpoint: "https://octopus.internal/mission",
                 fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
               });
-              const encounter = pending[0];
               const generated = await generate(encounter, encounterMemories(updated.events));
               await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
               dialogueStatus = "saved";
@@ -336,4 +336,5 @@ export default {
     return json({ error: "Method not allowed" }, 405);
   },
 };
+
 

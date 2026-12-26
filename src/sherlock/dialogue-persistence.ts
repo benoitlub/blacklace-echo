@@ -54,3 +54,16 @@ export async function appendDialogue(
     "INSERT INTO sherlock_dialogues (session_id, encounter_id, cycle, operation_id, source, dialogue_json) VALUES (?, ?, ?, ?, ?, ?)"
   ).bind(sessionId, encounter.id, encounter.cycle, provenance.operationId, provenance.source, JSON.stringify(proposal))]);
 }
+
+
+/** Only recent, actually persisted encounters can start a new conversation.
+ * Do not replay old unfilled conversations after a long interruption.
+ * Uses the (session_id, cycle, position) index and the dialogue primary key. */
+const RECENT_DIALOGUE_CYCLES=8;
+export async function newestPendingEncounter(db:D1Database,sessionId:string,currentCycle:number):Promise<WorldEvent|null>{
+  const row=await db.prepare("SELECT e.event_json FROM sherlock_events e WHERE e.session_id=? AND e.cycle BETWEEN ? AND ? AND json_extract(e.event_json,'$.type')='characters.met' AND NOT EXISTS (SELECT 1 FROM sherlock_dialogues d WHERE d.session_id=e.session_id AND d.encounter_id=e.event_id) ORDER BY e.cycle DESC,e.position ASC LIMIT 1")
+    .bind(sessionId,Math.max(1,currentCycle-RECENT_DIALOGUE_CYCLES+1),currentCycle).first<{event_json:string}>();
+  if(!row)return null;
+  const event=JSON.parse(row.event_json) as WorldEvent;
+  return event.type==="characters.met"?event:null;
+}
