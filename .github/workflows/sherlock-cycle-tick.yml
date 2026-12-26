@@ -2,12 +2,8 @@ name: Sherlock autonomous cycle
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/sherlock-cycle-tick.yml'
-      - 'scripts/sherlock-cycle-tick.mjs'
+    # Change cadence to refresh GitHub's scheduled workflow association.
+    - cron: '37 * * * *'
   pull_request:
     paths:
       - '.github/workflows/sherlock-cycle-tick.yml'
@@ -30,7 +26,7 @@ jobs:
           node-version: 22
       - run: node --test scripts/sherlock-cycle-tick.test.mjs
   tick:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 6
