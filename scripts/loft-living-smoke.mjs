@@ -2,27 +2,48 @@ import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']});
 const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
+const fixedTime=night=>new Date(night?'2026-12-25T21:00:00Z':'2026-12-25T13:00:00Z');
+async function assertMaster(loft,id,night){
+ await loft.locator('body[data-loft-stage='+id+'][data-loft-master='+(night?'night':'day')+']').waitFor();
+ const master=loft.locator('#decor');await master.evaluate(img=>img.decode());
+ assert.ok((await master.getAttribute('src')).endsWith('/'+id+(night?'-nuit':'')+'.webp'));
+ assert.equal(await master.evaluate(img=>img.naturalWidth),1672);assert.equal(await master.evaluate(img=>img.naturalHeight),941);
+ assert.equal(await master.evaluate(img=>getComputedStyle(img).filter),'none');
+ return master;
+}
 async function test(width,height,night,reducedMotion='no-preference',resident=true){
- const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
+ // A visitor's timezone must not move the island's day/night clock.
+ const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion,timezoneId:'America/New_York'});
  try{
   await context.addInitScript(({night})=>{window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL='/test-feed';Date.prototype.getHours=()=>night?22:14;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>25;sessionStorage.setItem('blacklace-audio','off');},{night});
   await context.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
   await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-reboot',night}}));
   await context.route('**/test-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'chat',available:true}],sceneProps:(resident?['natasha','marty']:['marty']).map(recipient=>({scene:'natasha-loft',kind:'frunch-letter',recipient}))}}));
-  const page=await context.newPage();const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+  const page=await context.newPage();await page.clock.setFixedTime(fixedTime(night));const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
   await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
   const loft=page.frameLocator('#scene');
   await loft.locator('button[data-target="loft"]').waitFor();await page.locator('#enter').tap();
   await loft.locator('button[data-target="loft"]').press('Enter');
-  await loft.locator('body[data-loft-stage=approche]').waitFor();
-  await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});
+  await assertMaster(loft,'approche',night);
+  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-approche-'+reducedMotion+'.png'});
+  await loft.locator('#forward').tap();
+  if(reducedMotion!=='reduce'){
+   await loft.locator('body[data-loft-walking=true][data-loft-master='+(night?'night':'day')+']').waitFor();
+   await loft.locator('#pause-walk').tap();
+   await loft.locator('#pause-walk[aria-label="Reprendre la marche"]').waitFor();
+   if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-approche-pause.png'});
+   await loft.locator('#pause-walk').tap();
+  }
+  await assertMaster(loft,'seuil',night);
+  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-seuil-'+reducedMotion+'.png'});
   await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=interieur]').waitFor({timeout:20000});
   const figure=loft.locator('#figure');
   await loft.locator('body[data-loft-master='+ (night?'night':'day') +']').waitFor();
   const master=loft.locator('#decor');await master.evaluate(img=>img.decode());
   assert.match(await master.getAttribute('src'),night?/interieur-nuit\.webp$/:/interieur\.webp$/);
   assert.equal(await master.evaluate(img=>img.naturalWidth),1672);assert.equal(await master.evaluate(img=>img.naturalHeight),941);
-  if(!night)assert.ok(!requests.some(r=>r.endsWith('interieur-nuit.webp')),'night master must load lazily');
+  if(!night)assert.ok(!requests.some(r=>/\/(approche|seuil|interieur)-nuit\.webp$/.test(r)),'all night masters must load lazily');
+  else assert.ok(!requests.some(r=>/\/loft-natasha\/assets\/(approche|seuil|interieur)\.webp$/.test(r)),'night visit should not fetch day masters');
   if(resident){await loft.locator('#figure[src$="lit-ses-notes.png"]').waitFor();}else{await loft.locator('#loft[data-presence=around]').waitFor();assert.equal(await figure.isHidden(),true);}
   const letter=loft.locator('#loft-letter');
   await letter.waitFor({state:'visible'});
@@ -88,16 +109,38 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
   // Simulate dusk/dawn while already inside without remounting presence or moving the letter.
   if(!night&&width===390&&resident&&reducedMotion==='no-preference'){
     const poseBefore=await figure.getAttribute('src');
-    await loft.locator('body').evaluate(()=>{Date.prototype.getHours=()=>22;window.dispatchEvent(new Event('pageshow'));});
+    await page.clock.setFixedTime(fixedTime(true));await loft.locator('body').evaluate(()=>window.dispatchEvent(new Event('pageshow')));
     await loft.locator('body[data-loft-master=night]').waitFor();await loft.locator('#loft-living[data-master=night]').waitFor();
     assert.equal(await figure.getAttribute('src'),poseBefore);assert.equal(await letter.isVisible(),true);assert.equal(await master.evaluate(img=>getComputedStyle(img).objectPosition),'45% 50%');
-    await loft.locator('body').evaluate(()=>{Date.prototype.getHours=()=>14;window.dispatchEvent(new Event('pageshow'));});
+    await page.clock.setFixedTime(fixedTime(false));await loft.locator('body').evaluate(()=>window.dispatchEvent(new Event('pageshow')));
     await loft.locator('body[data-loft-master=day]').waitFor();await loft.locator('#loft-living[data-master=day]').waitFor();
     assert.equal(await figure.getAttribute('src'),poseBefore);assert.equal(await letter.isVisible(),true);
     console.log('Real local dusk/dawn switching without remounting pose and letters: PASS');
   }
-  await loft.locator('#back').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
+  await loft.locator('#back').tap();await assertMaster(loft,'seuil',night);assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
   assert.deepEqual(errors,[]);console.log('Loft journey:',width,height,night,reducedMotion,resident);
  }finally{await context.close();}
 }
-try{await test(390,844,false);await test(844,390,false);await test(390,844,true);await test(844,390,true,'no-preference',false);await test(390,844,true,'reduce');}finally{await browser.close();}
+async function exteriorClockTest(){
+ const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'America/New_York'});
+ try{
+  await context.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
+  await context.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
+  const page=await context.newPage();await page.clock.setFixedTime(fixedTime(false));
+  await page.goto(base+'loft-natasha/');await assertMaster(page,'approche',false);
+  await page.clock.setFixedTime(new Date('2026-12-25T18:00:00Z')); // 19:00 Paris
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));await assertMaster(page,'approche',true);
+  await page.locator('#forward').tap();await page.waitForFunction(()=>document.querySelector('#steps').value>.07);
+  await page.locator('#pause-walk').tap();await page.locator('#pause-walk[aria-label="Reprendre la marche"]').waitFor();
+  const before=await page.locator('#steps').evaluate(p=>p.value);
+  await page.clock.setFixedTime(new Date('2026-12-26T06:00:00Z')); // 07:00 Paris
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  await page.locator('body[data-loft-master=day][data-loft-walking=true]').waitFor();
+  assert.equal(await page.locator('#steps').evaluate(p=>p.value),before);
+  await page.locator('#pause-walk').tap();await assertMaster(page,'seuil',false);
+  await page.clock.setFixedTime(fixedTime(true));await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));await assertMaster(page,'seuil',true);
+  await page.locator('#back').tap();await assertMaster(page,'approche',true);
+  console.log('Paris clock 19:00/07:00 switches approach and threshold, including paused motion with unchanged progress: PASS');
+ }finally{await context.close();}
+}
+try{await exteriorClockTest();await test(390,844,false);await test(844,390,false);await test(390,844,true);await test(844,390,true,'no-preference',false);await test(390,844,true,'reduce');}finally{await browser.close();}

@@ -45,10 +45,11 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let stage, live, scene, painter, motion, raf=0, last, drag, ready=false, serial=0;
 let living, livingRaf=0, stopWeather, livingClock=0, lastMotion;
 let interiorPhase='day',phaseTimer=0,phaseLoading=null,phaseSerial=0;
-const localPhase=()=>{const h=new Date().getHours();return h<7||h>=19?'night':'day';};
+const parisHour=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'});
+const localPhase=()=>{const h=Number(parisHour.formatToParts(new Date()).find(p=>p.type==='hour').value);return h<7||h>=19?'night':'day';};
 const livingSurface=$('#loft-living'),look=$('#loft-look');
 function lookControl(){const focused=stage==='interieur'&&state.panX>160;look.hidden=stage!=='interieur'||!living||reduced.matches;look.setAttribute('aria-pressed',String(focused));look.textContent=focused?'↙ Revenir au bureau':'Regarder la baie ↗';}
-function stopLiving(){ cancelAnimationFrame(livingRaf);livingRaf=0;livingClock=0;clearInterval(phaseTimer);phaseTimer=0;phaseSerial++;phaseLoading=null;stopWeather?.();stopWeather=undefined;lastMotion=undefined;living?.clear();living=undefined;delete livingSurface.dataset.ready;document.body.style.removeProperty('--loft-look-x');document.body.style.removeProperty('--loft-look-y'); }
+function stopLiving(){ cancelAnimationFrame(livingRaf);livingRaf=0;livingClock=0;stopWeather?.();stopWeather=undefined;lastMotion=undefined;living?.clear();living=undefined;delete livingSurface.dataset.ready;document.body.style.removeProperty('--loft-look-x');document.body.style.removeProperty('--loft-look-y'); }
 function drawLiving(t=performance.now()){
   if(!living||stage!=='interieur'||motion||document.hidden||reduced.matches)return;
   const x=state.panX/430,y=state.panY/210;
@@ -122,47 +123,56 @@ function decorateImage(id,image){
   }catch{return image;} // Holiday decoration never blocks the original route.
 }
 const frames=new Map(),preparedFrames=new Map();
+// Each stage has its own registered night photograph. Fetch only the selected phase.
+const frameKey=(id,phase)=>phase==='night'?id+'-nuit':id;
 function getFrame(id,phase='day'){
- const key=id==='interieur'&&phase==='night'?'interieur-nuit':id;
+ const key=frameKey(id,phase);
  if(!frames.has(key)){const image=new Image();image.src=key==='interieur-nuit'?loftProfile.nightMaster:'assets/'+key+'.webp';frames.set(key,image);}
  return frames.get(key);
 }
 function prepareFrame(id,phase='day'){
- const key=id==='interieur'&&phase==='night'?'interieur-nuit':id;
+ const key=frameKey(id,phase);
  if(!preparedFrames.has(key)){
     const original=getFrame(id,phase);
-    preparedFrames.set(key,original.decode().then(()=>decorateImage(id,original)));
+    const preparation=original.decode().then(()=>decorateImage(id,original)).catch(error=>{
+      if(preparedFrames.get(key)===preparation){preparedFrames.delete(key);frames.delete(key);}
+      throw error;
+    });
+    preparedFrames.set(key,preparation);
  }
  return preparedFrames.get(key);
+}
+async function loadFrame(id,phase){
+ try{return {image:await prepareFrame(id,phase),phase};}
+ catch(error){if(phase!=='night')throw error;return {image:await prepareFrame(id,'day'),phase:'day'};}
 }
 function showStaticFrame(image){
   $('#loft-christmas')?.remove();
   if(image instanceof HTMLCanvasElement){$('#decor').after(image);}
 }
-for(const [id,conf] of Object.entries(stages)){
-  const image=new Image();
-  image.src='assets/'+conf.image+'.webp';
-  frames.set(id,image);
-}
 for(const file of Object.values(portraits)){const image=new Image();image.src='assets/'+file;}
-// Local astronomical phase only. The existing ambience watcher is not restarted
-// when the room switches masters, and presence/letters stay mounted.
-function revealInteriorPhase(phase,image){
- interiorPhase=phase;decor.src=getFrame('interieur',phase).src;document.body.dataset.loftMaster=phase;
- showStaticFrame(image);scene={...scene,image};
- startLiving(getFrame('interieur',phase),phase);lookControl();letterInspector.project();
+// Switch independently of the resident feed. Static crop, drag and walking
+// progress share the same source geometry; changing light must never reset them.
+function revealPhase(id,phase,image){
+ scene={...scene,image,phase};document.body.dataset.loftMaster=phase;
+ if(motion){render();return;}
+ decor.src=getFrame(id,phase).src;showStaticFrame(image);
+ if(stage==='interieur'){
+   interiorPhase=phase;startLiving(getFrame('interieur',phase),phase);lookControl();letterInspector.project();
+ }else if(document.body.dataset.loftFrame==='true'){render();}
 }
-async function checkInteriorPhase(){
- if(stage!=='interieur'||!ready||!scene||motion||document.hidden)return;
- const desired=localPhase();if(desired===interiorPhase||phaseLoading===desired)return;
- const token=++phaseSerial,current=serial;phaseLoading=desired;
- try{const image=await prepareFrame('interieur',desired);
-  if(token!==phaseSerial||current!==serial||stage!=='interieur'||localPhase()!==desired)return;
-  revealInteriorPhase(desired,image);
+async function checkScenePhase(){
+ if(!ready||!scene||document.hidden)return;
+ const desired=localPhase();if(desired===scene.phase||phaseLoading===desired)return;
+ const token=++phaseSerial,current=serial,id=scene.id;phaseLoading=desired;
+ try{const image=await prepareFrame(id,desired);
+  if(token!==phaseSerial||current!==serial||scene?.id!==id||localPhase()!==desired)return;
+  revealPhase(id,desired,image);
  }catch{/* Leave the last authentic master visible if the new one cannot load. */}
  finally{if(token===phaseSerial)phaseLoading=null;}
 }
-function watchInteriorPhase(){clearInterval(phaseTimer);phaseTimer=setInterval(()=>void checkInteriorPhase(),30000);}
+function stopPhaseWatch(){clearInterval(phaseTimer);phaseTimer=0;phaseSerial++;phaseLoading=null;}
+function watchPhase(){stopPhaseWatch();phaseTimer=setInterval(()=>void checkScenePhase(),30000);}
 function controls(){
   const moving=Boolean(motion);
   document.body.dataset.loftWalking=String(moving);
@@ -212,15 +222,15 @@ function tick(t){
 }
 async function start(id,destination,reverse=false){
   if(motion||reduced.matches)return;
-  const current=++serial, conf=stages[id];
+  const current=++serial, conf=stages[id];phaseSerial++;phaseLoading=null;
   try{
-    const image=await prepareFrame(id);
+    const {image,phase}=await loadFrame(id,localPhase());
     if(current!==serial||document.hidden||reduced.matches)return;
     if(stage==='interieur')stopLiving();
-    scene={...conf,id,image,index:23,stableGeometry:true};
+    scene={...conf,id,image,phase,index:23,stableGeometry:true};document.body.dataset.loftMaster=phase;
     Object.assign(state,{f:reverse?1:0,panX:0,panY:0,phase:0,motion:0});
     motion={destination,reverse,elapsed:0,duration:conf.time,stride:-1,paused:false};
-    render();controls();schedule();
+    render();controls();schedule();void checkScenePhase();
   } catch {
     if(current===serial)location.hash=destination;
   }
@@ -249,28 +259,26 @@ function sync(force=false){
   const id=location.hash.slice(1), next=Object.hasOwn(stages,id)?id:'approche';
   if(next===stage&&!force)return;
   const step=stages[next], current=++serial;
-  stop();stopLiving();stage=next;ready=false;scene=undefined;look.hidden=true;look.setAttribute('aria-pressed','false');look.textContent='Regarder la baie ↗';
+  stop();stopPhaseWatch();stopLiving();stage=next;ready=false;scene=undefined;look.hidden=true;look.setAttribute('aria-pressed','false');look.textContent='Regarder la baie ↗';
   $('#loft-christmas')?.remove();
   document.body.dataset.loftStage=stage;document.body.dataset.loftFrame='false';
   back.href=step.previous;back.textContent=step.back;
-  interiorPhase=stage==='interieur'?localPhase():'day';document.body.dataset.loftMaster=interiorPhase;
-  decor.src=getFrame(step.image,interiorPhase).src;decor.classList.remove('arrive');void decor.offsetWidth;decor.classList.add('arrive');
+  const requestedPhase=localPhase();delete document.body.dataset.loftMaster;
+  decor.src=getFrame(step.image,requestedPhase).src;decor.classList.remove('arrive');void decor.offsetWidth;decor.classList.add('arrive');
   walk.hidden=stage==='interieur';convo.hidden=stage!=='interieur';
   if(step.next){
     forward.href=step.next;forward.textContent=step.action;
   }
   {
-    const id=stage,requested=interiorPhase;
-    function open(image,phase){
+    const id=stage;
+    loadFrame(id,requestedPhase).then(({image,phase})=>{
       if(current!==serial)return;
-      showStaticFrame(image);scene={...step,id:stage,image,index:23,stableGeometry:true};
+      scene={...step,id:stage,image,phase,index:23,stableGeometry:true};
       Object.assign(state,{f:0,panX:0,panY:0,phase:0,motion:0});
-      ready=true;
-      if(stage==='interieur'){revealInteriorPhase(phase,image);watchInteriorPhase();}
-    }
-    prepareFrame(id,requested).then(image=>open(image,requested)).catch(()=>{
-      if(current===serial&&id==='interieur'&&requested==='night')prepareFrame(id,'day').then(image=>open(image,'day')).catch(()=>{});
-    });
+      ready=true;revealPhase(id,phase,image);watchPhase();
+      // The clock may have crossed a boundary while the photograph was decoding.
+      if(localPhase()!==requestedPhase)void checkScenePhase();
+    }).catch(()=>{});
   }
   live?.destroy();live=undefined;updateFreeTalk('away');figure.hidden=true;
   if(stage==='interieur'){
@@ -299,7 +307,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture']){
   document.body.addEventListener(event,e=>{if(drag?.id===e.pointerId){drag=undefined;schedule();}});
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){drag=undefined;stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;}else{schedule();resumeLiving();void checkInteriorPhase();}
+  if(document.hidden){drag=undefined;stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;}else{schedule();resumeLiving();void checkScenePhase();}
 });
 reduced.addEventListener('change',()=>{
   const destination=motion?.destination;
@@ -308,6 +316,6 @@ reduced.addEventListener('change',()=>{
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
 addEventListener('hashchange',()=>sync());
-addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopLiving();live?.destroy();letterInspector.destroy();dialogue?.destroy();dialogue=null;}});
-addEventListener('pageshow',()=>{schedule();resumeLiving();void checkInteriorPhase();});
+addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopPhaseWatch();stopLiving();live?.destroy();letterInspector.destroy();dialogue?.destroy();dialogue=null;}});
+addEventListener('pageshow',()=>{schedule();resumeLiving();void checkScenePhase();});
 sync();
