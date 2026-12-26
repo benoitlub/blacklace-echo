@@ -117,8 +117,45 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     assert.equal(await figure.getAttribute('src'),poseBefore);assert.equal(await letter.isVisible(),true);
     console.log('Real local dusk/dawn switching without remounting pose and letters: PASS');
   }
-  await loft.locator('#back').tap();await assertMaster(loft,'seuil',night);assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
-  assert.deepEqual(errors,[]);console.log('Loft journey:',width,height,night,reducedMotion,resident);
+
+  // The return changes heading at a stop and walks forward across independent real images.
+  assert.equal(await loft.locator('#back').getAttribute('href'),'#retour-interieur');
+  await loft.locator('#back').tap();await assertMaster(loft,'retour-interieur',night);
+  assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
+  assert.equal(await loft.getByRole('button',{name:'Examiner le courrier Frunch Drinks'}).isHidden(),true);
+  for(const [id,dest] of [['retour-interieur','retour-seuil'],['retour-seuil','retour-quai'],['retour-quai','port']]){
+    assert.equal(await loft.locator('body').getAttribute('data-loft-heading'),'quai');
+    assert.equal(await loft.locator('#back').getAttribute('href'),id==='retour-interieur'?'#interieur':id==='retour-seuil'?'#seuil':'#approche');
+    if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-'+id+'-'+reducedMotion+'.png'});
+    await loft.locator('#forward').tap();
+    if(reducedMotion!=='reduce'){
+      const moving=loft.locator('body[data-loft-walking=true][data-loft-frame=true]');await moving.waitFor();
+      let f0=Number(await moving.getAttribute('data-loft-travel'));
+      const deadline=Date.now()+10000;
+      let f1=f0;while(f1<=f0+.03&&Date.now()<deadline){
+         await page.waitForTimeout(100);f1=Number(await moving.getAttribute('data-loft-travel'));
+      }
+      assert.ok(f0>=0&&f1>f0,'forward progress on '+id+': '+f0+' -> '+f1);
+      if(id==='retour-seuil'){
+        await loft.locator('#pause-walk').tap();await loft.locator('#pause-walk[aria-label="Reprendre la marche"]').waitFor();
+        const paused=await moving.getAttribute('data-loft-travel');await page.waitForTimeout(180);assert.equal(await moving.getAttribute('data-loft-travel'),paused);
+        if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-descending-pause.png'});
+        await loft.locator('#pause-walk').tap();
+      }
+    }
+    if(dest!=='port')await assertMaster(loft,dest,night);
+  }
+  await loft.locator('#scene[data-place=retour][data-walk=idle]').waitFor({timeout:20000});
+  const portMaster=loft.locator('#decor');await portMaster.evaluate(img=>img.decode());
+  assert.match(await portMaster.getAttribute('src'),night?/retour-nuit\.webp$/:/retour-jour\.webp$/);
+  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-port-retour.png'});
+  await loft.locator('button[data-target="quai"]').press('Enter');
+  await loft.locator('#scene[data-place=quai][data-walk=idle]').waitFor({timeout:15000});
+  assert.match(await portMaster.getAttribute('src'),night?/quai-nuit\.webp$/:/quai-jour\.webp$/);
+  const returns=requests.filter(r=>/\/loft-natasha\/assets\/retour-(interieur|seuil|quai)(-nuit)?\.webp$/.test(r));
+  assert.equal(new Set(returns.map(r=>r.split('/').pop())).size,3);
+  assert.ok(returns.every(r=>r.endsWith(night?'-nuit.webp':'.webp')&&(night||!r.endsWith('-nuit.webp'))),'return masters are phase-local and lazy');
+  assert.deepEqual(errors,[]);console.log('Loft journey: actual forward R0 -> R1 -> R2 -> port retour -> quai',width,height,night,reducedMotion,resident);
  }finally{await context.close();}
 }
 async function exteriorClockTest(){
@@ -139,8 +176,19 @@ async function exteriorClockTest(){
   assert.equal(await page.locator('#steps').evaluate(p=>p.value),before);
   await page.locator('#pause-walk').tap();await assertMaster(page,'seuil',false);
   await page.clock.setFixedTime(fixedTime(true));await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));await assertMaster(page,'seuil',true);
-  await page.locator('#back').tap();await assertMaster(page,'approche',true);
-  console.log('Paris clock 19:00/07:00 switches approach and threshold, including paused motion with unchanged progress: PASS');
+  await page.locator('#back').tap();await assertMaster(page,'retour-seuil',true);
+  await page.locator('#forward').tap();await page.waitForFunction(()=>document.querySelector('#steps').value>.07);
+  await page.locator('#pause-walk').tap();await page.locator('#pause-walk[aria-label="Reprendre la marche"]').waitFor();
+  const returnBefore=await page.locator('#steps').evaluate(p=>p.value);
+  const travelBefore=await page.locator('body').getAttribute('data-loft-travel');
+  await page.clock.setFixedTime(new Date('2026-12-26T06:00:00Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  await page.locator('body[data-loft-master=day][data-loft-walking=true]').waitFor();
+  assert.equal(await page.locator('#steps').evaluate(p=>p.value),returnBefore);
+  assert.equal(await page.locator('body').getAttribute('data-loft-travel'),travelBefore);
+  await page.locator('#pause-walk').tap();await assertMaster(page,'retour-quai',false);
+  assert.match(await page.locator('#forward').getAttribute('href'),/scene=retour&phase=day$/);
+  console.log('Paris clock 19:00/07:00 switches incoming and outgoing stairs during paused motion with unchanged progress: PASS');
  }finally{await context.close();}
 }
 try{await exteriorClockTest();await test(390,844,false);await test(844,390,false);await test(390,844,true);await test(844,390,true,'no-preference',false);await test(390,844,true,'reduce');}finally{await browser.close();}
