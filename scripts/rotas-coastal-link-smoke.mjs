@@ -5,11 +5,12 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefin
 const route='map?place=rotas&room=cote';
 try {
  for(const [viewport,reducedMotion] of [[{width:393,height:851},'reduce'],[{width:820,height:360},'no-preference']]){
-  const c=await b.newContext({viewport,reducedMotion,hasTouch:true,isMobile:true});
+  const c=await b.newContext({viewport,reducedMotion,hasTouch:true,isMobile:true,timezoneId:'Europe/Paris'});
   await c.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
   await c.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal'}}));
   await c.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
   const p=await c.newPage(),errors=[];p.setDefaultTimeout(16000);
+  await p.clock.setFixedTime(new Date('2026-12-26T13:00:00Z'));
   p.on('pageerror',e=>errors.push(String(e)));
   const scene=p.frameLocator('#scene');
   await p.goto(origin+'island/#'+encodeURIComponent(route));

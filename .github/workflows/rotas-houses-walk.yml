@@ -4,6 +4,8 @@ on:
     paths:
       - 'public/rotas-cote/index.html'
       - 'public/rotas-cote/passage.*'
+      - 'public/rotas-cote/rotas-*-nuit.webp'
+      - 'scripts/rotas-houses-night-smoke.mjs'
       - 'public/balade/paysage.js'
       - 'scripts/rotas-houses-walk-smoke.mjs'
       - '.github/workflows/rotas-houses-walk.yml'
@@ -26,6 +28,7 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 8080 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/blacklace-echo/island/ >/dev/null && break; sleep 1; done
           node scripts/rotas-houses-walk-smoke.mjs
+          node scripts/rotas-houses-night-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
