@@ -30,7 +30,7 @@ async function test(width,height,reducedMotion='no-preference'){
   await ctx.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
   await ctx.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',night:false}}));
   await ctx.route('**/test-feed',route=>route.fulfill({json:{world:{cycle:78},residents:[{id:'natasha',place:'rotas',scene:'natasha-loft',occupation:'studio-session',available:true}],sceneProps:[{scene:'natasha-loft',kind:'frunch-letter',recipient:'natasha'},{scene:'natasha-loft',kind:'frunch-letter',recipient:'marty'}]}}));
-  const page=await ctx.newPage(),errors=[];
+  const page=await ctx.newPage(),errors=[];await page.clock.setFixedTime(new Date('2026-12-24T13:00:00Z'));
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'loft-natasha/',{waitUntil:'networkidle'});
   const festive=await verifyChristmas(page);
@@ -55,12 +55,12 @@ async function test(width,height,reducedMotion='no-preference'){
    assert.equal(await page.locator('#steps').getAttribute('value'),stopped);
    await page.locator('#pause-walk').tap();
   }
-  await page.waitForURL('**/#seuil');
+  await page.waitForURL('**/#seuil');await page.locator('body[data-loft-stage="seuil"][data-loft-master]').waitFor();
   await page.locator('body[data-loft-stage=seuil]').waitFor();
   await verifyChristmas(page);
   assert.equal(await page.locator('#pause-walk').isHidden(),true);
   await page.locator('#forward').tap();
-  await page.waitForURL('**/#interieur');
+  await page.waitForURL('**/#interieur');await page.locator('body[data-loft-stage="interieur"][data-loft-master]').waitFor();
   await page.locator('body[data-loft-stage=interieur]').waitFor();
   await verifyChristmas(page);
   await page.locator('#figure[src$="lit-ses-notes.png"]').waitFor();
@@ -74,14 +74,31 @@ async function test(width,height,reducedMotion='no-preference'){
   await page.locator('#figure[src$="accueille.png"]').waitFor();
   await page.locator('[data-loft-topic=studio]').tap();
   await page.locator('#figure[src$="au-micro.png"]').waitFor();
+
   await page.locator('#back').tap();
-  await page.waitForURL('**/#seuil');
-  await page.locator('body[data-loft-stage=seuil]').waitFor();
+  await page.waitForURL('**/#retour-interieur');await page.locator('body[data-loft-stage="retour-interieur"][data-loft-master]').waitFor();
+  await page.locator('body[data-loft-stage=retour-interieur][data-loft-heading=quai]').waitFor();
+  await verifyChristmas(page);
   assert.equal(await mail.isHidden(),true);
+  // A second turn at the same stop restores the desk, without walking backwards.
+  await page.locator('#back').tap();await page.waitForURL('**/#interieur');await page.locator('body[data-loft-stage="interieur"][data-loft-master]').waitFor();
+  await verifyChristmas(page);await mail.waitFor();
+  await page.locator('#back').tap();await page.waitForURL('**/#retour-interieur');await page.locator('body[data-loft-stage="retour-interieur"][data-loft-master]').waitFor();
+  await verifyChristmas(page);
+  await page.locator('#forward').tap();
+  await page.waitForURL('**/#retour-seuil');await page.locator('body[data-loft-stage="retour-seuil"][data-loft-master]').waitFor();
+  await page.locator('body[data-loft-stage=retour-seuil][data-loft-heading=quai]').waitFor();
+  await verifyChristmas(page);
+  // Return-to-loft is a deliberate counter-view switch, never a reverse walk.
   await page.locator('#back').tap();
-  await page.waitForURL('**/#approche');
-  await page.locator('body[data-loft-stage=approche]').waitFor();
-  assert.match(await page.locator('#back').getAttribute('href'),/scene=quai$/);
+  await page.waitForURL('**/#seuil');await page.locator('body[data-loft-stage="seuil"][data-loft-master]').waitFor();await verifyChristmas(page);
+  await page.locator('#back').tap();await page.waitForURL('**/#retour-seuil');await page.locator('body[data-loft-stage="retour-seuil"][data-loft-master]').waitFor();await verifyChristmas(page);
+  await page.locator('#forward').tap();await page.waitForURL('**/#retour-quai');await page.locator('body[data-loft-stage="retour-quai"][data-loft-master]').waitFor();
+  await page.locator('body[data-loft-stage=retour-quai][data-loft-heading=quai]').waitFor();
+  assert.match(await page.locator('#forward').getAttribute('href'),/scene=retour&phase=day$/);
+  await verifyChristmas(page);
+  await page.locator('#back').tap();await page.waitForURL('**/#approche');await page.locator('body[data-loft-stage="approche"][data-loft-master]').waitFor();
+  await verifyChristmas(page);
   assert.deepEqual(errors,[]);
   console.log(`Loft ${width}x${height} ${reducedMotion}: aller, retour et poses OK`);
  }finally{await ctx.close();}
@@ -92,7 +109,7 @@ async function shellSeason(month,day,expected){
   await ctx.addInitScript(({month,day})=>{Date.prototype.getHours=()=>14;Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>day;sessionStorage.setItem('blacklace-audio','off');},{month,day});
   await ctx.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
   await ctx.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',night:false}}));
-  const page=await ctx.newPage();
+  const page=await ctx.newPage();await page.clock.setFixedTime(new Date('2026-12-24T13:00:00Z'));
   await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
   const loft=page.frameLocator('#scene');
   await loft.locator('button[data-target="loft"]').waitFor();
