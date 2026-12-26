@@ -1,9 +1,18 @@
+import {PORSA_GEOMETRY,PORSA_BRANCHES,porsaDepth} from "../public/porsa-rotas/route.js";
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-webgl']});
 mkdirSync('artifacts',{recursive:true});
+
+// Calibration: distinct paths, non-flat and bounded optical depth.
+for(const art of Object.keys(PORSA_GEOMETRY)){
+ const near=porsaDepth(art,.1,.86)[0],far=porsaDepth(art,.65,.14)[0];assert.ok(near>far+.045,art);
+ for(let x=0;x<=1;x+=.05)for(let y=0;y<=1;y+=.05){const [depth,wind]=porsaDepth(art,x,y);assert.ok(depth>=.035&&depth<=.171&&wind>=0&&wind<=.8)}
+ assert.ok(PORSA_GEOMETRY[art].time>=18);
+}
+assert.equal(new Set(Object.values(PORSA_BRANCHES).map(b=>JSON.stringify(b.keys))).size,4);
 try {
  for(const [width,height,night] of [[390,844,false],[844,390,true]]) {
   const c=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});

@@ -1,6 +1,6 @@
-import {createPainter,clamp} from '../balade/paysage.js?v=walking-feel-2';
-import {startSound,step} from '../balade/son.js?v=studio-spatial-1';
-import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=walking-feel-2';
+import {createPainter,clamp,ease} from '../balade/paysage.js?v=porsa-depth-3';
+import {startSound,step,environment} from '../balade/son.js?v=studio-spatial-1';
+import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=porsa-depth-3';
 import {resolveIslandAmbience} from '../island-ambience.js';
 const $=id=>document.getElementById(id);
 const stage=$('porsa'),art=$('porsa-art'),choices=$('porsa-choices'),title=$('porsa-title'),back=$('porsa-back'),status=$('porsa-status'),pause=$('porsa-pause'),cancel=$('porsa-cancel');
@@ -20,7 +20,8 @@ const destinations={
 const params=new URLSearchParams(location.search);
 let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
-let host;try{if(parent!==window)host=parent.blacklaceImmersion}catch{}
+let host,sharedNature;try{if(parent!==window){host=parent.blacklaceImmersion;sharedNature=parent.blacklaceSharedAudio?.nature}}catch{}
+function setNature(){sharedNature?.setScene?.(id==='plage'?'porsa-plage':id==='rond'?'porsa-rond':'porsa-quai',night==='night')}
 function phase(){const requested=params.get('phase');return requested==='night'||requested==='day'?requested:resolveIslandAmbience(ambience).night?'night':'day'}
 function current(){return Object.hasOwn(destinations,location.hash.slice(1))?location.hash.slice(1):'quai'}
 function routeHref(href){const url=new URL(href,location.href);if(host?.navigate(url.href))return;location.assign(url.href)}
@@ -44,9 +45,10 @@ function tick(now){
  if(!playing||!walk||document.hidden){stop();return}
  const dt=last?Math.min(.25,(now-last)/1000):0;last=now;
  state.f=Math.min(1,state.f+dt/scene.time);state.phase=state.f*scene.time*Math.PI*1.68;
- state.motion=clamp(Math.min(state.f,1-state.f)*12);
- state.intro=Math.max(0,1-state.f*8);draw(now,dt);
- if(state.phase>.49+steps*Math.PI){step(.62);steps=1+Math.floor((state.phase-.49)/Math.PI);}
+ state.motion=ease(clamp(Math.min(state.f,1-state.f)*10));
+ state.intro=1-ease(clamp(state.f/.13));draw(now,dt);
+ if(!sharedNature)environment(-1,scene,state.f,dt);
+ if(state.phase>.49+steps*Math.PI){step(scene.walkTerrain==='beach'?.43:.64);steps=1+Math.floor((state.phase-.49)/Math.PI);}
  if(state.f>=1&&!pointer){finish(walk);return}
  raf=requestAnimationFrame(tick);
 }
@@ -54,10 +56,12 @@ function resume(){if(!walk||playing)return;playing=true;last=0;pause.textContent
 function choose(target){
  if(walk||!scene)return;
  if(reduced.matches){finish(target);return}
- walk=target;scene={...scene,...(PORSA_BRANCHES[target.id]||{})};
+ walk=target;scene={...scene,...(id==='rond'?(PORSA_BRANCHES[target.id]||{}):{})};
+ if(target.local)void loadPorsaScene(destinations[target.local].art,night).catch(()=>{});
+ setNature();stage.dataset.branch=target.id;
  stage.dataset.walk='walking';choices.hidden=true;pause.hidden=cancel.hidden=false;
  status.textContent='En direction de '+target.label.toLowerCase()+'…';
- state.f=0;state.phase=0;state.intro=1;steps=0;startSound(true);resume();
+ state.f=0;state.phase=0;state.intro=1;steps=0;startSound(Boolean(sharedNature));resume();
 }
 // A touch browser can drop the synthetic click after a captured scenery
 // drag (reproduced in Chromium touch emulation). Handle a stationary touch on this control at pointerup, exactly once.
@@ -103,7 +107,7 @@ async function render(){
  back.textContent=id==='quai'?'← Retour au port':id==='rond'?'← Retour au quai':'← Retour au rond-point';
  try{
   const loaded=await loadPorsaScene(view.art,night);if(token!==revision)return;
-  scene=loaded;art.src=loaded.image.src;art.alt=view.alt;panX=panY=0;
+  scene=loaded;art.src=loaded.image.src;art.alt=view.alt;panX=panY=0;delete stage.dataset.branch;setNature();
   Object.assign(state,{f:0,phase:0,motion:0,intro:1});setChoices(view);choices.hidden=false;status.textContent=view.caption;stage.dataset.walk='idle';draw();
  }catch{if(token===revision){stage.dataset.walk='error';stage.dataset.painter='false';status.textContent='Ce décor n’a pas pu être chargé. Le retour reste disponible.'}}
 }

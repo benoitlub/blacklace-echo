@@ -12,12 +12,23 @@ async function checkScene(page,id){
   assert.ok(metrics.scroll<=metrics.view+1,JSON.stringify(metrics));assert.ok(metrics.nav);
 }
 try{
+ // The standard island and root entry no longer offer a legacy panel,
+ // even before their deferred Javascript runs.
+ {
+  const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,javaScriptEnabled:false});
+  const p=await c.newPage();
+  await p.goto(base+'island/');
+  assert.equal(await p.locator('#legacy-entry').count(),0);
+  assert.equal(await p.getByRole('link',{name:/visite légère/}).count(),0);
+  await p.goto(base);
+  assert.equal(await p.getByRole('link',{name:/visite légère/}).count(),0);
+  await c.close();
+  console.log('PASS standard entry: no legacy panel at all');
+ }
  for(const [width,height] of [[768,1024],[1024,768],[390,844]]){
    const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,javaScriptEnabled:false,deviceScaleFactor:1});
    const page=await context.newPage();
-   await page.goto(base+'island/',{waitUntil:'load'});
-   assert.equal(await page.locator('#legacy-entry').isVisible(),true);assert.equal(await page.locator('#scene').isVisible(),false);
-   await page.getByRole('link',{name:/Entrer sur Blacklace Island/}).click();await checkScene(page,'index');
+   await page.goto(base+'visite-legere/',{waitUntil:'load'});await checkScene(page,'index');
    for(const [label,id] of [[/Accoster/,'guerite'],[/Longer le quai/,'quai'],[/Suivre le quai/,'rond'],[/↑ Rotas/,'rotas'],[/Longer les dernières maisons/,'maisons'],[/Découvrir la baie/,'baie'],[/Revenir vers Rotas/,'maisons-retour'],[/Rejoindre Rotas/,'rotas']]){
     await page.getByRole('link',{name:label}).click();await checkScene(page,id);
    }
