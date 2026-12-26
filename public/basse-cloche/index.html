@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,follow"><meta name="color-scheme" content="dark">
+<title>Basse-Cloche • Blacklace Island</title>
+<link rel="stylesheet" href="scene.css">
+</head>
+<body>
+<main id="scene" aria-label="Les arcades de Basse-Cloche">
+ <img id="decor" src="basse-jour.png" alt="Arcades de pierre surplombant la baie, maisons blanches et volets verts." draggable="false">
+ <svg id="depth" viewBox="0 0 1024 576" aria-hidden="true" focusable="false">
+  <defs>
+   <linearGradient id="shimmer" x1="0" x2="1" y1="0" y2="0">
+    <stop stop-color="#f8ffe9" stop-opacity="0"/>
+    <stop offset=".47" stop-color="#eafffd" stop-opacity=".65"/>
+    <stop offset=".75" stop-color="#ebfffc" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#eafffd" stop-opacity="0"/>
+   </linearGradient>
+   <radialGradient id="lampGlow">
+    <stop stop-color="#ffeac1" stop-opacity=".20"/>
+    <stop offset=".45" stop-color="#ffbf5b" stop-opacity=".07"/>
+    <stop offset="1" stop-color="#ffc76c" stop-opacity="0"/>
+   </radialGradient>
+   <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+   <mask id="housesMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="576">
+    <path fill="white" filter="url(#soft)" d="M383 355 L385 281 Q407 208 454 177 Q502 151 528 197 L541 234 L544 373 L526 384 L472 370 L426 359Z"/>
+   </mask>
+   <mask id="bayMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="576">
+    <path fill="white" filter="url(#soft)" d="M689 406 L691 252 Q714 163 773 105 Q824 59 867 94 Q926 119 955 197 L962 340 L933 350 L911 390 L891 443 L846 440 L806 424 L757 413Z"/>
+   </mask>
+  </defs>
+  <g mask="url(#housesMask)"><image id="housesLayer" href="basse-jour.png" x="0" y="0" width="1024" height="576"/></g>
+  <g mask="url(#bayMask)"><image id="bayLayer" href="basse-jour.png" x="0" y="0" width="1024" height="576"/></g>
+  <g mask="url(#bayMask)">
+   <g id="seaReflections" data-visible="true" fill="url(#shimmer)">
+    <path d="M732 330 Q785 328 831 332 L832 334 Q783 331 732 332Z"/>
+    <path d="M795 359 Q847 355 905 360 L905 362 Q845 358 795 361Z"/>
+    <path d="M696 385 Q748 382 807 387 L807 388 Q752 386 696 387Z"/>
+   </g>
+  </g>
+  <circle id="lamp" data-visible="true" cx="234" cy="292" r="28" fill="url(#lampGlow)"/>
+ </svg>
+ <header><span class="kicker">BLACKLACE ISLAND</span><h1>Basse-Cloche</h1><p>Les arcades</p></header>
+ <aside class="tools" aria-label="Réglages">
+  <button id="phase" type="button" aria-label="Changer le décor de jour ou de nuit">☼</button>
+  <button id="full" type="button" aria-label="Plein écran">⛶</button>
+ </aside>
+ <p id="status" role="status" class="status">Glisse pour regarder autour de toi.</p>
+ <nav aria-label="Regarder dans le décor" class="directions">
+ <button data-spot="houses" type="button">‹ Maisons</button>
+ <button data-spot="arches" type="button" aria-pressed="true">Arcades</button>
+ <button data-spot="bay" type="button">Baie ›</button>
+ </nav>
+ <button type="button" id="return" hidden>↶ Revenir sous les arcades</button>
+ <div id="badge">Vue autonome • <a href="../island/">Accueil de l’île (hors trajet)</a></div>
+ <noscript>Active JavaScript pour explorer les angles du décor.</noscript>
+</main>
+<script src="scene.js" defer></script>
+</body></html>

@@ -1,0 +1,36 @@
+name: Rotas carnival
+on:
+  pull_request:
+    paths:
+      - 'src/components/world/RotasCarnival.tsx'
+      - 'src/components/world/rotas-carnival.css'
+      - 'src/components/world/RotasPlaza.tsx'
+      - 'scripts/rotas-carnival-smoke.mjs'
+      - 'public/blacklace-events.mjs'
+      - '.github/workflows/rotas-carnival.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: test -f dist/blacklace-events.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/rotas-carnival-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rotas-carnival-views
+          path: artifacts/carnival-*.png

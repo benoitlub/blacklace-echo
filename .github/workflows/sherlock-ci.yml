@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'src/sherlock/**'
+      - '.github/workflows/sherlock-d1-smoke.yml'
+      - '.github/workflows/sherlock-frunch-offer.yml'
+      - 'scripts/sherlock-frunch-offer*'
+      - 'wrangler.sherlock.toml'
       - 'public/resident-policy.js'
       - 'src/blacklace/**'
       - 'src/pages/Index.tsx'
@@ -28,6 +32,7 @@ jobs:
           cache: npm
       # The committed lockfile is currently out of sync; use install to expose test/type errors.
       # Restore npm ci after regenerating and committing package-lock.json.
+      - run: node --test scripts/sherlock-frunch-offer.test.mjs
       - run: npm install
       - uses: actions/upload-artifact@v4
         with:
@@ -37,3 +42,8 @@ jobs:
       - run: npm test -- src/sherlock src/blacklace
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify transactional narrative writes in isolated SQLite
+        run: npm test -- src/sherlock/narrative-sqlite.test.ts src/sherlock/comic-incidents-sqlite.test.ts src/sherlock/materialized-feed.test.ts src/sherlock/selective-memory-sqlite.test.ts src/sherlock/autonomous-scheduler.test.ts

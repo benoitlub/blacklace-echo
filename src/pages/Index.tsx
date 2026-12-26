@@ -56,7 +56,7 @@ const Index = () => {
         const response = await fetch(AMBIENCE_ENDPOINT, { cache: "no-store" });
         if (!response.ok) return;
         const value = await response.json();
-        if (active && phaseButtons.some(item => item.phase === value?.phase)) setPhase(value.phase);
+        if (active && phaseButtons.some(item => item.phase === value?.phase)) setPhase(value.scope==='local'?'phase-signal':value.phase);
       } catch { /* preserve last known phase while server is unreachable */ }
     };
     void sync();

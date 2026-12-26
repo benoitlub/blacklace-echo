@@ -1,0 +1,59 @@
+name: Deploy private presence pilot
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free_plan:
+        description: Workers Free account confirmed (no upgrade)
+        required: true
+        type: boolean
+        default: false
+      operation:
+        description: Deploy the isolated Worker or verify the deployed public pilot
+        required: true
+        type: choice
+        options:
+          - deploy
+          - verify
+permissions:
+  contents: read
+concurrency:
+  group: blacklace-presence-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_free_plan && inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test scripts/presence-protocol.test.mjs
+      - name: Deploy separate SQLite Worker, no account-plan change
+        run: npx --yes wrangler@4.177.0 deploy --config wrangler.presence.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Verify origin guard on deployed endpoint
+        run: |
+          set -euo pipefail
+          endpoint=https://blacklace-presence.benoitlubert.workers.dev
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$endpoint/")" = 403
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://benoitlub.github.io' "$endpoint/invite")" = 204
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_free_plan && inputs.operation == 'verify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Verify two real private sessions on deployed Pages and Worker
+        run: node scripts/presence-browser.mjs
+        env:
+          PRESENCE_TEST_PRODUCTION: '1'

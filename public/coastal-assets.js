@@ -78,20 +78,7 @@ export const coastalAssets = {
       "near": "near.webp"
     }
   },
-  "gateway": {
-    "day": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    },
-    "night": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    }
-  },
+  "gateway": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
   "lantern-path": {
     "day": {
       "master": "master.webp"
@@ -116,6 +103,19 @@ export const coastalAssets = {
       "near": "near.webp"
     }
   },
+  "moscovium-terraces": {
+    "day": {"master":"master.webp"},
+    "night": {"master":"master.webp"}
+  },
+  "moscovium-lower": {
+    "assetScene": "moscovium-terraces",
+    "day": {"master":"master.webp"},
+    "night": {"master":"master.webp"}
+  },
+  "moscovium-return": {
+    "day": {"master":"master.webp"},
+    "night": {"master":"master.webp"}
+  },
   "mushroom-garden": {
     "day": {
       "master": "master.webp"
@@ -124,20 +124,9 @@ export const coastalAssets = {
       "master": "master.webp"
     }
   },
-  "refuge": {
-    "day": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    },
-    "night": {
-      "far": "far.webp",
-      "master": "master.webp",
-      "middle": "middle.webp",
-      "near": "near.webp"
-    }
-  },
+    "refuge-seuil": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
+  "gateway-seuil": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
+  "refuge": {"day":{"master":"master.webp"},"night":{"master":"master.webp"}},
   "sator": {
     "day": {
       "far": "far.webp",

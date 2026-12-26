@@ -1,0 +1,8 @@
+# Aloisia — interventions locales
+Aloisia veille sur la nature de l'île. Après un véritable cycle Sherlock de la seule session publique, elle peut choisir une intervention ou le repos. Le moteur consulte exclusivement les signaux d'intensité et les nombres agrégés de personnages présents. Il n'envoie ni dialogue, ni données visiteurs, ni cause cachée à Octopus.
+
+Une décision tous les quatre cycles au maximum, vérifiée par ID de mission et par l'adaptateur Qwen sélectionné. Les choix sont bornés aux zones existantes. Si Qwen est indisponible, la règle déterministe existante fournit une réponse naturelle clairement identifiée : pas de fausse autonomie, pas d'autre fournisseur. Le stockage D1 refuse les résultats de cycles plus anciens; un échec ne provoque jamais un second cycle Sherlock. Une intervention inactive depuis trois heures s'estompe côté visiteur. Aucun appel de visiteur ne peut modifier le monde.
+
+Les phases locales ne modifient ni l'heure, ni les PNJ, ni la géographie. Feuch : pétales cyan/violet et flore plus animée. Reboot : brume douce et aurores nocturnes dans les zones de ciel vérifiées. Sator : lucioles, petits tracés lumineux, étoiles et constellations sur le ciel nocturne. Signal : retour à la nature normale. Les masques ciel/sol suivent les coordonnées et recadrages des décors vérifiés, pas un filtre couvrant la scène. Les effets respectent la réduction de mouvement et le mode calme.
+
+Le flux public distingue source `aloisia-qwen` des réponses déterministes `aloisia-world-signals`. Vérifier une vraie décision après déploiement dans /api/aloisia/ambience; les fixtures du test navigateur ne prouvent pas la disponibilité réelle de Qwen.

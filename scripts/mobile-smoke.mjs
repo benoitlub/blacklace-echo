@@ -77,13 +77,12 @@ try {
       assert.equal(await page.locator('.rv-image-status').count(),0);
       // Lighting follows the island clock; no manual night switch is exposed here.
       const dialogue = page.getByRole('region',{name:'Dialogue du lieu'});
-      await dialogue.getByText('Personne à qui parler ici pour le moment.').waitFor();
-      const [dock, scene] = await Promise.all([dialogue.boundingBox(), page.locator('.rotas-visit > .bl-inline-scene').boundingBox()]);
-      assert.ok(dock && scene && scene.y + scene.height <= dock.y + 1,
-        'The dialogue row must be below the rendered scene, not drawn on it');
+      // With no resident, the decor fills the view; an empty dock no longer reserves space.
+      await dialogue.waitFor({state:'detached'});
+      const [view,scene] = await Promise.all([visit.boundingBox(), page.locator('.rotas-visit > .bl-inline-scene').boundingBox()]);
+      assert.ok(view && scene && scene.height >= view.height - 2,
+        'No empty conversation row may consume the scene');
       assert.match(await page.locator('.rv-journal').innerText(),/1 motif relevé/);
-      await dialogue.locator('.bl-inline-line').focus();
-      await page.keyboard.press('Escape');
       assert.equal(await visit.isVisible(),true);
       await page.screenshot({path:`qa-output/rotas-residents-${device.name}.png`});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1),'Horizontal page overflow');
@@ -98,8 +97,10 @@ try {
       const island = page.frameLocator('#scene');
       await island.locator('#arrival-intro').click();
       await island.locator('#enter-without-camera').click();
-      await island.locator('#explore').click();
-      await island.getByRole('link',{name:'Balade ciné'}).click();
+      await island.locator('#walk-to-mj').click();
+      await island.locator('#mj-exterior-explore').click();
+      assert.equal(await island.getByRole('link',{name:'Balade ciné'}).count(),0);
+      await page.evaluate(()=>window.blacklaceImmersion.navigate('balade/'));
       await island.locator('#stage[data-scene="lantern-path"]').waitFor();
       await island.locator('#start').click();
       const walk = page.frames().find(f=>new URL(f.url()).pathname.endsWith('/balade/'));

@@ -31,10 +31,27 @@ try {
     await host.locator('#enter-without-camera').click();
     await page.waitForFunction(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running'));
     const token = await page.evaluate(() => window.shellToken = crypto.randomUUID());
-    await host.locator('#explore').click();
-    await host.locator('[data-place="max"]').click();
+    assert.equal(await host.locator('#explore,.landmark[data-place="max"],.landmark[data-place="institute"],.landmark[data-place="sator"],.landmark[data-place="coast"]').count(),0);
+    await host.locator('#walk-to-mj').click();
+    await host.locator('#mj-exterior-explore').click();
+    await host.locator('[data-place="roundabout"]').click();
+    await host.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rond]').click();
+    await host.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rotas]').click();
+    await host.locator('.rotas-visit').waitFor();
+    await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
+    await host.getByRole('link',{name:/Longer les maisons blanches/}).click();
+    await host.getByRole('link',{name:/Découvrir la baie/}).click();
+    await host.getByRole('link',{name:/Suivre le sentier/}).click();
+    await host.locator('#world[data-scene=coast]').waitFor();
+    const coastReturn=host.locator('#back-marker[href="../map?place=max"]');
+    await coastReturn.waitFor();
+    await coastReturn.click();
     await host.locator('.max-visit').waitFor();
-    assert.ok((await page.locator('#scene').getAttribute('src')).includes('map?place=max'));
+    // The iframe's src attribute is only its last explicit assignment; React and native
+    // history changes can navigate the live document without changing that attribute.
+    await page.waitForFunction(()=>{const frame=document.querySelector('#scene');try{const url=new URL(frame.contentWindow.location.href);const shell=new URL(decodeURIComponent(location.hash.slice(1)),location.origin+location.pathname.replace(/island\/$/,'').replace(/island\/index\.html$/,''));return url.pathname.replace(/\/$/,'').endsWith('/map')&&url.searchParams.get('place')==='max'&&shell.pathname===url.pathname&&shell.searchParams.get('place')==='max';}catch{return false;}});
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true, 'fullscreen survives port → Max Liberty');
     await host.locator('.max-beach-marker').click();
     await host.locator('.max-master').evaluate(img => img.decode());
@@ -42,6 +59,11 @@ try {
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'suspended'));
     await host.locator('.max-coast-marker').click();
+    await host.locator('#stage[data-scene=junction][data-walk=idle]').waitFor();
+    await host.locator('#markers button[data-target=cote]').click();
+    await host.locator('#stage[data-scene=cote][data-walk=idle]').waitFor();
+    await host.locator('#markers button[data-target=coast-exit]').click();
+    await host.locator('#world[data-scene=coast]').waitFor();
     assert.equal(await host.locator('#enter').count(),0,'coastal scene has no entrance curtain');
     await host.locator('#forward-marker').click();
     assert.equal(await page.evaluate(() => window.shellToken), token);
@@ -72,7 +94,11 @@ try {
     await page.screenshot({ path: `artifacts/island-${name}.png` });
     await page.locator('#full').click();
     await page.waitForFunction(() => !document.fullscreenElement);
-    await host.locator('[data-place="rotas"]').click();
+    await host.locator('[data-place="roundabout"]').click();
+    await host.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rond]').click();
+    await host.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await host.locator('[data-target=rotas]').click();
     await host.locator('.rotas-visit').waitFor();
     assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), false, 'voluntary exit is respected');
     await host.getByRole('button', { name: 'Salon de thé', exact: true }).click();
@@ -110,6 +136,16 @@ try {
       assert.ok(a.l>=0&&a.t>=0&&a.r<=width+1&&a.b<=height+1,'HUD fits: '+a.id);
       for(const b of hud)if(a.id!==b.id)assert.ok(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t,'HUD overlap: '+a.id+' / '+b.id);
     }
+    // The existing volcanic views now follow Benoît's agreed descending order.
+    await host.locator('#forward-marker[href="#furnace"]').waitFor();
+    assert.equal(await host.locator('#forward-marker').getAttribute('href'), '#furnace');
+    await host.locator('#forward-marker').click();
+    await host.locator('#world[data-scene="furnace"]').waitFor();
+    const furnace = host.locator(`#world > [data-layer="far"][src$="/furnace/${expectedPhase}/far.webp"]:not([hidden])`);
+    await furnace.waitFor();
+    await furnace.evaluate(img => img.decode());
+    assert.equal(await host.locator('#back-marker').getAttribute('href'), '#celestial-plateau');
+    assert.equal(await host.locator('#forward-marker').getAttribute('href'), '#mushroom-garden');
     await host.locator('#forward-marker').click();
     const garden = host.locator(`[data-layer="far"][src$="/mushroom-garden/${expectedPhase}/master.webp"]`);
     await garden.waitFor();
@@ -117,15 +153,20 @@ try {
     assert.equal(await host.locator('#notice').isHidden(), true, 'garden uses a decoded scene, not its placeholder');
     await page.screenshot({path: `artifacts/mushroom-garden-${name}.png`,animations:'disabled',timeout:75000});
     await host.locator('#forward-marker').click();
-    const returnArt = expectedPhase === 'night' ? 'lantern-path' : 'lantern-return';
-    const lantern = host.locator(`[data-layer="far"][src$="/${returnArt}/${expectedPhase}/master.webp"]`);
+    const returnArt = expectedPhase === 'night' ? '/petit-port-rotas/provisoire/quai-nuit.webp' : '/lantern-return/day/master.webp';
+    const lantern = host.locator(`[data-layer="far"][src$="${returnArt}"]`);
     await host.locator('#stage[data-walk-leg="lantern-return"]').waitFor();
     assert.equal(await host.locator('#forward-marker').getAttribute('href'), '../port/');
     assert.match(await host.locator('#film-walk').getAttribute('href'), /depart=lantern-return/);
     await lantern.waitFor();
     await lantern.evaluate(img => img.decode());
     assert.equal(await host.locator('#notice').isHidden(), true);
+    assert.match(await host.locator('#branch-marker').getAttribute('href'), /scene=quai/);
     await host.locator('#back-marker').click();
+    await host.locator('#stage[data-orientation="escalier"]').waitFor();
+    assert.equal(await host.locator('#back-marker').getAttribute('href'), '#lantern-return');
+    assert.equal(await host.locator('#forward-marker').getAttribute('href'), '#mushroom-garden');
+    await host.locator('#forward-marker').click();
     await garden.waitFor();
     assert.equal(await page.evaluate(() => window.shellToken), token, 'new scenes remain in the same island shell');
     assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'new scenes keep island sound');
@@ -157,7 +198,8 @@ try {
     await host.locator('#stage[data-scene="sator"]').waitFor();
     await host.locator('#signature').click();
     await host.locator('#port[data-phase="explore"]').waitFor();
-    await host.locator('.film-walk').click();
+    assert.equal(await host.locator('.film-walk').count(),0,'no cinematic shortcut at the port');
+    await page.evaluate(()=>window.blacklaceImmersion.navigate('balade/'));
     await host.locator('#stage[data-scene="lantern-path"]').waitFor();
     assert.equal(await page.evaluate(() => window.shellToken),token);
     console.log('PASS Balade ciné · '+name);

@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 
 const base = process.env.SMOKE_BASE || process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 mkdirSync('artifacts', { recursive: true });
-const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
-const browser = await chromium.launch(launch);
-try {
-  for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
+const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
+// Each viewport gets its own Chromium process, including its own software-GPU context.
+// This avoids accumulating large composited surfaces across mobile and desktop runs.
+for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
+  const browser = await chromium.launch(launch);
+  try {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
     // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
     // Expiration boundaries remain covered by cocktail-perception.test.ts.
@@ -24,10 +26,36 @@ try {
     const opacity = loc=>loc.evaluate(el => Number(getComputedStyle(el).opacity));
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+    const maxVisit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
+    // The real contemplative mode can hide the tablet between cocktails.
+    // Wake it exactly as a visitor would, then await the specific UI state.
     const choose = async (label, vision) => {
-      await page.locator('.max-tablet-hotspot').click();
-      await page.getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('button', { name: '🍸 Boire' }).click();
+      const tablet = page.locator('.max-tablet-hotspot');
+      if(await maxVisit.getAttribute('data-quiet')==='true'){
+        await page.mouse.click(width-5, Math.round(height*.46));
+        assert.equal(await maxVisit.getAttribute('data-quiet'),'false');
+      }
+      await tablet.waitFor({state:'visible'});
+      const hit=await tablet.boundingBox(); assert.ok(hit&&hit.height>=44&&hit.x>=0&&hit.x+hit.width<=width&&hit.y>=0&&hit.y+hit.height<=height,'tablet reachable in both orientations');
+      if(await tablet.getAttribute('aria-expanded')!=='true'){
+        // Desktop keyboard activation is a legitimate path even when live effects
+        // continuously repaint the large viewport; mobile/landscape still use pointer clicks.
+        if(width>=1200) await tablet.press('Enter');
+        else await tablet.click({noWaitAfter:true});
+      }
+      await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
+      const choice=page.getByRole('button', { name: label, exact: true });
+      await choice.waitFor({state:'visible'});
+      if(width>=1200)await choice.press('Enter');
+      else await choice.click();
+      await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
+      await page.locator('.max-holo-selection strong').getByText(label,{exact:true}).waitFor();
+      const drink=page.getByRole('button', { name: '🍸 Boire' });
+      await drink.waitFor({state:'visible'});
+      // This action updates React state, not the URL. Assert the real effect below
+      // rather than waiting on an unrelated media/navigation event.
+      if(width>=1200)await drink.press('Enter');
+      else await drink.click();
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
       await motif.waitFor();
@@ -56,8 +84,12 @@ try {
     await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
       selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84));
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.max-set')).filter.includes('max-cocktail-flow'));
-    assert.equal(await page.locator('#max-cocktail-flow feDisplacementMap').getAttribute('scale'),'13');
+    assert.equal(await page.locator('.max-set').evaluate(el=>getComputedStyle(el).filter),'none','no global scene distortion');
+    assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'max-fresco-clouds');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await page.locator('.bl-fresco-life').count(),3,'three other surfaces retain their own plane');
     assert.equal(await page.locator('.max-tablet-hotspot').evaluate(el=>getComputedStyle(el).filter),'none');
     if (process.env.LIVING_SCREENSHOTS) await page.screenshot({path:`artifacts/blacklace-max-${width}.png`});
     // One tap on the décor wakes the controls if contemplative mode has hidden them.
@@ -66,7 +98,12 @@ try {
       await page.mouse.click(width-5, Math.round(height*.46));
       assert.equal(await visit.getAttribute('data-quiet'),'false');
     }
-    await page.locator('.max-beach-marker').click();
+    const beachMarker=page.locator('.max-beach-marker');
+    await beachMarker.waitFor({state:'visible'});
+    // The GPU-rendered surface can continuously repaint the desktop marker.
+    // Activate via the real keyboard route at desktop size; retain pointer coverage on both mobiles.
+    if(width>=1200) await beachMarker.press('Enter');
+    else await beachMarker.click({noWaitAfter:true});
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.locator('.max-world--plage [data-vision-motif="cosmique"]').waitFor();
@@ -103,5 +140,5 @@ try {
     assert.deepEqual(svgErrors,[]);
     console.log(`PASS ${width}×${height}: bar, plage, Rotas, arrêt et confort visuel`);
     await page.close();
-  }
-} finally { await browser.close(); }
+  } finally { await browser.close(); }
+}

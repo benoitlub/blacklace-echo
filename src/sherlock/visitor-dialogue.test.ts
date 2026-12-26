@@ -32,6 +32,19 @@ describe("visitor dialogue",()=>{
   const reply=await visitorDialogue(send as typeof fetch,{character:"max",place:"place malveillante",message:text});
   expect(reply).toMatchObject({source:"octopus",model:"qwen"});
  });
+ it("includes the local civic context in the real request but not unrelated places", async()=>{
+   const canons: Record<string, unknown>[]=[];
+   const send = async (url:RequestInfo|URL, init?:RequestInit)=>{
+     if(String(url).endsWith("/adapters"))return catalog("qwen-local");
+     const body=JSON.parse(String(init?.body));
+     canons.push(JSON.parse(body.prompt.split("\n").find((s:string)=>s.startsWith("CANON : ")).slice(8)));
+     return new Response(JSON.stringify({status:"completed",operationId:body.operationId,adapterId:"qwen-local",output:{text:"Une question à débattre."}}));
+   };
+   await visitorDialogue(send,{character:"marty",place:"rotas",message:"Que pensez-vous des locations touristiques ?"});
+   await visitorDialogue(send,{character:"slobodane",place:"refuge",message:"Parle-moi du bois."});
+   expect(canons[0]).toMatchObject({civicTopics:[{id:"civic.rotas.short-term-rentals",status:"ongoing-topic"}]});
+   expect(canons[1]).not.toHaveProperty("civicTopics");
+ });
  it("does not issue a mission when another provider would be selected",async()=>{
   const send=vi.fn(async()=>catalog("publisher","qwen-local"));
   await expect(visitorDialogue(send as typeof fetch,{...question,message:"Devine ce nombre : 4132"})).rejects.toThrow("Qwen unavailable");

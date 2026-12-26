@@ -56,10 +56,7 @@
 /* The effect is visible even on mobile with audio disabled. It never warps controls. */
 .bl-cocktail-defs { position:absolute; width:0; height:0; pointer-events:none; }
 .max-world { --bl-saturation: 1; --bl-hue: 0deg; }
-.max-world > .max-set {
-  filter: saturate(var(--bl-saturation)) hue-rotate(var(--bl-hue));
-  transition: filter .85s ease;
-}
+.max-world > .max-set { filter: none; }
 .rotas-visit:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
   filter: saturate(var(--bl-rv-saturation)) hue-rotate(var(--bl-rv-hue));
 }
@@ -67,9 +64,6 @@
   filter: brightness(.48) contrast(1.04) saturate(calc(.66 * var(--bl-rv-saturation))) hue-rotate(calc(9deg + var(--bl-rv-hue)));
 }
 @media (prefers-reduced-motion: no-preference) {
-  .max-world:not([data-cocktail-flow="off"]) > .max-set {
-    filter: url(#max-cocktail-flow) saturate(var(--bl-saturation)) hue-rotate(var(--bl-hue));
-  }
   .rotas-visit:not([data-cocktail-flow="off"]) .rv-canvas > img.rv-scene:not(.bl-rotas-life) {
     filter: url(#rotas-cocktail-flow) saturate(var(--bl-rv-saturation)) hue-rotate(var(--bl-rv-hue));
   }
@@ -121,3 +115,17 @@
   [data-vision-motif="floraison"] .bl-motif-art { animation-direction: alternate-reverse; }
   @keyframes bl-motif-drift { from { transform: translate(0, -2px); } to { transform: translate(0, 3px); } }
 }
+
+/* Owner's phosphorescent artwork, projected onto its own scenery plates only.
+   Moving cloud masks vary light, never move the lines or distort the master. */
+.max-set > img.bl-owner-glow { opacity:0; pointer-events:none; mix-blend-mode:screen; transition:opacity 1.65s ease; color:var(--bl-vision-ink); filter:hue-rotate(var(--bl-hue,0deg)); }
+.max-set > img.bl-owner-glow[data-perception="normal"] { opacity:.92; }
+.max-set > img.bl-owner-glow[data-perception="soft"] { opacity:.39; }
+@media (prefers-reduced-motion:no-preference) {
+ .max-set > img.bl-owner-glow[data-perception]:not([data-perception="off"]) {
+  mask-image:radial-gradient(ellipse at 20% 30%, #000 0%, #000 17%, transparent 58%),radial-gradient(ellipse at 77% 66%, #000 0%, #000 19%, transparent 62%),radial-gradient(ellipse at 52% 85%, #000b 0%, transparent 60%);
+  mask-size:160% 150%; mask-repeat:no-repeat; animation:max-fresco-clouds 13s ease-in-out infinite alternate;
+ }
+ @keyframes max-fresco-clouds { 0% {mask-position:0% 50%,100% 10%,50% 80%} 100% {mask-position:100% 0%,0% 100%,100% 20%} }
+}
+@media(prefers-reduced-motion:reduce) {.max-set > img.bl-owner-glow{mask-image:none;animation:none;transition:none}}

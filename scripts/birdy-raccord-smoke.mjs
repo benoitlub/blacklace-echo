@@ -15,7 +15,7 @@ try {
   const ctx=await browser.newContext({viewport,hasTouch:true,reducedMotion:'reduce'});
   await ctx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;sessionStorage.setItem('blacklace-audio','off');},night?23:12);
   await ctx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:night?'phase-signal':'phase-pause',night}}));
-  await ctx.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[]}}));
+  await ctx.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[],residents:[{id:'marie-jeanne',place:'port',scene:'marie-jeanne-booth',occupation:'welcome',available:true}]}}));
   const page=await ctx.newPage(),errors=[],files=new Map();
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>files.set(new URL(r.url()).pathname.split('/').pop(),r.status()));
@@ -25,11 +25,24 @@ try {
    await scene.locator('#arrival-intro').tap();
    await scene.locator('#enter-without-camera').tap();
    await scene.getByRole('button',{name:'Marcher vers la guérite →'}).tap();
-   await scene.getByRole('button',{name:'Sonner à la guérite'}).tap();
+   await scene.locator('#mj-exterior').waitFor();
+   if(night) await scene.locator('#port[data-night-art-ready="true"]').waitFor();
+   await scene.locator('#mj-door').tap();
+   await scene.locator(viewport.width>viewport.height?'#ring-mj':'#talk-mj').tap();
    await scene.locator('#close-mj').tap();
    await scene.locator('#leave-kiosk').tap();
-   await scene.locator('#explore').tap();
-   await scene.getByRole('button',{name:'Sentier côtier',exact:true}).tap();
+   await scene.locator('#mj-exterior-explore').tap();
+   assert.equal(await scene.locator('.landmark[data-place="coast"]').count(),0);
+   await scene.locator('[data-place="roundabout"]').tap();
+    await scene.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await scene.locator('[data-target=rond]').tap();
+    await scene.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await scene.locator('[data-target=rotas]').tap();
+   await scene.locator('.rotas-visit').waitFor();
+   await page.evaluate(()=>window.blacklaceImmersion.navigate('map?place=rotas&room=cote'));
+   await scene.getByRole('link',{name:'Longer les maisons blanches ↗',exact:true}).tap();
+   await scene.getByRole('link',{name:/Découvrir la baie/}).tap();
+    await scene.getByRole('link',{name:/Suivre le sentier/}).tap();
    await scene.locator('#world[data-scene="coast"]').waitFor();
   }
   const birdy=scene.getByRole('link',{name:'Café Birdy',exact:true});

@@ -1,0 +1,63 @@
+:root{color-scheme:dark;font:16px/1.35 system-ui,sans-serif;background:#142b31;color:#f8ecd0}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between}
+.scene{position:fixed;inset:0;z-index:-1;background:#142b31;overflow:hidden}
+.scene img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:45% 50%;pointer-events:none}
+#decor.arrive{animation:arrive 600ms ease-out both}
+@keyframes arrive{from{transform:scale(1.025);opacity:.72}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#decor.arrive{animation:none}}
+header{padding:max(.65rem,env(safe-area-inset-top)) clamp(.65rem,3vw,2rem);display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+h1{font:normal clamp(1.1rem,3vw,1.55rem)/1.12 Georgia,serif;margin:0;padding:.65rem .8rem;border-radius:.65rem;background:#0d2229dd}
+.control{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.42rem .8rem;border:1px solid #d5bb837d;border-radius:.65rem;background:#0d2229ee;color:inherit;font:inherit;text-decoration:none;cursor:pointer;text-align:center}
+a:focus-visible,button:focus-visible{outline:2px solid #fde8ad;outline-offset:3px}
+main{width:min(100%,37rem);margin-inline:auto;padding:.45rem .7rem max(.7rem,env(safe-area-inset-bottom))}
+.scene{touch-action:none}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+body[data-loft-frame="true"] #loft-vista{visibility:visible}
+#walk:not([hidden]){display:flex;align-items:center;justify-content:center;gap:.45rem}
+#steps{width:clamp(4rem,20vw,8rem);height:.25rem;accent-color:#efcf94}
+#pause-walk{min-width:44px}
+body[data-loft-walking="true"] :is(#forward,#conversation,#figure){display:none}
+#conversation{background:#0d2229e8;border:1px solid #d5bb8370;border-radius:.8rem;padding:.65rem .8rem}
+#conversation p{margin:0}
+#conversation p:empty{display:none}
+[data-loft-line]:not(:empty){margin-top:.25rem!important}
+[data-loft-choices]{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
+[data-loft-choices] .control{background:#234244}
+
+/* Dialogue libre de Natasha : même composant que Pépin, sans bloquer la manipulation du décor. */
+#natasha-free-dialogue:not([hidden]){margin-top:.55rem}
+#natasha-free-dialogue .bl-dialogue-input{display:flex;gap:.45rem}
+#natasha-free-dialogue input{flex:1;min-width:0;min-height:44px;padding:.55rem .65rem;color:#fff4de;background:#132e35;border:1px solid #d5bb837d;border-radius:.65rem;font:inherit}
+#natasha-free-dialogue button{min-width:44px;min-height:44px;color:#fff4de;background:#234244;border:1px solid #d5bb837d;border-radius:.65rem;font:inherit;cursor:pointer}
+#natasha-free-dialogue .bl-dialogue-status{display:block;margin-top:.25rem;color:#e8cfa3}
+
+/* Seasonal copy of the exact décor, with identical cover crop. The immersive
+   painter samples the same canvas; never float lights over a moving view. */
+.scene #loft-christmas{visibility:visible;object-fit:cover;object-position:45% 50%;pointer-events:none}
+body[data-loft-frame="true"] #loft-christmas{visibility:hidden}
+
+/* Native master, seasonal copy, window and Natasha share precisely one crop. */
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) .scene :is(#decor,#loft-christmas,#loft-living,#figure){object-fit:cover;object-position:var(--loft-look-x,45%) var(--loft-look-y,50%);pointer-events:none}
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-living[data-ready="true"]{visibility:visible}
+@media(prefers-reduced-motion:reduce){#loft-living{visibility:hidden!important}}
+
+body[data-loft-stage="interieur"]{user-select:none;touch-action:none}
+body[data-loft-stage="interieur"] :is(input,textarea){user-select:text}
+
+/* Physical envelopes occupy a known desk plane, including reduced motion. */
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-letter:not([hidden]){
+ visibility:visible;object-fit:cover;object-position:var(--loft-look-x,45%) var(--loft-look-y,50%);pointer-events:none
+}
+[data-loft-letter-note]:not([hidden]){font-size:.84rem;color:#e8cfa3;margin-top:.25rem!important}
+
+.loft-letter-hit{position:fixed;z-index:6;transform:translate(-50%,-50%);min-width:44px;min-height:44px;border:0;background:transparent;padding:0;cursor:pointer;touch-action:manipulation;border-radius:4px}
+.loft-letter-hit:focus-visible{outline:2px solid #ffe6aa;outline-offset:3px;background:#d6ad5b19}
+.loft-letter-dialog{position:fixed;margin:auto;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c9a66e;border-radius:12px;background:#12292deF;color:#ffe9bf;padding:16px;font:15px/1.5 system-ui;user-select:text;touch-action:manipulation}
+.loft-letter-dialog::backdrop{background:#071821bf}.loft-letter-dialog h2{margin:0 0 8px;font:700 21px Georgia,serif}.loft-letter-dialog p{margin:10px 0}.loft-letter-dialog .control{display:flex;margin-left:auto}
+
+/* A single look control makes the actual window visible even in narrow portrait.
+   It changes the shared crop, never the positions of the figure or envelopes. */
+#loft-look{position:fixed;right:max(.65rem,env(safe-area-inset-right));top:calc(max(.65rem,env(safe-area-inset-top)) + 50px);z-index:2;font-size:.81rem;padding:.3rem .66rem;min-height:44px;background:#0d2229bc}
+body[data-loft-walking="true"] #loft-look{display:none}
+@media(prefers-reduced-motion:reduce){#loft-look{display:none!important}}

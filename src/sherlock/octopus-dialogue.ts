@@ -1,6 +1,7 @@
 import { validateDialogue, dialogueContext } from "./dialogue";
 import type { DialogueProposal } from "./dialogue";
 import type { EncounterMemory } from "./social-memory";
+import type { MeaningfulMemory } from "./meaningful-memory";
 
 type Fetcher = typeof fetch;
 type MissionOutput = Record<string, unknown>;
@@ -14,8 +15,8 @@ export function createOctopusDialogueExecutor(config: { endpoint: string; fetche
       (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))))
     throw new Error("Invalid Octopus mission endpoint");
   const send = config.fetcher ?? fetch;
-  return async (encounter: EncounterMemory, history: readonly EncounterMemory[]): Promise<{ proposal: DialogueProposal; operationId: string; source: "octopus" }> => {
-    const context = dialogueContext(encounter, history);
+  return async (encounter: EncounterMemory, history: readonly EncounterMemory[], remembered: readonly MeaningfulMemory[] = []): Promise<{ proposal: DialogueProposal; operationId: string; source: "octopus" }> => {
+    const context = dialogueContext(encounter, history, remembered);
     const operationId = crypto.randomUUID();
     const response = await send(url.toString(), {
       method: "POST",
@@ -45,3 +46,4 @@ export function createOctopusDialogueExecutor(config: { endpoint: string; fetche
     return { proposal, operationId, source: "octopus" };
   };
 }
+

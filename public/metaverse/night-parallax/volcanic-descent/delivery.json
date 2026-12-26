@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "scene": "volcanic-descent",
+  "phase": "night",
+  "width": 1672,
+  "height": 941,
+  "maxShiftPixels": 6,
+  "files": [
+    {
+      "file": "01-layer.webp",
+      "sha256": "e608c54b6558fba4fe9ba96d73fd3327742717bf6a756c6e494a7b8773b9834f"
+    },
+    {
+      "file": "02-layer.webp",
+      "sha256": "ee2d5410d500c01f940f5b2019fb44ca0221f493eeeba72efc7b120230ab7424"
+    },
+    {
+      "file": "03-layer.webp",
+      "sha256": "cc0d515f692b677919fedbc2acd68d1b7e1cf6b5f9db10b56153710cc96817a4"
+    },
+    {
+      "file": "04-layer.webp",
+      "sha256": "e32b1902c787709273dd6bff10bef4e7e08eb8d5d9bd53a279e6e596cab4bd22"
+    },
+    {
+      "file": "05-layer.webp",
+      "sha256": "eae02fd618bbac43aeaf73ff1f5687816c102955e9fa96175f93674b50dd33d5"
+    }
+  ]
+}

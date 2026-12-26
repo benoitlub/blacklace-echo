@@ -34,7 +34,8 @@ try {
     const hit = await radio.boundingBox();
     assert.ok(hit && hit.height >= 44 && hit.x >= 0 && hit.y >= 0 &&
       hit.x + hit.width <= width && hit.y + hit.height <= height, 'radio is a tappable control in the viewport');
-    await page.locator('canvas.max-beach-radio-model[data-model-ready="true"]').waitFor();
+    await page.locator('.max-beach-radio-art image').waitFor();
+    assert.ok(await page.locator('.max-beach-radio-art image').evaluate(async image=>{const src=image.getAttribute("href");const photo=new Image();photo.src=src;await photo.decode();return photo.naturalWidth===1024&&photo.naturalHeight===1024;}));
     assert.equal(await page.getByRole('link', { name: /Nikolas/ }).count(), 0);
     assert.deepEqual(spotifyRequests, [], 'no Spotify request before a deliberate radio gesture');
     if (!muted) await page.waitForFunction(() => window.contextsForRadio.length === 2 && window.contextsForRadio.every(ctx => ctx.state === 'running'));
@@ -84,7 +85,7 @@ try {
     await page.getByRole('button', { name: '← Retour au comptoir' }).tap();
     assert.equal(await radio.count(), 0);
     await page.getByRole('link', { name: /Nikolas/ }).waitFor();
-    console.log(`PASS ${mode}: Méta GLB, ATY opt-in, persistent hologram, power switch and ${muted ? 'silent return' : 'temporary wave mute'}`);
+    console.log(`PASS ${mode}: Radio vintage originale, ATY opt-in, persistent hologram, power switch and ${muted ? 'silent return' : 'temporary wave mute'}`);
     await phone.close();
   }
 } finally { await browser.close(); }

@@ -1,14 +1,21 @@
+import { mountPresence } from './island-presence.js?v=pilot-2';
 import { createCollectionSession } from './collection-session.js?v=pepin-roll-2';
 import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=poche-cotiere-1';
 import { createIslandAudio } from './island-audio.js';
-import { createIslandNature } from './island-nature.js?v=balade-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=birdy-institut-baie-1';
+import { createIslandNature } from './island-nature.js?v=rotas-walk-sound-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=rotas-walk-sound-1';
 
+import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';
 
+// Immersion requires the modern browser APIs used throughout the scenes.
+if (typeof Object.hasOwn !== 'function' || typeof window.PointerEvent !== 'function' || typeof HTMLImageElement.prototype.decode !== 'function') {
+  throw new Error('Immersive browser features unavailable.');
+}
 const frame = document.querySelector('#scene');
 const base = new URL('../', location.href);
+const presence = mountPresence({frame,base});
 const sound = document.querySelector('#sound');
 const full = document.querySelector('#full');
 const status = document.querySelector('#status');
@@ -43,6 +50,7 @@ const collectionTimer = setInterval(() => {
 }, 250);
 function relative(url) { return url.pathname.slice(base.pathname.length) + url.search + url.hash; }
 function remember(url, push = false) {
+  presence.sync(url);
   const hash = '#' + encodeURIComponent(relative(url));
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
 }
@@ -60,7 +68,7 @@ function navigate(value, { push = true } = {}) {
   scenery?.destroy();
   scenery = null;
   session.leaveScene();
-  if(isCafe(url)) session.shared.holdAmbience();
+  if(isCafe(url)||url.pathname.includes('/petit-port-rotas')||url.pathname.includes('/porsa-rotas')){const environment=isCafe(url)?'cafe-birdy':url.pathname.includes('/porsa-rotas')?'port':'petit-port';session.shared.nature.setScene(environment);session.shared.music.setScene(environment);}
   musicProfile = '';
   frame.src = url.href;
   return true;
@@ -87,6 +95,7 @@ frame.addEventListener('load', () => {
   const syncCameraButton = () => {
     const hash=frame.contentWindow.location.hash;
     document.documentElement.toggleAttribute('data-birdy-table',atCafe && ['#terrasse','#soiree'].includes(hash));
+    document.documentElement.toggleAttribute('data-observatory',url.pathname===new URL('coastal-walk/',base).pathname && hash==='#observatory');
     faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(hash)) || Boolean(port && port.dataset.phase !== 'explore');
   };
   syncCameraButton();
@@ -96,9 +105,11 @@ frame.addEventListener('load', () => {
   }
   const walking = url.pathname === new URL('balade/', base).pathname;
   const cavePilot = url.pathname === new URL('grotte-splat/', base).pathname;
-  if (walking || atPort || cavePilot) {
+  const smallPort=url.pathname.includes('/petit-port-rotas');
+  const crossroads=url.pathname.includes('/porsa-rotas');
+  if (walking || atPort || cavePilot || smallPort || atCafe || crossroads) {
     // The film supplies its own seashore, wind and footfalls.
-    const environment = walking ? 'balade' : cavePilot ? 'cave' : 'port';
+    const environment = walking ? 'balade' : cavePilot ? 'cave' : smallPort ? 'petit-port' : atCafe ? 'cafe-birdy' : 'port';
     session.shared.nature.setScene(environment);
     session.shared.music.setScene(environment);
   }
@@ -121,11 +132,11 @@ frame.addEventListener('load', () => {
     if (resolveIslandScene(next.href, base)) { event.preventDefault(); navigate(next.href); }
   }, true);
   const child = frame.contentWindow;
-  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); if(atCafe)syncCameraButton();});
-  child.addEventListener('popstate', () => remember(new URL(child.location.href)));
+  child.addEventListener('hashchange', () => {remember(new URL(child.location.href)); syncCameraButton();});
+  child.addEventListener('popstate', () => {remember(new URL(child.location.href));syncCameraButton();});
   for (const method of ['pushState', 'replaceState']) {
     const original = child.history[method].bind(child.history);
-    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); };
+    child.history[method] = (...args) => { original(...args); remember(new URL(child.location.href), method === 'pushState'); syncCameraButton(); };
   }
 });
 window.addEventListener('popstate', fromAddress);
@@ -145,6 +156,9 @@ document.addEventListener('fullscreenchange', () => {
 function enterIsland() {
   if (entered) return;
   entered = true;
+  presence.enter();
+  count("island/entry");
+  document.documentElement.setAttribute("data-visitor-entered", "");
   document.querySelector('#enter').hidden = true;
   if (!document.fullscreenElement) void toggleFullscreen();
   void session.start().catch(() => report('Touchez le bouton musical pour reprendre le son.'));
@@ -156,3 +170,4 @@ resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les
 document.addEventListener('visibilitychange', session.sync);
 window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();portPhaseObserver?.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();
+document.documentElement.setAttribute('data-modern-ready', '');

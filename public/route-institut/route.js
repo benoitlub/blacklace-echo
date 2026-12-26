@@ -1,8 +1,11 @@
+import {mountRbsStation} from '../rbs-station.js?v=ground-anchor-1';
 import {resolveIslandAmbience} from '../island-ambience.js';
 import {assetFor, normalizeStop, STOPS, routeIsReady, nextStep, ROTAS_STAIRS} from './contract.mjs?v=2';
 const $=id=>document.getElementById(id);
 const stage=$('route'), art=$('scene-art'), title=$('stop-name'), status=$('status'), walk=$('walk'), back=$('back'), door=$('door');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const fromPorsa=new URLSearchParams(location.search).get('from')==='porsa-rotas';
+if(fromPorsa)door.href='../feuch-institute/?from=parvis&return=porsa-rotas#hall';
 let stop=null, scene, draw, raf=0, last=0, serial=0, payload, night=null, look=null, playing=false;
 const camera={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
 const clamp=(x,low,hi)=>Math.max(low,Math.min(hi,x));
@@ -16,16 +19,19 @@ function updateControls(){
  walk.textContent=playing?'Pause':camera.f?'Reprendre':'Avancer';
  door.hidden=!scene||!!forward;
  const previous=stop&&nextStep(stop,-1);
- back.href=previous?'#'+previous:ROTAS_STAIRS;
- back.textContent=previous?'Demi-tour':'Revenir aux escaliers';
+ back.href=previous?'#'+previous:fromPorsa?'../porsa-rotas/#rond':ROTAS_STAIRS;
+ back.textContent=previous?'Demi-tour':fromPorsa?'Revenir au rond-point':'Revenir aux escaliers';
 }
 function paint(now=performance.now(),dt=0){
  if(!scene)return;
  stage.style.setProperty('--look-x',clamp(camera.panX/15,-38,38)+'px');
  stage.style.setProperty('--look-y',clamp(camera.panY/15,-25,25)+'px');
  if(draw&&!reduced.matches){
-  try{draw(scene,camera,now/1000,dt)}catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
- }
+  try{
+   const cam=draw(scene,camera,now/1000,dt);
+   if(station&&cam&&cachedProject)station.project((u,v)=>cachedProject(scene,cam,u,v,stage.clientWidth,stage.clientHeight),stage.clientWidth,stage.clientHeight);
+  }catch{draw=null;station?.project(null);stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
+ }else station?.project(null);
 }
 function stopWalk(){playing=false;last=0;cancelAnimationFrame(raf);raf=0;updateControls();}
 function tick(now){
@@ -64,10 +70,11 @@ stage.addEventListener('keydown',e=>{
  const y=e.key==='ArrowDown'?-24:e.key==='ArrowUp'?24:0;
  if(x||y){e.preventDefault();camera.panX=clamp(camera.panX+x,-510,510);camera.panY=clamp(camera.panY+y,-260,260);paint();}
 });
-let cachedPainter;
+let cachedPainter,cachedProject,station,stationHost;
+function clearStation(){station?.destroy();stationHost?.remove();station=stationHost=null;}
 async function render(){
  const token=++serial;
- stop=normalizeStop(location.hash.slice(1));look=null;stopWalk();
+ stop=normalizeStop(location.hash.slice(1));look=null;stopWalk();clearStation();
  const info=STOPS.find(s=>s.id===stop);const light=resolveIslandAmbience(payload).night;
  night=light;title.textContent=info.title;scene=null;updateControls();
  const img=new Image();img.src=assetFor(stop,light);
@@ -82,8 +89,9 @@ async function render(){
  status.textContent='';
  if(!reduced.matches){
   stage.querySelectorAll('canvas').forEach(x=>{x.hidden=false});
-  try{if(!cachedPainter){const mod=await import('../balade/paysage.js');if(token!==serial)return;cachedPainter=mod.createPainter($('vista'),$('air'));}draw=cachedPainter; }catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
+  try{if(!cachedPainter){const mod=await import('../balade/paysage.js');if(token!==serial)return;cachedPainter=mod.createPainter($('vista'),$('air'));cachedProject=mod.projectScenePoint;}draw=cachedPainter; }catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
  }else stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});
+ if(stop==='parvis'){stationHost=document.createElement('div');stage.insertBefore(stationHost,stage.querySelector('.foot'));station=mountRbsStation(stationHost,{site:'institut',night:light,x:.48,y:.73,height:.25,cover:[1536,864,reduced.matches?1:1.09]});}
  updateControls();paint();
 }
 let live=false, checking=false;

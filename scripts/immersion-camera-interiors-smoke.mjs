@@ -16,6 +16,7 @@ const greeting = [
   'Ploustroïdes : gratuit.',
   "Gérard : gratuit sur présentation d'une pièce d'identité.",
   "Toucher l'écran pour débarquer.",
+  "Visite automatique de l’île",
 ];
 
 try {
@@ -69,8 +70,12 @@ try {
     });
     await page.goto(base + 'island/');
     const frame = page.frameLocator('#scene');
-    const exactGreeting = await frame.locator('#arrival-greeting').innerText();
-    assert.deepEqual(exactGreeting.split('\n').map(line => line.trim()).filter(Boolean), greeting);
+    // Compare each visible greeting element separately, including the voluntary tour button.
+    // Adjacent inline buttons otherwise collapse into one innerText line.
+    const greetingElements = frame.locator('#arrival-greeting > *');
+    assert.deepEqual((await greetingElements.allInnerTexts()).map(line => line.trim()), greeting);
+    for (const element of await greetingElements.all()) assert.equal(await element.isVisible(), true);
+    assert.equal(await frame.getByRole('button', { name: 'Visite automatique de l’île', exact: true }).isVisible(), true);
     assert.equal(await page.evaluate(() => window.cameraRequests), 0);
     await frame.locator('#arrival-intro').click();
     await frame.getByText('Le décor suit vos mouvements comme une fenêtre ouverte.').waitFor();
@@ -89,10 +94,16 @@ try {
         return Math.abs(Number(port.style.getPropertyValue('--px'))) > .025;
       });
     }
-    await frame.locator('#explore').waitFor({ timeout: 15000 });
-    await frame.locator('#explore').press('Enter');
-    await frame.locator('[data-place=rotas]').press('Enter');
-    await frame.getByRole('button', { name: 'Salon de thé', exact: true }).press('Enter');
+    await frame.locator('#walk-to-mj').waitFor({ timeout: 15000 });
+    await frame.locator('#walk-to-mj').click();
+    await frame.locator('#mj-exterior-explore').click();
+    await frame.locator('[data-place=roundabout]').click();
+    await frame.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+    await frame.locator('[data-target=rond]').click();
+    await frame.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+    await frame.locator('[data-target=rotas]').click();
+    await frame.locator('.rotas-visit').waitFor();
+    await frame.getByRole('button', { name: 'Salon de thé', exact: true }).click();
     await frame.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).press('Enter');
     const assertImage = async name => {
       await frame.locator(`img.rv-scene:not([alt=""])[src$="/${name}.webp"]`).evaluate(image => image.decode());
@@ -117,13 +128,24 @@ try {
     await frame.getByRole('button', { name: 'Entrer dans la Maison de l’Œil' }).click();
     await frame.locator('.rotas-visit[data-scene="eye-interior"]').waitFor();
     await assertImage('eye-interior');
-    const astrolabe = frame.locator('.rv-eye-astrolabe canvas');
+    await frame.getByRole('button', { name: 'Orienter l’astrolabe', exact: true }).press('Enter');
+    const astrolabe = frame.getByRole('group',{name:'Astrolabe des trois regards'});
     await astrolabe.waitFor();
-    await astrolabe.evaluate(canvas => { for (let i=0;i<10;i++) canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); for(let i=0;i<5;i++) canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})); });
-    await frame.getByText('Une fréquence inconnue traverse les anneaux…').waitFor();
+    assert.equal(await frame.getByText('La vision sans coupole',{exact:true}).count(),0);
+    for(let i=0;i<2;i++) await astrolabe.press('ArrowLeft');
+    await astrolabe.press('ArrowDown');
+    for(let i=0;i<3;i++) await astrolabe.press('ArrowRight');
+    await astrolabe.press('ArrowDown');
+    for(let i=0;i<4;i++) await astrolabe.press('ArrowLeft');
+    await frame.getByText('La vision sans coupole',{exact:true}).waitFor();
     await page.screenshot({ path: `artifacts/eye-interior-${name}.png` });
+    await frame.getByRole('button', { name: 'Fermer le détail' }).click();
     await frame.getByRole('button', { name: 'Consulter les archives' }).press('Enter');
-    await frame.getByRole('button', { name: 'Comparer avec l’artefact' }).click();
+    await frame.getByText('Cherchez au pied de la spirale', { exact: false }).waitFor();
+    await frame.getByRole('button', { name: 'Fermer le détail' }).click();
+    await frame.locator('.rv-viewport').press('Home');
+    await frame.getByRole('button', { name: 'Examiner le fragment sous les rouleaux' }).press('Enter');
+    for (let i=0;i<3;i++) await frame.getByRole('button', { name: 'Tourner le fragment' }).click();
     await frame.getByRole('button', { name: 'Consigner l’indice' }).click();
     await frame.getByRole('button', { name: 'Indice consigné ✓' }).waitFor();
     await frame.getByRole('button', { name: 'Fermer le détail' }).click();
@@ -176,16 +198,18 @@ try {
       assert.equal(await page.evaluate(() => window.blacklaceSharedFace.active), false);
     }
     const volcanicImage = async (scene, file) => {
-      const image = frame.locator(`#world[data-scene="${scene}"] img[data-layer="far"]`);
+      const image = frame.locator(`#world[data-scene="${scene}"] > img[data-layer="far"]`);
       await image.waitFor({state:'visible'});
       assert.ok(await image.evaluate(img => img.complete && img.naturalWidth > 0), `${scene} artwork loaded`);
       if (file) assert.ok((await image.getAttribute('src')).endsWith(file));
     };
-    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#furnace'));
-    await volcanicImage('furnace');
-    await frame.locator('#forward-marker').click();
+    await page.evaluate(() => window.blacklaceImmersion.navigate('coastal-walk/#volcanic-descent'));
     await volcanicImage('volcanic-descent', '/volcanic-descent/day/master.webp');
-    await frame.locator('#forward-marker').click();
+    await frame.locator('#forward-marker[href="#celestial-plateau"]').click();
+    await volcanicImage('celestial-plateau', '/celestial-plateau/day/master.webp');
+    await frame.locator('#forward-marker[href="#furnace"]').click();
+    await volcanicImage('furnace', '/furnace/day/far.webp');
+    await frame.locator('#back-marker[href="#celestial-plateau"]').click();
     await volcanicImage('celestial-plateau', '/celestial-plateau/day/master.webp');
     await frame.locator('#branch-marker').click();
     await frame.locator('#world[data-scene=observatory]').waitFor();
@@ -200,7 +224,7 @@ try {
     for (const [scene, file] of [
       ['celestial-plateau', '/celestial-plateau/day/master.webp'],
       ['volcanic-descent', '/volcanic-descent/day/master.webp'],
-      ['furnace'],
+      ['mangrove', '/mangrove/day/far.webp'],
     ]) {
       await frame.locator('#back-marker').click();
       await volcanicImage(scene, file);

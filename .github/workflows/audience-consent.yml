@@ -1,0 +1,29 @@
+name: Audience consent
+on:
+  pull_request:
+    paths:
+      - 'public/island-audience*.js'
+      - 'public/island/**'
+      - 'scripts/audience-consent*'
+      - '.github/workflows/audience-consent.yml'
+permissions:
+  contents: read
+jobs:
+  optional-audience:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: node --test scripts/audience-consent.test.mjs
+      - run: npm ci --prefix tools/grotte-splat && npm run build --prefix tools/grotte-splat
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ >/dev/null && break; sleep 1; done
+          node scripts/audience-consent-smoke.mjs

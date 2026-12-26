@@ -37,16 +37,29 @@ try {
   await scene.getByRole('link',{name:/Suivre le sentier/}).tap();
   await scene.locator('#world[data-scene="coast"]').waitFor();
   await scene.getByRole('link',{name:'Vers Rotas par les maisons',exact:true}).tap();
-  await scene.getByRole('link',{name:'Continuer vers Rotas →',exact:true}).tap();
   await scene.locator('#promenade[data-route="retour"]').waitFor();
   const reverse=scene.locator('#paysage-fixe');
   assert.match(await reverse.getAttribute('src'),/rotas-retour.webp$/);
   await reverse.evaluate(x=>x.decode());
+  await scene.getByRole('link',{name:'Observer la baie',exact:true}).waitFor();
+  if(reducedMotion==='no-preference'){
+    await scene.locator('#promenade[data-motion="marche"]').waitFor();
+    await scene.getByRole('button',{name:'Suspendre la marche'}).tap();
+    await scene.getByRole('button',{name:'Reprendre la marche'}).tap();
+    await scene.locator('#sortie[data-arrived=true]').waitFor({timeout:30000});
+  }else await p.waitForTimeout(1200);
+  assert.equal(await scene.locator('#promenade[data-route="retour"]').count(),1);
+  assert.equal(await scene.locator('#overlook').count(),0,'aucun détour automatique par la baie');
+  assert.equal(await scene.locator('#sortie').getAttribute('href'),'../map?place=rotas&room=cote');
+  await scene.getByRole('link',{name:'Observer la baie',exact:true}).tap();
+  await scene.locator('#overlook').waitFor();
+  await scene.getByRole('link',{name:'Continuer vers Rotas →',exact:true}).tap();
+  await scene.locator('#promenade[data-route="retour"]').waitFor();
   await scene.getByRole('link',{name:/Revenir à Rotas/}).tap();
   await scene.locator('.rotas-visit[data-scene="coast"]').waitFor();
   assert.equal(await p.evaluate(()=>window.rotasCheck),token,'Même session de visite, aucun détour par le port');
   assert.deepEqual(errors,[]);
-  console.log(`PASS Rotas → maisons → baie → côte → baie → maisons → Rotas, même session : ${viewport.width}×${viewport.height}`);
+  console.log(`PASS Rotas → maisons → baie → côte → maisons (baie facultative) → Rotas, même session : ${viewport.width}×${viewport.height}`);
   await c.close();
  }
 }finally{await b.close()}

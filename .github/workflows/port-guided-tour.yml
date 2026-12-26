@@ -1,0 +1,41 @@
+name: Guided port walk
+on:
+  pull_request:
+    paths:
+      - 'src/port/presentation.*'
+      - 'port/**'
+      - 'public/port-tour*.js'
+      - 'public/petit-port-rotas/**'
+      - 'public/porsa-rotas/**'
+      - 'public/balade/paysage.js'
+      - 'scripts/port-presentation-smoke.mjs'
+      - '.github/workflows/port-guided-tour.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guided-tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Real guided movement, touch, phase assets and whole route back
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
+            sleep 1
+          done
+          node scripts/port-presentation-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guided-port-walk
+          path: artifacts/port-tour-*.png

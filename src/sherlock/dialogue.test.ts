@@ -18,6 +18,15 @@ describe("Sherlock dialogue contract", () => {
     expect(context).not.toHaveProperty("hidden");
   });
 
+  it("offers a local open civic topic without inventing memories or opinions", () => {
+    const local = dialogueContext(encounter, []);
+    expect(local.civicTopics?.[0]).toMatchObject({id: "civic.rotas.short-term-rentals", status: "ongoing-topic"});
+    expect(local.civicTopics?.[0].perspectives).toHaveLength(3);
+    expect(local.instruction).toContain("Ne force pas le sujet");
+    expect(local.priorEncounters).toEqual([]);
+    expect(dialogueContext({...encounter, place:"sator"}, [])).not.toHaveProperty("civicTopics");
+  });
+
   it("validates a two-way exchange and proposed intentions", () => {
     expect(validateDialogue(encounter, {
       encounterId: "29:3", participants: ["marty", "natasha"],

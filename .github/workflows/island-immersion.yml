@@ -3,17 +3,31 @@ on:
   pull_request:
     paths:
       - 'public/island/**'
+      - 'public/*/place-route.json'
+      - 'public/anonymous-traffic.js'
+      - 'scripts/visitor-counts-client.test.mjs'
       - 'public/island-*.js'
       - 'public/face-parallax.js'
       - 'public/coastal-assets.js'
       - 'src/styles/max-liberty.css'
       - 'public/assets/rotas/**'
       - 'scripts/immersion-camera-interiors-smoke.mjs'
+      - 'scripts/rotas-interiors-smoke.mjs'
       - 'public/aloisia-stage.js'
+      - 'public/island-ambience.js'
+      - 'public/island-nature.js'
+      - 'public/living-scene.js'
+      - 'src/test/island-ambience.test.ts'
+      - 'scripts/aloisia-local-smoke.mjs'
       - 'public/resident-*.js'
       - 'public/resident-encounters.css'
       - 'public/experiments/encounters/**'
       - 'public/coastal-walk/**'
+      - 'public/rotas-cote/**'
+      - 'scripts/rotas-coastal-link-smoke.mjs'
+      - 'scripts/panorama360.test.mjs'
+      - 'scripts/panorama360-smoke.mjs'
+      - 'public/assets/panorama360/**'
       - 'public/cafe-birdy/**'
       - 'public/route-institut/**'
       - 'scripts/route-institut-smoke.mjs'
@@ -21,6 +35,8 @@ on:
       - 'scripts/birdy-raccord-smoke.mjs'
       - 'scripts/coastal-detours.test.mjs'
       - 'scripts/coastal-detours-smoke.mjs'
+      - 'scripts/semantic-interior-smoke.mjs'
+      - 'public/metaverse/semantic-interiors/**'
       - 'public/balade/**'
       - 'public/collection-*.js'
       - 'public/liquid-scenery.js'
@@ -36,6 +52,9 @@ on:
       - 'port/**'
       - 'public/observatory.*'
       - 'scripts/port-options-smoke.mjs'
+      - 'scripts/port-presentation-smoke.mjs'
+      - 'public/port-tour*.js'
+      - 'public/petit-port-rotas/route.js'
       - 'src/components/world/MaxLiberty.tsx'
       - 'src/components/world/max-liberty/nikolas-screen*'
       - 'scripts/nikolas-screen-smoke.mjs'
@@ -65,6 +84,8 @@ on:
       - 'scripts/rotas-boutique-smoke.mjs'
       - 'scripts/resident-encounters-smoke.mjs'
       - 'scripts/dialogue-dock-smoke.mjs'
+      - 'scripts/max-sherlock-clips-smoke.mjs'
+      - 'src/components/world/SceneDialogue.tsx'
       - 'public/sherlock-caption.css'
       - 'public/slobodane-refuge.js'
       - 'src/components/world/VisitorDialogue.tsx'
@@ -72,9 +93,37 @@ on:
 permissions:
   contents: read
 jobs:
+  max-isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+      - run: npx playwright install --with-deps chromium
+      - name: Max Liberty isolated, untouched original test
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
+            sleep 1
+          done
+          free -m
+          node scripts/living-layers-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: max-isolated-diagnostics
+          path: artifacts/
   continuity:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,6 +132,7 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm test
+      - run: node --test scripts/visitor-counts-client.test.mjs
       - run: node --test scripts/coastal-detours.test.mjs scripts/route-institut.test.mjs
       - run: node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
       - run: node scripts/receive-rotas.mjs --check
@@ -99,13 +149,23 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          echo 'Resources before semantic smoke'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
+          node scripts/semantic-interior-smoke.mjs
+          echo 'Resources after semantic smoke'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
+          node scripts/rotas-interiors-smoke.mjs
+          node scripts/aloisia-local-smoke.mjs
           node scripts/coastal-bag-smoke.mjs
           node scripts/coastal-detours-smoke.mjs
+          node --test scripts/panorama360.test.mjs
+          node scripts/panorama360-smoke.mjs
           node scripts/grotte-splat-smoke.mjs
           node scripts/dialogue-dock-smoke.mjs
+          node scripts/max-sherlock-clips-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
+          echo 'Resources before long island immersion (includes Max living layers)'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
           node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
+          PORT_TOUR_QUICK=1 node scripts/port-presentation-smoke.mjs
           node scripts/birdy-raccord-smoke.mjs
           node scripts/route-institut-smoke.mjs
           node scripts/nikolas-screen-smoke.mjs

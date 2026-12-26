@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Studios BNN24 · Blacklace Island</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#061317;color:#e8fafa}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100dvh;min-height:260px;overflow:hidden}button,a{font:inherit}button,.action,a.link{border:1px solid #6cbbb9;background:#071e24e8;color:#e9ffff;border-radius:12px;padding:8px 14px;min-height:44px;min-width:44px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #75f9e9;outline-offset:3px}button:hover,a.link:hover{background:#164a51}#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}.bar{position:relative;display:flex;align-items:center;gap:6px;justify-content:space-between;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:linear-gradient(100deg,#081b21,#180a12);z-index:3}.bar h1{font-size:clamp(15px,3vw,20px);line-height:1.15;margin:0;color:#eaffff}.small{color:#9fc2c3;font-size:12px;margin:2px 0 0}.tools{display:flex;gap:5px;flex-shrink:0}.tools button{padding:7px 10px}.stage{position:relative;background:#061215;overflow:hidden;touch-action:none;cursor:grab}.stage:active{cursor:grabbing}.scene{position:absolute;transform:translate(-50%,-50%);left:50%;top:50%;width:0;height:0}.scene img{display:block;width:100%;height:100%;object-fit:fill;user-select:none;pointer-events:none}.pin{position:absolute;transform:translate(-50%,-50%);border:1px solid #c3ffff;color:#faffff;background:#031719dc;box-shadow:0 0 0 2px #39e0dc55,0 0 16px #2cf5e47f;border-radius:22px;white-space:nowrap;font-weight:650;font-size:14px;min-width:44px;min-height:44px}.bar.foot{justify-content:center;flex-wrap:wrap;padding-bottom:max(8px,env(safe-area-inset-bottom))}.action{font-weight:600;min-width:135px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}.action.primary{background:#155054;border-color:#76d3cf}.hint{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);z-index:2;max-width:95%;white-space:normal;text-align:center;padding:4px 8px;background:#031317dc;color:#e3faf8;border-radius:10px;font-size:12px;pointer-events:none}.panel{position:absolute;z-index:5;inset:auto 10px 10px auto;width:min(440px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#08171ff5;border:1px solid #68c7c7;box-shadow:0 8px 28px #000b;border-radius:16px;padding:16px;touch-action:auto;cursor:auto}.panel h2{margin:0 0 12px;font-size:clamp(18px,4vw,25px);color:#92f6f1}.panel p{line-height:1.45;margin:8px 0 16px}.panel header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.panel .link{display:inline-flex;align-items:center;text-decoration:none}.status{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;max-width:80%;background:#10282be8;padding:12px;border-radius:12px}.stage:focus-visible{outline:2px solid #64e6da;outline-offset:-3px}@media (max-width:500px){.bar .small{max-width:190px}.bar h1{font-size:17px}.bar.foot{gap:6px}.action{min-width:0;padding:8px 11px}.tools button{font-size:13px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}} 
+
+/* Subtle illumination belongs to the source-image coordinate system; master pixels remain unchanged. */
+.light-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.light{position:absolute;opacity:0;mix-blend-mode:screen;pointer-events:none;display:none}
+.scene[data-decor="night"] .bn-neon{display:block;left:47%;top:40%;width:20%;height:13%;background:radial-gradient(ellipse,rgba(26,242,241,.35) 0%,rgba(16,202,214,.16) 38%,transparent 73%)}
+.scene[data-decor="night"] .window-glow{display:block;left:48%;top:24%;width:7.4%;height:18%;background:radial-gradient(ellipse,rgba(255,195,103,.25),transparent 68%)}
+.scene[data-decor="plateau"] .monitor-glow{display:block;left:55%;top:22%;width:40%;height:31%;background:radial-gradient(ellipse at 50% 70%,rgba(42,233,238,.22),transparent 72%)}
+.stage[data-effects="on"] .bn-neon{animation:breath-neon 9s ease-in-out infinite}
+.stage[data-effects="on"] .window-glow{animation:breath-neon 13s ease-in-out -4s infinite}
+.stage[data-effects="on"] .monitor-glow{animation:breath-neon 11s ease-in-out -2s infinite}
+@keyframes breath-neon{0%,100%{opacity:.04}50%{opacity:.24}}
+.object-pin{min-width:44px;width:44px;padding:0;line-height:1;font-size:19px;border-radius:50%;box-shadow:0 0 0 2px #39e0dc33,0 0 8px #2cf5e44f}
+@media(prefers-reduced-motion:reduce){.stage[data-effects="on"] .light{animation:none!important;opacity:0!important}}
+</style></head>
+<body><main id="app"><header class="bar"><div><h1 id="title">BNN24 · seuil</h1><p class="small">Visite autonome · chemin extérieur à venir</p></div><div class="tools"><button id="phase" type="button" aria-label="Afficher la façade de nuit">☾ Nuit</button><button id="fit" type="button" aria-pressed="false" title="Voir le décor entier">⛶ Vue</button></div></header>
+<section class="stage" id="stage" tabindex="0" aria-label="Décor BNN24, glisser pour regarder les côtés"><div class="scene" id="scene"><img id="decor" draggable="false" alt=""><div class="light-layer" aria-hidden="true"><i class="light bn-neon"></i><i class="light window-glow"></i><i class="light monitor-glow"></i></div><button class="pin" id="pin" type="button" hidden>↗ Entrer</button><button class="pin object-pin" id="object-pin" type="button" hidden aria-label="Examiner le pupitre BNN24" title="Examiner le pupitre">◉</button></div><div class="status" id="status" role="status">Chargement du décor…</div><div class="hint" id="hint">Glisser pour regarder · ⛶ Vue entière</div>
+<section class="panel" id="panel" aria-labelledby="panel-title" hidden><header><h2 id="panel-title">Le journal de l'île</h2><button id="close" type="button" aria-label="Fermer le journal">✕</button></header><div id="journal-content"><p>Ce moniteur ouvre le vrai bulletin narratif BNN24 déjà disponible sur l’Observatoire. Il affiche les événements enregistrés de l’île, pas une émission vidéo en direct.</p><a class="link" id="observatory" href="https://benoitlub.github.io/blacklace-echo/coastal-walk/#observatory" target="_blank" rel="noopener noreferrer">Ouvrir l’Observatoire ↗</a><p class="small">Dans le panneau « Écouter l’île », choisir BNN24. Consultation séparée, aucune nouvelle collecte ou diffusion depuis cette visite.</p></div><div id="object-content" hidden><p>Le pupitre porte le sigle BNN24. Avec le comptoir « Live From My Brain » et l’écran « Brain Weather », il fait partie du plateau original fourni par Benoît.</p><p class="small">Objet du décor à examiner. Aucune diffusion en cours.</p></div></section></section>
+<nav class="bar foot" aria-label="Déplacements locaux"><button id="nav" class="action primary" type="button">Entrer au plateau →</button><button id="journal" class="action" type="button" hidden>Journal de l’île</button><button id="object" class="action" type="button" hidden>Pupitre</button><a id="exit" class="action link" href="../island/" aria-label="Quitter la visite et revenir à l’accueil de l’île, hors trajet">↩ Accueil de l’île</a></nav>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id);
+const assets={
+day:'./assets/facade-jour.png',
+night:'./assets/facade-nuit.png',
+plateau:'./assets/plateau.webp'
+};
+const requestedPhase=new URLSearchParams(location.search).get('phase'),hour=new Date().getHours();
+let locationKey='',phase=['day','night'].includes(requestedPhase)?requestedPhase:(hour>=7&&hour<19?'day':'night'),fit=false,offsetX=0,offsetY=0,w=0,h=0,drag=null,loadToken=0;
+const stage=$('stage'),scene=$('scene'),decor=$('decor'),pin=$('pin'),objectPin=$('object-pin'),panel=$('panel'),status=$('status');
+let inView=typeof IntersectionObserver==='undefined',panelMode='journal';
+function syncEffects(){stage.dataset.effects=(!document.hidden&&inView&&panel.hidden&&status.hidden)?'on':'off';}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function layout(){
+ if(!w||!h)return;
+ const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;
+ const scale=(fit?Math.min:Math.max)(W/w,H/h),sw=w*scale,sh=h*scale;
+ const ox=Math.max(0,(sw-W)/2),oy=Math.max(0,(sh-H)/2);
+ offsetX=clamp(offsetX,-ox,ox);offsetY=clamp(offsetY,-oy,oy);
+ scene.style.width=sw+'px';scene.style.height=sh+'px';scene.style.left=(W/2+offsetX)+'px';scene.style.top=(H/2+offsetY)+'px';
+ for(const [marker,margin] of [[pin,60],[objectPin,23]]){
+  const x=parseFloat(marker.style.left)/100*sw+W/2+offsetX-sw/2;
+  const y=parseFloat(marker.style.top)/100*sh+H/2+offsetY-sh/2;
+  marker.hidden=(marker===objectPin&&locationKey!=='plateau')||x<margin||x>W-margin||y<24||y>H-24||!decor.complete||!decor.naturalWidth;
+ }
+ $('hint').hidden=fit||(ox<1&&oy<1);
+}
+function closePanel(){if(!panel.hidden){panel.hidden=true;syncEffects();$(panelMode==='object'?'object':'journal').focus()}}
+function showPanel(mode='journal'){panelMode=mode;const inspecting=mode==='object';$('panel-title').textContent=inspecting?'Pupitre BNN24':"Le journal de l’île";$('journal-content').hidden=inspecting;$('object-content').hidden=!inspecting;panel.hidden=false;syncEffects();$('close').focus()}
+function navigate(){location.hash=locationKey==='seuil'?'plateau':'seuil'}
+function render(){
+ const key=location.hash==='#plateau'?'plateau':'seuil';
+ if(location.hash!=='#'+key)history.replaceState(null,'','#'+key);
+ locationKey=key;panel.hidden=true;offsetX=offsetY=0;
+ const inside=key==='plateau';scene.dataset.decor='';
+ $('title').textContent=inside?'BNN24 · Live From My Brain':'BNN24 · seuil';
+ $('phase').hidden=inside;$('phase').textContent=phase==='day'?'☾ Nuit':'☀ Jour';$('phase').setAttribute('aria-label',phase==='day'?'Afficher la façade de nuit':'Afficher la façade de jour');
+ $('nav').textContent=inside?'← Retour au seuil':'Entrer au plateau →';$('journal').hidden=!inside;$('object').hidden=!inside;$('exit').hidden=inside;
+ pin.textContent=inside?'◉ Journal':'↗ Entrer';pin.style.left=inside?'75%':'51%';pin.style.top=inside?'49%':'67%';pin.hidden=true;objectPin.style.left='84%';objectPin.style.top='72%';objectPin.hidden=true;
+ decor.alt=inside?'Plateau BNN24 Live From My Brain, écran Brain Weather':'Immeuble BNN24, façade '+(phase==='day'?'diurne':'nocturne');
+ status.hidden=false;syncEffects();status.textContent='Chargement du décor…';w=h=0;const token=++loadToken;
+ decor.onload=()=>{if(token!==loadToken)return;w=decor.naturalWidth;h=decor.naturalHeight;status.hidden=true;scene.dataset.decor=inside?'plateau':phase;layout();syncEffects()};
+ decor.onerror=()=>{if(token!==loadToken)return;status.textContent='Décor indisponible. Le retour reste accessible.';pin.hidden=true;objectPin.hidden=true;syncEffects();};
+ decor.src=assets[inside?'plateau':phase];
+}
+$('phase').onclick=()=>{phase=phase==='day'?'night':'day';render()};
+$('fit').onclick=()=>{fit=!fit;offsetX=offsetY=0;$('fit').setAttribute('aria-pressed',String(fit));$('fit').textContent=fit?'⛶ Zoom':'⛶ Vue';layout()};
+$('nav').onclick=navigate;$('journal').onclick=()=>showPanel();$('object').onclick=()=>showPanel('object');objectPin.onclick=()=>showPanel('object');$('close').onclick=closePanel;pin.onclick=()=>locationKey==='plateau'?showPanel():navigate();
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.panel')||!panel.hidden||fit)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:offsetX,oy:offsetY};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;offsetX=drag.ox+e.clientX-drag.x;offsetY=drag.oy+e.clientY-drag.y;layout()});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null});
+stage.addEventListener('keydown',e=>{if(e.target!==stage||!panel.hidden)return;let dx=0,dy=0;if(e.key==='ArrowLeft')dx=65;else if(e.key==='ArrowRight')dx=-65;else if(e.key==='ArrowUp')dy=65;else if(e.key==='ArrowDown')dy=-65;else return;e.preventDefault();offsetX+=dx;offsetY+=dy;layout()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+window.addEventListener('hashchange',render);
+document.addEventListener('visibilitychange',syncEffects);
+if(typeof IntersectionObserver!=='undefined')new IntersectionObserver(entries=>{inView=entries.some(e=>e.isIntersecting);syncEffects()},{threshold:0.01}).observe(stage);
+new ResizeObserver(layout).observe(stage);render();
+</script></body></html>

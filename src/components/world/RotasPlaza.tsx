@@ -1,6 +1,10 @@
 import { readRotasReceipt, ROTAS_VISIT } from "@/metaverse/rotas-delivery.mjs";
+import { appLinks } from "@/blacklace/data";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import RotasShopSignal from "./RotasShopSignal";
+import RotasCarnival from "./RotasCarnival";
+import GameTerminal from "./GameTerminal";
+import RbsStation from "./RbsStation";
 import RotasBookshop from "./RotasBookshop";
 import EyeAstrolabe from "./EyeAstrolabe";
 import SherlockCaption from "./SherlockCaption";
@@ -18,7 +22,7 @@ import { installFaceParallax } from "../../port/face-parallax.js";
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
 type SceneId = RotasSceneId;
-type Stop = { id: string; label: string; x: number; y: number; destination?: SceneId; description: string };
+type Stop = { id: string; label: string; x: number; y: number; destination?: SceneId; description: string; inDecor?: "paper" | "fragment" | "instrument" };
 type Scene = { title: string; subtitle: string; ratio: number; stops: Stop[] };
 const SCENES: Record<SceneId, Scene> = {
   square: { title: "La place de Rotas", subtitle: "Pierre dorée, dômes turquoise et chemins en spirale", ratio: 4 / 3, stops: [
@@ -36,12 +40,16 @@ const SCENES: Record<SceneId, Scene> = {
   ] },
   "tea-interior": { title: "Salon de thé", subtitle: "Bois sculpté, céramiques et lanternes en cuivre", ratio: 1672 / 941, stops: [
     { id: "tea-residents", label: "Rencontrer les habitants", x: 44, y: 51, description: "Voir les habitants présents à Rotas." },
+    { id: "tea-copper", label: "Examiner la théière de cuivre", x: 36.7, y: 62.6, inDecor: "instrument", description: "Le cuivre reflète les lanternes. Mais il y a un reflet de trop." },
+    { id: "tea-flyer", label: "Soulever le coin du papier", x: 27.3, y: 70.7, inDecor: "paper", description: "Sous la soucoupe, Pépin a laissé sa carte : « Feuch Rolls, après Pro.Hibited. Si vous arrivez à la mer, c’est que vous avez dépassé la boutique. »" },
     { id: "tea-exit", label: "Retour aux terrasses", x: 54, y: 50, destination: "tea", description: "Retrouver les auvents fleuris." },
   ] },
   "eye-interior": { title: "Maison de l’Œil", subtitle: "Hall circulaire, mosaïques et archives sous le grand dôme", ratio: 1672 / 941, stops: [
     { id: "eye-mosaic", label: "Examiner la mosaïque", x: 49, y: 67, description: "La spirale des pavés de Rotas se poursuit sous le dôme. Observe où ses branches s’interrompent." },
-    { id: "eye-archive", label: "Consulter les archives", x: 38, y: 48, description: "Les relevés rassemblent des motifs observés sur la place. Les interprétations restent ouvertes." },
-    { id: "eye-artifact", label: "Examiner l’artefact", x: 53, y: 48, description: "Le motif gravé sur l’artefact rappelle celui du bassin. Le rapprochement peut être consigné dans le carnet." },
+    { id: "eye-archive", label: "Consulter les archives", x: 38.9, y: 63.1, description: "Une note en marge du registre : « Le fragment n’est pas dans l’instrument. Cherchez au pied de la spirale, sous les rouleaux. »" },
+    { id: "eye-flyer", label: "Déplier le feuillet des archives", x: 60.8, y: 63.1, inDecor: "paper", description: "Bornes Fée Belette RBS : de petites séances de son et de lumière. Le feuillet renvoie aux séances de Sable sonore." },
+    { id: "eye-instrument", label: "Orienter l’astrolabe", x: 49.9, y: 61.2, inDecor: "instrument", description: "Les anneaux n’indiquent pas le nord. Essaie de les aligner." },
+    { id: "eye-artifact", label: "Examiner le fragment sous les rouleaux", x: 44.6, y: 71.9, inDecor: "fragment", description: "Un éclat de mosaïque turquoise était coincé sous les rouleaux. Sa spirale s’interrompt au même endroit que celle du bassin." },
     { id: "eye-balcony", label: "Vers les balcons", x: 64, y: 32, destination: "stairs", description: "Retrouver les passerelles hautes de Rotas." },
     { id: "eye-exit", label: "Retour à la place", x: 56, y: 83, destination: "square", description: "Revenir à la fontaine centrale." },
   ] },
@@ -74,10 +82,63 @@ const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", bookshop: "Librairie", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
   "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers et balcons", coast: "La côte", shop: "Boutiques", "shop-interior": "Boutique Pro.Hibited",
 };
+// Short destination labels on the existing, image-anchored walking points.
+const WALK_LABELS: Record<SceneId, string> = {
+  square: "La place", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
+  "eye-interior": "Maison de l’Œil", market: "Marché", stairs: "Escaliers",
+  coast: "La côte", shop: "Boutiques", bookshop: "Librairie", "shop-interior": "Pro.Hibited",
+};
+// The same physical decoration stays on the square throughout the Christmas season.
+function christmasInRotas(date: Date) {
+  return (date.getMonth() === 11 && date.getDate() >= 21) ||
+    (date.getMonth() === 0 && date.getDate() <= 6);
+}
+// The same original artwork is embedded at build time; a failed standalone image request must not erase the tree.
+import CHRISTMAS_TREE from "virtual:rotas-christmas-tree";
+const CHRISTMAS_PARCELS = [
+  { title:"Le paquet turquoise", from:"Birdy", note:"Une plume bleue, et un billet : « Cette année j’ai appris aux colibris à chanter Noël. Ils ont surtout appris à voler mes brioches. Joyeuse semaine-manche ! »" },
+  { title:"Le paquet ambré", from:"Max", note:"Une carte de Max Liberty : « Pour les amis de passage : un jus d’hibiscus, mangue et citron vert, à partager devant le coucher du soleil. »" },
+  { title:"Le paquet violet", from:"Marty", note:"Une cassette miniature, étiquetée : « Face A : les vagues. Face B : les vagues, mais en techno. Pour écouter le silence, retourne-la une troisième fois. »" }
+] as const;
+function RotasFestiveLights({night}:{night:boolean}) {
+  const trails = [
+    {path:"M 270 433 Q 310 420 340 461 Q 352 510 371 552",bulbs:[[270,433],[289,428],[312,435],[333,450],[341,470],[349,497],[358,525],[371,552]]},
+    {path:"M 665 263 Q 679 303 684 343 Q 697 399 690 456",bulbs:[[665,263],[674,284],[679,306],[684,333],[690,361],[695,390],[695,421],[690,456]]},
+    {path:"M 904 217 Q 925 263 919 313 Q 931 363 924 412",bulbs:[[904,217],[913,237],[920,263],[921,289],[919,313],[927,339],[930,365],[924,389],[924,412]]},
+    {path:"M 673 710 Q 751 754 861 719",bulbs:[[673,710],[692,720],[716,729],[741,736],[768,737],[794,735],[819,730],[841,724],[861,719]]}
+  ];
+  return <svg className="rv-noel-lights" data-night={night} viewBox="0 0 1536 1152" preserveAspectRatio="none" aria-hidden="true">
+    {trails.map((trail,i)=><g key={i}><path d={trail.path} fill="none" stroke="#998052" strokeWidth="1.5" opacity=".8"/>
+      {trail.bulbs.map(([x,y],j)=><g key={j} className="rv-noel-bulb" style={{animationDelay:`${-(j+i)*.37}s`}}><circle cx={x} cy={y} r="5.8" fill="#ffb951" opacity=".36"/><circle cx={x} cy={y} r="2.4" fill="#ffe5a7"/><circle cx={x-.4} cy={y-.6} r="1.15" fill="#fffdf0"/></g>)}</g>)}
+    {night&&<g className="rv-noel-aloisia" data-holiday-stars="true">
+      {[[483,37,4],[525,58,3],[599,19,3],[647,47,5],[719,21,3],[1033,21,4],[1122,32,3]].map(([x,y,r],i)=><g key={i} style={{animationDelay:`${-i*.6}s`}} transform={`translate(${x} ${y})`}><circle r={r*2.7} fill="#b9a2ff" opacity=".13"/><path d={`M0 ${-r*2} L${r*.45} ${-r*.45} L${r*2} 0 L${r*.45} ${r*.45} L0 ${r*2} L${-r*.45} ${r*.45} L${-r*2} 0 L${-r*.45} ${-r*.45}Z`} fill="#fff0d6"/></g>)}
+    </g>}
+  </svg>;
+}
+function RotasChristmasTree({onParcels}:{onParcels:()=>void}) {
+  return <div className="rv-christmas" aria-label="Sapin de Noël de Blacklace">
+    <svg aria-hidden="true" width="0" height="0" style={{position:"absolute"}}><defs><filter id="rv-christmas-star-key" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2.2 1.6 -1.8 0 -0.26"/></filter></defs></svg>
+    <i className="rv-christmas-shadow" aria-hidden="true"/>
+    <div className="rv-christmas-prop">
+      <img className="rv-christmas-foliage" src={CHRISTMAS_TREE} alt="Sapin enchanté, yeux lumineux, coquillages et lanternes" draggable={false}/>
+      <img className="rv-christmas-star" src={CHRISTMAS_TREE} alt="" aria-hidden="true" draggable={false}/>
+      {[[50,7.8],[34,27],[63,31],[51,43],[26,52],[68,59],[35,72],[61,78]].map(([x,y],i) =>
+        <i key={i} className="rv-christmas-light" aria-hidden="true" style={{left:x+"%",top:y+"%",animationDelay:`${-i*.67}s`}}/>)}
+    </div>
+    <button type="button" className="rv-christmas-gifts" aria-label="Ouvrir les cadeaux sous le sapin" title="Cadeaux de Noël" onClick={onParcels}>
+      <svg viewBox="0 0 112 58" aria-hidden="true">
+        <ellipse cx="55" cy="50" rx="50" ry="6" fill="#102e24" opacity=".38"/>
+        <g transform="translate(6 10) rotate(-8 18 20)"><path d="M3 9 31 9 36 15 36 35 3 35Z" fill="#316e68" stroke="#153c37" strokeWidth="1.5"/><path d="M3 9 31 9 36 15 8 15Z" fill="#64a49c"/><path d="M16 9H21V35H16Z" fill="#e1bf76"/><path d="M3 19H36V23H3Z" fill="#d2a95b"/><path d="M18 10Q5 -2 9 5Q15 9 18 10Q28 -2 29 5Q24 10 18 10" fill="none" stroke="#ffe0a2" strokeWidth="1.7"/></g>
+        <g transform="translate(39 16)"><path d="M3 9H34L39 16V35H3Z" fill="#9b663d" stroke="#5a3827" strokeWidth="1.5"/><path d="M3 9H34L39 16H8Z" fill="#bf975e"/><path d="M17 9H22V35H17Z" fill="#f2dca6"/><path d="M3 20H39V24H3Z" fill="#e8c67d"/><path d="M20 10Q8 0 8 5Q15 11 20 10Q29 -2 31 6Q26 10 20 10" fill="none" stroke="#f8e2b1" strokeWidth="1.7"/></g>
+        <g transform="translate(77 6) rotate(7 15 18)"><path d="M2 9H27L32 16V33H2Z" fill="#635071" stroke="#342942" strokeWidth="1.5"/><path d="M2 9H27L32 16H7Z" fill="#8b76a1"/><path d="M14 9H19V33H14Z" fill="#e8bf83"/><path d="M2 19H32V23H2Z" fill="#dbb473"/><path d="M16 10Q5 -2 6 5Q10 10 16 10Q26 -1 27 5Q22 10 16 10" fill="none" stroke="#ffe7ab" strokeWidth="1.7"/></g>
+      </svg>
+    </button>
+  </div>;
+}
 const PEPIN_SHOP = `${import.meta.env.BASE_URL}feuch-rolls/`;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
-const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : .5 });
+const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : id==="shop" ? .56 : .5 });
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [hasRotas3d, setHasRotas3d] = useState(false);
@@ -103,16 +164,37 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const effect = useCocktailPerception();
   const perception = effect?.intensity ?? "off";
   const scene = SCENES[sceneId];
-  const sceneArt = `${import.meta.env.BASE_URL}${sceneId === "bookshop" ? "feuch-institute/assets/livres.webp" : `assets/rotas/${sceneId}.webp`}`;
+  const dayArt = `${import.meta.env.BASE_URL}${sceneId === "bookshop" ? "feuch-institute/assets/livres.webp" : `assets/rotas/${sceneId}.webp`}`;
   const [encounterResidents, setEncounterResidents] = useState<SceneResident[] | null>(null);
   const visibleResidents = encounterResidents ?? residents;
   const [dialogueContext,setDialogueContext]=useState<{hour:number;feuch:number}>();
-  const hasConversation = !["bookshop","eye-interior","tea-interior","shop-interior"].includes(sceneId);
+  const hasConversation = visibleResidents.length>0 && !["bookshop","eye-interior","tea-interior","shop-interior","shop"].includes(sceneId);
   const [dragging, setDragging] = useState(false);
-  const [camera, setCamera] = useState<Camera>({ zoom: 1, x: .5, y: .5 });
+  const [camera, setCamera] = useState<Camera>(()=>initialView(sceneId));
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [selected, setSelected] = useState<Stop | null>(null);
+  const [giftIndex,setGiftIndex] = useState<number|null>(null);
+  const [christmas] = useState(() => christmasInRotas(new Date()));
   const [night, setNight] = useState(()=>{const h=new Date().getHours();return h<7||h>=19;});
+  const interior = sceneId === "eye-interior" || sceneId === "tea-interior";
+  const [missingNightArt, setMissingNightArt] = useState<SceneId | null>(null);
+  const ownNightArt = night && interior && missingNightArt !== sceneId;
+  const sceneArt = ownNightArt ? dayArt.replace(/\.webp$/, "-night.webp") : dayArt;
+  const [relicAngle, setRelicAngle] = useState(0);
+  useEffect(() => {
+    if (window.parent !== window) return;
+    let dispose: (() => void) | undefined, cancelled = false;
+    const base = new URL(import.meta.env.BASE_URL, location.origin);
+    const load = (file: string) => import(/* @vite-ignore */ new URL(file, base).href);
+    void Promise.all([load("collection-session.js?v=pepin-roll-2"), load("collection-ui.js?v=poche-cotiere-1"), load("liquid-scenery.js?v=rotas-interiors-1")]).then(([sessions, panels, effects]) => {
+      if (cancelled) return;
+      const collection = sessions.createCollectionSession({ storage: localStorage });
+      const bag = panels.mountCollectionUI(document, collection);
+      const scenery = effects.mountLiquidScenery(document, collection);
+      dispose = () => { scenery.destroy(); bag.destroy(); };
+    }).catch(console.warn);
+    return () => { cancelled = true; dispose?.(); };
+  }, []);
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
   const teaCaption = sceneId === "tea-interior" && !imageLoading && !imageError;
@@ -120,9 +202,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const [depthReady, setDepthReady] = useState(false);
   const [foundMosaic, setFoundMosaic] = useState(false);
   const [journalClue, setJournalClue] = useState(false);
+  const [eyeGaze, setEyeGaze] = useState(()=>{try{return localStorage.getItem('blacklace:eye-three-gazes')==='found'}catch{return false}});
+  const revealEye=()=>{setEyeGaze(true);try{localStorage.setItem('blacklace:eye-three-gazes','found')}catch{/* private mode */}};
   const [marketInspected, setMarketInspected] = useState(false);
   const [servedTea, setServedTea] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  const paths = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     let alive = true;
     let encounters: { destroy(): void; open(id: string): boolean } | undefined;
@@ -219,6 +304,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }, []);
 
   function go(id: SceneId) {
+    if (paths.current) paths.current.open = false;
     if (id === sceneId) { reset(); return; }
     if (id === "bookshop" || sceneId === "bookshop" || id === "shop" || sceneId === "shop" || id === "coast" || sceneId === "coast" || id === "stairs" || sceneId === "stairs") {
       const address = new URL(location.href);
@@ -238,7 +324,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   }
   function observe(stop: Stop) {
     if (stop.destination) { go(stop.destination); return; }
-    if (stop.id === "tea-residents") {
+    if (stop.id === "tea-residents" || stop.inDecor) {
+      setRelicAngle(0);
       setSelected(stop);
       requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(".rv-note-close")?.focus());
       return;
@@ -290,11 +377,14 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
 
   return (
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby="rotas-visit-title"
-      data-island-embedded={window.parent!==window?"true":undefined} data-lighting={night ? "night" : "day"} data-scene={sceneId} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
+      data-island-embedded={window.parent!==window?"true":undefined} data-lighting={night ? "night" : "day"} data-scene={sceneId} data-rotas-interior={interior || undefined} data-own-night-art={ownNightArt || undefined} data-cocktail-flow={perception} data-cocktail-vision={effect?.vision}
       style={cocktailStyle(effect?.vision, perception)}
       className={`rotas-visit bl-inline-layout ${dragging ? "rv-is-dragging" : ""} ${night ? "rotas-visit--night" : ""} ${entering ? "rotas-visit--entering" : ""}`}
+      onPointerDownCapture={event => {
+        if (paths.current?.open && !paths.current.contains(event.target as Node)) paths.current.open = false;
+      }}
       onKeyDown={event => {
-        if (event.key === "Escape") { event.stopPropagation(); if (selected) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
+        if (event.key === "Escape") { event.stopPropagation(); if (paths.current?.open) { paths.current.open = false; paths.current.querySelector("summary")?.focus(); return; } if (selected) reset(); else if (sceneId !== "square") go(sceneId === "tea-interior" ? "tea" : sceneId === "shop-interior" ? "shop" : "square"); else onBack(); }
         if (event.key === "Tab") {
           const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0);
           const first = items[0], last = items[items.length - 1];
@@ -319,8 +409,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <CocktailMotif vision={effect?.vision}/>}
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
-          <img key={sceneId} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
-            onLoad={() => setImageLoading(false)} onError={() => { setImageError(true); setImageLoading(false); }} />
+          <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
+            onLoad={() => setImageLoading(false)} onError={() => { if (ownNightArt) setMissingNightArt(sceneId); else { setImageError(true); setImageLoading(false); } }} />
           {sceneId === "square" && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
               className="rv-scene rv-depth-plate" hidden={!perspective} onLoad={() => setDepthReady(true)} onError={() => setDepthReady(false)} />
@@ -337,8 +427,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           }} />
           {ROTAS_LIGHTS[sceneId].map(({x,y,rx,ry}, index) => <span key={`${sceneId}-${index}`} className="rv-lantern-bloom" aria-hidden="true"
             style={{ left: `${x}%`, top: `${y}%`, width: `${rx * 2}%`, height: `${ry * 2}%` }} />)}
+          {!imageLoading && !imageError && <RotasCarnival scene={sceneId} night={night}/>}
+          {christmas && sceneId === "square" && !imageLoading && !imageError && <>
+            <RotasFestiveLights night={night}/>
+            <RotasChristmasTree onParcels={()=>{setGiftIndex(null);setSelected({id:"christmas-parcels",label:"Les cadeaux du sapin",x:64,y:75,description:"Trois paquets ont été déposés cette nuit. Ils portent tous un petit mot, mais aucun destinataire."});requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>(".rv-note-close")?.focus());}}/>
+          </>}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
-          {sceneId === "eye-interior" && !imageLoading && !imageError && <EyeAstrolabe />}
           {sceneId === "tea-interior" && !imageLoading && !imageError && (
             <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
               aria-label="Tasse : infusion de feuline marbré" aria-pressed={servedTea}
@@ -351,16 +445,22 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
               </svg>}
             </button>
           )}
-          {sceneId === "shop-interior" && !imageLoading && !imageError && <RotasShopSignal />}
+          {sceneId === "shop-interior" && !imageLoading && !imageError && <><RotasShopSignal /><GameTerminal /></>}
+          {sceneId === "shop" && !imageLoading && !imageError && <RbsStation night={night}/>}
           {sceneId === "shop" && (
             <a href={PEPIN_SHOP} className="rv-pepin-sign" aria-label="Feuch Rolls chez Pépin"
               title="Feuch Rolls · Entrer chez Pépin">
               <strong>Feuch Rolls</strong><small>Chez Pépin</small>
             </a>
           )}
-          {scene.stops.filter(stop => stop.id === "shop-door" ? shopDoorOnScreen : stop.id === "shop" ? shopSignOnScreen : stop.id === "bookshop-door" ? bookshopSignOnScreen : true).map((stop) => <button key={stop.id} type="button" data-route={stop.destination} className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""} ${stop.destination ? "rv-waypoint" : "rv-observation"} ${stop.id === "shop-door" ? "rv-shop-door" : stop.id === "bookshop-door" ? "rv-bookshop-door" : ""}`}
+          {scene.stops.filter(stop => stop.inDecor && !imageLoading && !imageError && (stop.id !== "eye-artifact" || !journalClue)).map(stop => (
+            <button type="button" className={`rv-decor-find rv-decor-find--${stop.inDecor}`} key={stop.id}
+              style={{ left: `${stop.x}%`, top: `${stop.y}%` }}
+              aria-label={stop.label} onClick={() => observe(stop)}><i aria-hidden="true" /></button>
+          ))}
+          {scene.stops.filter(stop => !stop.inDecor).filter(stop => stop.id === "shop-door" ? shopDoorOnScreen : stop.id === "shop" ? shopSignOnScreen : stop.id === "bookshop-door" ? bookshopSignOnScreen : true).map((stop) => <button key={stop.id} type="button" data-route={stop.destination} className={`rv-hotspot ${stop.id === "tea-exit" ? "rv-tea-door" : ""} ${selected?.id === stop.id ? "is-selected" : ""} ${stop.destination ? "rv-waypoint" : "rv-observation"} ${stop.id === "shop-door" ? "rv-shop-door" : stop.id === "bookshop-door" ? "rv-bookshop-door" : ""}`}
             style={{ left: stop.id === "shop-door" || stop.id === "shop" ? stop.x / 100 * width : clamp(stop.x / 100 * width, -offsetX + 54, -offsetX + size.width - 54), top: stop.id === "shop-door" || stop.id === "shop" ? stop.y / 100 * height : clamp(stop.y / 100 * height, -offsetY + 82, -offsetY + size.height - 95) }} onClick={() => observe(stop)} aria-label={stop.label} title={stop.label}>
-            <span aria-hidden="true">{stop.destination ? "→" : "·"}</span><strong>{stop.label}</strong>
+            <span aria-hidden="true">{stop.destination ? (stop.id.endsWith("-exit") ? "←" : "→") : "·"}</span><strong>{stop.destination ? (stop.id.endsWith("-exit") ? `Retour · ${WALK_LABELS[stop.destination]}` : WALK_LABELS[stop.destination]) : stop.label}</strong>
           </button>)}
 
         </div>}
@@ -368,11 +468,11 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       <div className="rv-vignette" aria-hidden="true" />
       {sceneId === "bookshop" && <RotasBookshop onExit={() => go("square")}/> }
       <header className="rv-header"><button className="rv-full" aria-label="Plein écran" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void root.current?.requestFullscreen?.().catch(()=>{});}}>⛶</button>
-        <a ref={back} href={`${import.meta.env.BASE_URL}port/`} className="rv-back" aria-label="← Port de Porsa Rotas">← Port de Porsa Rotas</a>
+        <a ref={back} href={`${import.meta.env.BASE_URL}${new URLSearchParams(location.search).get("from")==="porsa-rotas"?"porsa-rotas/#rond":"port/"}`} className="rv-back" aria-label={new URLSearchParams(location.search).get("from")==="porsa-rotas"?"← Rond-point de Porsa Rotas":"← Port de Porsa Rotas"}>{new URLSearchParams(location.search).get("from")==="porsa-rotas"?"← Rond-point de Porsa Rotas":"← Port de Porsa Rotas"}</a>
         <div><span className="rv-eyebrow">BLACKLACE · PROMENADE</span><h1 id="rotas-visit-title">{scene.title}</h1></div>
         <details className="rv-tools"><summary aria-label="Réglages de la promenade">☷</summary><div className="rv-atmosphere">
           <button ref={faceButton} type="button" aria-pressed="false">◎ Visage</button>
-          {sceneId === "square" && depthReady && <button type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
+          {sceneId === "square" && depthReady && <button data-depth-toggle type="button" aria-pressed={depth} onClick={() => { resetLook(); setDepth(!depth); }}>Profondeur</button>}
         </div></details>
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
@@ -390,17 +490,34 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             ? "À retrouver sur la place — " + visibleResidents.map(row => row.name).join(", ")
             : "Aucune autre rencontre annoncée pour le moment."}</p>
           <button type="button" onClick={() => go("square")}>Retrouver la place</button>
-        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "eye-archive" && <button type="button" onClick={() => setSelected(SCENES["eye-interior"].stops[2])}>Comparer avec l’artefact</button>}{selected.id === "eye-artifact" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Relevé de la spirale" /><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</>}
+        </> : <><span className="rv-eyebrow">PRENDRE LE TEMPS D’OBSERVER</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "christmas-parcels" && <div className="rv-festive-parcels">
+          <div className="rv-interaction">{CHRISTMAS_PARCELS.map((parcel,i)=><button key={parcel.title} type="button" aria-pressed={giftIndex===i} onClick={()=>setGiftIndex(i)}>{parcel.title}</button>)}</div>
+          {giftIndex!==null&&<div role="status" className="rv-festive-letter"><strong>De : {CHRISTMAS_PARCELS[giftIndex].from}</strong><p>{CHRISTMAS_PARCELS[giftIndex].note}</p></div>}
+        </div>}{selected.id === "tea-flyer" && <a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a>}{selected.id === "eye-flyer" && <a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a>}{selected.id === "eye-instrument" && <EyeAstrolabe revealed={eyeGaze} onReveal={revealEye} />}{selected.id === "tea-copper" && <div className="rv-interaction">
+          <button type="button" className="rv-relic-turn" aria-label="Tourner la théière" onClick={() => setRelicAngle(a => (a + 1) % 4)}>
+            <svg viewBox="0 0 80 67" aria-hidden="true">
+              <ellipse cx="41" cy="42" rx="20" ry="15" fill="#aa681f" stroke="#ffe0a6" strokeWidth="2" />
+              <path d="M22 39Q14 39 7 28l5-3 15 9M58 34q21-13 17 2-2 12-15 12M28 29q3-11 13-11t13 11M39 18v-4h5v4" stroke="#e9b86f" strokeWidth="3" fill="none" />
+              <ellipse cx={30+relicAngle*8} cy="38" rx="5" ry="9" fill="#ffe2a1" opacity=".8" />
+              {relicAngle === 2 && <path d="M39 48l6-9 6 9zM37 50h16" stroke="#bafbf1" strokeWidth="1.5" fill="#143d49" />}
+            </svg>
+          </button>
+          <p role="status">{relicAngle === 2 ? "Dans le cuivre, une voile traverse une baie qu’on ne voit depuis aucune fenêtre." : "Tourne la théière et suis la lumière dans le cuivre."}</p>
+        </div>}{selected.id === "eye-artifact" && <div className="rv-interaction"><button type="button" className="rv-relic-turn" aria-label="Tourner le fragment" onClick={() => setRelicAngle(a => Math.min(3, a + 1))}><img className="rv-artifact" style={{ rotate: `${relicAngle * 30}deg` }} src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="" /></button>
+          {relicAngle < 3 && <p>Tourne le fragment du bout du doigt.</p>}
+          {relicAngle === 3 && <><p role="status">Une deuxième spirale apparaît au revers. Elle tourne à contre-courant.</p><button type="button" disabled={journalClue} onClick={() => setJournalClue(true)}>{journalClue ? "Indice consigné ✓" : "Consigner l’indice"}</button></>}
+        </div>}{sceneId === "square" && selected.id === "fountain" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/fragment-mosaique.svg`} alt="Fragment de mosaïque à spirale" /><p>{foundMosaic ? "Votre carnet conserve le relevé d’une mosaïque en spirale. Aucun objet n’a été retiré de la place." : "Un motif en spirale attire votre attention au bord du bassin."}</p><button type="button" onClick={() => setFoundMosaic(true)} disabled={foundMosaic}>{foundMosaic ? "Motif relevé ✓" : "Relever le motif dans le carnet"}</button></div>}{sceneId === "market" && selected.id === "stalls" && <div className="rv-interaction"><img className="rv-artifact" src={`${import.meta.env.BASE_URL}assets/rotas/Props/carnet.svg`} alt="Carnet de terrain" /><p>{marketInspected ? "Le carnet contient un croquis des étals et de leurs auvents turquoise." : "Un carnet de terrain permet de conserver un souvenir du marché."}</p><button type="button" disabled={marketInspected} onClick={() => setMarketInspected(true)}>{marketInspected ? "Croquis consigné ✓" : "Dessiner les étals"}</button></div>}</>}
       </aside>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
-        {sceneId === "coast" && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}rotas-cote/`}>Longer les maisons blanches ↗</a>}
+        {sceneId === "coast" && <><a className="rv-shop-route" href={`${import.meta.env.BASE_URL}petit-port-rotas/index.html?scene=sortie&phase=${night ? "night" : "day"}`}>Petit port ↗</a><a className="rv-shop-route" href={`${import.meta.env.BASE_URL}rotas-cote/`}>Longer les maisons blanches ↗</a></>}
         {sceneId === "stairs" && hasInstituteWalk && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}route-institut/`}>Vers l’Institut du Feuch</a>}
-        {sceneId === "square" && !bookshopSignOnScreen && <button className="rv-shop-route rv-bookshop-route" type="button" onClick={() => go("bookshop")}>Librairie de Rotas</button>}
+        {sceneId === "square" && (!bookshopSignOnScreen || christmas) && <button className={`rv-shop-route rv-bookshop-route ${bookshopSignOnScreen ? "rv-bookshop-seasonal" : ""}`} type="button" aria-label="Librairie de Rotas" onClick={() => go("bookshop")}>Librairie</button>}
         {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
         {sceneId === "shop" && !shopDoorOnScreen && <button className="rv-shop-route" type="button" aria-label="Entrer dans la boutique" onClick={() => go("shop-interior")}>Entrer →</button>}
+        {(sceneId === "tea" || sceneId === "shop") && <button className="rv-shop-route rv-return-place" type="button" aria-label="Retour à la place" onClick={() => go("square")}>← Place</button>}
         {sceneId === "shop-interior" && <button className="rv-shop-route" type="button" aria-label="← Rue des boutiques" onClick={() => go("shop")}>← Rue</button>}
-        {(foundMosaic || marketInspected || journalClue) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}</span>}
-        <details className="rv-paths">
+        {(foundMosaic || marketInspected || journalClue || eyeGaze) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}{eyeGaze && " · Secret des trois regards"}</span>}
+        <details className="rv-paths" ref={paths}>
           <summary>⌁ Chemins</summary>
           <nav className="rv-stops" aria-label="Étapes de la promenade">{sceneId === "square" && hasRotas3d && <a className="rv-shop-route" style={{minHeight:44,display:"inline-flex",alignItems:"center"}} href={`${import.meta.env.BASE_URL}${ROTAS_VISIT}`}>Rotas en 3D →</a>}{SCENE_IDS.map(id => <button key={id} type="button" aria-current={sceneId === id ? "location" : undefined} onClick={event => { go(id); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{PATH_LABELS[id]}</button>)}
             <a className="rv-shop-route rv-pepin-path" href={PEPIN_SHOP}>Feuch Rolls · Pépin</a>
@@ -413,7 +530,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <span>La serveuse</span>
         {!servedTea
           ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
-          : "« Voilà. Regarde, les marbrures remontent déjà. Et tu n’as encore rien dit. »"}
+          : "« Les marbrures remontent déjà, et tu n’as rien dit. Au fait, Pépin a laissé un papier sous la soucoupe de gauche. »"}
       </p>}
     </section>
   );

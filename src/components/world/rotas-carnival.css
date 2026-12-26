@@ -1,0 +1,9 @@
+/* Decor-only parade, in the same camera plane as the original scenery. */
+.rv-carnival{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;z-index:1;overflow:hidden;opacity:.87}
+.rv-carnival[data-night=true]{opacity:.98}
+.rv-carnival-float{animation:rv-carnival-procession 17s ease-in-out infinite alternate}
+.rv-carnival-mote{animation:rv-carnival-breeze 9s ease-in-out infinite alternate}
+.rv-carnival-lamps{filter:drop-shadow(0 0 3px #ffd7a950)}
+@keyframes rv-carnival-procession{from{transform:translate(-23px,-1px)}to{transform:translate(23px,1px)}}
+@keyframes rv-carnival-breeze{from{transform:translate(-8px,-5px)}to{transform:translate(10px,6px)}}
+@media(prefers-reduced-motion:reduce){.rv-carnival *{animation:none!important;transition:none!important}}

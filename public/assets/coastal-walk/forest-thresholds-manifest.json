@@ -1,0 +1,80 @@
+{
+  "contract": "forest-thresholds-v1",
+  "sourceRun": 51435703843,
+  "sourceArtifact": 17706309249,
+  "review": "Visually checked four neutral and \u00b112px bounded shifts; no new generation, source artwork preserved. Five depth layers verified exact at rest.",
+  "scenes": [
+    {
+      "scene": "refuge-seuil",
+      "phase": "day",
+      "sourceOperation": "gerard_0c1ac5ba037a55390389b0e44bc0b872",
+      "sourceSha256": "a546fce8d0ba404cd5a4f2aba12667cfc19fed82c6caf07c5e82fa6845637868",
+      "sourceOriginalSha256": "b56a5d07c60c7213116d3665404441d8ffa6117fd8194a6985699308c2cb28b2",
+      "automaticMasks": true,
+      "neutralRecompositionExact": true,
+      "maxShiftPixels": 12,
+      "files": {
+        "middle.webp": "bf256f47323cc90b73e79ae7b3dd744d19259e76b030b6a054d316f20776ccbd",
+        "back.webp": "78e3067dbd4efcba698e850979c84fc5f61cb345ac173d00c7f6f9956e7b6db9",
+        "near.webp": "7ab95362bf6c7e3de5628babe736921a478822915a1bed127e29ba584dccd4b6",
+        "far.webp": "507e38c038aa3846556741ea5a6d9a888a4683eaccafb34f925fe17f4c5a2251",
+        "front.webp": "33f27b130629cb026d1606762ea75a4cb757131f934f8f4a493f83421db6446f",
+        "master.webp": "a546fce8d0ba404cd5a4f2aba12667cfc19fed82c6caf07c5e82fa6845637868"
+      }
+    },
+    {
+      "scene": "gateway-seuil",
+      "phase": "night",
+      "sourceOperation": "gerard_3fd921b2e0936ce6a719f4ed63f07ed2",
+      "sourceSha256": "fdc99ba635d870884d01fce6787235e04eae8e2e73a61da54795501c83145b59",
+      "sourceOriginalSha256": "d0f9a4c98b571ade963a75479aa50eb225f8e715e6e23cfaae05c6cd55473ddc",
+      "automaticMasks": true,
+      "neutralRecompositionExact": true,
+      "maxShiftPixels": 12,
+      "files": {
+        "middle.webp": "107b4adf075f9eff2da87d00090280fd30eac705ca0714c98b5a9a7d6de1167f",
+        "back.webp": "c0b694a922303816ab01fe5212c9ee6ec79007785a09439d06214171c2f92915",
+        "near.webp": "a6d2aae1ddf51df056de9c9a0d2c0f16429bb9f72cf3cd79b44769ead9f828c6",
+        "far.webp": "46ddf47a26c3da01ba70dbc6e503d1fa06b0ebd0952a96ade041f6d17154f2c0",
+        "front.webp": "3428076104afa5b5b9b1e735c9411d57d9cc36bb31d370465f597cf83b66d8ff",
+        "master.webp": "fdc99ba635d870884d01fce6787235e04eae8e2e73a61da54795501c83145b59"
+      }
+    },
+    {
+      "scene": "gateway-seuil",
+      "phase": "day",
+      "sourceOperation": "gerard_ad629785d603730c23606d69b568bddf",
+      "sourceSha256": "2a7e4877582b6aa87f0f1c374d2e8806715160655c072c4e95f3aa70acb02996",
+      "sourceOriginalSha256": "3856cf40f25b3e74c04b54de767db63f1938f4ddcde129a61702cbbbff7d0922",
+      "automaticMasks": true,
+      "neutralRecompositionExact": true,
+      "maxShiftPixels": 12,
+      "files": {
+        "middle.webp": "3239b745da6219004df549f5e1c12070fdfaea79c243595709b927b83ee8b57c",
+        "back.webp": "6421c5ba71fd464792ca19c2d49771df09551456938fe9083358ef6f2abd8ce1",
+        "near.webp": "311ea7177fb07d51b2f640b2047ee8c3e361074fa69f9e2f22fadef0b7e2c72f",
+        "far.webp": "b70d81263e830d0ea8fd2aa0c1d2c264d69666ceb8a6374a6f43dc0ff4997df7",
+        "front.webp": "92fc2ee09b5760e6f6cd98962f55f0ceca4fe67a76f501e201f2c7e1af4c0fa7",
+        "master.webp": "2a7e4877582b6aa87f0f1c374d2e8806715160655c072c4e95f3aa70acb02996"
+      }
+    },
+    {
+      "scene": "refuge-seuil",
+      "phase": "night",
+      "sourceOperation": "gerard_f2e816cbf98a6d5cfb4fda43d16b7c1e",
+      "sourceSha256": "8f34186778256df9a4e340ffd99da50d963a0b9e9aef8c8a99a8003a6d50e437",
+      "sourceOriginalSha256": "865afaca1bd7307aeaa75e2118ed0636116354a9171721e56cbb14790af88f82",
+      "automaticMasks": true,
+      "neutralRecompositionExact": true,
+      "maxShiftPixels": 12,
+      "files": {
+        "middle.webp": "d40ab1f055da4db821e0a19775d4429fdd3b61b603989c84484ead566a379df5",
+        "back.webp": "468f6c852132f687e5185fef8f1da128b15c2102c4fac4432de98ba5f4b7f15e",
+        "near.webp": "663e6de1c969ce5a4bacf8a459baff51e9d7172a51624a6703503c9a69ad1612",
+        "far.webp": "fd7be885ed1b337aab81885d9a24e6c7332ce870208d678a1c1244de5c662f1a",
+        "front.webp": "32a7727103924bb2f1abbaaf06193dd4b07b9e73b0b9053981749e6c817eef21",
+        "master.webp": "8f34186778256df9a4e340ffd99da50d963a0b9e9aef8c8a99a8003a6d50e437"
+      }
+    }
+  ]
+}

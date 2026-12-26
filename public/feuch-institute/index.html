@@ -260,10 +260,10 @@ header.glass{background:none;border:0;box-shadow:none;backdrop-filter:none}.bran
   <h2 id="content-jeux">Jeux et prototypes</h2>
   <p>Les jeux déjà accessibles en ligne.</p>
   <div class="room-links">
-    <a href="https://benoitlub.github.io/prohibited-online/"><strong>Pro.Hibited Online</strong><span>Prototype du jeu de cartes.</span></a>
-    <a href="https://benoitlub.github.io/420-dice-game-reboot/"><strong>420 Dice Game</strong><span>Jeu de dés et de défis.</span></a>
-    <a href="https://benoitlub.github.io/blacklace-dice/"><strong>Blacklace Dice</strong><span>Le dé anti-procrastination.</span></a>
-    <a href="https://benoitlub.github.io/feuchlab/?protocol=dice"><strong>Feuch Dice</strong><span>Duel local dans le Feuch Lab.</span></a>
+    <a target="_blank" rel="noopener noreferrer" href="https://benoitlub.github.io/prohibited-online/"><strong>Pro.Hibited Online</strong><span>Prototype du jeu de cartes.</span></a>
+    <a target="_blank" rel="noopener noreferrer" href="https://benoitlub.github.io/420-dice-game-reboot/"><strong>420 Dice Game</strong><span>Jeu de dés et de défis.</span></a>
+    <a target="_blank" rel="noopener noreferrer" href="https://benoitlub.github.io/blacklace-dice/"><strong>Blacklace Dice</strong><span>Le dé anti-procrastination.</span></a>
+    <a target="_blank" rel="noopener noreferrer" href="https://benoitlub.github.io/feuchlab/?protocol=dice"><strong>Feuch Dice</strong><span>Duel local dans le Feuch Lab.</span></a>
   </div>
 </section>
 <section class="room-content glass" data-room-content="ia" aria-labelledby="content-ia" hidden>
@@ -424,6 +424,7 @@ const objectSigns = {
 for (const content of contents) {
   const scene = scenes.find(scene => scene.dataset.scene === content.dataset.roomContent);
   const sign = objectSigns[content.dataset.roomContent];
+  if(content.dataset.roomContent==='jeux') continue;
   if (!scene || !sign) continue;
   const links = document.createElement('nav');
   links.className = 'object-links';
@@ -500,7 +501,12 @@ async function receiveAloisiaAmbience() {
     const signal = await response.json();
     if (['phase-signal','phase-feuch','phase-reboot','phase-sator'].includes(signal.phase) &&
         typeof signal.night === 'boolean' && typeof signal.unstable === 'boolean') {
-      setAmbience(signal.night, signal.unstable);
+      if(signal.scope==='local'){
+        const h=new Date().getHours();
+        setAmbience(h<7||h>=19,signal.zone==='institute'&&signal.unstable);
+      }else if(signal.phase==='phase-signal'){
+        const h=new Date().getHours();setAmbience(h<7||h>=19,false);
+      }else setAmbience(signal.night, signal.unstable);
     }
   } catch { /* keep last displayed ambience while Worker is unavailable */ }
 }
@@ -548,7 +554,8 @@ setMotionLabel();
 </script>
 <script type="module">
 const parvisReturn=document.querySelector('#institute-parvis-return');
-if(new URLSearchParams(location.search).get('from')==='parvis')parvisReturn.hidden=false;
+const instituteEntry=new URLSearchParams(location.search);
+if(instituteEntry.get('from')==='parvis'){parvisReturn.hidden=false;if(instituteEntry.get('return')==='porsa-rotas')parvisReturn.href='../route-institut/?from=porsa-rotas#parvis';}
 import {installFaceParallax} from '../face-parallax.js';
 const gyroButton=document.querySelector('#gyro');
 const button=document.createElement('button');button.type='button';button.textContent='◎ Visage';button.setAttribute('aria-pressed','false');
@@ -557,5 +564,5 @@ window.blFace=installFaceParallax({button,vendorBase:new URL('../vendor/mediapip
 button.addEventListener('click',()=>{if(inclination)arreterInclinaison();centrer.hidden=false});
 gyroButton.addEventListener('click',()=>window.blFace.stop());
 </script>
-<button id="fi-full" aria-label="Plein écran">⛶</button><script>document.getElementById('fi-full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});};</script><section data-live-dialogue-box hidden aria-live="polite"><h2 data-live-speaker></h2><p data-live-dialogue></p></section><div data-world-presence="institute" hidden></div><script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script><script type="module">import {mountAloisiaStage} from '../aloisia-stage.js';const root=document.querySelector('.stage');if(root){const stage=mountAloisiaStage(root,'institute');window.addEventListener('pagehide',e=>{if(!e.persisted)stage.destroy()});}</script><script type="module">import {mountResidentEncounters} from '../resident-encounters.js?v=inline-npc-1';const root=document.querySelector('.stage');if(root){document.body.dataset.islandEmbedded=window.parent===window?'false':'true';const encounters=mountResidentEncounters(root,{place:'institute',inlineHost:document.body,url:window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL,base:new URL('../',location.href)});window.addEventListener('pagehide',e=>{if(!e.persisted)encounters.destroy()});}</script></body>
+<button id="fi-full" aria-label="Plein écran">⛶</button><script>document.getElementById('fi-full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});};</script><section data-live-dialogue-box hidden aria-live="polite"><h2 data-live-speaker></h2><p data-live-dialogue></p></section><div data-world-presence="institute" hidden></div><script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script><script type="module">import {mountAloisiaStage} from '../aloisia-stage.js';const root=document.querySelector('.stage');if(root){const stage=mountAloisiaStage(root,'institute');window.addEventListener('pagehide',e=>{if(!e.persisted)stage.destroy()});}</script><script type="module">import {mountResidentEncounters} from '../resident-encounters.js?v=inline-npc-1';const root=document.querySelector('.stage');if(root){document.body.dataset.islandEmbedded=window.parent===window?'false':'true';const encounters=mountResidentEncounters(root,{place:'institute',inlineHost:document.body,url:window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL,base:new URL('../',location.href)});window.addEventListener('pagehide',e=>{if(!e.persisted)encounters.destroy()});}</script><script type="module">import {mountGameTerminal} from '../game-terminal.js';const gamesScene=document.querySelector('[data-scene=jeux]');if(gamesScene){const host=document.createElement('div');gamesScene.append(host);const terminal=mountGameTerminal(host,{cover:true,x:.57,y:.87,height:.30});window.addEventListener('pagehide',e=>{if(!e.persisted)terminal.destroy()});}</script></body>
 </html>

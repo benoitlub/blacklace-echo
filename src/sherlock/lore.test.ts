@@ -23,3 +23,12 @@ describe("character lore injection", () => {
     expect(() => composeCharacterKnowledge("unknown")).toThrow("Unknown character bio");
   });
 });
+
+
+describe("Birdy and Pépin are separate registered characters",()=>{
+  it("provides their own bios without claiming a simulated location",()=>{
+    const birdy=composeCharacterKnowledge("birdy"),pepin=composeCharacterKnowledge("pepin");
+    expect(birdy.sourceIds).toContain("birdy.role");expect(pepin.sourceIds).toContain("pepin.role");
+    expect(birdy.sourceIds).not.toContain("pepin.role");expect(pepin.sourceIds).not.toContain("birdy.role");
+  });
+});

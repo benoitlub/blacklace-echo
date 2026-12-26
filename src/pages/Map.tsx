@@ -7,7 +7,7 @@ import MaxLiberty from "@/components/world/MaxLiberty";
 import "@/styles/rotas.css";
 import "@/styles/holomap-glass.css";
 import { ISLAND_LOCATIONS, ISLAND_LOCATION_BY_ID, islandRoute, type RoutePoint } from "@/blacklace/island-geography";
-import { parsePublicFeed, parsePublicSignals, type PublicWorldEntry } from "@/blacklace/sherlock-feed";
+import { parsePublicFeed, parsePublicSignals, confirmedResidentScenes, type PublicWorldEntry } from "@/blacklace/sherlock-feed";
 import type { PlaceId } from "@/sherlock/world-core";
 
 const HOTSPOTS = ISLAND_LOCATIONS;
@@ -51,6 +51,7 @@ const BlacklaceMap = () => {
   const [worldSignals, setWorldSignals] = useState<ReturnType<typeof parsePublicSignals>>([]);
   const [sherlockStatus, setSherlockStatus] = useState<"off" | "connecting" | "live" | "unavailable">("off");
   const [presences, setPresences] = useState<Record<string, SherlockPresence>>({});
+  const [residentScenes, setResidentScenes] = useState<ReturnType<typeof confirmedResidentScenes>>({});
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const seenSherlockEvents = useRef(new Set<string>());
   const actorTimers = useRef(new Map<string, Set<number>>());
@@ -122,6 +123,7 @@ const BlacklaceMap = () => {
         const entries = parsePublicFeed(payload);
         if (!active) return;
         setWorldSignals(parsePublicSignals(payload));
+        setResidentScenes(confirmedResidentScenes(payload));
         for (const entry of entries) {
           const key = `${entry.cycle}:${entry.id}`;
           if (seenSherlockEvents.current.has(key)) continue;
@@ -172,7 +174,7 @@ const BlacklaceMap = () => {
         }
         setSherlockStatus("live");
       } catch {
-        if (active && !controller.signal.aborted) setSherlockStatus("unavailable");
+        if (active && !controller.signal.aborted) { setSherlockStatus("unavailable");setResidentScenes({}); }
       } finally {
         refreshing = false;
       }
@@ -251,6 +253,7 @@ const BlacklaceMap = () => {
   const activeZone = HOTSPOTS.find(h => h.id === active);
   const selectedPresence = selectedActor ? presences[selectedActor] : undefined;
   const currentCycle = Object.values(presences).reduce((max, presence) => Math.max(max, presence.cycle), 0);
+  const preciseLabel = (presence: SherlockPresence) => { const detail=residentScenes[presence.actor];return sherlockStatus==="live"&&!presence.moving&&detail?.place===presence.place&&detail.cycle===presence.cycle?detail.label:ISLAND_LOCATION_BY_ID[presence.place].label; };
   const latestPresence = Object.values(presences).sort((a, b) => b.cycle - a.cycle).find(presence => presence.lastEvent);
   const presenceLayout = useMemo(() => {
     const groups = new Map<PlaceId, SherlockPresence[]>();
@@ -394,10 +397,10 @@ const BlacklaceMap = () => {
                       key={presence.actor}
                       className={`i3d-char i3d-char--sherlock ${presence.moving ? "is-moving" : ""} ${selectedActor === presence.actor ? "is-selected" : ""} ${labelLeft ? "label-left" : "label-right"}`}
                       style={{ left: `${position.x + offsetX}%`, top: `${islandScreenY(position.y + offsetY)}%`, ["--c" as any]: color, ["--label-dy" as any]: `${labelDy}px` }}
-                      title={`${ACTOR_NAMES[presence.actor] ?? presence.actor} · ${location.label} · cycle ${presence.cycle}`}
+                      title={`${ACTOR_NAMES[presence.actor] ?? presence.actor} · ${preciseLabel(presence)} · cycle ${presence.cycle}`}
                       role="button"
                       tabIndex={0}
-                      aria-label={`${ACTOR_NAMES[presence.actor] ?? presence.actor}, ${location.label}, cycle ${presence.cycle}`}
+                      aria-label={`${ACTOR_NAMES[presence.actor] ?? presence.actor}, ${preciseLabel(presence)}, cycle ${presence.cycle}`}
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={(event) => { event.stopPropagation(); setSelectedActor(current => current === presence.actor ? null : presence.actor); }}
                       onKeyDown={(event) => {
@@ -448,7 +451,8 @@ const BlacklaceMap = () => {
               <button className="sherlock-resident-close" onClick={() => setSelectedActor(null)} aria-label="Fermer">×</button>
               <span className="section-kicker">RÉSIDENT · CYCLE {selectedPresence.cycle}</span>
               <h3>{ACTOR_NAMES[selectedPresence.actor] ?? selectedPresence.actor}</h3>
-              <strong>{ISLAND_LOCATION_BY_ID[selectedPresence.place].label}</strong>
+              <strong>{preciseLabel(selectedPresence)}</strong>
+              {sherlockStatus !== "live" && <p>Dernière position connue, signal actualisé indisponible.</p>}
               {selectedPresence.moving && <p>EN DÉPLACEMENT</p>}
               {selectedPresence.activity && <p>Activité · {selectedPresence.activity}</p>}
               {selectedPresence.intention && <p>Intention · {selectedPresence.intention}</p>}

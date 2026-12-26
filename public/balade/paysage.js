@@ -3,6 +3,15 @@ export const clamp=(n,lo=0,hi=1)=>max(lo,min(hi,n))
 export const mix=(a,b,t)=>a+(b-a)*t
 export const ease=x=>clamp(x)**2*(3-2*clamp(x))
 const bell=(x,y,a,b)=>exp(-((x/a)**2+(y/b)**2))
+// Conservative depth envelopes calibrated against the real coastal camera.
+// A smooth ground plane joins the distant background: no cutout, no invented
+// geometry. A bound on near depth keeps the optical expansion below 2.6×.
+const WALK_TERRAIN={bridge:[.052,.168,.42,.95,.012],basalt:[.048,.178,.40,.96,.012],terrace:[.048,.151,.44,.95,.009],paved:[.045,.158,.40,.95,.009],beach:[.042,.157,.43,.98,.004]}
+export function walkingDepth(profile,x,y){
+ const [far,near,start,end,side]=WALK_TERRAIN[profile]??WALK_TERRAIN.paved;
+ const ground=ease((y-start)/(end-start));
+ return mix(far,near,ground)+side*ground*ease((Math.abs(x-.5)-.28)/.22)
+}
 export const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
 export const paths=[
  {id:'lantern-path',name:'Le chemin des lanternes',to:[1,2],time:14, sea:.64, birds:1, keys:[[954,441],[770,508],[622,550],[638,455],[651,357]],z:4.03},
@@ -16,8 +25,24 @@ export const paths=[
 export const sidePaths=[
  {id:'mangrove-inner',time:11,sea:.02,birds:1.05,keys:[[763,644],[768,603],[775,552],[780,502],[786,460]],z:2.08},
  {id:'sator-hidden',time:10,sea:0,birds:1.26,keys:[[765,611],[766,571],[768,522],[770,476],[780,432]],z:1.86},
+ {id:'moscovium-terraces',time:8,sea:.04,birds:.68,stableGeometry:true,keys:[[775,629],[768,591],[744,540],[719,500],[700,458]],z:2.28},
+ {id:'moscovium-lower',assetId:'moscovium-terraces',time:7,sea:.03,birds:.65,stableGeometry:true,keys:[[811,650],[827,626],[863,593],[890,548],[899,510]],z:1.75},
+ {id:'moscovium-return',time:8,sea:.2,birds:.68,stableGeometry:true,keys:[[767,625],[777,582],[790,535],[799,490],[805,449]],z:2.13},
+ // Existing canonical masters: only the walkable portion visible in each image.
+ // No inferred reverse camera, no bridge to an unseen volcanic approach.
+ {id:'forest',time:15,sea:0,birds:1.48,walkTerrain:'bridge',stride:1.12,localStop:true,keys:[[710,613],[657,545],[627,467],[625,391],[629,309]],z:3.05},
+ {id:'mangrove',time:15,sea:.15,birds:1.08,walkTerrain:'bridge',stride:1.12,localStop:true,keys:[[349,635],[380,567],[414,499],[445,443],[466,387]],z:3.0},
+ {id:'volcanic-descent',time:16,sea:.30,birds:.72,walkTerrain:'basalt',stride:1.12,localStop:true,keys:[[805,650],[796,588],[867,516],[1048,458],[1152,412]],z:3.15},
+ {id:'celestial-plateau',time:12,sea:.2,birds:.66,walkTerrain:'terrace',stride:1.12,localStop:true,keys:[[797,664],[822,610],[851,556],[882,508],[902,480]],z:2.8},
+ {id:'furnace',time:13,sea:.08,birds:.53,walkTerrain:'basalt',stride:1.12,localStop:true,keys:[[727,706],[685,650],[599,609],[539,572],[475,524]],z:2.8},
+
 ]
-export const master = (s,phase='day') => new URL('../assets/coastal-walk/'+(s.id==='lantern-return'&&phase==='night'?'lantern-path':s.id)+'/'+phase+'/master.webp',import.meta.url).href
+export const master = (s,phase='day') => new URL(
+ s.id==='lantern-return'&&phase==='night'
+  ? '../assets/petit-port-rotas/provisoire/quai-nuit.webp'
+  : '../assets/coastal-walk/'+(s.assetId??s.id)+'/'+phase+'/master.webp',
+ import.meta.url
+).href
 const loaded=new Map()
 export function getScene(i,phase='day'){
  const s=paths[i]??sidePaths[i-paths.length],url=master(s,phase)
@@ -25,18 +50,23 @@ export function getScene(i,phase='day'){
  if(loaded.has(cacheKey))return loaded.get(cacheKey)
  const image=new Image()
  image.src=url
- const lanternNight=(s.id==='lantern-path'||s.id==='lantern-return')&&phase==='night'
+ const lanternNight=s.id==='lantern-path'&&phase==='night'
  const ready=Promise.all([image.decode(),i||lanternNight?null:fetch(new URL('chemin.bin',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([,data])=>{
   const depth=data&&data.byteLength===49179?new Uint8Array(data):null
   // The new image frames its steps further left and does not share the day depth map.
   const nightPath={keys:[[760,655],[675,578],[624,528],[594,461],[581,370]],z:2.6}
-  const nightReturn={keys:[[764,669],[662,565],[622,516],[583,474],[588,402]],z:2.55}
-  return {...s,...(lanternNight?(s.id==='lantern-return'?nightReturn:nightPath):{}),index:i,image,depth,lanternNight}
+  const nightReturn={keys:[[1234,644],[1199,600],[1153,553],[1099,495],[1035,435]],z:1.75,waterMask:7}
+  return {...s,...(lanternNight?nightPath:s.id==='lantern-return'&&phase==='night'?nightReturn:{}),index:i,image,depth,lanternNight}
  }).catch(e=>{loaded.delete(cacheKey);throw e})
  loaded.set(cacheKey,ready)
  return ready
 }
 function sample(scene,i,j){
+ if(typeof scene.depthSampler==='function')return scene.depthSampler(i/168,j/96);
+ if(scene.walkTerrain)return [walkingDepth(scene.walkTerrain,i/168,j/96),0]
+ // The painted stonework, shutter frames and railings must not bend as
+ // the camera advances. These views use camera motion over a stable plane.
+ if(scene.stableGeometry||scene.id==='lantern-return'||scene.lanternNight)return [.087,0]
  const x=i/168,y=j/96
  if(scene.depth){
   const k=(j*169+i)*3,d=scene.depth
@@ -63,11 +93,7 @@ function sample(scene,i,j){
   z=mix(z,.097,ease((.24-Math.abs(x-.48))/.137)*ease((.75-y)/.15))
   z+=.04*bell(x-.19,y-.49,.13,.25)
   wind=1.32*bell(x-.16,y-.75,.16,.17)+1.4*bell(x-.92,y-.56,.1,.23)+.88*bell(x-.55,y,.22,.11)
- }else if(scene.id==='lantern-return'){
-  const sea=ease((.51-x)/.30)*(1-ease((y-.49)/.23));
-  z=mix(z,.019+.04*ease((y-.29)/.42),sea);
-  z+=.07*bell(x-.95,y-.56,.26,.36)+.06*bell(x-.15,y-.79,.18,.2);
-  wind=.9*bell(x-.79,y-.12,.21,.17)+.55*bell(x-.96,y-.53,.18,.31);
+
  }else if(scene.index===4){
   z=.047+.155*ease((y-.54)/.49)+.046*ease((x-.55)/.27)
   z+=.089*ease((edge-.6)/.37)*(1-basin)+.04*bell(x-.19,y-.87,.19,.19)
@@ -117,12 +143,17 @@ float area(vec2 v,vec2 c,vec2 r){
 void main(){
  vec2 pos=uv;
  float foamy=0.;
- if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5){
+ if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5 || locationId==6 || locationId==7 || locationId==8 || locationId==9 || locationId==10){
    float sea=0.;
    if(locationId==1) sea=area(uv,vec2(.884,.489),vec2(.26,.205));
    if(locationId==2) sea=area(uv,vec2(.949,.535),vec2(.095,.12));
    if(locationId==0) sea=area(uv,vec2(.804,.49),vec2(.081,.07));
-   if(locationId==5) sea=area(uv,vec2(.233,.41),vec2(.30,.133));
+   if(locationId==5) sea=.33*area(uv,vec2(.114,.427),vec2(.092,.066));
+   if(locationId==6) sea=.36*area(uv,vec2(.922,.370),vec2(.066,.061));
+   if(locationId==7) sea=.31*area(uv,vec2(.147,.511),vec2(.11,.06));
+   if(locationId==8) sea=.45*area(uv,vec2(.948,.49),vec2(.052,.045));
+   if(locationId==9) sea=.33*area(uv,vec2(.955,.455),vec2(.045,.04));
+   if(locationId==10) sea=.68*area(uv,vec2(.941,.52),vec2(.08,.14));
    if(locationId==4){
      sea=area(uv,vec2(.49,.718),vec2(.287,.1));
      float falls=area(uv,vec2(.35,.29),vec2(.141,.29))+area(uv,vec2(.438,.28),vec2(.05,.233));
@@ -182,7 +213,7 @@ function accelerated(canvas){
    const points=[]
    for(let j=0;j<=96;j++)for(let i=0;i<=168;i++)points.push(i/168,j/96,...sample(s,i,j))
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW)
-   gl.uniform1i(loc.locationId,s.lanternNight?-1:s.index)
+   gl.uniform1i(loc.locationId,s.lanternNight?-1:(s.waterMask??s.index))
    gl.uniform1f(loc.mood,calm?0:1)
    current=s
   }
@@ -268,7 +299,7 @@ function software(canvas){
  }
 }
 export function camera(s,state,aspect,t){
- const f=state.f,step=state.phase,walk=calm?0:state.motion
+ const f=state.f,step=state.phase,walk=calm?0:state.motion*(s.stride??1)
  const start=state.intro,wide=clamp((aspect-.6)/1.1)
  const k=min(3,Math.floor(f*4)),q=f*4-k
  const axis=d=>{
@@ -371,15 +402,16 @@ export function createPainter(surface=document.querySelector('#vista'),air=docum
   if(!w||!h)return
   const factor=min(devicePixelRatio||1,Math.sqrt((gpu?1900000:940000)/(w*h)))*zoom
   ratio=w/h
-  surface.width=max(1,Math.round(w*factor));surface.height=max(1,Math.round(h*factor))
-  air.width=surface.width;air.height=surface.height
+  const width=max(1,Math.round(w*factor)),height=max(1,Math.round(h*factor))
+  if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
+  if(air.width!==width||air.height!==height){air.width=width;air.height=height}
  }
  if(!gpu)fallback()
  else surface.addEventListener('webglcontextlost',fallback,{once:true})
  size()
  window.addEventListener('resize',size)
  let frames=0,elapsed=0
- return (scene,state,time,dt)=>{
+ const render=(scene,state,time,dt)=>{
   if(++frames===24){
    if(elapsed>1.3&&zoom>.64&&state.motion>.5){zoom*=.79;size()}
    frames=0;elapsed=0
@@ -390,4 +422,6 @@ export function createPainter(surface=document.querySelector('#vista'),air=docum
   atmosphere(scene,cam,time,gpu)
   return cam
  }
+ render.resize=size
+ return render
 }

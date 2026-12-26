@@ -2,12 +2,13 @@
 export function createIslandSession(music, nature, { storage = sessionStorage, hidden = () => document.hidden, onChange = () => {} } = {}) {
   let enabled = storage.getItem('blacklace-audio') !== 'off';
   let started = false, external = false, musicStart, natureStart;
-  const holds = new Set();
+  const holds = new Set(), subscribers = new Set();
   const playing = () => started && enabled && !external && holds.size === 0 && !hidden();
   function sync() {
     if (playing()) { music.resume(); nature.resume(); }
     else { music.pause(); nature.pause(); }
     onChange({ enabled, started, external, playing: playing() });
+    for (const fn of subscribers) { try { fn(playing()); } catch {} }
   }
   async function startMusic() {
     if (!musicStart) musicStart = music.start({ paused: !playing() }).catch(error => { musicStart = null; throw error; });
@@ -29,6 +30,9 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
   }
   const shared = {
     get enabled() { return enabled; },
+    get playing() { return playing(); },
+    subscribe(fn) { subscribers.add(fn); fn(playing()); return () => subscribers.delete(fn); },
+    start: () => start(),
     setEnabled(value) { enabled = Boolean(value); storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); sync(); },
     createSceneBus() {
       const gain = nature.createSceneBus?.();
@@ -46,7 +50,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
       return () => { if (holds.delete(token)) sync(); };
     },
     music: { sample: () => playing() ? music.sample?.() : undefined, setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
-    nature: { sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), start: startNature, pause() {}, resume() {}, destroy() {} },
+    nature: { soundscapeSnapshot: () => nature.soundscapeSnapshot?.(), setBayJourney: (...args) => nature.setBayJourney?.(...args), bayFootstep: (...args) => nature.bayFootstep?.(...args), sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), setSpatialOcean: target => nature.setSpatialOcean?.(target), spatialOceanSnapshot: () => nature.spatialOceanSnapshot?.(), start: startNature, pause() {}, resume() {}, destroy() {} },
   };
   async function start() {
     started = true;
@@ -60,7 +64,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     pauseForExternal() { external = true; sync(); },
     async resumeFromExternal() { external = false; await start(); },
     leaveScene() { clearSceneBuses(); music.setArtifact(null); if (holds.size) { holds.clear(); sync(); } },
-    destroy() { clearSceneBuses(); music.destroy(); nature.destroy(); },
+    destroy() { subscribers.clear(); clearSceneBuses(); music.destroy(); nature.destroy(); },
   };
 }
 
@@ -70,6 +74,6 @@ export function resolveIslandScene(value, base) {
   try { url = new URL(value, base); } catch { return null; }
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const path = url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-  if (!['port', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'cafe-birdy', 'route-institut', 'rotas-cote', 'rotas-cote/overlook.html', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
+  if (!['port', 'porsa-rotas', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'max-liberty-sortie', 'cafe-birdy', 'route-institut', 'rotas-cote', 'petit-port-rotas', 'petit-port-rotas/index.html', 'rotas-cote/overlook.html', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
   return url;
 }

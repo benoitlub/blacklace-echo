@@ -1,0 +1,23 @@
+name = "blacklace-presence"
+main = "src/presence/worker.js"
+compatibility_date = "2026-09-26"
+workers_dev = true
+
+[observability]
+enabled = false
+
+[vars]
+PRESENCE_ORIGIN = "https://benoitlub.github.io"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "PresenceRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PresenceRoom"]
+
+[[ratelimits]]
+name = "PRESENCE_LIMIT"
+namespace_id = "2026122201"
+simple = { limit = 12, period = 60 }

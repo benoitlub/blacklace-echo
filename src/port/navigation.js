@@ -21,7 +21,7 @@ document.querySelectorAll('.landmark[data-destination]').forEach(button=>button.
   document.querySelector('#travel-title').textContent=button.dataset.title;
   // The outer island host keeps fullscreen and audio alive for every destination.
   if(window.parent!==window && window.parent.blacklaceImmersion?.navigate(new URL(destination,location.href).href))return;
-  if(['institute','rotas'].includes(button.dataset.place) && document.fullscreenElement===root){
+  if(['institute','rotas','roundabout'].includes(button.dataset.place) && document.fullscreenElement===root){
     // Keep the same fullscreen document alive: navigation would end browser fullscreen.
     const portal=document.querySelector('#institute-portal');
     const frame=document.querySelector('#institute-frame');
@@ -52,7 +52,7 @@ immersiveFrame.addEventListener('load',()=>{
       if(path===base+'port/' || path===base+'port'){
         event.preventDefault();
         document.querySelector('#institute-return').click();
-      }else if(path===base+'rotas/' || path===base+'rotas' || path===base+'feuch-institute/' || path===base+'feuch-institute' || (path===base+'map' && url.searchParams.get('place')==='rotas')){
+      }else if(path===base+'porsa-rotas/' || path===base+'route-institut/' || path===base+'petit-port-rotas/' || path===base+'rotas/' || path===base+'rotas' || path===base+'feuch-institute/' || path===base+'feuch-institute' || (path===base+'map' && url.searchParams.get('place')==='rotas')){
         event.preventDefault();
         immersiveFrame.src=url.href;
       }

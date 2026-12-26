@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'public/rotas-cote/**'
+      - 'public/cafe-birdy/**'
+      - 'public/bay-weather.js'
+      - 'public/island-nature.js'
+      - 'public/island-session.js'
+      - 'scripts/birdy-bay-smoke.mjs'
       - 'scripts/rotas-overlook*.mjs'
       - '.github/workflows/rotas-overlook.yml'
   workflow_dispatch:
@@ -32,3 +37,10 @@ jobs:
             sleep 1
           done
           node scripts/rotas-overlook-smoke.mjs
+          node scripts/birdy-bay-smoke.mjs
+          node scripts/rotas-overlook-audio-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bay-motion-visual-proof
+          path: artifacts/overlook-*.png

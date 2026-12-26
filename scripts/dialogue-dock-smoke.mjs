@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
-
 const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
 const names = ['max', 'marty', 'ludmila', 'marie-jeanne'];
@@ -8,62 +7,76 @@ try {
   for (const [width, height] of [[820,360], [393,851]]) {
     const context = await browser.newContext({viewport:{width,height}, reducedMotion:'reduce',isMobile:true,hasTouch:true,deviceScaleFactor:2});
     const cors={'access-control-allow-origin':'*'};
+    let fixturePlace='rotas',requests=0;
     await context.route('**/api/sherlock/public-feed', route=>route.fulfill({
-      json:{world:{hour:16,feuch:0},entries:names.map(actor=>({id:'dock:'+actor,cycle:1,actor,kind:'waited',place:'rotas'})),residents:names.map(id=>({id,place:'rotas',available:true,occupation:null})),dialogues:[],signals:[]},
+      json:{world:{hour:16,feuch:0},entries:names.map(actor=>({id:'dock:'+actor,cycle:1,actor,kind:'waited',place:fixturePlace})),residents:names.map(id=>({id,place:fixturePlace,available:true,occupation:null})),dialogues:[],signals:[]},
       headers:cors
     }));
-    let slowMarty, releaseMarty;
-    await context.route('**/api/sherlock/visitor-dialogue',async route=>{
-      const headers={...cors,'access-control-allow-headers':'content-type','access-control-allow-methods':'POST, OPTIONS'};
-      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-      const {character}=route.request().postDataJSON();
-      if(character==='marty'){slowMarty=true;await new Promise(resolve=>{releaseMarty=resolve;});}
-      try{await route.fulfill({headers,json:{reply:'Réponse de '+character,source:'scripted'}});}catch(error){if(character!=='marty')throw error;}
-    });
+    await context.route('**/api/sherlock/visitor-dialogue',route=>{requests++;return route.abort()});
     const page = await context.newPage();
     const check = async(panel) => {
       await panel.waitFor();
-      const input = panel.getByRole('textbox',{name:'Votre message'});
-      await input.waitFor();
-      // The async resident feed can resize the row. Read every rectangle in
-      // the same layout snapshot instead of mixing pre/post-composer states.
-      const {bounds,scene,field,position} = await panel.evaluate(panel=>{
-        const rect=el=>{const r=el?.getBoundingClientRect();return r&&{y:r.y,height:r.height};};
+      const choices=panel.locator('.bl-two-options button');await choices.first().waitFor();
+      assert.equal(await choices.count(),2);assert.equal(await panel.getByRole('textbox').count(),0);
+      const {bounds,scene,position,rects} = await panel.evaluate(panel=>{
+        const rect=el=>{const r=el?.getBoundingClientRect();return r&&{x:r.x,y:r.y,width:r.width,height:r.height};};
         let scene=panel.previousElementSibling;
         while(scene&&!scene.classList.contains('bl-inline-scene'))scene=scene.previousElementSibling;
-        return {bounds:rect(panel),scene:rect(scene),field:rect(panel.querySelector('input[aria-label="Votre message"],textarea[aria-label="Votre message"]')),position:getComputedStyle(panel).position};
+        return {bounds:rect(panel),scene:rect(scene),position:getComputedStyle(panel).position,rects:[...panel.querySelectorAll('.bl-two-options button')].map(rect)};
       });
       assert.ok(scene && scene.y+scene.height <= bounds.y+1,'scene and dialogue must not overlap');
       assert.ok(bounds.y >= height * .53, JSON.stringify(bounds));
       assert.ok(height-bounds.y-bounds.height <= 3, JSON.stringify(bounds));
-      assert.equal(['absolute','fixed'].includes(position),false,'dialogue is an ordinary layout row');
-      assert.ok(field && field.y >= bounds.y && field.y+field.height <= bounds.y+bounds.height, 'composer stays in view');
+      assert.equal(['absolute','fixed'].includes(position),false);
+      assert.ok(rects.every(r=>r.x>=-1&&r.x+r.width<=width+1&&r.width>=44&&r.height>=44&&r.y>=bounds.y&&r.y+r.height<=bounds.y+bounds.height+1),JSON.stringify(rects));
     };
     await page.goto(base+'map?place=rotas');
     const rotas=page.getByRole('region',{name:'Dialogue du lieu'});
     await check(rotas);
-    assert.equal(await page.locator('.rv-note').count(),0,'no dialogue overlay is open');
+    assert.equal(await page.locator('.rv-note').count(),0);
     const choice=rotas.getByRole('combobox',{name:'Avec qui parler'});
     await choice.selectOption('marty');
-    await rotas.getByRole('textbox',{name:'Votre message'}).fill('Bonjour');
-    await rotas.getByRole('button',{name:'Envoyer le message'}).click();
-    await expectSlow();
-    async function expectSlow(){for(let i=0;i<30&&!slowMarty;i++)await new Promise(r=>setTimeout(r,25));assert.ok(slowMarty,'Marty request reached the mock');}
+    await rotas.getByRole('button',{name:'Où vas-tu livrer ?'}).tap();
+    await rotas.getByText(/Le plus long, ce n’est pas le chemin/).waitFor();
     await choice.selectOption('ludmila');
-    await rotas.getByRole('textbox',{name:'Votre message'}).fill('Comment vas-tu ?');
-    releaseMarty();
-    await rotas.getByRole('button',{name:'Envoyer le message'}).click();
-    await rotas.getByText('Réponse de ludmila',{exact:true}).waitFor();
-    assert.equal(await rotas.getByText('Réponse de marty',{exact:true}).count(),0,'wrong character must never be shown');
-    assert.match(await rotas.innerText(),/Réplique écrite/i);
+    await rotas.getByRole('button',{name:'Parle-moi du Miracle.'}).tap();
+    await rotas.getByText(/Le Miracle devra garder un peu de mystère/).waitFor();
+    assert.equal(await rotas.getByText(/Le plus long, ce n’est pas le chemin/).count(),0);
+    assert.equal(requests,0);
+    if(width<560){
+      await context.addInitScript(()=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>14;});
+      const embedded=await context.newPage();
+      await embedded.goto(base+'island/?qa=1#map%3Fplace%3Drotas');
+      const frame=embedded.frameLocator('#scene');
+      await frame.locator('.rv-christmas').waitFor();
+      await embedded.locator('#enter').tap();
+      const p=frame.getByRole('region',{name:'Dialogue du lieu'});
+      const replies=p.locator('.bl-two-options button');await replies.first().waitFor();
+      for(const el of [p,p.locator('.bl-inline-line'),...await replies.all()]){
+        const b=await el.boundingBox();assert.ok(b&&b.x>=0&&b.x+b.width<=width+1,'portrait: no clipping '+JSON.stringify(b));
+      }
+      const presence=await embedded.locator('#presence-toggle').boundingBox();
+      for(const el of await replies.all()){const b=await el.boundingBox();assert.ok(presence&&b&&(b.x+b.width<=presence.x+1||b.y+b.height<=presence.y+1),'presence must not cover choices');}
+      assert.equal(await frame.locator('.rv-hotspot.rv-bookshop-door').isVisible(),false);
+      const library=frame.getByRole('button',{name:'Librairie de Rotas',exact:true});
+      await library.tap();await frame.locator('.rv-bookshop').waitFor();
+      await frame.getByRole('button',{name:'← La place',exact:true}).tap();
+      await frame.locator('.rv-christmas').waitFor();
+      await embedded.close();
+      console.log('PASS Rotas embedded portrait: two replies, tree and library');
+    }
+    await page.goto(base+'map?place=rotas&room=boutiques');
+    await page.locator('.rotas-visit[data-scene=shop]').waitFor();
+    assert.equal(await page.getByRole('region',{name:'Dialogue du lieu'}).count(),0,'no welcome from MJ in the street');
+    fixturePlace='max';
     await page.goto(base+'map?place=max');
     const max=page.getByRole('region',{name:'Dialogue du lieu'});
     await check(max);
-    assert.equal(await max.getByRole('textbox').count(),1);
-    await max.getByRole('button',{name:'Voir les cocktails'}).click();
+    await page.locator('.max-tablet-hotspot').click();
     await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
+    assert.equal(await max.isVisible(),false);
     await page.goto(base+'coastal-walk/#refuge');
-    assert.equal(await page.locator('#enter').count(),0,'coastal refuge opens without a curtain');
+    assert.equal(await page.locator('#enter').count(),0);
     const refuge=page.locator('.bl-inline-refuge');
     await check(refuge);
     await refuge.getByRole('combobox',{name:'Les mixtures de Slobodane'}).selectOption('echo');
@@ -71,7 +84,52 @@ try {
     await page.locator('#world[data-slobodane-vision="echo"]').waitFor();
     await page.getByRole('button',{name:'Arrêter la vision'}).click();
     await page.locator('#world:not([data-slobodane-vision])').waitFor();
-    console.log(`PASS ${width}×${height}: Rotas, Max et refuge hors décor, destination correcte et réponses isolées`);
+    assert.equal(requests,0);
+    console.log(`PASS ${width}×${height}: Rotas, Max et refuge, two local replies, no keyboard or Qwen`);
     await context.close();
   }
+  // Authentic public shell, exact cabin reference layers, both orientations and light phases.
+  for(const [width,height] of [[360,820],[820,360]]) {
+    for(const phase of ['day','night']){
+      const reduced=width<500;
+      const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion:reduced?'reduce':'no-preference'});
+      await context.addInitScript(hour=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>hour;}, phase==='day'?14:22);
+      await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',scope:'local'},headers:{'access-control-allow-origin':'*'}}));
+      await context.route('**/api/sherlock/public-feed',r=>r.fulfill({json:{residents:[],entries:[]},headers:{'access-control-allow-origin':'*'}}));
+      const page=await context.newPage();
+      await page.goto(base+'island/?qa=1#'+encodeURIComponent('coastal-walk/?halte=1#refuge'));
+      const shell=page.frameLocator('#scene');
+      await shell.locator('#world[data-scene="refuge"]').waitFor();
+      await page.locator('#enter').tap();
+      const garland=shell.locator('.sl-refuge-noel');
+      await garland.waitFor();
+      const state=await garland.evaluate(svg=>{
+        const mid=svg.parentElement.querySelector('[data-layer="middle"]'),a=svg.getBoundingClientRect(),b=mid.getBoundingClientRect();
+        const world=svg.parentElement.getBoundingClientRect();
+        const visible=[...svg.querySelectorAll('.sl-noel-bulb')].filter(g=>{
+          const p=new DOMPoint(0,3).matrixTransform(g.getScreenCTM());
+          return p.x>world.left&&p.x<world.right&&p.y>world.top&&p.y<world.bottom;
+        }).length;
+        return {phase:svg.dataset.phase,registered:Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1,pointer:getComputedStyle(svg).pointerEvents,animation:getComputedStyle(svg.querySelector('.sl-noel-bulb')).animationName,visible,natural:mid.naturalWidth===1536&&mid.naturalHeight===870};
+      });
+      assert.equal(state.phase,phase);
+      assert.ok(state.registered&&state.natural&&state.visible>=3&&state.pointer==='none',JSON.stringify(state));
+      assert.equal(state.animation,phase==='night'&&!reduced?'sl-noel-glimmer':'none');
+      await shell.locator('#back-marker').tap();
+      await shell.locator('#world[data-scene="refuge-seuil"][data-forest-ready=true]').waitFor();
+      assert.equal(await garland.count(),0,'decorations must not follow to the exterior');
+      await shell.locator('#back-marker').tap();
+      await shell.locator('#world[data-scene="forest"]').waitFor();
+      assert.equal(await garland.count(),0,'decorations must not follow to the forest');
+      await context.close();
+    }
+  }
+  const offseason=await browser.newContext({viewport:{width:360,height:820}});
+  await offseason.addInitScript(()=>{Date.prototype.getMonth=()=>0;Date.prototype.getDate=()=>7;Date.prototype.getHours=()=>14;});
+  const offpage=await offseason.newPage();
+  await offpage.goto(base+'coastal-walk/?halte=1#refuge');
+  await offpage.locator('#world img[data-layer="middle"]:not([hidden])').waitFor();
+  assert.equal(await offpage.locator('.sl-refuge-noel').count(),0);
+  await offseason.close();
+  console.log('PASS refuge Noël : décor aligné jour/nuit en portrait/paysage, retrait à la sortie et hors saison');
 } finally { await browser.close(); }

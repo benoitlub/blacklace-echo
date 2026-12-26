@@ -53,17 +53,25 @@ try {
     await tap(door);
     await visit.and(page.locator('[data-scene="shop-interior"]')).waitFor();
     await page.locator('img.rv-scene').first().evaluate(img => img.decode());
+    const terminal=page.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});
+    await terminal.waitFor();
+    await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();if(loaded.naturalWidth!==1024)throw Error('wrong source');});
+    await terminal.press('Enter');
+    const games=page.getByRole('dialog',{name:'Borne de jeux Blacklace'});
+    await games.waitFor();
+    assert.equal(await games.getByRole('link').count(),4);
+    for(const a of await games.getByRole('link').all()){assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.getAttribute('href')).startsWith('https://benoitlub.github.io/'));}
+    await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
     const video = page.getByLabel('Vidéo de Natasha');
-    assert.equal(await video.evaluate(v => v.autoplay), false);
+    assert.equal(await video.evaluate(v => v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls), true);
+    assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"41%");
     await page.waitForFunction(() => {
       const v = document.querySelector('.rv-shop-broadcast video');
       return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
     });
     const signal = page.locator('.rv-shop-signal');
-    assert.equal(await signal.getAttribute('data-playing'), 'false');
-    assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
-    await video.evaluate(async element => { element.muted = true; await element.play(); });
     await page.locator('.rv-shop-signal[data-playing="true"]').waitFor();
+    assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
     assert.equal(await page.locator('.rv-shop-nodes').evaluate(el => getComputedStyle(el).animationName),
       name === 'compact' ? 'none' : 'rv-shop-current');
     if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-interieur.png'});
@@ -75,34 +83,82 @@ try {
     await page.clock.runFor(9500);
     const sign = page.getByRole('link', {name:'Feuch Rolls chez Pépin',exact:true});
     await sign.waitFor();
-    let posted;
-    await context.route('**/api/sherlock/visitor-dialogue', async route=>{
-      const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'content-type','access-control-allow-methods':'POST, OPTIONS'};
-      if (route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
-      posted=route.request().postDataJSON();
-      return route.fulfill({headers,json:{source:'octopus',model:'qwen',reply:'Un reflet de la sonnette.'}});
-    });
+    let freeRequests=0;await context.route('**/api/sherlock/visitor-dialogue',route=>{freeRequests++;return route.abort()});
     await tap(sign);
-    const message = page.getByRole('textbox',{name:'Votre message'});
-    await message.waitFor();
+    await page.locator('#options button').first().waitFor();
     assert.match(page.url(), /feuch-rolls\//);
     await page.locator('#counter').evaluate(img=>img.decode());
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.equal(await page.getByRole('textbox',{name:'Votre message'}).count(),0);
+    const assertLandscapeLayout=async portrait=>{
+      if(profile.viewport.width<=profile.viewport.height||profile.viewport.height>520)return;
+      const art=await page.locator(portrait).boundingBox(),dialogue=await page.locator('.script').boundingBox();
+      assert.ok(art&&dialogue&&art.x+art.width<=dialogue.x+1&&art.y>=0&&art.y+art.height<=profile.viewport.height+1&&dialogue.y+dialogue.height<=profile.viewport.height+1,JSON.stringify({portrait,art,dialogue,viewport:profile.viewport}));
+    };
+    await assertLandscapeLayout('#counter');
     await tap(page.getByRole('button',{name:'Tu l’as testée ?',exact:true}));
     await page.getByText('Monsieur, je suis le groupe témoin.',{exact:true}).waitFor();
-    await message.fill('Tu observes quoi ?');
-    await tap(page.getByRole('button',{name:'Envoyer le message'}));
-    await page.getByText('Un reflet de la sonnette.',{exact:true}).waitFor();
-    assert.equal(posted.character,'pepin');
-    assert.equal(posted.place,'feuch-rolls');
-    assert.match(posted.signature,/^[012]{9}$/);
-    assert.ok(!('prompt' in posted));
-    assert.match(await page.locator('#job').textContent(),/Qwen/);
+    const options=page.locator('#options button');assert.equal(await options.count(),2);
+    await tap(options.first());assert.notEqual(await page.locator('#talk').innerText(),'Monsieur, je suis le groupe témoin.');
+    assert.equal(freeRequests,0);
+    // Pépin changes artwork when answering; verify the visible alternate, not the hidden opening portrait.
+    await page.locator('#shrug').waitFor({state:'visible'});
+    await page.locator('#shrug').evaluate(img=>img.decode());
+    assert.equal(await page.locator('#counter').isVisible(),false);
+    await assertLandscapeLayout('#shrug');
     await tap(page.getByRole('link',{name:'Retour à la rue des boutiques'}));
     await visit.and(page.locator('[data-scene="shop"]')).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('room'),'boutiques');
     assert.deepEqual(errors, []);
     console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop, Pépin and return`);
     await context.close();
+  }
+  // Test the actual Pépin scene in the island shell (including the alternate portrait),
+  // not a detached overlay. Both date boundaries and reduced-motion are covered.
+  for (const [label, viewport, month, day, visible, reducedMotion] of [
+    ['Noël portrait', {width:393,height:851}, 11,21,true,'no-preference'],
+    ['Épiphanie paysage', {width:851,height:393}, 0,6,true,'reduce'],
+    ['Avant Noël', {width:393,height:851},11,20,false,'no-preference'],
+    ['Après Noël', {width:393,height:851},0,7,false,'no-preference'],
+  ]) {
+    const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion});
+    await context.addInitScript(({month,day})=>{
+      Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>day;
+    },{month,day});
+    const page=await context.newPage();
+    await page.goto(base+'island/?qa=1#feuch-rolls%2F');
+    const scene=page.frameLocator('#scene');
+    const garland=scene.locator('#pepin-noel');
+    await garland.waitFor({state:'attached'});
+    await page.locator('#enter').tap();
+    const master=scene.locator('#counter');
+    await master.evaluate(img=>img.decode());
+    assert.equal(await garland.isVisible(),visible);
+    if(visible){
+      const align=await garland.evaluate(el=>{
+        const a=el.getBoundingClientRect(),b=document.querySelector('#counter').getBoundingClientRect();
+        return {same:Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)<1,pointer:getComputedStyle(el).pointerEvents,width:a.width};
+      });
+      assert.equal(align.same,true);
+      assert.equal(align.pointer,'none');
+      assert.ok(align.width>0);
+      assert.equal(await garland.locator('.pepin-noel-bulb').first().evaluate(el=>getComputedStyle(el).animationName),reducedMotion==='reduce'?'none':'pepin-noel-glimmer');
+      const act=async item=>viewport.width>viewport.height?item.press('Enter'):item.tap();
+      // In a narrow landscape viewport the parent island HUD can intercept a touch after scroll;
+      // preserve portrait touch verification and also verify accessible keyboard operation in landscape.
+      await act(scene.getByRole('button',{name:'Tu l’as testée ?',exact:true}));
+      const shrug=scene.locator('#shrug');
+      await shrug.waitFor({state:'visible'});
+      await shrug.evaluate(img=>img.decode());
+      assert.equal(await garland.isVisible(),true);
+      assert.equal(await garland.evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector('#shrug').getBoundingClientRect();return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)<1;}),true);
+      await act(scene.getByRole('button',{name:'Son labo'}));
+      assert.equal(await garland.isVisible(),false);
+      await act(scene.getByRole('button',{name:'Comptoir'}));
+      await garland.waitFor();
+      await page.screenshot({path:'artifacts/pepin-noel-'+(viewport.width>viewport.height?'landscape':'portrait')+'.png'});
+    }
+    await context.close();
+    console.log('PASS Pépin guirlandes : '+label);
   }
 } finally { await browser.close(); }

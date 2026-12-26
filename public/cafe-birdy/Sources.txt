@@ -4,3 +4,7 @@ J. S. Bach, Prélude en do majeur, BWV 846. Rendu au piano virtuel avec FluidSyn
 https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5
 
 Musique du soir : « Les avions à voiles », composition et synthèse originales pour le Café Birdy, sans échantillons ni morceau tiers.
+
+Vue sur mer : dessin d’origine « Baie turquoise au soleil couchant.png », 1536 × 1024, encodé en WebP sans recadrage. Atlas RGBA du colibri : assets/plumage.png du kit « Colibri-Metaverse-Creator.zip », encodé en WebP sans perte. Aucun nouveau décor généré.
+
+Creature-Sync : image de nuit Birdy/console et gros plan de la radio fournis par Benoît le 22 décembre 2026 ; WebP sans recadrage. Le jour utilise le vrai comptoir.webp existant.

@@ -1,0 +1,4 @@
+# Le Siestodrome de Noa Yo — visite autonome
+Entrée directe : `/blacklace-echo/siestodrome/`. Déplacement local entre deux illustrations authentiques, terrasse et hamac. Glisser pour regarder, quatre cadrages distincts mer/rochers/forêt/ciel, bercement avec contrôle et contemplation. Pas de panorama continu. Portrait de Noa pour un échange scénarisé uniquement, aucune présence Sherlock simulée. La source authentique de chaque image est conservée à l’identique, masques locaux et horloges indépendantes pour la mer, la piscine et le ciel. Ambiances naturelles existantes (pas de nouvelle musique). Mode mouvement réduit et arrêt en page cachée.
+
+Aucune modification de la carte, aucun chemin depuis Lolo présumé. L'accès au bar à hauteur d’eau, la véritable sphère 360°, les vues nocturnes homologuées et la présence Sherlock restent à raccorder. Aucun appel réseau externe, Worker ni D1.

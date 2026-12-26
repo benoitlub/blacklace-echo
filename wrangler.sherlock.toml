@@ -10,6 +10,11 @@ keep_vars = true
 binding = "OCTOPUS"
 service = "octopus-engine-app"
 
+# Read-only approved-provider health via same-account private Service Binding.
+[[services]]
+binding = "PUBLISHER_HEALTH"
+service = "blacklace-publisher-worker"
+
 [[d1_databases]]
 binding = "SHERLOCK_DB"
 database_name = "blacklace-sherlock"
@@ -19,8 +24,21 @@ migrations_dir = "src/sherlock/migrations"
 # Visitor requests are bounded and fail closed if Qwen is not selected.
 [vars]
 VISITOR_DIALOGUE_ENABLED = "true"
+VISITOR_COUNTS_ENABLED = "true"
+# Explicitly enable the narrative reader/author route; letters still require the one-time authenticated workflow.
+SHERLOCK_NARRATIVE_ENABLED = "true"
+SHERLOCK_AUTONOMOUS_CRON_ENABLED = "true"
 
 [[ratelimits]]
 name = "VISITOR_DIALOGUE_LIMIT"
 namespace_id = "20261213"
 simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "VISITOR_COUNTS_LIMIT"
+namespace_id = "20261219"
+simple = { limit = 120, period = 60 }
+
+# Sole autonomous producer; GitHub workflow below keeps tests only.
+[triggers]
+crons = ["37 * * * *"]

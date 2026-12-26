@@ -1,0 +1,29 @@
+name: Max Liberty junction
+on:
+  pull_request:
+    paths:
+      - 'public/max-liberty-sortie/**'
+      - 'public/assets/max-liberty-sortie/**'
+      - 'src/components/world/MaxLiberty.tsx'
+      - 'scripts/max-junction-smoke.mjs'
+      - '.github/workflows/max-junction.yml'
+permissions:
+  contents: read
+jobs:
+  junction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm ci --prefix tools/grotte-splat && npm run build --prefix tools/grotte-splat
+      - run: npx tsc --noEmit -p tsconfig.app.json && npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ >/dev/null && break; sleep 1; done
+          node scripts/max-junction-smoke.mjs

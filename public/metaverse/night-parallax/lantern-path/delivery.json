@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "scene": "lantern-path",
+  "phase": "night",
+  "width": 1665,
+  "height": 944,
+  "maxShiftPixels": 6,
+  "files": [
+    {
+      "file": "01-layer.webp",
+      "sha256": "ad79484c8e0e25fd683a3ad6c5fd4e690b21a5d73756a1c1cdf15835c5ae9f34"
+    },
+    {
+      "file": "02-layer.webp",
+      "sha256": "1891bc932d500d86d2e3630999b551bfa5a087492bfa34d8ff9d57586e6e8439"
+    },
+    {
+      "file": "03-layer.webp",
+      "sha256": "b98fabce2489c1e6839e04de8075d37284ac46b94af8035001df288cff7c09e8"
+    },
+    {
+      "file": "04-layer.webp",
+      "sha256": "bdbaac7143d83247e19dfa61529e308397d4129dd00f47a84217e05d11ee1bcd"
+    },
+    {
+      "file": "05-layer.webp",
+      "sha256": "44a03b59c0f18fea7f85a15f47bf460511e3ef6c5f970da080e7593c1e9cf5e7"
+    }
+  ]
+}

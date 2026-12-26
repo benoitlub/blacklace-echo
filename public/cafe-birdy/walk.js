@@ -1,5 +1,5 @@
 import {createPainter} from './paysage.js'
-import {foot,distance,enter} from './nature.js?v=birdy-cote-1'
+import {foot,distance,enter} from './nature.js?v=studio-spatial-1'
 import {phaseAt} from './island-time.mjs'
 import {enterLeg,sourceFor,reverse,stepLeg,endAt,skipLeg} from './raccord.mjs'
 const $=id=>document.getElementById(id)

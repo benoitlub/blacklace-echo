@@ -1,0 +1,7 @@
+{
+  "id": "rotas",
+  "status": "approved-pilot",
+  "night": true,
+  "faces": ["east.jpg", "west.jpg", "ceiling.jpg", "floor.jpg", "north.jpg", "south.jpg"],
+  "initialYaw": 180
+}

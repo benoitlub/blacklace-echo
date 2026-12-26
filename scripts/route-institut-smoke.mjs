@@ -20,6 +20,10 @@ try {
   await f.locator('#walk').tap();await far('parvis');
   await f.locator('#door').tap();
   const porch=f.getByRole('link',{name:'Retour au parvis',exact:true});
+  await f.locator('.portal-games').tap();
+  const terminal=f.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});await terminal.waitFor();
+  await terminal.press('Enter');const games=f.getByRole('dialog',{name:'Borne de jeux Blacklace'});await games.waitFor();
+  assert.equal(await games.getByRole('link').count(),4);await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
   await porch.tap();await far('parvis');
   for(const stop of ['virage','lisiere']){await f.locator('#back').tap();await far(stop);}
   await f.locator('#back').tap();

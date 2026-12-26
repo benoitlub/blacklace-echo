@@ -1,20 +1,34 @@
-import { createSession, ensureSessionCharacters, loadSession } from "./persistence";
+import { loadMission, offerMission, missionReport } from "./narrative-persistence";
+import { loadComicRecord, publicComicIncidents, type ComicIncident } from "./comic-incidents";
+import { FRUNCH, publicMissionProps } from "./narrative-missions";
+import { createSession, ensureSessionCharacters, loadSession, loadInitial } from "./persistence";
 import type { D1Database } from "./persistence";
 import { initialWorld, worldSignals } from "./world-core";
 import type { CharacterState, PlaceId } from "./world-core";
 import { commitOctopusCycle } from "./octopus-cycle";
 import { createOctopusHttpExecutor } from "./octopus-http";
-import { loadDialogues, appendDialogue } from "./dialogue-persistence";
+import { loadDialogues, appendDialogue, newestPendingEncounter, loadRecentDialogues } from "./dialogue-persistence";
+import {selectMeaningfulDialogues,type MeaningfulMemory} from "./meaningful-memory";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
-import { decideAloisiaAmbience } from "./aloisia-decision";
+import { refreshIntervention } from "./aloisia-interventions";
 import { visitorDialogue } from "./visitor-dialogue";
-import { publicResidentProjection } from "./resident-projection";
+import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
+import { publicResidentBase, projectPublicResidentBase, type PublicResidentBase } from "./resident-projection";
+import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
+import { materializedFeed, type FeedBuild } from "./materialized-feed";
+import { runAutonomousTick, verifyApprovedProvider } from "./autonomous-scheduler";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
+  VISITOR_COUNTS_ENABLED?: string;
+  VISITOR_COUNTS_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
   SHERLOCK_API_TOKEN?: string;
+  SHERLOCK_AUTONOMOUS_CRON_ENABLED?: string;
+  SHERLOCK_NARRATIVE_ENABLED?: string;
+  SHERLOCK_COMIC_INCIDENTS_ENABLED?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+  PUBLISHER_HEALTH?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
   SHERLOCK_WORLD_TIMEZONE?: string;
@@ -40,12 +54,24 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
-export default {
-  async fetch(request: Request, env: SherlockBindings): Promise<Response> {
+async function handleRequest(request: Request, env: SherlockBindings, fromScheduler=false): Promise<Response> {
     const url = new URL(request.url);
+    if (isVisitorCount(url.pathname)) {
+      return collectVisitorCount(request, env.SHERLOCK_DB, env.VISITOR_COUNTS_ENABLED === "true", env.VISITOR_COUNTS_LIMIT);
+    }
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "sherlock", status: env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? "configured" : "unavailable" },
         env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? 200 : 503);
+    }
+    // Authenticated, read-only binding readiness check. Never claims a lease or calls a model.
+    if (url.pathname === "/api/sherlock/scheduler-health") {
+      if (!env.SHERLOCK_API_TOKEN || request.headers.get("authorization") !== `Bearer ${env.SHERLOCK_API_TOKEN}`) return json({error:"Unauthorized"},401);
+      if (request.method !== "GET") return json({error:"Method not allowed"},405);
+      if (!env.PUBLISHER_HEALTH) return json({status:"unavailable"},503);
+      try {
+        await verifyApprovedProvider(env.PUBLISHER_HEALTH.fetch.bind(env.PUBLISHER_HEALTH) as typeof fetch);
+        return json({status:"ready"});
+      } catch { return json({status:"unavailable"},503); }
     }
     if (url.pathname === "/api/sherlock/visitor-dialogue") {
       const origin=request.headers.get("origin");
@@ -70,15 +96,8 @@ export default {
       try {
         const session = await loadSession(env.SHERLOCK_DB, env.SHERLOCK_PUBLIC_SESSION_ID);
         if (!session) return json({ error: "World session unavailable" }, 503);
-        const decision = decideAloisiaAmbience(session.state);
-        const presets: Record<string, [number, number]> = {
-          "phase-signal": [0,0], "phase-feuch": [0,1],
-          "phase-reboot": [1,1], "phase-sator": [1,0],
-        };
-        const [night, unstable] = presets[decision.phase];
-        await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
-          .bind(decision.phase,night,unstable,decision.source).run();
-        return json({ ...decision, night: Boolean(night), unstable: Boolean(unstable) });
+        const decision = await refreshIntervention(env.SHERLOCK_DB, session.state, env.OCTOPUS?.fetch.bind(env.OCTOPUS) as typeof fetch | undefined, true);
+        return json({ decision, status: decision ? "saved" : "unchanged" });
       } catch { return json({ error: "Aloisia decision unavailable" }, 503); }
     }
     // Public, shared ambience state; D1 is the sole source of truth.
@@ -96,9 +115,9 @@ export default {
       if (!env.SHERLOCK_DB) return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
       if (request.method === "GET") {
         try {
-          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,updated_at FROM aloisia_ambience WHERE singleton=1").first();
+          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,zone,world_cycle,updated_at FROM aloisia_ambience WHERE singleton=1").first();
           if (!record) return new Response(JSON.stringify({ error: "Ambience uninitialized" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
-          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, scope: record.world_cycle == null ? "global" : "local", zone: record.zone ?? null, worldCycle: record.world_cycle ?? null, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
         } catch { return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } }); }
       }
       if (request.method === "PUT") {
@@ -112,9 +131,9 @@ export default {
             "phase-sator": { night: 1, unstable: 0 },
           };
           if (typeof input.phase !== "string" || !Object.prototype.hasOwnProperty.call(presets, input.phase) ||
-              typeof input.source !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.source)) return json({ error: "Invalid ambience command" }, 400);
+              typeof input.source !== "string" || ["aloisia-qwen","aloisia-world-signals"].includes(input.source) || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.source)) return json({ error: "Invalid ambience command" }, 400);
           const preset = presets[input.phase];
-          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
+          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,zone=NULL,world_cycle=NULL,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
             .bind(input.phase,preset.night,preset.unstable,input.source).run();
           return new Response(JSON.stringify({ phase: input.phase, ...{ night: Boolean(preset.night), unstable: Boolean(preset.unstable) } }), { headers: { "content-type": "application/json", ...cors } });
         } catch { return json({ error: "Ambience update failed" }, 503); }
@@ -123,11 +142,18 @@ export default {
     }
     // Opt-in, read-only projection: never expose session snapshots, IDs, operation IDs or secrets.
     if (request.method === "GET" && url.pathname === "/api/sherlock/public-feed") {
-      const origin = env.SHERLOCK_PUBLIC_ORIGIN;
-      if (!origin || !env.SHERLOCK_DB || !env.SHERLOCK_PUBLIC_SESSION_ID || !validId(env.SHERLOCK_PUBLIC_SESSION_ID)) return json({ error: "Public feed unavailable" }, 503);
+      const origin = env.SHERLOCK_PUBLIC_ORIGIN, db = env.SHERLOCK_DB, sessionId = env.SHERLOCK_PUBLIC_SESSION_ID;
+      if (!origin || !db || !sessionId || !validId(sessionId)) return json({ error: "Public feed unavailable" }, 503);
+      const scope = ["feed-v2",sessionId,origin,env.SHERLOCK_WORLD_TIMEZONE ?? "Europe/Paris",env.SHERLOCK_NARRATIVE_ENABLED ?? "false",env.SHERLOCK_COMIC_INCIDENTS_ENABLED ?? "false"];
+      return readPublicSnapshot(request,scope,cloudflarePublicCache(),async()=>{
       try {
-        const session = await loadSession(env.SHERLOCK_DB, env.SHERLOCK_PUBLIC_SESSION_ID);
-        if (!session) return json({ error: "Public feed unavailable" }, 503);
+        const now = new Date();
+        const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" };
+        const response = (body:string) => new Response(body,{headers});
+        const build=async():Promise<FeedBuild>=>{
+        let materialize=true;
+        const session = await loadSession(db, sessionId);
+        if (!session) return {response:json({ error: "Public feed unavailable" }, 503),materialize:false};
         const verified = new Map(session.decisions
           .filter(decision => decision.source === "octopus" && decision.action.actor === decision.actorId)
           .map(decision => [`${decision.cycle}:${decision.actorId}`, decision.action]));
@@ -162,14 +188,6 @@ export default {
         }
         // Presence is state, not only activity: publish a verified snapshot for every
         // resident so newly-added or currently-idle characters are visible immediately.
-        const latestByActor = new Map<string, PublicEntry>();
-        for (const entry of entries) {
-          if (entry.kind === "met") {
-            for (const actor of entry.actors) latestByActor.set(actor, entry);
-          } else {
-            latestByActor.set(entry.actor, entry);
-          }
-        }
         for (const character of Object.values(session.state.characters)) {
           entries.push({
             id: `presence:${session.state.cycle}:${character.id}`,
@@ -186,7 +204,7 @@ export default {
           ? signal
           : { place: signal.place, observable: false, intensity: signal.intensity, trace: signal.trace });
         // Public projection of persisted, Octopus-verified dialogue only. Never expose session or operation IDs.
-        const stored = await loadDialogues(env.SHERLOCK_DB, env.SHERLOCK_PUBLIC_SESSION_ID);
+        const stored = await loadDialogues(db, sessionId);
         const encounters = new Map(encounterMemories(session.events).map(e => [e.id, e]));
         const dialogues = stored.flatMap(item => {
           const encounter = encounters.get(item.encounterId);
@@ -197,8 +215,32 @@ export default {
             .map((turn, i) => ({ id: item.encounterId + ":" + i, cycle: item.cycle,
               place: encounter.place, speaker: turn.speaker, text: turn.text }));
         }).slice(-24);
-        return new Response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, new Date(), env.SHERLOCK_WORLD_TIMEZONE) }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "vary": "Origin" } });
+        // The optional prop is read-only and fail-soft. It does not disclose
+        // resident decisions, mission/operation/session IDs or exact meetings.
+        let sceneProps:ReturnType<typeof publicMissionProps>|undefined;
+        if(env.SHERLOCK_NARRATIVE_ENABLED==="true"){
+          try{const mission=await loadMission(db,sessionId);if(mission)sceneProps=publicMissionProps(FRUNCH,mission,session);}
+          catch{materialize=false;/* Never persist a partial projection of a temporary failure. */}
+        }
+        let comicIncidents:ComicIncident[]=[];
+        if(env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true"){
+          try{comicIncidents=publicComicIncidents(session,await loadComicRecord(db,sessionId));}
+          catch{/* Optional projection fails closed; no private data, no effect. */}
+        }
+        return {response:response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentBase(session.state), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) })),materialize};
+        };
+        // The fact-only public snapshot depends on the committed world revision,
+        // not the clock hour. Keep the existing 60-second edge cache / read
+        // frequency, then recompute the current public availability cheaply.
+        // Comic effects still use the live path because they expire within a minute.
+        const materialized=env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true"
+          ? (await build()).response
+          : await materializedFeed(db,sessionId,JSON.stringify(["v2",...scope]),build,response);
+        if(!materialized.ok)return materialized;
+        const base=await materialized.json() as PublicResidentBase & Record<string,unknown>;
+        return response(JSON.stringify({...base,...projectPublicResidentBase(base,now,env.SHERLOCK_WORLD_TIMEZONE)}));
       } catch { return json({ error: "Public feed unavailable" }, 503); }
+      });
     }
     if (!url.pathname.startsWith("/api/sherlock/")) return json({ error: "Not found" }, 404);
     if (!env.SHERLOCK_API_TOKEN || request.headers.get("authorization") !== `Bearer ${env.SHERLOCK_API_TOKEN}`)
@@ -214,13 +256,30 @@ export default {
         return json({ sessionId, ...session }, 201);
       } catch (error) { return json({ error: errorMessage(error) }, 503); }
     }
-    const match = url.pathname.match(/^\/api\/sherlock\/sessions\/([^/]+)(?:\/(cycles))?$/);
+    const match = url.pathname.match(/^\/api\/sherlock\/sessions\/([^/]+)(?:\/(cycles|narrative))?$/);
     if (!match || !validId(match[1])) return json({ error: "Not found" }, 404);
     const sessionId = match[1];
+    if(match[2]==="narrative"){
+      if(env.SHERLOCK_NARRATIVE_ENABLED!=="true")return json({error:"Narrative missions disabled"},503);
+      if(request.method!=="GET"&&request.method!=="POST")return json({error:"Method not allowed"},405);
+      // The manual authored-offer workflow opts into a server-verified public
+      // scope, not a guessed session based only on equal world cycles.
+      const publicScope=url.searchParams.get("scope")==="public";
+      if(publicScope&&(!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID)||sessionId!==env.SHERLOCK_PUBLIC_SESSION_ID))
+        return json({error:"Configured public session mismatch"},409);
+      try{
+        const session=await loadSession(db,sessionId);
+        if(!session)return json({error:"Session not found"},404);
+        const record=request.method==="POST"?await offerMission(db,sessionId,session):await loadMission(db,sessionId);
+        const result=record?missionReport(record,session):{status:"not-offered"};
+        // Private response explicitly attests the new scope guard ran. A
+        // stale Worker that ignores the query cannot authorize the workflow.
+        return json(publicScope?{...result,scope:"public",sessionId}:result);
+      }catch{return json({error:"Narrative mission unavailable; read before retrying"},503);}
+    }
     if (request.method === "GET" && !match[2] && url.searchParams.get("view") === "dialogues") {
       try {
-        const session = await loadSession(db, sessionId);
-        if (!session) return json({ error: "Session not found" }, 404);
+        if (!await loadInitial(db,sessionId)) return json({ error: "Session not found" }, 404);
         const dialogues = await loadDialogues(db, sessionId);
         return json({ sessionId, dialogues });
       } catch (error) { return json({ error: errorMessage(error) }, 503); }
@@ -232,6 +291,8 @@ export default {
       } catch (error) { return json({ error: errorMessage(error) }, 503); }
     }
     if (request.method === "POST" && match[2] === "cycles") {
+      // Reject any late legacy GitHub tick against the public session after cutover.
+      if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED==="true"&&sessionId===env.SHERLOCK_PUBLIC_SESSION_ID&&!fromScheduler)return json({error:"Public world uses the autonomous scheduler"},409);
       if (!env.OCTOPUS) return json({ error: "Octopus service binding unavailable" }, 503);
       try {
         const executor = createOctopusHttpExecutor({
@@ -239,33 +300,43 @@ export default {
           fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
         });
         await ensureSessionCharacters(db, sessionId, BLACKLACE_CAST);
-        const session = await loadSession(db, sessionId);
-        if (!session) throw new Error("Session not found");
-        const actors = Object.keys(session.state.characters).sort();
-        const actorId = actors[session.state.cycle % actors.length];
-        const result = await commitOctopusCycle(db, sessionId, actorId, executor);
+        // Select the resident from the same authoritative session used for the
+        // actual decision. Do not separately replay the entire world to choose.
+        const result = await commitOctopusCycle(db, sessionId, undefined, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true");
+        // A genuine cycle in the public island is the sole automatic trigger.
+        // An unavailable ambience service must never turn a committed cycle into a retry.
+        let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";
+        if (sessionId === env.SHERLOCK_PUBLIC_SESSION_ID) {
+          try {
+            const intervention = await refreshIntervention(db, result.state, env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch);
+            aloisiaStatus = intervention ? "saved" : "unchanged";
+          } catch { aloisiaStatus = "unavailable"; }
+        }
         // A completed world cycle is never rolled back because dialogue generation failed.
         // Generate at most one canonical dialogue per verified encounter; D1 primary key
         // also prevents duplicate commits under concurrent requests.
         let dialogueStatus: "none" | "saved" | "unavailable" = "none";
         try {
-          const updated = await loadSession(db, sessionId);
-          if (updated) {
-            const existing = new Set((await loadDialogues(db, sessionId)).map(d => d.encounterId));
-            const pending = encounterMemories(updated.events).filter(e => !existing.has(e.id));
-            if (pending.length) {
+          const pending=await newestPendingEncounter(db,sessionId,result.state.cycle);
+          // When there is no eligible new dialogue, never load/replay the entire journal again.
+          if(pending){
+            const updated=await loadSession(db,sessionId);
+            const encounter=encounterMemories([pending])[0];
+            if(updated&&encounter&&encounter.participants.every(actor=>updated.state.characters[actor]?.place===encounter.place&&updated.state.characters[actor]?.occupation!=="rest")){
               const generate = createOctopusDialogueExecutor({
                 endpoint: "https://octopus.internal/mission",
                 fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
               });
-              const encounter = pending[0];
-              const generated = await generate(encounter, encounterMemories(updated.events));
+              const history=encounterMemories(updated.events);
+              let remembered:MeaningfulMemory[]=[];
+              try{remembered=selectMeaningfulDialogues(await loadRecentDialogues(db,sessionId,encounter.cycle),history,encounter.participants,encounter.cycle);}catch{/* No fabricated or unverified memory. */}
+              const generated = await generate(encounter, history, remembered);
               await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
               dialogueStatus = "saved";
             }
           }
         } catch { dialogueStatus = "unavailable"; }
-        return json({ ...result, dialogueStatus });
+        return json({ ...result, dialogueStatus, aloisiaStatus });
       } catch (error) {
         const message = errorMessage(error);
         const status = message === "Session not found" ? 404 : /Stale cycle|UNIQUE constraint/i.test(message) ? 409 : 502;
@@ -273,5 +344,19 @@ export default {
       }
     }
     return json({ error: "Method not allowed" }, 405);
+}
+
+export default {
+  fetch(request:Request,env:SherlockBindings):Promise<Response>{return handleRequest(request,env);},
+  async scheduled(_event:unknown,env:SherlockBindings):Promise<void>{
+    if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED!=="true")return;
+    if(!env.SHERLOCK_DB||!env.SHERLOCK_API_TOKEN||!env.OCTOPUS||!env.PUBLISHER_HEALTH||!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID))throw new Error("Autonomous scheduler not configured");
+    const sessionId=env.SHERLOCK_PUBLIC_SESSION_ID;
+    const result=await runAutonomousTick({
+      db:env.SHERLOCK_DB,sessionId,
+      fetcher:env.PUBLISHER_HEALTH.fetch.bind(env.PUBLISHER_HEALTH) as typeof fetch,
+      execute:()=>handleRequest(new Request("https://sherlock.internal/api/sherlock/sessions/"+sessionId+"/cycles",{method:"POST",headers:{authorization:"Bearer "+env.SHERLOCK_API_TOKEN}}),env,true)
+    });
+    console.log("SHERLOCK autonomous",result.status,result.cycle);
   },
 };

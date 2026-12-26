@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chromium } from '@playwright/test';
+
+const origin='http://127.0.0.1:8080';
+const entry=origin+'/blacklace-echo/siestodrome/';
+const assets=new URL('../public/siestodrome/',import.meta.url);
+const manifest=JSON.parse(readFileSync(new URL('source-manifest.json', assets)));
+for(const [file,expected] of Object.entries(manifest.assetFilesSHA256)){
+  assert.equal(createHash('sha256').update(readFileSync(new URL(file,assets))).digest('hex'),expected,file);
+}
+assert.equal(manifest.panorama360,false);
+assert.equal(manifest.liveSherlock,false);
+mkdirSync('artifacts/siestodrome',{recursive:true});
+const browser=await chromium.launch();
+try{
+ for(const [width,height] of [[390,844],[844,390]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true,deviceScaleFactor:1});
+  const external=[],errors=[];page.on('pageerror',err=>errors.push(String(err)));
+  page.on('request',req=>{if(!req.url().startsWith(origin+'/'))external.push(req.url());});
+  const wait=async(mode,angle=null)=>{
+   await page.waitForFunction(([m,a])=>{const el=document.querySelector('#scene');return el.dataset.mode===m&&el.dataset.frameReady==='true'&&(!a||el.dataset.angle===a)},[mode,angle]);
+   await page.waitForFunction(()=>document.querySelector('#living').dataset.ready==='true');
+  };
+  const inViewport=async()=>{
+   let clipped=await page.evaluate(()=>[...document.querySelectorAll('button:not([hidden])')].filter(e=>e.getClientRects().length).flatMap(e=>{
+     const r=e.getBoundingClientRect();return r.x<-.5||r.y<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5?[e.id||e.textContent]:[];
+   }));
+   assert.deepEqual(clipped,[]);
+  };
+  try{
+   assert.equal((await page.goto(entry+'?qa=1')).status(),200);
+   await wait('approche');await inViewport();
+   let masks=JSON.parse(await page.locator('#living').getAttribute('data-masks'));
+   assert.ok(masks.sea>200&&masks.pool>200&&masks.sky>200);
+   await page.locator('#scene').press('ArrowLeft');
+   await page.waitForFunction(()=>Number(document.querySelector('#scene').dataset.lookX)>0);
+   await page.locator('#scene').press('Home');
+   await page.screenshot({path:'artifacts/siestodrome/approche-'+width+'.png'});
+   await page.locator('#entrer').click();await wait('terrasse','terrasse');await inViewport();
+   await page.locator('#rencontre').click();
+   assert.match(await page.locator('#quote').textContent(),/sûrement couché/);
+   await page.getByRole('button',{name:'Je viens pour une sieste.'}).click();
+   await page.getByRole('button',{name:'Je m’installe.'}).click();await wait('hamac','front');await inViewport();
+   const water=JSON.parse(await page.locator('#living').getAttribute('data-qa-water-tuning'));
+   assert.equal(water.sea.clockRate,0.44);
+   assert.equal(await page.locator('#scene').getAttribute('data-panorama'),'false');
+   await page.screenshot({path:'artifacts/siestodrome/hamac-'+width+'.png'});
+   for(const [angle,label] of [['right','Rochers'],['back','Forêt'],['up','Ciel'],['front','Mer']]){
+    await page.getByRole('button',{name:label,exact:true}).click();
+    await wait('hamac',angle);await inViewport();
+   }
+   await page.locator('#balancement').click();assert.equal(await page.locator('#balancement').getAttribute('aria-pressed'),'false');
+   await page.locator('#contempler').click();assert.equal(await page.locator('#restore').isVisible(),true);await page.locator('#restore').click();
+   await page.locator('#relever').click();await wait('terrasse');await page.locator('#retourApproche').click();await wait('approche');await inViewport();
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   console.log(width+'x'+height+': authentic approach, terrace, Noa dialogue, four distinct hammock views, return, zero external requests');
+  }finally{await page.close();}
+ }
+ const reduced=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ try{
+  await reduced.goto(entry+'?qa=1');
+  await reduced.waitForFunction(()=>document.querySelector('#living').dataset.frame==='static');
+  await reduced.locator('#entrer').click();await reduced.locator('#allonger').click();
+  assert.equal(await reduced.locator('#balancement').isEnabled(),false);
+  assert.equal(await reduced.locator('#balancement').getAttribute('aria-pressed'),'false');
+ }finally{await reduced.close();}
+}finally{await browser.close();}
