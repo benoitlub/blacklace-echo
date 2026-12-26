@@ -57,6 +57,27 @@ describe("whole-cast local deltas, no synthetic model",()=>{
   const repeat=planRoutineBatch({state:local,now:morning,deliberationActor:"slobodane",facts:makeFacts(local),maxActions:11});
   expect(repeat.unchanged).toContain("birdy");expect(repeat.unchanged).toContain("natasha");expect(repeat.actions.some(x=>x.action.actor==="birdy")).toBe(false);
  });
+ it("simulates a full week with one reserved fixture decision and no repeated local occupation writes",()=>{
+  let state=initialWorld(cast);const turns:Record<string,number>={};let localChanges=0;
+  const ids=Object.keys(state.characters).sort();
+  for(let i=0;i<168;i++){
+    const actor=ids[i%ids.length],facts=makeFacts(state);
+    for(const id of ids)facts[id].routineTurnsSinceDeliberation=turns[id]??0;
+    const plan=planRoutineBatch({state,now:morning+i*3600000,deliberationActor:actor,facts,maxActions:11});
+    expect(plan.actions.every(x=>x.action.actor!==actor)).toBe(true);
+    for(const entry of plan.actions){
+      const a=entry.action;expect(a.kind!=="wait"||state.characters[a.actor].occupation!==a.occupation).toBe(true);
+      turns[a.actor]=(turns[a.actor]??0)+1;localChanges++;
+    }
+    turns[actor]=0;
+    // The reserved decision here is explicitly a local fixture, not a model or live event.
+    state=runCycle(state,[{actor,kind:"wait"},...plan.actions.map(x=>x.action)]).state;
+  }
+  expect(state.cycle).toBe(168);
+  expect(Object.keys(state.characters)).toHaveLength(11);
+  expect(localChanges).toBeGreaterThan(0);
+  expect(localChanges).toBeLessThan(168*10);
+ });
  it("fails closed without verified facts and rotates constrained ordinary actions",()=>{
   let state=initialWorld(cast);let facts=makeFacts(state);
   const one=planRoutineBatch({state,now:morning,deliberationActor:"marty",facts,maxActions:1});
