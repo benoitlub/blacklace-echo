@@ -42,10 +42,11 @@ try{
   await visit.and(page.locator('[data-scene="shop-interior"]')).waitFor();
   const video=page.getByLabel('Vidéo de Natasha');
   await video.waitFor();
-  assert.equal(await video.evaluate(v=>v.autoplay),false);
-  assert.equal(await video.evaluate(v=>v.paused),true);
+  assert.equal(await video.evaluate(v=>v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls),true);
+  await page.waitForFunction(()=>{const v=document.querySelector(".rv-shop-broadcast video");return v&&!v.paused&&v.readyState>=2;});
+  const panel=await toggle.boundingBox();assert.ok(panel&&panel.width>=132&&panel.height>=54,JSON.stringify(panel));
   await checkPoster('boutique');
-  assert.equal(await video.evaluate(v=>v.controls&&v.paused),true);
+  await page.waitForFunction(()=>{const v=document.querySelector(".rv-shop-broadcast video");return v&&!v.paused&&v.muted&&!v.controls;});
   await page.clock.setFixedTime(new Date('2026-12-31T19:36:00Z'));
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await toggle.tap();
@@ -64,7 +65,7 @@ try{
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await late.waitFor({state:'detached'});
   await toggle.waitFor({state:'detached'});
-  assert.equal(await video.evaluate(v=>v.controls&&v.paused),true);
+  await page.waitForFunction(()=>{const v=document.querySelector(".rv-shop-broadcast video");return v&&!v.paused&&v.muted&&!v.controls;});
   assert.deepEqual(errors,[]);
   console.log('PASS '+name+': actual Max and shop views, touch controls, static poster, video retained, first-slot and final expiration');
   await context.close();
