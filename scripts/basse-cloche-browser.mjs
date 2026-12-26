@@ -27,6 +27,7 @@ try {
     const entry = await page.goto(base.href, { waitUntil: 'load' });
     assert.equal(entry.status(), 200);
     assert.equal(await page.title(), 'Basse-Cloche • Blacklace Island');
+    assert.equal(await page.getByRole('link',{name:'Accueil de l’île (hors trajet)'}).getAttribute('href'),'../island/');
     const decor = page.locator('#decor');
     const getTransform = () => decor.evaluate(img => img.style.transform);
     const checkDecor = async () => {

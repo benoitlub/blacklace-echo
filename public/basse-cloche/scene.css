@@ -25,3 +25,5 @@ html[data-phase=nuit] #lamp{opacity:.68;animation:breathe-lamp 6s ease-in-out in
 @keyframes breathe-lamp{from{opacity:.32}to{opacity:.68}}
 html.page-hidden #seaReflections,html.page-hidden #lamp,#depth [data-visible=false]{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){#seaReflections,#lamp{animation:none!important}}
+
+#badge a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding:4px 2px}#badge a:focus-visible{outline:2px solid #e8ba6e;outline-offset:3px}
