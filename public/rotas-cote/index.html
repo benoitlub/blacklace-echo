@@ -6,7 +6,14 @@
 </head><body>
 <main id="promenade" data-route="aller" aria-label="Le chemin des dernières maisons" tabindex="0">
   <img id="paysage-fixe"  alt="Maisons blanches, bougainvilliers et petit chemin de pierre qui longe la mer" fetchpriority="high">
-  <script>document.getElementById("paysage-fixe").src=(new URLSearchParams(location.search).get("sens")==="retour"?"rotas-retour":"rotas-maisons")+".webp";</script>
+  <script>
+    // Select the real master before first paint; no daytime photograph fetched at night.
+    const picture=document.getElementById('paysage-fixe'), base=new URLSearchParams(location.search).get('sens')==='retour'?'rotas-retour':'rotas-maisons';
+    const hour=Number(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'}).format(new Date()));
+    const night=hour<7||hour>=19;
+    picture.addEventListener('error',()=>{if(night)picture.src=base+'.webp';},{once:true});
+    picture.src=night?base+'-nuit.png':base+'.webp';
+  </script>
   <canvas id="vista" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas>
   <h1 id="titre">Les dernières maisons de Rotas</h1>
   <p id="look" aria-hidden="true" hidden>Glisser pour regarder tout en marchant</p>
@@ -17,6 +24,6 @@
     <a id="sortie" href="../coastal-walk/#coast">Suivre le sentier →</a>
   </nav>
 </main>
-<script type="module" src="passage.js?v=maisons-marche-2"></script>
+<script type="module" src="passage.js?v=maisons-nuit-3"></script>
 </body></html>
 

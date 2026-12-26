@@ -23,7 +23,6 @@ const image=document.querySelector('#paysage-fixe'), stage=document.querySelecto
 const pause=document.querySelector('#pause'), end=document.querySelector('#sortie'), turn=document.querySelector('#demi-tour');
 stage.dataset.route=returnTrip?'retour':'aller';
 if(returnTrip) image.alt='Escalier côtier fleuri, lanternes et plage du village à l’horizon';
-if(image.getAttribute('src')!==route.id+'.webp')image.src=route.id+'.webp';
 document.querySelector('#titre').textContent=route.name;
 end.href=route.end;
 end.textContent=returnTrip?'Revenir à Rotas →':'Suivre le sentier →';
@@ -39,6 +38,40 @@ const baySound=mountBaySound(returnTrip?'bay-return':'bay-houses',host);
 // These are the two authored views, not synthetic extra stops. The projected
 // trajectory is reversible inside each view; only its far threshold can
 // select the separately photographed counterview.
+let renderScene,phaseTimer=0,phaseSerial=0,pendingPhase=null,failedPhase=null;
+const clockHour=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'});
+const localPhase=()=>{const h=Number(clockHour.format(new Date()));return h<7||h>=19?'night':'day';};
+const source=phase=>route.id+(phase==='night'?'-nuit.png':'.webp');
+const prepared=new Map();
+function prepare(phase){
+  if(!prepared.has(phase)){
+    const loaded=new Image();
+    loaded.src=source(phase);
+    prepared.set(phase,loaded.decode().then(()=>loaded).catch(error=>{prepared.delete(phase);throw error;}));
+  }
+  return prepared.get(phase);
+}
+function displayPhase(phase,loaded){
+  // A fresh object is essential: both WebGL and software painters cache their last scene.
+  renderScene={...route,image:loaded};
+  image.src=source(phase);
+  stage.dataset.masterPhase=phase;
+  if(active)draw(performance.now());
+}
+async function checkPhase(){
+  if(document.hidden)return;
+  const phase=localPhase();
+  if(phase!==failedPhase)failedPhase=null;
+  if(phase===stage.dataset.masterPhase||phase===pendingPhase||phase===failedPhase)return;
+  const serial=++phaseSerial;pendingPhase=phase;
+  try{
+    const loaded=await prepare(phase);
+    if(serial===phaseSerial&&localPhase()===phase)displayPhase(phase,loaded);
+  }catch{
+    if(serial===phaseSerial)failedPhase=phase;
+  }finally{if(serial===phaseSerial)pendingPhase=null;}
+}
+function watchPhase(){clearInterval(phaseTimer);phaseTimer=setInterval(()=>void checkPhase(),30000);}
 let render,cam,raf=0,last,stopped=false,endOfWalk=false,active=false,direction=1,intent=null,footfalls=0,panX=0,panY=0,faceX=0,faceY=0,drag=null,leaving=false;
 const position={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
 const lookHint=document.querySelector('#look'),optionalBay=document.querySelector('#vue-baie');
@@ -64,11 +97,11 @@ function controls(){
   showPause();
 }
 function draw(t,dt=0){
-  if(!render||reduced.matches)return;
+  if(!render||!renderScene||reduced.matches)return;
   const face=host?.blacklaceSharedFace?.active&&!drag;
   position.panX=panX;position.panY=panY;
   position.yaw=face?faceX*.065:0;position.pitch=face?faceY*.042:0;
-  cam=render(route,position,t/1000,dt);
+  cam=render(renderScene,position,t/1000,dt);
   const look=face?faceX:Math.max(-1,Math.min(1,panX/380));
   baySound.setJourney(position.f,look);
   stage.dataset.progress=position.f.toFixed(5);
@@ -170,15 +203,18 @@ stage.addEventListener('keydown',e=>{
   e.preventDefault();panX=clamp(panX,-1400,1400);panY=clamp(panY,-800,800);if(stopped||endOfWalk)draw(performance.now());
 });
 reduced.addEventListener('change',()=>{if(reduced.matches&&intent){const target=intent;intent=null;sync();navigate(target.url);}else sync();});
-document.addEventListener('visibilitychange',sync);
+document.addEventListener('visibilitychange',()=>{sync();if(!document.hidden)void checkPhase();});
 window.addEventListener('resize',()=>{if(active&&(stopped||endOfWalk))draw(performance.now());});
 window.addEventListener('pagehide',e=>{
-  cancelAnimationFrame(raf);raf=0;last=undefined;
+  cancelAnimationFrame(raf);raf=0;last=undefined;clearInterval(phaseTimer);phaseTimer=0;phaseSerial++;pendingPhase=null;
   if(!e.persisted)detach?.();
 });
-window.addEventListener('pageshow',e=>{if(e.persisted)leaving=false;sync();});
-image.decode().then(()=>{
-  route.image=image;
+window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;watchPhase();void checkPhase();}sync();});
+async function open(){
+  let phase=localPhase(),loaded;
+  try{loaded=await prepare(phase);}
+  catch{failedPhase=phase;phase='day';loaded=await prepare(phase);}
+  displayPhase(phase,loaded);watchPhase();void checkPhase();
   try {
     render=createPainter();active=true;
     sync();
@@ -186,4 +222,5 @@ image.decode().then(()=>{
     // The full-size photograph and both directions remain available.
     active=false;sync();
   }
-}).catch(()=>{});
+}
+void open().catch(()=>{});

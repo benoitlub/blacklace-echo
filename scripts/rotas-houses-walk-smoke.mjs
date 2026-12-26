@@ -7,11 +7,12 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefin
 const route='map?place=rotas&room=cote';
 try{
  for(const [width,height,reducedMotion] of [[393,851,'no-preference'],[844,390,'no-preference'],[393,851,'reduce']]){
-  const cx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
+  const cx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion,timezoneId:'Europe/Paris'});
   await cx.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
   await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal'}}));
   await cx.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
   const p=await cx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(30000);
+  await p.clock.setFixedTime(new Date('2026-12-26T13:00:00Z'));
   await p.goto(origin+'island/?qa=1#'+encodeURIComponent(route));
   const f=p.frameLocator('#scene');
   await f.locator('.rotas-visit[data-scene="coast"]').waitFor();
