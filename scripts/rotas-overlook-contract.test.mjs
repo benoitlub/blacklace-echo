@@ -20,7 +20,8 @@ test('overlook is an optional bidirectional route confined to Rotas coast',async
  assert.match(h,/href="..\/coastal-walk\/#coast"/);
  assert.match(js,/sens=retour&segment=maisons/);
  assert.doesNotMatch(js,/location\.(assign|replace)/);
- assert.match(js,/weather.source\('bay\/back.webp','overlook','bay\/water-mask.webp'\)/);
+ assert.match(js,/weather.source\(phaseAsset\('back',phase\),'overlook','bay\/water-mask.webp'\)/);
+ assert.match(js,/phaseAsset=\(name,phase\)=>'bay\/'\+name\+\(phase==='night'\?'-nuit':''\)/);
  assert.match(js,/inverseDepth\(px,py\)/);
  assert.match(css,/prefers-reduced-motion/);
 });

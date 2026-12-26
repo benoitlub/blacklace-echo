@@ -19,6 +19,19 @@ if(host){
 const baySound=mountBaySound('bay-overlook',host);
 const clamp=v=>Math.max(-1,Math.min(1,v));
 let depth=false,userPaused=false,x=0,y=0,pointer=null,detach,frame=0,last=0,time=0;
+let visiblePhase=null,layerPhase=null,pendingKey=null,failedKey=null,phaseEpoch=0,phaseTimer=0;
+const phaseHour=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'});
+const localPhase=()=>{const h=Number(phaseHour.formatToParts(new Date()).find(p=>p.type==='hour').value);return h<7||h>=19?'night':'day';};
+const phaseAsset=(name,phase)=>'bay/'+name+(phase==='night'?'-nuit':'')+'.webp';
+const decoded=new Map();
+function prepare(name,phase){
+  const key=phaseAsset(name,phase);
+  if(!decoded.has(key)){
+    const picture=new Image();picture.src=key;
+    decoded.set(key,picture.decode().then(()=>picture).catch(error=>{decoded.delete(key);throw error;}));
+  }
+  return decoded.get(key);
+}
 const weather=createBayWeather(q('#bay-weather'));
 const stopMotion=watchIslandMotion('coast',motion=>weather.setMotion(motion));
 function animate(now){
@@ -77,26 +90,74 @@ view.addEventListener('keydown',e=>{
   if(!keys[e.key])return;
   e.preventDefault();x=clamp(x+keys[e.key][0]);y=clamp(y+keys[e.key][1]);draw();
 });
-reduced.addEventListener('change',sync);
-document.addEventListener('visibilitychange',()=>{draw();runWeather();});
+reduced.addEventListener('change',()=>{sync();void refreshPhase();});
+document.addEventListener('visibilitychange',()=>{draw();runWeather();if(!document.hidden)void refreshPhase();});
 window.addEventListener('resize',fit);
-window.addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted){detach?.();stopMotion();}});
-async function open(){
-  await master.decode();
-  if(reduced.matches){
-    // Load depth only if the visitor turns motion on in browser settings.
-    await new Promise(resolve=>reduced.addEventListener('change',resolve,{once:true}));
+window.addEventListener('pagehide',e=>{
+  cancelAnimationFrame(frame);clearInterval(phaseTimer);phaseTimer=0;phaseEpoch++;pendingKey=null;
+  if(!e.persisted){detach?.();stopMotion();weather.invalidate();}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted){watchPhase();void refreshPhase();sync();}});
+function watchPhase(){clearInterval(phaseTimer);phaseTimer=setInterval(()=>void refreshPhase(),30000);}
+function displayPhase(phase,hasLayers,token){
+  // Clear a previous phase's canvas before replacing its registered plates.
+  cancelAnimationFrame(frame);weather.invalidate();delete root.dataset.weatherPhase;
+  master.src=phaseAsset('master',phase);
+  visiblePhase=phase;root.dataset.masterPhase=phase;
+  if(hasLayers){
+    for(const name of ['back','middle','near'])q('#'+name).src=phaseAsset(name,phase);
+    layerPhase=phase;depth=true;
+    fit();void master.decode().then(fit).catch(()=>{});
+    if(!detach)detach=host?.blacklaceSharedFace?.subscribe((fx,fy)=>{
+      if(!host?.blacklaceSharedFace?.active||pointer!==null)return;
+      x=clamp(fx);y=clamp(fy);draw();
+    });
+    sync();
+    void weather.source(phaseAsset('back',phase),'overlook','bay/water-mask.webp').then(ok=>{
+      if(!ok||token!==phaseEpoch||visiblePhase!==phase)return;
+      root.dataset.weatherPhase=phase;
+      if(!reduced.matches&&!userPaused)runWeather();
+    });
+  }else{
+    depth=false;layerPhase=null;
+    for(const name of ['back','middle','near'])q('#'+name).removeAttribute('src');
+    root.style.removeProperty('--scene-w');root.style.removeProperty('--scene-h');
+    sync();
   }
-  const layerNodes=[q('#back'),q('#middle'),q('#near'),new Image()];
-  const paths=['back','middle','near','water-mask'];
-  await Promise.all(layerNodes.map((img,i)=>{img.src='bay/'+paths[i]+'.webp';return img.decode();}));
-  if(layerNodes.some(img=>img.naturalWidth!==master.naturalWidth||img.naturalHeight!==master.naturalHeight))return;
-  depth=true;fit();sync();
-  void weather.source('bay/back.webp','overlook','bay/water-mask.webp').then(ok=>{if(ok&&!reduced.matches&&!userPaused)runWeather();});
-  detach=host?.blacklaceSharedFace?.subscribe((fx,fy)=>{
-    if(!host?.blacklaceSharedFace?.active||pointer!==null)return;
-    x=clamp(fx);y=clamp(fy);draw();
-  });
 }
-sync();void open().catch(()=>{});
-
+async function refreshPhase(){
+  if(document.hidden)return;
+  const phase=localPhase(),hasLayers=!reduced.matches,key=phase+'|'+hasLayers;
+  if(key!==failedKey)failedKey=null;
+  if(pendingKey===key||failedKey===key)return;
+  if(visiblePhase===phase&&(!hasLayers||layerPhase===phase))return;
+  const token=++phaseEpoch;pendingKey=key;
+  try{
+    const art=await prepare('master',phase);
+    let layersReady=false;
+    if(hasLayers){
+      try{
+        const layers=await Promise.all(['back','middle','near','water-mask'].map(name=>name==='water-mask'?prepareMask():prepare(name,phase)));
+        layersReady=layers.every(img=>img.naturalWidth===art.naturalWidth&&img.naturalHeight===art.naturalHeight);
+      }catch{}
+      if(!layersReady)failedKey=key;
+    }
+    if(token===phaseEpoch&&localPhase()===phase&&!document.hidden)displayPhase(phase,hasLayers&&layersReady&&!reduced.matches,token);
+  }catch{
+    if(token===phaseEpoch){
+      failedKey=key;
+      if(!visiblePhase&&phase==='night'){
+        await prepare('master','day').then(()=>{if(token===phaseEpoch)displayPhase('day',false,token);}).catch(()=>{});
+      }
+    }
+  }finally{if(token===phaseEpoch)pendingKey=null;}
+}
+function prepareMask(){
+  const key='bay/water-mask.webp';
+  if(!decoded.has(key)){
+    const mask=new Image();mask.src=key;
+    decoded.set(key,mask.decode().then(()=>mask).catch(error=>{decoded.delete(key);throw error;}));
+  }
+  return decoded.get(key);
+}
+sync();watchPhase();void refreshPhase();

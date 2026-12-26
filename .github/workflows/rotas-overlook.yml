@@ -37,6 +37,7 @@ jobs:
             sleep 1
           done
           node scripts/rotas-overlook-smoke.mjs
+          node scripts/rotas-overlook-night-smoke.mjs
           node scripts/birdy-bay-smoke.mjs
           node scripts/rotas-overlook-audio-smoke.mjs
       - uses: actions/upload-artifact@v4
