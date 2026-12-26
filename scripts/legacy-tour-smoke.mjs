@@ -12,6 +12,26 @@ async function checkScene(page,id){
   assert.ok(metrics.scroll<=metrics.view+1,JSON.stringify(metrics));assert.ok(metrics.nav);
 }
 try{
+ // Modern browser: hold the real boot module, and prove that the static
+ // rescue panel cannot be painted while normal pages initialize.
+ {
+  const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const p=await c.newPage();let release,arrived;
+  const held=new Promise(resolve=>{release=resolve});
+  const hit=new Promise(resolve=>{arrived=resolve});
+  await c.route('**/island-shell.js*',async route=>{arrived();await held;await route.continue()});
+  try{
+   await p.goto(base+'island/',{waitUntil:'commit'});
+   await hit;
+   await p.locator('#legacy-entry').waitFor({state:'attached'});
+   assert.equal(await p.locator('html').getAttribute('data-modern-capable'),'');
+   assert.equal(await p.locator('#legacy-entry').isVisible(),false,'fallback flashed while the modern module was loading');
+  }finally{release()}
+  await p.locator('html[data-modern-ready]').waitFor();
+  assert.equal(await p.locator('#legacy-entry').isVisible(),false);
+  await c.close();
+  console.log('PASS modern loader: no static rescue panel before or after boot');
+ }
  for(const [width,height] of [[768,1024],[1024,768],[390,844]]){
    const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,javaScriptEnabled:false,deviceScaleFactor:1});
    const page=await context.newPage();
