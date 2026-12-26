@@ -38,6 +38,7 @@ describe.skipIf(!hasSqlite)("Comic incident atomic ledger and public Worker proj
   await turn({actor:"lolo",kind:"wait",occupation:"cocktails"},undefined,true);
   await turn({actor:"slobodane",kind:"move",to:"max"},undefined,true);
   sqlite.exec(readFileSync(resolve("src/sherlock/migrations/0007_narrative_missions.sql"),"utf8"));
+  sqlite.exec(readFileSync(resolve("src/sherlock/migrations/0008_public_materialized.sql"),"utf8"));
   await turn({actor:"lolo",kind:"wait"},"propose-surprise",false);
   expect(await loadComicRecord(db,sessionId)).toBeNull();
   const env={SHERLOCK_DB:db,SHERLOCK_API_TOKEN:"test",SHERLOCK_PUBLIC_SESSION_ID:sessionId,SHERLOCK_PUBLIC_ORIGIN:"https://test"};

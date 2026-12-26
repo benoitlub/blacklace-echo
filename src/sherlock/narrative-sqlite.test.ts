@@ -88,6 +88,7 @@ describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter fo
   // The actual public-feed Worker entry point reads only scene props; off and
   // on use the same test DB and expose no narrative choices or provenance.
   sqlite.exec(migration("0003_dialogues"));
+  sqlite.exec(migration("0008_public_materialized"));
   const publicEnv={...env,SHERLOCK_PUBLIC_SESSION_ID:sessionId,SHERLOCK_PUBLIC_ORIGIN:"https://test"};
   const feed=async(enabled:boolean)=>(await worker.fetch(new Request("https://test/api/sherlock/public-feed"),{...publicEnv,SHERLOCK_NARRATIVE_ENABLED:String(enabled)})).json();
   expect(await feed(false)).not.toHaveProperty("sceneProps");
@@ -131,3 +132,4 @@ describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter fo
   sqlite.close();
  });
 });
+
