@@ -2,18 +2,6 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Blacklace Island</title>
-<script>
-/* Classic, synchronous compatibility probe: prevent the fallback from flashing
-   before a modern deferred module initializes. Older / JS-disabled browsers
-   still see their static link. Show fallback only after a genuine load delay. */
-(function(){
-  if(typeof Object.hasOwn!=='function'||typeof window.PointerEvent!=='function'||
-     !window.HTMLImageElement||typeof HTMLImageElement.prototype.decode!=='function')return;
-  var html=document.documentElement;
-  html.setAttribute('data-modern-capable','');
-  setTimeout(function(){if(!html.hasAttribute('data-modern-ready'))html.removeAttribute('data-modern-capable');},20000);
-})();
-</script>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07131f;color:#ffe9b7;font:16px system-ui}
 iframe{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;border:0}
@@ -33,17 +21,9 @@ html[data-birdy-table] #island-bag, html[data-birdy-table] #island-calm{
  top:max(12px,env(safe-area-inset-top));bottom:auto;
 }
 
-/* Static entry stays usable without modules, WebP or modern CSS, including iOS 9.
-   A synchronous probe prevents flashing on compatible browsers; the rescue link reappears only after a real delay. */
-#legacy-entry{display:block;position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;overflow:auto;background:#071821 url('../visite-legere/images/index.jpg') center center no-repeat;background-size:cover;text-align:center;padding:20px;font:18px Arial,Helvetica,sans-serif}
-#legacy-entry .legacy-card{margin:8vh auto 12px;max-width:520px;padding:20px;background:#10282b;color:#ffe9b7;border:1px solid #d5b87f;border-radius:16px}
-#legacy-entry h1{font:700 29px Georgia,serif;margin:0 0 12px}
-#legacy-entry a{display:block;margin:12px 0 0;padding:14px 12px;min-height:48px;color:#ffe9b7;background:#765428;border-radius:12px;font-weight:bold;text-decoration:none}
-#legacy-entry p{margin:0;line-height:1.5}
+/* Keep the normal entry hidden only until the immersive host initializes. */
 html:not([data-modern-ready]) #scene,html:not([data-modern-ready]) #enter,html:not([data-modern-ready]) .tool,html:not([data-modern-ready]) #resume-external,html:not([data-modern-ready]) #status{display:none!important}
-html[data-modern-capable] #legacy-entry,html[data-modern-ready] #legacy-entry{display:none!important}
 </style></head><body>
-<section id="legacy-entry" aria-label="Accès compatible"><div class="legacy-card"><h1>Blacklace Island</h1><p>Si la visite immersive ne se charge pas, accède à la version légère, adaptée aux anciens navigateurs.</p><a href="../visite-legere/">Entrer sur Blacklace Island (visite légère)</a></div></section>
 <iframe id="scene" title="Blacklace Island" allow="camera; fullscreen; autoplay"></iframe>
 <button id="full" class="tool" aria-label="Activer le plein écran" aria-pressed="false">⛶</button>
 <button id="sound" class="tool" aria-label="Activer les ambiances" aria-pressed="false">♪</button>
@@ -51,6 +31,6 @@ html[data-modern-capable] #legacy-entry,html[data-modern-ready] #legacy-entry{di
 <p id="status" role="status" hidden></p>
 <button id="enter">Entrer sur Blacklace Island</button>
 
-<script type="module" src="../island-shell.js?v=compat-entry-1"></script>
+<script type="module" src="../island-shell.js?v=entry-2"></script>
 <script type="module" src="../island-audience.js?v=consent-1"></script>
 </body></html>

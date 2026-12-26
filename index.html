@@ -4,14 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Blacklace Island — Live Access</title>
-    <script>
-    (function(){
-      if(typeof Object.hasOwn!=='function'||typeof window.PointerEvent!=='function'||!window.HTMLImageElement||typeof HTMLImageElement.prototype.decode!=='function')return;
-      document.documentElement.setAttribute('data-modern-capable','');
-      setTimeout(function(){if(document.getElementById('legacy-root-entry'))document.documentElement.removeAttribute('data-modern-capable');},20000);
-    })();
-    </script>
-    <style>html[data-modern-capable] #legacy-root-entry{display:none!important}</style>
     <meta name="description" content="Une île oubliée quelque part sur le web. Natasha est en direct, la brume répond.">
     <meta name="author" content="Pro.Hibited Network" />
     <link rel="stylesheet" href="/assets/ui/blacklace-glass.css" />
@@ -29,7 +21,7 @@
 </head>
 
   <body>
-    <div id="root"><main id="legacy-root-entry" style="background:#071821;color:#ffe9b7;text-align:center;padding:30px;font:20px Georgia,serif"><h1>Blacklace Island</h1><p>Si la visite immersive ne se charge pas, utilise la version légère.</p><a style="color:#ffe9b7;background:#765428;display:inline-block;padding:15px;text-decoration:none;border-radius:10px" href="/blacklace-echo/visite-legere/">Entrer sur Blacklace Island (visite légère)</a></main></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
