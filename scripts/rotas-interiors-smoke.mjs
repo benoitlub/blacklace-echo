@@ -54,6 +54,22 @@ try {
     await find('Fermer le détail').tap();
     assert.equal(await scene.locator('.rv-christmas').count(),1);
     console.log('PASS Noël cadeaux : trois secrets, lumières jour/nuit, retour au sapin');
+    // Match the owner's report: no permanent menu, clear local choices with 44px targets.
+    const teaWaypoint=scene.locator('.rv-hotspot[data-route="tea"]');
+    const marker=await teaWaypoint.evaluate(el=>({target:el.getBoundingClientRect().toJSON(),
+      arrow:el.querySelector('span').getBoundingClientRect().toJSON(),
+      label:getComputedStyle(el.querySelector('strong')).opacity,
+      text:el.querySelector('strong').textContent}));
+    assert.ok(marker.target.width>=44&&marker.target.height>=44&&marker.arrow.width>=30);
+    assert.equal(marker.label,'1');assert.equal(marker.text,'Terrasses du thé');
+    const paths=scene.locator('.rv-paths');
+    assert.equal(await paths.evaluate(e=>e.open),false);
+    await paths.locator('summary').tap();
+    const menu=await paths.locator('nav').evaluate(e=>e.getBoundingClientRect().toJSON());
+    assert.ok(menu.width<=192&&menu.height<=height*.44,'compact optional paths');
+    await paths.locator('summary').press('Escape');
+    assert.equal(await paths.evaluate(e=>e.open),false);
+    assert.equal(await scene.locator('.rotas-visit').getAttribute('data-scene'),'square');
     await find('Entrer dans la Maison de l’Œil').tap();
     assert.equal(await tree.count(),0);
     const eye = await verify('eye-interior');
@@ -100,8 +116,12 @@ try {
     await find('Tourner la théière').tap();
     await scene.getByText('une voile traverse une baie', {exact:false}).waitFor();
     await find('Fermer le détail').tap();
-    await find('Retour aux terrasses').press('Enter');
+    const exit=find('Retour aux terrasses');
+    assert.equal(await exit.locator('strong').evaluate(e=>getComputedStyle(e).opacity),'1','visible exit in the tea salon');
+    await exit.tap();
     await scene.locator('.rotas-visit[data-scene="tea"]').waitFor();
+    await find('Retour à la place').tap();
+    await scene.locator('.rotas-visit[data-scene="square"]').waitFor();
     console.log(`PASS ${phase}: décor, fragment, flyers, théière, retour; ${embedded?'effet partagé':'effet direct'}`);
     await context.close();
   }

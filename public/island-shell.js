@@ -9,10 +9,9 @@ import { createIslandSession, resolveIslandScene } from './island-session.js?v=r
 import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';
 
-// Leave the static, JPEG-only entrance visible on browsers that lack APIs
-// used throughout the immersive scenes (Safari prior to iPadOS 15.4, etc.).
+// Immersion requires the modern browser APIs used throughout the scenes.
 if (typeof Object.hasOwn !== 'function' || typeof window.PointerEvent !== 'function' || typeof HTMLImageElement.prototype.decode !== 'function') {
-  throw new Error('Immersive browser features unavailable; use the static visit.');
+  throw new Error('Immersive browser features unavailable.');
 }
 const frame = document.querySelector('#scene');
 const base = new URL('../', location.href);
