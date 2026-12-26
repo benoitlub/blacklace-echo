@@ -25,7 +25,7 @@ test('known sectors union; independent Max and splat flags',()=>{
  const p=planPaths(['src/components/world/MaxLiberty.tsx','public/port-tour.js']);
  assert.deepEqual(set(p),['journey','max','port']);assert.equal(p.runMax,true);assert.equal(p.runSplat,false);
  const g=planPaths(['tools/grotte-splat/package.json']);
- assert.deepEqual(set(g),['grotto','journey']);assert.equal(g.runSplat,true);
+ assert.deepEqual(set(g),['grotto','journey']);assert.equal(g.runSplat,true);assert.equal(g.runMax,true);
  assert.deepEqual(set(planPaths(['scripts/rotas-night-smoke.mjs'])),['rotas']);
  assert.deepEqual(set(planPaths(['public/assets/rotas/night.jpg'])),['coast','interiors','journey','rotas']);
 });
@@ -63,4 +63,11 @@ test('full sweeps also test the new Rotas bubble and face controls without dupli
  ]);
  assert.equal(commandsForSector('panoramas').length,2);
  assert.throws(()=>commandsForSector('unknown'));
+});
+
+test('every journey schedules the isolated living-layers check; unrelated sectors do not',()=>{
+ const journey=planPaths(['scripts/island-immersion-smoke.mjs']);
+ assert.deepEqual(journey.sectors,['journey']);assert.equal(journey.runMax,true);
+ assert.equal(planPaths(['public/petit-port-rotas/route.js']).runMax,true);
+ assert.equal(planPaths(['scripts/rotas-night-smoke.mjs']).runMax,false);
 });

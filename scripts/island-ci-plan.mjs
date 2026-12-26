@@ -51,7 +51,7 @@ const rules=[
 ];
 function makePlan(scope,selected,reason){
  const sectors=ALL.filter(s=>selected.has(s));
- return {scope,sectors,runCore:sectors.length>0,runMax:sectors.includes('max'),runSplat:sectors.includes('grotto'),reason};
+ return {scope,sectors,runCore:sectors.length>0,runMax:sectors.includes('max')||sectors.includes('journey'),runSplat:sectors.includes('grotto'),reason};
 }
 export function planPaths(paths,{full=false}={}){
  const all=reason=>makePlan('full',new Set(ALL),reason);

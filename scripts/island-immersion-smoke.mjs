@@ -210,4 +210,6 @@ try {
   }
 } finally { await browser.close(); }
 
-await import('./living-layers-smoke.mjs');
+// CI checks living layers on an independent runner when isolation is planned.
+// Direct/manual runs keep the complete historical journey, including this check.
+if (process.env.ISLAND_LIVING_LAYERS_ISOLATED !== 'true') await import('./living-layers-smoke.mjs');
