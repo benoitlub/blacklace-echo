@@ -1,0 +1,77 @@
+{
+  "title": "Le Siestodrome de Noa Yo",
+  "scene": "192bf69735cf24730f6f0f4da1f86d0469ad3aa44c2ad5be4cf68747a397db87",
+  "hammockPOV": "bb9529cc95239d74a21f344beae7bd5f6f3981b4d826baf2819036b1ce594804",
+  "panorama360": false,
+  "liveSherlock": false,
+  "audio": "Existing authorized Blacklace natural ambience: mer, eau; no music added.",
+  "angles": {
+    "right": "48347c3b5f1775516473481971fae13a3d89be61539f88e691120a03c258d4e5",
+    "back": "f9d7dbfe7409da5ff19b54354de764a21816f6750bc07c9ed064bd14dba23ec7",
+    "up": "a1a6187217673c3a11e659b85abb6f95e9a7b0054560aaedc7d62baae1e6b637"
+  },
+  "angleType": "Four distinct authored and animated views; no seamless spherical projection. Existing scene and original media conserved.",
+  "noaSunglasses": "7c44c937101b20af9a214f0bb51b69d817716fc2e18018c1aedb5ab4a7b0439a",
+  "sway": {
+    "periodSeconds": 10.4,
+    "rollDegreesPeak": 1.55,
+    "maxHorizontalPixels": 22,
+    "honorsReducedMotionDefault": true
+  },
+  "livingEffects": {
+    "source": "original master pixel masks",
+    "clouds": "two advected texture phases with loop crossfade",
+    "sea": "advancing crest phase",
+    "pool": "separate reflection clock",
+    "hammock": "local mesh flex plus camera pendulum",
+    "flight": "decorative thermal glides and distant fictional squirrel",
+    "panorama360": false,
+    "waterRevision": "V4.1: sea clock 0.44 instead of 1.1; finer pool ripples, same reflection and masks, unchanged birds"
+  },
+  "approach": {
+    "source": "Original approved approach artwork",
+    "sha256": "367f4acff70823a6b37223907bf79e56c9f85c2a647455653c474c3cef4beefd",
+    "navigation": "manual separate local frame, not continuous walk or route from Lolo",
+    "animation": "conservative native-pixel masks, no global warp"
+  },
+  "notDelivered": [
+    "real water-level bar route: no verified authored frames",
+    "external geographic route",
+    "night variants",
+    "Sherlock presence",
+    "true spherical 360"
+  ],
+  "assetFilesSHA256": {
+    "approche.png": "367f4acff70823a6b37223907bf79e56c9f85c2a647455653c474c3cef4beefd",
+    "hamac.png": "bb9529cc95239d74a21f344beae7bd5f6f3981b4d826baf2819036b1ce594804",
+    "mer.mp3": "f24548f2e004f960262f1e25cbe4889281a36444dcee86dcf21d05225d784b13",
+    "noa-lunettes.png": "7c44c937101b20af9a214f0bb51b69d817716fc2e18018c1aedb5ab4a7b0439a",
+    "hamac-right.png": "48347c3b5f1775516473481971fae13a3d89be61539f88e691120a03c258d4e5",
+    "terrasse.png": "192bf69735cf24730f6f0f4da1f86d0469ad3aa44c2ad5be4cf68747a397db87",
+    "hamac-up.png": "a1a6187217673c3a11e659b85abb6f95e9a7b0054560aaedc7d62baae1e6b637",
+    "eau.mp3": "545113d79e05a81560f36a16886e42c8322fbbdc6245e233b6a0e6311699e3f7",
+    "hamac-back.png": "f9d7dbfe7409da5ff19b54354de764a21816f6750bc07c9ed064bd14dba23ec7"
+  },
+  "byteIdenticalV41": [
+    "eau.mp3",
+    "hamac-back.png",
+    "hamac-right.png",
+    "hamac-up.png",
+    "hamac.png",
+    "mer.mp3",
+    "noa-lunettes.png",
+    "siestodrome-living.js",
+    "terrasse.png"
+  ],
+  "qa": {
+    "portrait": "390x844 verified browser iframe",
+    "landscape": "844x390 verified browser iframe",
+    "reducedMotion": true,
+    "desktopJourneyVerified": true,
+    "seaRate": 0.44,
+    "cloudflareCalls": 0,
+    "physicalPhone": false,
+    "note": "Preview checked in Chrome, dedicated CI tests exercise public direct path. No physical phone test."
+  },
+  "publicationScope": "Standalone direct access; not joined to the island navigation graph; no real PNJ presence or teleported bar."
+}
