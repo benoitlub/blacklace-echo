@@ -86,7 +86,11 @@ export async function mountBubble(host: HTMLElement, scene: BubbleScene, night =
     yaw -= (e.clientX - x) * .22; pitch += (e.clientY - y) * .22;
     x = e.clientX; y = e.clientY; clamp(); render();
   };
-  const up = (e: PointerEvent) => { if (pointer === e.pointerId) pointer = null; };
+  const up = (e: PointerEvent) => {
+    if (pointer !== e.pointerId) return;
+    pointer = null;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  };
   const key = (e: KeyboardEvent) => {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return;
     e.preventDefault();

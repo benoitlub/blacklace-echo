@@ -34,7 +34,9 @@ try {
     const after = await canvas.screenshot({ path: 'artifacts/rotas-bubble/' + name + '-drag.png' });
     assert.notDeepEqual(after, before, 'camera pixels change with touch');
     assert.equal(page.url(), url, 'drag is not navigation');
-    await page.getByRole('button', { name: 'Revenir vers la fontaine' }).tap();
+    const reset = page.getByRole('button', { name: 'Revenir vers la fontaine' });
+    assert.equal(await reset.evaluate(el => {const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;}), true, 'reset receives touch');
+    await reset.tap();
     await page.waitForFunction(() => Number(document.querySelector('#view').dataset.yaw) === 180 &&
       Number(document.querySelector('#view').dataset.pitch) === 0, undefined, { timeout: 5000 });
     assert.equal(await host.getAttribute('data-yaw'), '180');
