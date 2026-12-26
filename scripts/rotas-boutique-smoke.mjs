@@ -63,16 +63,15 @@ try {
     for(const a of await games.getByRole('link').all()){assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.getAttribute('href')).startsWith('https://benoitlub.github.io/'));}
     await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
     const video = page.getByLabel('Vidéo de Natasha');
-    assert.equal(await video.evaluate(v => v.autoplay), false);
+    assert.equal(await video.evaluate(v => v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls), true);
+    assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"41%");
     await page.waitForFunction(() => {
       const v = document.querySelector('.rv-shop-broadcast video');
       return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
     });
     const signal = page.locator('.rv-shop-signal');
-    assert.equal(await signal.getAttribute('data-playing'), 'false');
-    assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
-    await video.evaluate(async element => { element.muted = true; await element.play(); });
     await page.locator('.rv-shop-signal[data-playing="true"]').waitFor();
+    assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
     assert.equal(await page.locator('.rv-shop-nodes').evaluate(el => getComputedStyle(el).animationName),
       name === 'compact' ? 'none' : 'rv-shop-current');
     if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-interieur.png'});
