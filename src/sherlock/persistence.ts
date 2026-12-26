@@ -1,4 +1,4 @@
-import { applyEvent, replay } from "./world-core";
+import { applyEvent, replay, runCycle } from "./world-core";
 import type { WorldEvent, WorldState } from "./world-core";
 
 /** Minimal D1 surface: no Cloudflare runtime required to typecheck this module. */
@@ -18,6 +18,10 @@ type DecisionRow = { cycle: number; operation_id: string; source: "octopus"; act
 export type DecisionProvenance = { cycle: number; operationId: string; source: "octopus"; actorId: string; action: import("./world-core").ProposedAction; recordedAt: string };
 export type DecisionCommit = Pick<DecisionProvenance, "operationId" | "source" | "actorId" | "action">;
 export type PersistedSession = { initial: WorldState; events: WorldEvent[]; state: WorldState; decisions: DecisionProvenance[] };
+/** Ordinary habits retain distinct provenance; never masquerade as an Octopus decision. */
+export type RoutineCommit = {operationId:string;source:"routine";actorId:string;action:import("./world-core").ProposedAction;reason:string};
+export type RoutineProvenance = RoutineCommit & {cycle:number;recordedAt:string};
+
 
 function parseJSON<T>(value: string): T { return JSON.parse(value) as T; }
 
@@ -87,7 +91,7 @@ async function appendBasis(db:D1Database,sessionId:string):Promise<{state:WorldS
  * committing the same cycle. D1 batch is transactional: failure rolls back all.
  */
 export async function appendCycle(
-  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string; offeredAtCycle?:number}
+  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string; offeredAtCycle?:number}, routine:readonly RoutineCommit[]=[]
 ): Promise<WorldState> {
   if (!Number.isSafeInteger(expectedCycle) || expectedCycle < 0) throw new Error("Invalid expected cycle");
   if (!events.length || events[0].type !== "cycle.started" || events[0].cycle !== expectedCycle + 1)
@@ -97,6 +101,24 @@ export async function appendCycle(
   const basis = await appendBasis(db, sessionId);
   if (!basis) throw new Error("Session not found");
   if (basis.state.cycle !== expectedCycle) throw new Error("Stale cycle");
+  if(routine.length){
+    // No mixed narrative choice in this private pilot. Significant actors must
+    // be reserved for deliberation, not silently shifted by an ordinary habit.
+    if(narrative)throw new Error("Routine batch cannot accompany a narrative choice");
+    if(decision.actorId!==decision.action.actor)throw new Error("Invalid reserved decision actor");
+    const actors=new Set([decision.actorId]),ops=new Set([decision.operationId]);
+    for(const entry of routine){
+      const actor=basis.state.characters[entry.actorId];
+      if(!actor||entry.source!=="routine"||!entry.operationId.trim()||ops.has(entry.operationId)||
+          entry.action.actor!==entry.actorId||actors.has(entry.actorId)||
+          !entry.reason.trim()||entry.reason.length>512)throw new Error("Invalid routine provenance");
+      if(entry.action.kind==="wait"&&(!entry.action.occupation||entry.action.occupation===actor.occupation))
+         throw new Error("Routine requires an actual ordinary activity change");
+      actors.add(entry.actorId);ops.add(entry.operationId);
+    }
+    const proof=runCycle(basis.state,[decision.action,...routine.map(r=>r.action)]);
+    if(JSON.stringify(proof.events)!==JSON.stringify(events))throw new Error("Routine events do not match actions");
+  }
   let next = basis.state;
   for (let i = 0; i < events.length; i++) {
     const event = events[i];
@@ -116,6 +138,9 @@ export async function appendCycle(
       .bind(sessionId,event.cycle,i,event.id,JSON.stringify(event));
   });
   statements.push(db.prepare("INSERT INTO sherlock_cycle_decisions (session_id, cycle, operation_id, source, actor_id, action_json) VALUES (?, ?, ?, ?, ?, ?)").bind(sessionId, expectedCycle + 1, decision.operationId, decision.source, decision.actorId, JSON.stringify(decision.action)));
+  for(const entry of routine)statements.push(db.prepare(
+    "INSERT INTO sherlock_routine_decisions(session_id,cycle,actor_id,operation_id,source,action_json,reason) VALUES(?,?,?,?,?,?,?)"
+  ).bind(sessionId,expectedCycle+1,entry.actorId,entry.operationId,entry.source,JSON.stringify(entry.action),entry.reason));
   if(narrative?.offeredAtCycle!==undefined){
     if(narrative.offeredAtCycle!==expectedCycle)throw new Error("Narrative offer must be contemporaneous");
     statements.push(db.prepare("INSERT INTO sherlock_narrative_offers(session_id,mission_id,offered_cycle) VALUES(?,?,?)").bind(sessionId,narrative.missionId,expectedCycle));
@@ -172,4 +197,20 @@ export async function verifyCommittedCycle(db:D1Database, sessionId:string,
      row.actor_id!==commit.actorId||JSON.stringify(parseJSON<DecisionProvenance["action"]>(row.action_json))!==JSON.stringify(commit.action))
     throw new Error("Persisted provenance verification failed");
   return {cycle,operationId:row.operation_id,source:row.source,actorId:row.actor_id,action:parseJSON(row.action_json),recordedAt:row.recorded_at};
+}
+
+/** Indexed re-read of this cycle only; no routine actions appear in the Octopus ledger. */
+export async function verifyRoutineDecisions(db:D1Database,sessionId:string,cycle:number,
+  expected:readonly RoutineCommit[]):Promise<RoutineProvenance[]>{
+ if(!sessionId.trim()||!Number.isSafeInteger(cycle)||cycle<1)throw new Error("Invalid routine cycle");
+ const {results}=await db.prepare("SELECT actor_id,operation_id,source,action_json,reason,recorded_at FROM sherlock_routine_decisions WHERE session_id=? AND cycle=? ORDER BY actor_id ASC")
+   .bind(sessionId,cycle).all<{actor_id:string;operation_id:string;source:"routine";action_json:string;reason:string;recorded_at:string}>();
+ const ordered=[...expected].sort((a,b)=>a.actorId<b.actorId?-1:a.actorId>b.actorId?1:0);
+ if(results.length!==ordered.length)throw new Error("Persisted routine proof verification failed");
+ return results.map((r,i)=>{
+   const e=ordered[i],action=parseJSON<RoutineCommit["action"]>(r.action_json);
+   if(r.actor_id!==e.actorId||r.source!=="routine"||r.operation_id!==e.operationId||r.reason!==e.reason||
+      JSON.stringify(action)!==JSON.stringify(e.action))throw new Error("Persisted routine proof verification failed");
+   return {cycle,actorId:r.actor_id,source:r.source,operationId:r.operation_id,action,reason:r.reason,recordedAt:r.recorded_at};
+ });
 }
