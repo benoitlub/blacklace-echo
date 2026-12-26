@@ -28,19 +28,31 @@ export async function createSession(db: D1Database, sessionId: string, initial: 
     .bind(sessionId, JSON.stringify(initial))]);
 }
 
-/** Read all events in append order, then reconstruct state from the original snapshot. */
-export async function loadSession(db: D1Database, sessionId: string): Promise<PersistedSession | null> {
+/** Cheap baseline read for cast expansion and existence checks. */
+export async function loadInitial(db: D1Database, sessionId: string): Promise<WorldState | null> {
   const row = await db.prepare("SELECT initial_json FROM sherlock_sessions WHERE id = ?")
     .bind(sessionId).first<SessionRow>();
-  if (!row) return null;
+  return row ? parseJSON<WorldState>(row.initial_json) : null;
+}
+
+/** State reconstruction does not require the separate full decision ledger. */
+async function loadEventState(db: D1Database, sessionId: string): Promise<Omit<PersistedSession,"decisions"> | null> {
+  const initial=await loadInitial(db,sessionId);
+  if (!initial) return null;
   const eventRows = await db.prepare(
     "SELECT event_json FROM sherlock_events WHERE session_id = ? ORDER BY sequence ASC"
   ).bind(sessionId).all<EventRow>();
-  const initial = parseJSON<WorldState>(row.initial_json);
   const events = eventRows.results.map(row => parseJSON<WorldEvent>(row.event_json));
+  return {initial,events,state:replay(initial,events)};
+}
+
+/** Read the verified session for the actual decision, narrative, or explicit history request. */
+export async function loadSession(db: D1Database, sessionId: string): Promise<PersistedSession | null> {
+  const world = await loadEventState(db,sessionId);
+  if (!world) return null;
   const decisionRows = await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id = ? ORDER BY cycle ASC").bind(sessionId).all<DecisionRow>();
   const decisions = decisionRows.results.map(row => ({ cycle: row.cycle, operationId: row.operation_id, source: row.source, actorId: row.actor_id, action: parseJSON<DecisionProvenance["action"]>(row.action_json), recordedAt: row.recorded_at }));
-  return { initial, events, state: replay(initial, events), decisions };
+  return { ...world, decisions };
 }
 
 /** Append exactly one complete validated cycle, atomically.
@@ -53,7 +65,9 @@ export async function appendCycle(
   if (!Number.isSafeInteger(expectedCycle) || expectedCycle < 0) throw new Error("Invalid expected cycle");
   if (!events.length || events[0].type !== "cycle.started" || events[0].cycle !== expectedCycle + 1)
     throw new Error("A cycle must start with its next cycle.started event");
-  const session = await loadSession(db, sessionId);
+  // Validate against fresh authoritative events; the historical decision ledger
+  // is not consulted by applyEvent or the transaction's unique constraints.
+  const session = await loadEventState(db, sessionId);
   if (!session) throw new Error("Session not found");
   if (session.state.cycle !== expectedCycle) throw new Error("Stale cycle");
   let next = session.state;
@@ -84,13 +98,13 @@ export async function ensureSessionCharacters(
   sessionId: string,
   characters: readonly import("./world-core").CharacterState[],
 ): Promise<void> {
-  const session = await loadSession(db, sessionId);
-  if (!session) throw new Error("Session not found");
-  const missing = characters.filter(character => !session.initial.characters[character.id]);
+  const baseline = await loadInitial(db, sessionId);
+  if (!baseline) throw new Error("Session not found");
+  const missing = characters.filter(character => !baseline.characters[character.id]);
   if (!missing.length) return;
   const initial: WorldState = {
-    ...session.initial,
-    characters: { ...session.initial.characters },
+    ...baseline,
+    characters: { ...baseline.characters },
   };
   for (const character of missing) {
     if (!character.id.trim()) throw new Error("Invalid character ID");
@@ -99,4 +113,27 @@ export async function ensureSessionCharacters(
   // Existing events are replayed on top of this expanded immutable baseline.
   await db.batch([db.prepare("UPDATE sherlock_sessions SET initial_json = ? WHERE id = ?")
     .bind(JSON.stringify(initial), sessionId)]);
+}
+
+/** Verify only the newly committed indexed cycle, not the complete historical journal.
+ * The world has already been replayed and validated in appendCycle; the exact
+ * persisted batch is checked, including the decision's independent provenance.
+ */
+export async function verifyCommittedCycle(db:D1Database, sessionId:string,
+  expected:readonly WorldEvent[], commit:DecisionCommit):Promise<DecisionProvenance>{
+  const cycle=expected[0]?.cycle;
+  if(!cycle||!Number.isSafeInteger(cycle)||cycle<1)throw new Error("Invalid committed cycle");
+  const latest=await db.prepare("SELECT cycle FROM sherlock_events WHERE session_id=? ORDER BY cycle DESC LIMIT 1")
+    .bind(sessionId).first<{cycle:number}>();
+  if(latest?.cycle!==cycle)throw new Error("Persisted cycle verification failed");
+  const {results}=await db.prepare("SELECT event_json FROM sherlock_events WHERE session_id=? AND cycle=? ORDER BY position ASC")
+    .bind(sessionId,cycle).all<EventRow>();
+  if(results.length!==expected.length||results.some((r,i)=>JSON.stringify(parseJSON<WorldEvent>(r.event_json))!==JSON.stringify(expected[i])))
+    throw new Error("Persisted cycle verification failed");
+  const row=await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id=? AND cycle=?")
+    .bind(sessionId,cycle).first<DecisionRow>();
+  if(!row||row.cycle!==cycle||row.source!==commit.source||row.operation_id!==commit.operationId||
+     row.actor_id!==commit.actorId||JSON.stringify(parseJSON<DecisionProvenance["action"]>(row.action_json))!==JSON.stringify(commit.action))
+    throw new Error("Persisted provenance verification failed");
+  return {cycle,operationId:row.operation_id,source:row.source,actorId:row.actor_id,action:parseJSON(row.action_json),recordedAt:row.recorded_at};
 }

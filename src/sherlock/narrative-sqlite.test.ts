@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {describe,it,expect} from "vitest";
 import type {D1Database,D1Statement} from "./persistence";
-import {createSession,loadSession,appendCycle} from "./persistence";
+import {createSession,loadSession,appendCycle,ensureSessionCharacters,verifyCommittedCycle} from "./persistence";
 import {initialWorld,runCycle} from "./world-core";
 import {commitOctopusCycle} from "./octopus-cycle";
 import {loadMission} from "./narrative-persistence";
@@ -133,3 +133,89 @@ describe.skipIf(!hasSqlite)("Narrative persistence (real SQLite, test adapter fo
  });
 });
 
+
+describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
+ it("removes redundant full historical reads without dropping residents or decisions",async()=>{
+  const {DatabaseSync}=await import("node:sqlite");
+  const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
+  for(const name of ["0001_world_log","0002_cycle_decisions","0003_dialogues"])sqlite.exec(migration(name));
+  const reads:{sql:string;count:number}[]=[];
+  class Statement implements D1Statement{
+   vals:unknown[]=[];
+   constructor(readonly sql:string){}
+   bind(...v:unknown[]){this.vals=v;return this;}
+   async first<T>(){
+     const result=sqlite.prepare(this.sql).get(...this.vals as never[])??null;
+     reads.push({sql:this.sql,count:result?1:0});
+     return result as T|null;
+   }
+   async all<T>(){
+     const results=sqlite.prepare(this.sql).all(...this.vals as never[]) as T[];
+     reads.push({sql:this.sql,count:results.length});return {results};
+   }
+   async run(){return sqlite.prepare(this.sql).run(...this.vals as never[]);}
+  }
+  const db:D1Database={prepare(sql){return new Statement(sql)},async batch(statements){
+   sqlite.exec("BEGIN");try{const results=[];for(const stmt of statements)results.push(await stmt.run());sqlite.exec("COMMIT");return results;}
+   catch(e){sqlite.exec("ROLLBACK");throw e;}
+  }};
+  const sessionId="bounded-read-fixture";
+  const cast=[{id:"natasha",place:"rotas" as const},{id:"marty",place:"port" as const}];
+  let state=initialWorld(cast);
+  await createSession(db,sessionId,state);
+  // Long real event history; fixture insertion is local and is not included in
+  // the measured decision path. All events are produced by the actual engine.
+  sqlite.exec("BEGIN");
+  for(let i=0;i<120;i++){
+    const actor=i%2===0?"natasha":"marty";
+    const action={actor,kind:"wait" as const,occupation:"work" as const};
+    const next=runCycle(state,[action]);
+    for(const [position,event] of next.events.entries()){
+      sqlite.prepare("INSERT INTO sherlock_events(session_id,cycle,position,event_id,event_json) VALUES(?,?,?,?,?)").run(sessionId,event.cycle,position,event.id,JSON.stringify(event));
+    }
+    sqlite.prepare("INSERT INTO sherlock_cycle_decisions(session_id,cycle,operation_id,source,actor_id,action_json) VALUES(?,?,?,?,?,?)").run(sessionId,next.state.cycle,"fixture-"+i,"octopus",actor,JSON.stringify(action));
+    state=next.state;
+  }
+  sqlite.exec("COMMIT");
+  const prior=await loadSession(db,sessionId);
+  expect(prior?.state).toEqual(state);
+  reads.length=0;
+  await ensureSessionCharacters(db,sessionId,[...cast,{id:"max",place:"max"}]);
+  expect(reads).toEqual([{sql:"SELECT initial_json FROM sherlock_sessions WHERE id = ?",count:1}]);
+  reads.length=0;
+  const result=await commitOctopusCycle(db,sessionId,undefined,async request=>{
+    expect(request.cycle).toBe(121);
+    expect(Object.keys(request.state.characters).sort()).toEqual(["marty","max","natasha"]);
+    expect(request.state.characters.natasha.occupation).toBe("work");
+    const action=request.allowedActions.find(a=>a.actor==="marty");
+    expect(action).toBeDefined();
+    return {action:action!,operationId:"bounded-real-choice",source:"octopus"};
+  });
+  const scans=reads.filter(r=>r.sql.includes("FROM sherlock_events WHERE session_id = ? ORDER BY sequence ASC"));
+  const ledgers=reads.filter(r=>r.sql.includes("FROM sherlock_cycle_decisions WHERE session_id = ? ORDER BY cycle ASC"));
+  expect(scans).toHaveLength(2);
+  expect(ledgers).toHaveLength(1);
+  expect(ledgers[0].count).toBe(120);
+  const oldRows=5*(prior!.events.length+prior!.decisions.length);
+  const newRows=scans.reduce((sum,r)=>sum+r.count,0)+ledgers.reduce((sum,r)=>sum+r.count,0);
+  expect(newRows).toBeLessThan(oldRows*0.4);
+  // Check that exact verification uses the cycle-position and decision PK
+  // indices. Counted rows above are result rows, not Cloudflare billed scans.
+  const eventPlan=sqlite.prepare("EXPLAIN QUERY PLAN SELECT event_json FROM sherlock_events WHERE session_id=? AND cycle=? ORDER BY position ASC").all(sessionId,121);
+  const decisionPlan=sqlite.prepare("EXPLAIN QUERY PLAN SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id=? AND cycle=?").all(sessionId,121);
+  expect(JSON.stringify(eventPlan)).toContain("SEARCH");
+  expect(JSON.stringify(decisionPlan)).toContain("SEARCH");
+  expect(JSON.stringify(eventPlan)).not.toContain("SCAN sherlock_events");
+  expect(JSON.stringify(decisionPlan)).not.toContain("SCAN sherlock_cycle_decisions");
+  const full=await loadSession(db,sessionId);
+  expect(full?.state).toEqual(result.state);
+  expect(full?.decisions).toHaveLength(121);
+  expect(full?.events.slice(0,prior!.events.length)).toEqual(prior!.events);
+  const commit={actorId:"marty",action:full!.decisions.at(-1)!.action,source:"octopus" as const,operationId:"bounded-real-choice"};
+  await expect(verifyCommittedCycle(db,sessionId,result.events,commit)).resolves.toMatchObject({cycle:121,operationId:"bounded-real-choice"});
+  await expect(verifyCommittedCycle(db,sessionId,result.events,{...commit,operationId:"wrong"})).rejects.toThrow("Persisted provenance verification failed");
+  const altered=result.events.map((event,index)=>index===0?{...event,id:"tampered"}:event);
+  await expect(verifyCommittedCycle(db,sessionId,altered,commit)).rejects.toThrow("Persisted cycle verification failed");
+  sqlite.close();
+ });
+});

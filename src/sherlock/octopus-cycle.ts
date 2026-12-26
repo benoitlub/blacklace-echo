@@ -2,7 +2,7 @@ import { FRUNCH, missionContext, projectMission, validateNarrativeChoice, type N
 import { COMIC_MISSION_ID, comicContext, validateComicChoice, loadComicRecord, type ComicContext } from "./comic-incidents";
 import type { MissionRecord } from "./narrative-missions";
 import { loadMission } from "./narrative-persistence";
-import { appendCycle, loadSession } from "./persistence";
+import { appendCycle, loadSession, verifyCommittedCycle } from "./persistence";
 import type { D1Database } from "./persistence";
 import { CONNECTIONS, runCycle, occupationsFor } from "./world-core";
 import type { ProposedAction, WorldState } from "./world-core";
@@ -53,7 +53,7 @@ export function allowedActionsFor(state: WorldState, actorId: string): ProposedA
 export async function commitOctopusCycle(
   db: D1Database,
   sessionId: string,
-  actorId: string,
+  requestedActorId: string | undefined,
   decide: DecisionExecutor,
   narrativeEnabled = false,
   comicEnabled = false,
@@ -61,6 +61,9 @@ export async function commitOctopusCycle(
   if (!sessionId.trim()) throw new Error("Session ID required");
   const session = await loadSession(db, sessionId);
   if (!session) throw new Error("Session not found");
+  const actors=Object.keys(session.state.characters).sort();
+  const actorId=requestedActorId??actors[session.state.cycle%actors.length];
+  if(!actorId)throw new Error("No resident available");
   const residence = residencePressure(session.state, actorId, session.decisions);
   const allowedActions = rhythmChoices(allowedActionsFor(session.state, actorId), session.state, actorId, residence);
   const mission = narrativeEnabled ? await loadMission(db,sessionId) : null;
@@ -119,15 +122,13 @@ export async function commitOctopusCycle(
   if(frunchContext)try{choice=validateNarrativeChoice(frunchContext,decision.narrativeChoice,decision.action,session);}catch{/* no narrative decision */}
   if(comic)choice=validateComicChoice(comic,decision.narrativeChoice,decision.action,session);
   const result = runCycle(session.state, [decision.action]);
-  await appendCycle(db, sessionId, session.state.cycle, result.events, { operationId: decision.operationId, source: decision.source, actorId, action: decision.action }, choice ? {missionId:comic?COMIC_MISSION_ID:FRUNCH.id,choice,...(comic&&!comicRecord?{offeredAtCycle:session.state.cycle}:{})} : undefined);
-  const persisted = await loadSession(db, sessionId);
-  if (!persisted || persisted.state.cycle !== result.state.cycle ||
-      JSON.stringify(persisted.state) !== JSON.stringify(result.state)) {
-    throw new Error("Persisted cycle verification failed");
-  }
-  const provenance = persisted.decisions.find(item => item.cycle === result.state.cycle);
-  if (!provenance || provenance.operationId !== decision.operationId || provenance.actorId !== actorId ||
-      JSON.stringify(provenance.action) !== JSON.stringify(decision.action)) throw new Error("Persisted provenance verification failed");
+  const commit={operationId:decision.operationId,source:decision.source,actorId,action:decision.action};
+  const committedState=await appendCycle(db,sessionId,session.state.cycle,result.events,commit,choice ? {missionId:comic?COMIC_MISSION_ID:FRUNCH.id,choice,...(comic&&!comicRecord?{offeredAtCycle:session.state.cycle}:{})} : undefined);
+  if(JSON.stringify(committedState)!==JSON.stringify(result.state))throw new Error("Persisted cycle verification failed");
+  const provenance=await verifyCommittedCycle(db,sessionId,result.events,commit);
+  // Preserve the full logical session for narrative validation; the old verified
+  // history plus the exactly re-read new batch is equivalent to another replay.
+  const persisted={initial:session.initial,events:[...session.events,...result.events],state:committedState,decisions:[...session.decisions,provenance]};
   if(choice&&comic){
     const saved=await loadComicRecord(db,sessionId);
     if(!saved||!saved.entries.some(e=>e.cycle===result.state.cycle&&e.actor===actorId&&e.operationId===decision.operationId&&e.choice===choice))throw new Error("Persisted comic decision verification failed");
