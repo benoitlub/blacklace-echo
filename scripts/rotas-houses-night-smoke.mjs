@@ -14,11 +14,11 @@ try{
     const p=await context.newPage();p.setDefaultTimeout(30000);
     const errors=[],requested=new Set();
     p.on('pageerror',e=>errors.push(String(e)));
-    p.on('request',r=>{const filename=new URL(r.url()).pathname.split('/').pop();if(/^rotas-(maisons|retour)(-nuit)?\\.(webp|png)$/.test(filename))requested.add(filename);});
+    p.on('request',r=>{const filename=new URL(r.url()).pathname.split('/').pop();if(/^rotas-(maisons|retour)(-nuit)?\.webp$/.test(filename))requested.add(filename);});
     await p.clock.install({time:first==='day'?day:night});
     await p.goto(origin+'rotas-cote/'+(reverse?'?sens=retour':''));
     const stage=p.locator('#promenade'),img=p.locator('#paysage-fixe'),base='rotas-'+(reverse?'retour':'maisons');
-    const filename=phase=>base+(phase==='night'?'-nuit.png':'.webp');
+    const filename=phase=>base+(phase==='night'?'-nuit.webp':'.webp');
     async function verify(phase){
       await p.locator('#promenade[data-master-phase="'+phase+'"]').waitFor();
       await img.evaluate(i=>i.decode());

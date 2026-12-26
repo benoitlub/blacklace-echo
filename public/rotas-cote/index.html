@@ -12,7 +12,7 @@
     const hour=Number(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()).find(part=>part.type==='hour').value);
     const night=hour<7||hour>=19;
     picture.addEventListener('error',()=>{if(night)picture.src=base+'.webp';},{once:true});
-    picture.src=night?base+'-nuit.png':base+'.webp';
+    picture.src=night?base+'-nuit.webp':base+'.webp';
   </script>
   <canvas id="vista" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas>
   <h1 id="titre">Les dernières maisons de Rotas</h1>

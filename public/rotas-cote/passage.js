@@ -41,7 +41,7 @@ const baySound=mountBaySound(returnTrip?'bay-return':'bay-houses',host);
 let renderScene,phaseTimer=0,phaseSerial=0,pendingPhase=null,failedPhase=null;
 const clockHour=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'});
 const localPhase=()=>{const h=Number(clockHour.formatToParts(new Date()).find(part=>part.type==='hour').value);return h<7||h>=19?'night':'day';};
-const source=phase=>route.id+(phase==='night'?'-nuit.png':'.webp');
+const source=phase=>route.id+(phase==='night'?'-nuit.webp':'.webp');
 const prepared=new Map();
 function prepare(phase){
   if(!prepared.has(phase)){

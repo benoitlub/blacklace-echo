@@ -4,7 +4,7 @@ on:
     paths:
       - 'public/rotas-cote/index.html'
       - 'public/rotas-cote/passage.*'
-      - 'public/rotas-cote/rotas-*-nuit.png'
+      - 'public/rotas-cote/rotas-*-nuit.webp'
       - 'scripts/rotas-houses-night-smoke.mjs'
       - 'public/balade/paysage.js'
       - 'scripts/rotas-houses-walk-smoke.mjs'
