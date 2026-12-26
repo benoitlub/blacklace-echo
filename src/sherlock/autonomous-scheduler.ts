@@ -35,7 +35,11 @@ export async function runAutonomousTick(options:{
  RETURNING attempt_id`).bind(sessionId,now,token,day,now-MIN_GAP_MS,day).first<{attempt_id:string}>();
  if(claimed?.attempt_id!==token)return {status:"held",cycle:before.cycle};
  const release=async()=>{await db.prepare("UPDATE sherlock_autonomous_scheduler SET held_utc_day=NULL WHERE session_id=? AND attempt_id=?").bind(sessionId,token).run();};
- const providerResponse=await fetcher(HEALTH,{signal:AbortSignal.timeout(15000)});
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),15000);
+ let providerResponse:Response;
+ try { providerResponse=await fetcher(HEALTH,{signal:controller.signal}); }
+ finally { clearTimeout(timeout); }
  if(!providerResponse.ok)throw new Error("Configured provider unavailable; held until tomorrow UTC");
  const provider=await providerResponse.json() as {adapterId?:string;textProducerConfigured?:boolean;textProvider?:string};
  if(provider.adapterId!=="publisher"||provider.textProducerConfigured!==true||provider.textProvider!=="google-gemini")throw new Error("Approved provider unavailable; held until tomorrow UTC");
