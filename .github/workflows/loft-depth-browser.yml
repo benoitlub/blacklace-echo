@@ -20,6 +20,8 @@ jobs:
       - run: node scripts/loft-depth-logic.mjs
       - run: npm install
       - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: /test-feed
       - run: npx playwright install --with-deps chromium
       - name: Verify the loft's actual public entry, window, mail, route and portrait and landscape
         run: |
