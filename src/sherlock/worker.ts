@@ -14,7 +14,7 @@ import { createOctopusDialogueExecutor } from "./octopus-dialogue";
 import { refreshIntervention } from "./aloisia-interventions";
 import { visitorDialogue } from "./visitor-dialogue";
 import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
-import { publicResidentProjection } from "./resident-projection";
+import { publicResidentBase, projectPublicResidentBase, type PublicResidentBase } from "./resident-projection";
 import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
 import { materializedFeed, type FeedBuild } from "./materialized-feed";
 import { runAutonomousTick, verifyApprovedProvider } from "./autonomous-scheduler";
@@ -144,7 +144,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
     if (request.method === "GET" && url.pathname === "/api/sherlock/public-feed") {
       const origin = env.SHERLOCK_PUBLIC_ORIGIN, db = env.SHERLOCK_DB, sessionId = env.SHERLOCK_PUBLIC_SESSION_ID;
       if (!origin || !db || !sessionId || !validId(sessionId)) return json({ error: "Public feed unavailable" }, 503);
-      const scope = ["feed",sessionId,origin,env.SHERLOCK_WORLD_TIMEZONE ?? "Europe/Paris",env.SHERLOCK_NARRATIVE_ENABLED ?? "false",env.SHERLOCK_COMIC_INCIDENTS_ENABLED ?? "false"];
+      const scope = ["feed-v2",sessionId,origin,env.SHERLOCK_WORLD_TIMEZONE ?? "Europe/Paris",env.SHERLOCK_NARRATIVE_ENABLED ?? "false",env.SHERLOCK_COMIC_INCIDENTS_ENABLED ?? "false"];
       return readPublicSnapshot(request,scope,cloudflarePublicCache(),async()=>{
       try {
         const now = new Date();
@@ -188,14 +188,6 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
         }
         // Presence is state, not only activity: publish a verified snapshot for every
         // resident so newly-added or currently-idle characters are visible immediately.
-        const latestByActor = new Map<string, PublicEntry>();
-        for (const entry of entries) {
-          if (entry.kind === "met") {
-            for (const actor of entry.actors) latestByActor.set(actor, entry);
-          } else {
-            latestByActor.set(entry.actor, entry);
-          }
-        }
         for (const character of Object.values(session.state.characters)) {
           entries.push({
             id: `presence:${session.state.cycle}:${character.id}`,
@@ -235,15 +227,18 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
           try{comicIncidents=publicComicIncidents(session,await loadComicRecord(db,sessionId));}
           catch{/* Optional projection fails closed; no private data, no effect. */}
         }
-        return {response:response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentProjection(session.state, now, env.SHERLOCK_WORLD_TIMEZONE), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) })),materialize};
+        return {response:response(JSON.stringify({ entries: publicEntries, signals, dialogues, ...publicResidentBase(session.state), ...(sceneProps?{sceneProps}:{}), ...(comicIncidents.length?{comicIncidents}:{}) })),materialize};
         };
-        // Comic effects expire within a minute and must use the live path.
-        // Ordinary feed is reusable until the world changes or local hour changes.
-        if(env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true")return (await build()).response;
-        let hour:string;
-        try{hour=new Intl.DateTimeFormat("en-GB",{timeZone:env.SHERLOCK_WORLD_TIMEZONE??"Europe/Paris",hour:"numeric",hourCycle:"h23"}).format(now);}
-        catch{hour=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",hour:"numeric",hourCycle:"h23"}).format(now);}
-        return await materializedFeed(db,sessionId,JSON.stringify(["v1",...scope,hour]),build,response);
+        // The fact-only public snapshot depends on the committed world revision,
+        // not the clock hour. Keep the existing 60-second edge cache / read
+        // frequency, then recompute the current public availability cheaply.
+        // Comic effects still use the live path because they expire within a minute.
+        const materialized=env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true"
+          ? (await build()).response
+          : await materializedFeed(db,sessionId,JSON.stringify(["v2",...scope]),build,response);
+        if(!materialized.ok)return materialized;
+        const base=await materialized.json() as PublicResidentBase & Record<string,unknown>;
+        return response(JSON.stringify({...base,...projectPublicResidentBase(base,now,env.SHERLOCK_WORLD_TIMEZONE)}));
       } catch { return json({ error: "Public feed unavailable" }, 503); }
       });
     }

@@ -66,8 +66,10 @@ export async function commitOctopusCycle(
   if(!actorId)throw new Error("No resident available");
   const residence = residencePressure(session.state, actorId, session.decisions);
   const allowedActions = rhythmChoices(allowedActionsFor(session.state, actorId), session.state, actorId, residence);
-  const mission = narrativeEnabled ? await loadMission(db,sessionId) : null;
   const canEngage=allowedActions.some(a=>a.kind==="wait"&&(!a.occupation||a.occupation===session.state.characters[actorId]?.occupation));
+  // Frunch is addressed to its actual recipients; ordinary turns of other
+  // inhabitants should not reload and reconstruct this unrelated mission.
+  const mission = narrativeEnabled&&canEngage&&FRUNCH.roles.some(role=>role.actor===actorId) ? await loadMission(db,sessionId) : null;
   const frunchContext = mission&&canEngage ? missionContext(FRUNCH,mission,session,actorId) : undefined;
   let comicRecord:MissionRecord|null=null, comic:ComicContext|undefined;
   if(comicEnabled&&canEngage&&!frunchContext){
