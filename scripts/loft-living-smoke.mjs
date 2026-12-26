@@ -9,7 +9,7 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
   await context.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
   await context.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-reboot',night}}));
   await context.route('**/test-feed',r=>r.fulfill({json:{world:{cycle:112},residents:[{id:'natasha',place:'rotas',scene:resident?'natasha-loft':'rotas',occupation:resident?'studio-session':'chat',available:true}],sceneProps:(resident?['natasha','marty']:['marty']).map(recipient=>({scene:'natasha-loft',kind:'frunch-letter',recipient}))}}));
-  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage();const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
   await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
   const loft=page.frameLocator('#scene');
   await loft.locator('button[data-target="loft"]').waitFor();await page.locator('#enter').tap();
@@ -18,6 +18,11 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
   await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});
   await loft.locator('#forward').tap();await loft.locator('body[data-loft-stage=interieur]').waitFor({timeout:20000});
   const figure=loft.locator('#figure');
+  await loft.locator('body[data-loft-master='+ (night?'night':'day') +']').waitFor();
+  const master=loft.locator('#decor');await master.evaluate(img=>img.decode());
+  assert.match(await master.getAttribute('src'),night?/interieur-nuit\.webp$/:/interieur\.webp$/);
+  assert.equal(await master.evaluate(img=>img.naturalWidth),1672);assert.equal(await master.evaluate(img=>img.naturalHeight),941);
+  if(!night)assert.ok(!requests.some(r=>r.endsWith('interieur-nuit.webp')),'night master must load lazily');
   if(resident){await loft.locator('#figure[src$="lit-ses-notes.png"]').waitFor();}else{await loft.locator('#loft[data-presence=around]').waitFor();assert.equal(await figure.isHidden(),true);}
   const letter=loft.locator('#loft-letter');
   await letter.waitFor({state:'visible'});
@@ -42,7 +47,7 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
    assert.equal(await loft.locator('#loft-look').getAttribute('aria-pressed'),'true');
    assert.equal(await loft.locator('#loft-living').getAttribute('data-window-visible'),'true');
    assert.ok(parseFloat(await loft.locator('#decor').evaluate(el=>getComputedStyle(el).objectPosition))>65);
-   if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-neutral.png'});
+   if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-baie.png'});
    const info=await surface.evaluate(async c=>{
     const g=c.getContext('2d');const sample=()=>g.getImageData(950,155,300,185).data,water=()=>g.getImageData(1275,380,70,70).data;
     const a=sample(),wa=water(),time0=[+c.dataset.cloudClock,+c.dataset.waveClock];
@@ -51,8 +56,8 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     const b=sample(),wb=water(),time1=[+c.dataset.cloudClock,+c.dataset.waveClock];
     const diff=(a,b)=>{let changes=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>2)changes++;return changes;};
     const changes=diff(a,b),seaChanges=diff(wa,wb);
-    const mod=await import(new URL('loft-living.js?v=depth-5',location.href));
-    const detached=document.createElement('canvas'),m=mod.createLoftLiving(detached,document.querySelector('#decor'));m.draw(0,{animate:false});
+    const mod=await import(new URL('loft-living.js?v=night-6',location.href));
+    const detached=document.createElement('canvas'),m=mod.createLoftLiving(detached,document.querySelector('#decor'),{nightMaster:c.dataset.master==='night'});m.draw(0,{animate:false});
     const p=detached.getContext('2d').getImageData(0,0,1672,941).data;
     let nonzero=0;for(let i=3;i<p.length;i+=4)if(p[i])nonzero++;
     m.draw(16,{x:.9,y:.3,animate:false});
@@ -63,10 +68,10 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     m.draw(200,{animate:true,viewport:offscreen});const after=[detached.dataset.waveClock,detached.dataset.cloudClock];
     const offscreenProof={visible:detached.dataset.windowVisible,before,after};
     const crops=['#decor','#loft-living','#figure','#loft-christmas','#loft-letter'].map(q=>getComputedStyle(document.querySelector(q)).objectPosition);
-    return {changes,seaChanges,time0,time1,nonzero,safe,depth,crops,offscreenProof,night:c.dataset.night,master:c.dataset.master,maskPixels:c.dataset.maskPixels.split(',').map(Number)};
+    return {changes,seaChanges,time0,time1,nonzero,safe,depth,crops,offscreenProof,night:c.dataset.night,master:c.dataset.master,maskInset:c.dataset.maskInset,maskPixels:c.dataset.maskPixels.split(',').map(Number)};
    });
    assert.ok(info.maskPixels.every(v=>v>1000));assert.ok(info.changes>50&&info.seaChanges>30&&info.time1.every((v,i)=>v>info.time0[i]),JSON.stringify(info));assert.equal(info.nonzero,0);assert.deepEqual(info.safe,[0,0,0,0,0,0]);assert.equal(info.offscreenProof.visible,'false');assert.deepEqual(info.offscreenProof.before,info.offscreenProof.after);assert.ok(Math.abs(info.depth[1])>=20&&Math.abs(info.depth[2]-info.depth[0])>=17);assert.ok(info.depth[0]<0&&info.depth[2]<info.depth[1]&&info.depth[1]<info.depth[0]);
-   assert.equal(info.night,String(night));assert.equal(info.master,'day');assert.ok(info.crops.every(p=>p===info.crops[0]));
+   assert.equal(info.night,String(night));assert.equal(info.master,night?'night':'day');assert.equal(info.maskInset,night?'6':'0');assert.ok(info.crops.every(p=>p===info.crops[0]));
    const box=await surface.boundingBox();const x=box.x+box.width*.50,y=box.y+box.height*.40;
    const touch=await context.newCDPSession(page);
    for(const [type,xy] of [['touchStart',[x,y]],['touchMove',[x-45,y+10]],['touchMove',[x-100,y+22]],['touchEnd',null]]){
@@ -79,9 +84,20 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
    if(resident){await loft.locator('[data-loft-topic=news]').tap();await loft.locator('#figure[src$="accueille.png"]').waitFor();await loft.locator('[data-loft-topic=studio]').tap();await loft.locator('#figure[src$="au-micro.png"]').waitFor();}
    console.log('Registered layers',width,height,night,JSON.stringify(info),JSON.stringify(looked));
   }
-  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+reducedMotion+'.png'});
+  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-'+reducedMotion+'.png'});
+  // Simulate dusk/dawn while already inside without remounting presence or moving the letter.
+  if(!night&&width===390&&resident&&reducedMotion==='no-preference'){
+    const poseBefore=await figure.getAttribute('src');
+    await loft.locator('body').evaluate(()=>{Date.prototype.getHours=()=>22;window.dispatchEvent(new Event('pageshow'));});
+    await loft.locator('body[data-loft-master=night]').waitFor();await loft.locator('#loft-living[data-master=night]').waitFor();
+    assert.equal(await figure.getAttribute('src'),poseBefore);assert.equal(await letter.isVisible(),true);assert.equal(await master.evaluate(img=>getComputedStyle(img).objectPosition),'45% 50%');
+    await loft.locator('body').evaluate(()=>{Date.prototype.getHours=()=>14;window.dispatchEvent(new Event('pageshow'));});
+    await loft.locator('body[data-loft-master=day]').waitFor();await loft.locator('#loft-living[data-master=day]').waitFor();
+    assert.equal(await figure.getAttribute('src'),poseBefore);assert.equal(await letter.isVisible(),true);
+    console.log('Real local dusk/dawn switching without remounting pose and letters: PASS');
+  }
   await loft.locator('#back').tap();await loft.locator('body[data-loft-stage=seuil]').waitFor({timeout:20000});assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
   assert.deepEqual(errors,[]);console.log('Loft journey:',width,height,night,reducedMotion,resident);
  }finally{await context.close();}
 }
-try{await test(390,844,false);await test(844,390,true,'no-preference',false);await test(390,844,true,'reduce');}finally{await browser.close();}
+try{await test(390,844,false);await test(844,390,false);await test(390,844,true);await test(844,390,true,'no-preference',false);await test(390,844,true,'reduce');}finally{await browser.close();}

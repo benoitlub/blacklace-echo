@@ -1,7 +1,7 @@
 // Source-registered window in the 1672×941 loft master. Only clear glass is
 // reprojected; timber, foliage, mullions, microphone, chair and lamps occlude
 // the exterior. No independent zoom, invented scenery or replacement master.
-import {loftProfile as profile} from './loft-profile.js?v=depth-5';
+import {loftProfile as profile} from './loft-profile.js?v=night-6';
 const [W,H]=profile.size,rect=profile.window;
 const [bay,skyProfile,seaProfile]=profile.plates;
 const bounds=p=>{const points=p.polygons.flat();return [Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))];};
@@ -36,6 +36,10 @@ function distanceMap(alpha,w,h){
   dist[i]=Math.min(dist[i],x<w-1?dist[i+1]+1:0,y<h-1?dist[i+w]+1:0);
  }
  return dist;
+}
+function erodeOpening(mask,pixels){
+ if(!pixels)return mask;const g=mask.getContext('2d',{willReadFrequently:true}),w=mask.width,h=mask.height,im=g.getImageData(0,0,w,h),dist=distanceMap(im.data,w,h);
+ for(let i=0;i<dist.length;i++)im.data[i*4+3]=Math.round(im.data[i*4+3]*smooth((dist[i]-pixels)/2));g.putImageData(im,0,0);return mask;
 }
 function softWeights(mask){
  const c=canvas(rect.w,rect.h),g=c.getContext('2d',{willReadFrequently:true});
@@ -92,11 +96,11 @@ function createProjection(img,opening,sky,sea){
  }
  return {draw,source};
 }
-export function createLoftLiving(surface,master){
+export function createLoftLiving(surface,master,{nightMaster=false}={}){
  if(master.naturalWidth!==W||master.naturalHeight!==H)throw Error('Loft master does not match mask profile');
  surface.width=W;surface.height=H;
  const g=surface.getContext('2d');if(!g)throw Error('Loft canvas unavailable');
- const opening=mask(bay.polygons),sky=intersect(mask(skyProfile.polygons),opening),sea=intersect(mask(seaProfile.polygons),opening);
+ const opening=erodeOpening(mask(bay.polygons),nightMaster?profile.nightInset:0),sky=intersect(mask(skyProfile.polygons),opening),sea=intersect(mask(seaProfile.polygons),opening);
  const countMask=m=>{const a=m.getContext('2d').getImageData(0,0,rect.w,rect.h).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>235)n++;return n;};
  const counts=[opening,sky,sea].map(countMask);if(counts.some(n=>n<1000))throw Error('Loft window mask empty');
  surface.dataset.maskPixels=counts.join(',');
@@ -107,7 +111,7 @@ export function createLoftLiving(surface,master){
  const a=sea.getContext('2d').getImageData(0,0,rect.w,rect.h).data;
  let seed=123; const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  for(let i=0;i<3500&&shimmer.length<100;i++){const x=Math.floor(random()*rect.w),y=Math.floor(random()*rect.h),p=(y*rect.w+x)*4;
-  if(a[p+3]>245&&data[p+2]>data[p]+20&&data[p+2]>130)shimmer.push({x,y,phase:random()*Math.PI*2,w:1+3*random(),speed:.6+1.4*random()});
+  if(a[p+3]>245&&(nightMaster?(data[p+2]>110||data[p]>125&&data[p+1]>60):(data[p+2]>data[p]+20&&data[p+2]>130)))shimmer.push({x,y,phase:random()*Math.PI*2,w:1+3*random(),speed:.6+1.4*random()});
  }
  function glow(x,y,r,color,intensity,viewport){if(!within(viewport,x-r,y-r,x+r,y+r))return;const halo=g.createRadialGradient(x,y,0,x,y,r);halo.addColorStop(0,'rgba('+color+','+intensity+')');halo.addColorStop(1,'rgba('+color+',0)');g.fillStyle=halo;g.fillRect(x-r,y-r,2*r,2*r);}
  function animateRoom(t,viewport){
@@ -132,8 +136,8 @@ export function createLoftLiving(surface,master){
   if(animate){clock+=dt;if(seaVisible)seaClock+=dt*motion.sea;if(skyVisible)cloudClock+=dt*(.65+.65*motion.cloud)*(.8+.2*motion.wind);}
   g.clearRect(0,0,W,H);
   const dx=-clamp(x,-1,1)*profile.maxOffset[0],dy=-clamp(y,-1,1)*profile.maxOffset[1];
-  // No night master exists yet; keep the exact original art even at night.
-  const night=target.night;
+  // The separate authentic night art follows local astronomical time; never tint the day master.
+  const night=nightMaster;
   // At exactly neutral, animation disabled, compositing is
   // empty: the native unaltered image (and seasonal lights) is the display.
   if(!animate&&!dx&&!dy){surface.dataset.frame='neutral';return;}
@@ -155,7 +159,7 @@ export function createLoftLiving(surface,master){
    b.globalCompositeOperation='destination-in';b.drawImage(sea,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,rect.x,rect.y);
   }
   if(animate)animateRoom(clock,viewport);
-  surface.dataset.frame='living';surface.dataset.windowVisible=String(windowVisible);surface.dataset.night=String(night);surface.dataset.master='day';surface.dataset.depth=[dx*skyProfile.depth,dx,dx*seaProfile.depth].map(v=>v.toFixed(2)).join(',');surface.dataset.wind=motion.wind.toFixed(2);surface.dataset.waveClock=seaClock.toFixed(2);surface.dataset.cloudClock=cloudClock.toFixed(2);
+  surface.dataset.frame='living';surface.dataset.windowVisible=String(windowVisible);surface.dataset.night=String(night);surface.dataset.master=nightMaster?'night':'day';surface.dataset.maskInset=String(nightMaster?profile.nightInset:0);surface.dataset.depth=[dx*skyProfile.depth,dx,dx*seaProfile.depth].map(v=>v.toFixed(2)).join(',');surface.dataset.wind=motion.wind.toFixed(2);surface.dataset.waveClock=seaClock.toFixed(2);surface.dataset.cloudClock=cloudClock.toFixed(2);
  }
  return {draw,setMotion,clear:()=>g.clearRect(0,0,W,H)};
 }
