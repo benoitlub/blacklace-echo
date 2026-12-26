@@ -62,6 +62,7 @@ export function getScene(i,phase='day'){
  return ready
 }
 function sample(scene,i,j){
+ if(typeof scene.depthSampler==='function')return scene.depthSampler(i/168,j/96);
  if(scene.walkTerrain)return [walkingDepth(scene.walkTerrain,i/168,j/96),0]
  // The painted stonework, shutter frames and railings must not bend as
  // the camera advances. These views use camera motion over a stable plane.
@@ -142,7 +143,7 @@ float area(vec2 v,vec2 c,vec2 r){
 void main(){
  vec2 pos=uv;
  float foamy=0.;
- if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5 || locationId==6 || locationId==7){
+ if(locationId==1 || locationId==2 || locationId==4 || locationId==0 || locationId==5 || locationId==6 || locationId==7 || locationId==8 || locationId==9 || locationId==10){
    float sea=0.;
    if(locationId==1) sea=area(uv,vec2(.884,.489),vec2(.26,.205));
    if(locationId==2) sea=area(uv,vec2(.949,.535),vec2(.095,.12));
@@ -150,6 +151,9 @@ void main(){
    if(locationId==5) sea=.33*area(uv,vec2(.114,.427),vec2(.092,.066));
    if(locationId==6) sea=.36*area(uv,vec2(.922,.370),vec2(.066,.061));
    if(locationId==7) sea=.31*area(uv,vec2(.147,.511),vec2(.11,.06));
+   if(locationId==8) sea=.45*area(uv,vec2(.948,.49),vec2(.052,.045));
+   if(locationId==9) sea=.33*area(uv,vec2(.955,.455),vec2(.045,.04));
+   if(locationId==10) sea=.68*area(uv,vec2(.941,.52),vec2(.08,.14));
    if(locationId==4){
      sea=area(uv,vec2(.49,.718),vec2(.287,.1));
      float falls=area(uv,vec2(.35,.29),vec2(.141,.29))+area(uv,vec2(.438,.28),vec2(.05,.233));

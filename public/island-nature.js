@@ -4,7 +4,9 @@ import { baySoundscape, bayWalkMix, makeDistantGulls, makeCourtyard, makeCourtya
 // The high coastal viewpoints use the same ocean recording at a distance,
 // plus the existing synthetic wind and original, sparse synthetic sea-bird calls.
 export const naturalSoundscapes = {
-  port: { ocean: .29, birds: .10 }, coast: { ocean: .29, birds: .08 },
+  port: { ocean: .29, birds: .10 },
+  'porsa-quai': {ocean:.26,birds:.10},'porsa-rond': {ocean:.115,birds:.13},'porsa-plage': {ocean:.34,birds:.065},
+  coast: { ocean: .29, birds: .08 },
   'bay-overlook': { ocean: .18, wind: .062, gulls: .088 },
   'bay-houses': { ocean: .21, wind: .046, gulls: .060 },
   'bay-return': { ocean: .21, wind: .041, gulls: .060 },
