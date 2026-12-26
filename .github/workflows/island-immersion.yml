@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'public/island/**'
+      - 'public/*/place-route.json'
       - 'public/anonymous-traffic.js'
       - 'scripts/visitor-counts-client.test.mjs'
       - 'public/island-*.js'
