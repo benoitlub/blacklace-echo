@@ -6,11 +6,12 @@ const base=process.env.ISLAND_URL||'http://127.0.0.1:8080/blacklace-echo/';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-webgl']});
 try {
  for(const [width,height,reducedMotion] of [[393,851,'no-preference'],[851,393,'no-preference'],[393,851,'reduce']]){
-  const cx=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion});
+  const cx=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion,timezoneId:'Europe/Paris'});
   // Isolate the default motion profile; no real visitor or presence event.
   await cx.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
   await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal'}}));
   const p=await cx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.clock.setFixedTime(new Date('2026-12-26T13:00:00Z'));
   await p.goto(base+'rotas-cote/');
   const next=p.locator('a[href="overlook.html"]');
   await next.waitFor();
