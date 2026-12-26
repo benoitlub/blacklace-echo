@@ -1,0 +1,34 @@
+{
+  "id": "basse-cloche-arcades",
+  "status": "visite-autonome",
+  "entry": "index.html",
+  "source": "Metaverse Creator, décors approuvés",
+  "route": null,
+  "depth": {
+    "foreground": "pierre immobile",
+    "midground": "ouverture des maisons masquée",
+    "background": "ouverture de la baie masquée",
+    "maxOffsetPixels": 4
+  },
+  "effects": {
+    "sea": "reflets légers masqués dans l’ouverture de la baie",
+    "lamp": "respiration nocturne autour de la lampe existante",
+    "reducedMotion": true,
+    "pauseWhenOffscreen": true
+  },
+  "assets": [
+    {
+      "file": "basse-jour.png",
+      "sha256": "1378f5296c69f7a88a570d924b0eb672b9f5efb74279a9b826df2adf7c53e242",
+      "width": 1024,
+      "height": 576
+    },
+    {
+      "file": "basse-nuit.png",
+      "sha256": "7f8f197b7667bd989a93078387e42bd7bc6a7bf89ad2a3341b075a013070c08e",
+      "width": 1024,
+      "height": 576
+    }
+  ],
+  "notes": "Vue interactive du décor approuvé. Pas de déplacement extérieur, entrée de studio, apparition PNJ, appel Cloudflare ou audio. Itinéraire à venir."
+}
