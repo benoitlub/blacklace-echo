@@ -5,7 +5,11 @@
 <body><main id="overlook" aria-labelledby="titre">
   <div id="view" aria-label="Vue depuis le belvédère">
     <div id="scene">
-      <img id="master" src="bay/master.webp" alt="Depuis le muret au-delà des maisons blanches de Rotas, la baie s’ouvre entre deux promontoires." fetchpriority="high">
+      <img id="master" alt="Depuis le muret au-delà des maisons blanches de Rotas, la baie s’ouvre entre deux promontoires." fetchpriority="high">
+      <script>
+        const art=document.getElementById("master"),h=Number(new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",hour:"numeric",hourCycle:"h23"}).formatToParts(new Date()).find(p=>p.type==="hour").value);
+        const night=h<7||h>=19;art.addEventListener("error",()=>{if(night)art.src="bay/master.webp";},{once:true});art.src=night?"bay/master-nuit.webp":"bay/master.webp";
+      </script>
       <div id="back-group" class="plane" aria-hidden="true"><img id="back" alt=""><canvas id="bay-weather" aria-hidden="true"></canvas></div>
       <img id="middle" class="plane" alt="" aria-hidden="true">
       <img id="near" class="plane" alt="" aria-hidden="true">
@@ -15,4 +19,4 @@
   <p id="look" aria-hidden="true" hidden>Glisser pour regarder la baie</p>
   <button id="still" type="button" aria-pressed="false" hidden>Pause</button>
   <nav aria-label="Directions"><a id="back-link" href="./?sens=retour&amp;segment=maisons">↶ Vers les maisons</a><a id="exit-link" href="../coastal-walk/#coast">Suivre le sentier →</a></nav>
-</main><script type="module" src="overlook.js?v=bay-motion-3"></script></body></html>
+</main><script type="module" src="overlook.js?v=bay-night-4"></script></body></html>
