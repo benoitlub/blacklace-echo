@@ -339,3 +339,36 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
 .rotas-visit[data-island-embedded=true]:not([data-scene=square]) .rv-tools{display:none!important}
 .rotas-visit[data-island-embedded=true][data-scene=square] .rv-tools:not(:has([data-depth-toggle])){display:none!important}
 .rotas-visit[data-island-embedded=true][data-scene=square] .rv-atmosphere button[data-depth-toggle]{display:block!important}
+
+/* Rotas: walking points remain on the painted passage, with a concise, readable destination.
+   Observations retain their discreet dot. The optional shortcut list never fills the view. */
+.rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door) > span{
+ width:32px;height:32px;margin:auto;border:1px solid #ffe4a3!important;
+ background:#102e2de6!important;color:#fff4d8;font:700 21px/1 system-ui,sans-serif;
+ box-shadow:0 2px 6px #0009;
+}
+.rotas-visit .rv-hotspot.rv-waypoint > strong{
+ opacity:1;top:calc(50% + 17px);min-width:0;width:max-content;max-width:106px;
+ text-align:center;white-space:normal;background:#102e2de6;color:#fff2cf;
+ border:1px solid #dfc18c85;border-radius:6px;padding:3px 6px;
+ font:600 clamp(11px,1.65vw,14px)/1.18 Georgia,serif;text-shadow:0 1px 2px #000;
+}
+.rotas-visit .rv-hotspot.rv-waypoint:hover > span,
+.rotas-visit .rv-hotspot.rv-waypoint:focus-visible > span{background:#a27431!important}
+.rotas-visit .rv-hotspot.rv-waypoint:focus-visible{outline:2px solid #ffe4a3;outline-offset:2px}
+.rotas-visit .rv-tea-door:not(:hover):not(:focus-visible)>*{opacity:1}
+.rotas-visit .rv-hotspot.rv-tea-door{width:44px;height:44px}
+.rotas-visit .rv-footer .rv-stops{
+ grid-template-columns:minmax(0,1fr);width:min(190px,calc(100vw - 90px));
+ max-height:min(42dvh,250px);gap:3px;padding:5px;border-radius:9px;
+ overscroll-behavior:contain;
+}
+.rotas-visit .rv-footer .rv-stops button,.rotas-visit .rv-footer .rv-stops a{
+ min-height:44px;min-width:0;padding:5px 8px;white-space:normal;text-align:left;
+ font:600 12px/1.2 system-ui,sans-serif;border-radius:6px;
+}
+.rotas-visit .rv-footer .rv-paths[open]{background:transparent}
+.rotas-visit .rv-return-place{min-height:44px;white-space:nowrap}
+@media (max-width:430px){
+ .rotas-visit .rv-hotspot.rv-waypoint > strong{max-width:83px;font-size:11px}
+}
