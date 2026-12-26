@@ -1,5 +1,6 @@
 import {mountNatashaLoft} from '../natasha-loft-live.js?v=letter-1';
 import {drawLoftLetters} from './loft-letter.js?v=letter-1';
+import {mountLoftLetterInspector} from './loft-letter-inspector.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
 import {createLoftLiving} from './loft-living.js?v=window-4';
@@ -19,8 +20,9 @@ const walk=$('#walk'), back=$('#back'), forward=$('#forward'), progress=$('#step
 const convo=$('#conversation'), endpoint=window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL;
 const freeTalk=$('#natasha-free-dialogue');
 const letterCanvas=$('#loft-letter'),letterNote=$('[data-loft-letter-note]');
+const letterInspector=mountLoftLetterInspector(letterCanvas);
 function showLetters(recipients){
- drawLoftLetters(letterCanvas,recipients);
+ drawLoftLetters(letterCanvas,recipients);letterInspector.update(recipients);
  letterNote.hidden=!recipients.length;
  letterNote.textContent=recipients.length===2?'Deux enveloppes Frunch sur le bureau, dont une à remettre à Marty.':recipients[0]==='marty'?'Une enveloppe Frunch pour Marty, à remettre en main propre.':recipients.length?'Une enveloppe Frunch attend Natasha.':'';
 }
@@ -48,7 +50,7 @@ function drawLiving(t=performance.now()){
   const x=state.panX/430,y=state.panY/210;
   document.body.style.setProperty('--loft-look-x',`${45+x*36}%`);
   document.body.style.setProperty('--loft-look-y',`${50+y*38}%`);
-  living.draw(t,{x,y,animate:true});
+  living.draw(t,{x,y,animate:true});letterInspector.project();
 }
 function livingTick(t){livingRaf=0;if(!living||stage!=='interieur'||motion||document.hidden||reduced.matches)return;
   if(t-livingClock>=32){livingClock=t;drawLiving(t);}
@@ -265,6 +267,6 @@ reduced.addEventListener('change',()=>{
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
 addEventListener('hashchange',()=>sync());
-addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopLiving();live?.destroy();dialogue?.destroy();dialogue=null;}});
+addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopLiving();live?.destroy();letterInspector.destroy();dialogue?.destroy();dialogue=null;}});
 addEventListener('pageshow',()=>{schedule();resumeLiving();});
 sync();

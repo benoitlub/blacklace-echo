@@ -27,7 +27,7 @@ async function test(width,height,reducedMotion='no-preference'){
  const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
  try{
   await ctx.addInitScript(()=>{window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL='/test-feed';sessionStorage.setItem('blacklace-audio','off');Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;});
-  await ctx.route('**/test-feed',route=>route.fulfill({json:{world:{cycle:78},residents:[{id:'natasha',place:'rotas',scene:'natasha-loft',occupation:'studio-session',available:true}]}}));
+  await ctx.route('**/test-feed',route=>route.fulfill({json:{world:{cycle:78},residents:[{id:'natasha',place:'rotas',scene:'natasha-loft',occupation:'studio-session',available:true}],sceneProps:[{scene:'natasha-loft',kind:'frunch-letter',recipient:'natasha'},{scene:'natasha-loft',kind:'frunch-letter',recipient:'marty'}]}}));
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'loft-natasha/',{waitUntil:'networkidle'});
@@ -62,6 +62,12 @@ async function test(width,height,reducedMotion='no-preference'){
   await page.locator('body[data-loft-stage=interieur]').waitFor();
   await verifyChristmas(page);
   await page.locator('#figure[src$="lit-ses-notes.png"]').waitFor();
+  const mail=page.getByRole('button',{name:'Examiner le courrier Frunch Drinks'});await mail.waitFor();
+  const bounds=await mail.boundingBox();assert.ok(bounds&&bounds.width>=44&&bounds.height>=44&&bounds.x+bounds.width>0&&bounds.y+bounds.height>0);
+  await mail.tap();const letter=page.getByRole('dialog',{name:'Courrier Frunch Drinks'});await letter.waitFor();
+  assert.match(await letter.innerText(),/Natasha peut accepter, différer ou refuser/);assert.match(await letter.innerText(),/enveloppe scellée/);
+  await letter.getByRole('button',{name:'Reposer les enveloppes'}).tap();await letter.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#loft-letter').isVisible(),true);
   await page.locator('[data-loft-topic=news]').tap();
   await page.locator('#figure[src$="accueille.png"]').waitFor();
   await page.locator('[data-loft-topic=studio]').tap();
@@ -69,6 +75,7 @@ async function test(width,height,reducedMotion='no-preference'){
   await page.locator('#back').tap();
   await page.waitForURL('**/#seuil');
   await page.locator('body[data-loft-stage=seuil]').waitFor();
+  assert.equal(await mail.isHidden(),true);
   await page.locator('#back').tap();
   await page.waitForURL('**/#approche');
   await page.locator('body[data-loft-stage=approche]').waitFor();
