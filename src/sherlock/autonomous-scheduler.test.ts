@@ -9,7 +9,7 @@ describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous sche
  async function fixture(){
   const {DatabaseSync}=await import("node:sqlite");
   const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
-  for(const name of ["0001_world_log","0002_cycle_decisions","0009_autonomous_scheduler"])sqlite.exec(readFileSync(resolve("src/sherlock/migrations",name+".sql"),"utf8"));
+  for(const name of ["0001_world_log","0002_cycle_decisions","0009_autonomous_scheduler","0010_autonomous_stage"])sqlite.exec(readFileSync(resolve("src/sherlock/migrations",name+".sql"),"utf8"));
   sqlite.exec("INSERT INTO sherlock_sessions(id,initial_json) VALUES('world','{}')");
   class Statement implements D1Statement{
    vals:unknown[]=[];constructor(readonly sql:string){}
@@ -30,11 +30,21 @@ describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous sche
   const execute=async()=>{calls++;append(96+calls,NOW+(calls-1)*60*60*1000);return Response.json({state:{cycle:96+calls},source:"octopus",operationId:"op"+(96+calls)});};
   return {sqlite,db,append,fetcher,execute,counts:()=>({calls,health})};
  }
+ it("preserves the current daily hold on migration",async()=>{
+  const {DatabaseSync}=await import("node:sqlite");const db=new DatabaseSync(":memory:");
+  for(const name of ["0001_world_log","0002_cycle_decisions","0009_autonomous_scheduler"])db.exec(readFileSync(resolve("src/sherlock/migrations",name+".sql"),"utf8"));
+  db.exec("INSERT INTO sherlock_sessions(id,initial_json) VALUES('world','{}')");
+  db.prepare("INSERT INTO sherlock_autonomous_scheduler(session_id,last_attempt_ms,attempt_id,held_utc_day) VALUES(?,?,?,?)").run("world",NOW,"existing","2026-12-26");
+  db.exec(readFileSync(resolve("src/sherlock/migrations/0010_autonomous_stage.sql"),"utf8"));
+  const row=db.prepare("SELECT last_attempt_ms,attempt_id,held_utc_day,stage FROM sherlock_autonomous_scheduler").get();
+  expect(row?.last_attempt_ms).toBe(NOW);expect(row?.attempt_id).toBe("existing");expect(row?.held_utc_day).toBe("2026-12-26");expect(row?.stage).toBe("unclassified");db.close();
+ });
  it("claims once even with simultaneous scheduled invocations, then allows a later successful cycle",async()=>{
   const f=await fixture();f.append(96,NOW-3600000);
   const opts={db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:f.execute};
   const results=await Promise.all([runAutonomousTick(opts),runAutonomousTick(opts),runAutonomousTick(opts)]);
   expect(results.filter(x=>x.status==="advanced").length).toBe(1);expect(f.counts()).toEqual({calls:1,health:1});
+  expect(f.sqlite.prepare("SELECT stage FROM sherlock_autonomous_scheduler").get()?.stage).toBe("complete");
   expect((await runAutonomousTick({...opts,now:NOW+60000})).status).toBe("recent");
   expect((await runAutonomousTick({...opts,now:NOW+3600000})).cycle).toBe(98);expect(f.counts()).toEqual({calls:2,health:2});f.sqlite.close();
  });
@@ -42,13 +52,15 @@ describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous sche
   const f=await fixture();f.append(96,NOW-3600000);
   const opts={db:f.db,sessionId:"world",now:NOW,fetcher:(async()=>Response.json({adapterId:"publisher",textProducerConfigured:true,textProvider:"paid-other"})) as typeof fetch,execute:f.execute};
   let failed=false;try{await runAutonomousTick(opts);}catch{failed=true;}expect(failed).toBe(true);
-  expect((await runAutonomousTick({...opts,now:NOW+3600000,fetcher:f.fetcher})).status).toBe("held");expect(f.counts()).toEqual({calls:0,health:0});f.sqlite.close();
+  expect((await runAutonomousTick({...opts,now:NOW+3600000,fetcher:f.fetcher})).status).toBe("held");expect(f.counts()).toEqual({calls:0,health:0});
+  expect(f.sqlite.prepare("SELECT stage FROM sherlock_autonomous_scheduler").get()?.stage).toBe("provider");f.sqlite.close();
  });
  it("does not retry after an ambiguous committed response",async()=>{
   const f=await fixture();f.append(96,NOW-3600000);
   const opts={db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:async()=>{await f.execute();throw new Error("lost response");}};
   let failed=false;try{await runAutonomousTick(opts);}catch{failed=true;}expect(failed).toBe(true);
   expect((await latestProof(f.db,"world")).cycle).toBe(97);
+  expect(f.sqlite.prepare("SELECT stage FROM sherlock_autonomous_scheduler").get()?.stage).toBe("cycle");
   expect((await runAutonomousTick({...opts,now:NOW+3600000,execute:f.execute})).status).toBe("held");expect(f.counts()).toEqual({calls:1,health:1});
   f.sqlite.close();
  });

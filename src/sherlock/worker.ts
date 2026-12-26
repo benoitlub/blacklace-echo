@@ -17,7 +17,7 @@ import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentProjection } from "./resident-projection";
 import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
 import { materializedFeed, type FeedBuild } from "./materialized-feed";
-import { runAutonomousTick } from "./autonomous-scheduler";
+import { runAutonomousTick, verifyApprovedProvider } from "./autonomous-scheduler";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
@@ -28,6 +28,7 @@ export interface SherlockBindings {
   SHERLOCK_NARRATIVE_ENABLED?: string;
   SHERLOCK_COMIC_INCIDENTS_ENABLED?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+  PUBLISHER_HEALTH?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SHERLOCK_PUBLIC_SESSION_ID?: string;
   SHERLOCK_PUBLIC_ORIGIN?: string;
   SHERLOCK_WORLD_TIMEZONE?: string;
@@ -61,6 +62,16 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "sherlock", status: env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? "configured" : "unavailable" },
         env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? 200 : 503);
+    }
+    // Authenticated, read-only binding readiness check. Never claims a lease or calls a model.
+    if (url.pathname === "/api/sherlock/scheduler-health") {
+      if (!env.SHERLOCK_API_TOKEN || request.headers.get("authorization") !== `Bearer ${env.SHERLOCK_API_TOKEN}`) return json({error:"Unauthorized"},401);
+      if (request.method !== "GET") return json({error:"Method not allowed"},405);
+      if (!env.PUBLISHER_HEALTH) return json({status:"unavailable"},503);
+      try {
+        await verifyApprovedProvider(env.PUBLISHER_HEALTH.fetch.bind(env.PUBLISHER_HEALTH) as typeof fetch);
+        return json({status:"ready"});
+      } catch { return json({status:"unavailable"},503); }
     }
     if (url.pathname === "/api/sherlock/visitor-dialogue") {
       const origin=request.headers.get("origin");
@@ -347,10 +358,11 @@ export default {
   fetch(request:Request,env:SherlockBindings):Promise<Response>{return handleRequest(request,env);},
   async scheduled(_event:unknown,env:SherlockBindings):Promise<void>{
     if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED!=="true")return;
-    if(!env.SHERLOCK_DB||!env.SHERLOCK_API_TOKEN||!env.OCTOPUS||!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID))throw new Error("Autonomous scheduler not configured");
+    if(!env.SHERLOCK_DB||!env.SHERLOCK_API_TOKEN||!env.OCTOPUS||!env.PUBLISHER_HEALTH||!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID))throw new Error("Autonomous scheduler not configured");
     const sessionId=env.SHERLOCK_PUBLIC_SESSION_ID;
     const result=await runAutonomousTick({
       db:env.SHERLOCK_DB,sessionId,
+      fetcher:env.PUBLISHER_HEALTH.fetch.bind(env.PUBLISHER_HEALTH) as typeof fetch,
       execute:()=>handleRequest(new Request("https://sherlock.internal/api/sherlock/sessions/"+sessionId+"/cycles",{method:"POST",headers:{authorization:"Bearer "+env.SHERLOCK_API_TOKEN}}),env,true)
     });
     console.log("SHERLOCK autonomous",result.status,result.cycle);
