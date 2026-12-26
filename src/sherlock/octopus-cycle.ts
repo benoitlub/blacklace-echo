@@ -7,6 +7,9 @@ import type { D1Database } from "./persistence";
 import { CONNECTIONS, runCycle, occupationsFor } from "./world-core";
 import type { ProposedAction, WorldState } from "./world-core";
 import { residencePressure, rhythmChoices, type ResidencePressure } from "./resident-rhythm";
+import { encounterMemories, selectActiveMemories, type EncounterMemory } from "./social-memory";
+import {loadRecentDialogues} from "./dialogue-persistence";
+import {selectMeaningfulDialogues,type MeaningfulMemory} from "./meaningful-memory";
 
 /** Boundary for an actual Octopus decision service. No scripted or local fallback. */
 export type DecisionRequest = {
@@ -15,6 +18,8 @@ export type DecisionRequest = {
   state: WorldState;
   allowedActions: readonly ProposedAction[];
   residence?: ResidencePressure;
+  socialMemory?: readonly Pick<EncounterMemory,"cycle"|"participants">[];
+  meaningfulMemory?:readonly MeaningfulMemory[];
   narrative?: NarrativeContext|ComicContext;
 };
 export type DecisionResult = {
@@ -67,12 +72,17 @@ export async function commitOctopusCycle(
     catch{/* No optional incident if the ledger is unavailable; ordinary choices continue. */}
   }
   const narrative=frunchContext??comic;
+  const encounters=encounterMemories(session.events);
+  const socialMemory=selectActiveMemories(encounters,[actorId],session.state.cycle+1).map(({cycle,participants})=>({cycle,participants}));
+  let meaningfulMemory:MeaningfulMemory[]=[];
+  try{meaningfulMemory=selectMeaningfulDialogues(await loadRecentDialogues(db,sessionId,session.state.cycle+1),encounters,[actorId],session.state.cycle+1);}catch{/* Optional memory unavailable; no fabricated memories. */}
   let decision = await decide({
     sessionId,
     cycle: session.state.cycle + 1,
     state: session.state,
     allowedActions,
     residence,
+    socialMemory,meaningfulMemory,
     ...(narrative ? {narrative} : {}),
   });
   if (decision.source !== "octopus" || !decision.operationId?.trim()) {
@@ -92,6 +102,7 @@ export async function commitOctopusCycle(
       state: session.state,
       allowedActions,
       residence,
+      socialMemory,meaningfulMemory,
       ...(narrative ? {narrative} : {}),
     });
     if (decision.source !== "octopus" || !decision.operationId?.trim())
@@ -127,3 +138,4 @@ export async function commitOctopusCycle(
   }
   return { sessionId, state: persisted.state, events: result.events, operationId: provenance.operationId, source: provenance.source, recordedAt: provenance.recordedAt };
 }
+
