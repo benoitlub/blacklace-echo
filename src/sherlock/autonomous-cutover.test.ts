@@ -1,0 +1,19 @@
+import {describe,it,expect} from "vitest";
+import worker,{type SherlockBindings} from "./worker";
+import type {D1Database} from "./persistence";
+
+describe("single producer cutover",()=>{
+ const publicId="19de2707-4ec2-4aa2-ac15-c5b5669549b3",otherId="22222222-2222-2222-2222-222222222222";
+ const db:D1Database={prepare(){throw new Error("SQL access unexpected");},async batch(){throw new Error("Write unexpected");}};
+ const env:SherlockBindings={SHERLOCK_DB:db,SHERLOCK_API_TOKEN:"test-only",SHERLOCK_PUBLIC_SESSION_ID:publicId,SHERLOCK_AUTONOMOUS_CRON_ENABLED:"true"};
+ function post(id:string,token?:string){return new Request("https://sherlock.test/api/sherlock/sessions/"+id+"/cycles",{method:"POST",headers:token?{authorization:"Bearer "+token}:{}});}
+ it("blocks delayed legacy public scheduler calls without accessing D1 or Octopus",async()=>{
+  expect((await worker.fetch(post(publicId,"test-only"),env)).status).toBe(409);
+  expect((await worker.fetch(post(publicId),env)).status).toBe(401);
+ });
+ it("does not block authenticated private session route or legacy route with flag off",async()=>{
+  expect((await worker.fetch(post(otherId,"test-only"),env)).status).toBe(503);
+  expect((await worker.fetch(post(publicId,"test-only"),{...env,SHERLOCK_AUTONOMOUS_CRON_ENABLED:"false"})).status).toBe(503);
+ });
+ it("disabled cron is inert even without configured bindings",async()=>{await worker.scheduled({},{});});
+});

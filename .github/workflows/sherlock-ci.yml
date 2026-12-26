@@ -46,5 +46,4 @@ jobs:
         with:
           node-version: 24
       - name: Verify transactional narrative writes in isolated SQLite
-        run: npm test -- src/sherlock/narrative-sqlite.test.ts src/sherlock/comic-incidents-sqlite.test.ts src/sherlock/materialized-feed.test.ts src/sherlock/selective-memory-sqlite.test.ts
-
+        run: npm test -- src/sherlock/narrative-sqlite.test.ts src/sherlock/comic-incidents-sqlite.test.ts src/sherlock/materialized-feed.test.ts src/sherlock/selective-memory-sqlite.test.ts src/sherlock/autonomous-scheduler.test.ts

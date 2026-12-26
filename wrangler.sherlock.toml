@@ -22,6 +22,7 @@ VISITOR_DIALOGUE_ENABLED = "true"
 VISITOR_COUNTS_ENABLED = "true"
 # Explicitly enable the narrative reader/author route; letters still require the one-time authenticated workflow.
 SHERLOCK_NARRATIVE_ENABLED = "true"
+SHERLOCK_AUTONOMOUS_CRON_ENABLED = "true"
 
 [[ratelimits]]
 name = "VISITOR_DIALOGUE_LIMIT"
@@ -32,3 +33,7 @@ simple = { limit = 6, period = 60 }
 name = "VISITOR_COUNTS_LIMIT"
 namespace_id = "20261219"
 simple = { limit = 120, period = 60 }
+
+# Sole autonomous producer; GitHub workflow below keeps tests only.
+[triggers]
+crons = ["37 * * * *"]
