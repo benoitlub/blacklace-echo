@@ -70,7 +70,11 @@ export async function mountBubble(host: HTMLElement, scene: BubbleScene, night =
   };
   const resize = () => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); render();
+    camera.aspect = w / h;
+    // Keep an inviting horizontal view on narrow phone screens.
+    const portraitFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(65 / 2)) / camera.aspect));
+    camera.fov = Math.min(120, Math.max(70, portraitFov));
+    camera.updateProjectionMatrix(); renderer.setSize(w, h, false); render();
   };
   const down = (e: PointerEvent) => {
     if (pointer !== null || e.button !== 0) return;

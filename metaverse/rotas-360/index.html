@@ -8,7 +8,7 @@
     *{box-sizing:border-box}body{margin:0;background:#101817;color:#fff;font:15px system-ui,sans-serif;overflow:hidden}
     #view{height:100vh;height:100dvh;width:100%;overflow:hidden;background-position:center;background-size:cover}
     #hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
-    #hud a,#hud button{background:#10201cbb;padding:10px 14px;min-height:44px;border:1px solid #ffffff25;border-radius:24px;color:white;text-decoration:none;pointer-events:auto;font:inherit;display:flex;align-items:center;cursor:pointer}
+    #hud a,#hud button{background:#10201cbb;padding:10px 14px;min-height:44px;border:1px solid #ffffff25;border-radius:24px;color:white;text-decoration:none;pointer-events:auto;font:inherit;display:flex;align-items:center;cursor:pointer;touch-action:manipulation}
     #status{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 1px 5px #000;background:#1018179c;width:fit-content;max-width:calc(100% - 24px);margin:auto;padding:8px 13px;border-radius:18px}
     #status:empty,#hud button[hidden]{display:none}
   </style>

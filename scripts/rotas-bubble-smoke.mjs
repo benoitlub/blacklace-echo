@@ -35,6 +35,8 @@ try {
     assert.notDeepEqual(after, before, 'camera pixels change with touch');
     assert.equal(page.url(), url, 'drag is not navigation');
     await page.getByRole('button', { name: 'Revenir vers la fontaine' }).tap();
+    await page.waitForFunction(() => Number(document.querySelector('#view').dataset.yaw) === 180 &&
+      Number(document.querySelector('#view').dataset.pitch) === 0, undefined, { timeout: 5000 });
     assert.equal(await host.getAttribute('data-yaw'), '180');
     for(let i=0;i<72;i++) await canvas.press('ArrowRight');
     assert.equal(await host.getAttribute('data-yaw'), '180', 'full revolution');
