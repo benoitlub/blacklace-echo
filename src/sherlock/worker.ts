@@ -7,7 +7,8 @@ import { initialWorld, worldSignals } from "./world-core";
 import type { CharacterState, PlaceId } from "./world-core";
 import { commitOctopusCycle } from "./octopus-cycle";
 import { createOctopusHttpExecutor } from "./octopus-http";
-import { loadDialogues, appendDialogue, newestPendingEncounter } from "./dialogue-persistence";
+import { loadDialogues, appendDialogue, newestPendingEncounter, loadRecentDialogues } from "./dialogue-persistence";
+import {selectMeaningfulDialogues,type MeaningfulMemory} from "./meaningful-memory";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
 import { refreshIntervention } from "./aloisia-interventions";
@@ -320,7 +321,10 @@ export default {
                 endpoint: "https://octopus.internal/mission",
                 fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
               });
-              const generated = await generate(encounter, encounterMemories(updated.events));
+              const history=encounterMemories(updated.events);
+              let remembered:MeaningfulMemory[]=[];
+              try{remembered=selectMeaningfulDialogues(await loadRecentDialogues(db,sessionId,encounter.cycle),history,encounter.participants,encounter.cycle);}catch{/* No fabricated or unverified memory. */}
+              const generated = await generate(encounter, history, remembered);
               await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
               dialogueStatus = "saved";
             }

@@ -9,8 +9,15 @@ les événements valides du monde.
 - Souvenirs sociaux transmis aux décisions d'un résident ou à une rencontre :
   maximum 12 faits, en privilégiant la dernière rencontre de chaque relation,
   la première et la dernière rencontre commune pour un dialogue à deux, les
-  contextes distincts récents (48 cycles) et les premières rencontres
-  disponibles sans répétition.
+  premières rencontres disponibles sans répétition. Les anciens lieux de passage
+  ne sont plus transmis aux modèles : seul le lieu actuel compte.
+- Au plus quatre souvenirs de conversations NPC vérifiées, choisis dans les 32
+  dernières conversations : propositions explicites de suite ou discussion
+  concrète des thèmes de logement, fêtes, médias/projets et incidents. Les
+  déclarations sont des citations attribuées, pas des faits automatiquement
+  vrais ; les intentions restent des propositions. Éliminer météo de
+  remplissage, salutations et déplacements routiniers. Pas de modèle en plus,
+  ni de journal des visiteurs.
 - L'historique brut ne nourrit pas chaque prompt. Un souvenir omis n'est pas
   une preuve qu'il n'a jamais eu lieu. Une rencontre ne prouve aucune
   affection, opinion, dette, déclaration, ni conversation.

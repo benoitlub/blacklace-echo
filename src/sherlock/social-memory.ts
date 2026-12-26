@@ -37,8 +37,7 @@ export function memoriesForActor(memories: readonly EncounterMemory[], actor: st
 
 /** Active social memory is a bounded projection, not a deletion of evidence.
  * Preserve first/most recent shared encounter, latest direct relationships,
- * then distinct recently visited contexts. No inferred affinity or opinion. */
-export const RECENT_MEMORY_CYCLES=48;
+ * then first contact per relationship when useful. No inferred affinity or opinion. */
 export const ACTIVE_MEMORY_LIMIT=12;
 export function selectActiveMemories(
   history:readonly EncounterMemory[], actors:readonly string[], beforeCycle:number,
@@ -60,12 +59,6 @@ export function selectActiveMemories(
   // repetitions. Old relationships can still be remembered.
   const newest=(a:EncounterMemory,b:EncounterMemory)=>b.cycle-a.cycle||b.id.localeCompare(a.id);
   for(const m of [...last.values()].sort(newest))add(m);
-  const contexts=new Set([...chosen.values()].map(m=>pair(m)+":"+m.place));
-  for(const m of [...known].reverse()){
-    if(m.cycle<beforeCycle-RECENT_MEMORY_CYCLES)break;
-    const k=pair(m)+":"+m.place;
-    if(!contexts.has(k)){add(m);contexts.add(k);}
-  }
   for(const m of [...first.values()].sort(newest))add(m);
   return [...chosen.values()].sort((a,b)=>a.cycle-b.cycle||a.id.localeCompare(b.id));
 }

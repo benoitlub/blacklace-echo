@@ -67,3 +67,13 @@ export async function newestPendingEncounter(db:D1Database,sessionId:string,curr
   const event=JSON.parse(row.event_json) as WorldEvent;
   return event.type==="characters.met"?event:null;
 }
+
+/** Bounded source for actual resident conversations, never visitor dialogue. */
+export async function loadRecentDialogues(db:D1Database,sessionId:string,beforeCycle:number):Promise<StoredDialogue[]>{
+  const rows=await db.prepare("SELECT encounter_id, cycle, operation_id, source, dialogue_json, recorded_at FROM sherlock_dialogues WHERE session_id=? AND cycle<? ORDER BY cycle DESC, encounter_id DESC LIMIT 32").bind(sessionId,beforeCycle).all<DialogueRow>();
+  const result:StoredDialogue[]=[];
+  for(const row of rows.results){
+    try{result.push({encounterId:row.encounter_id,cycle:row.cycle,operationId:row.operation_id,source:row.source,dialogue:JSON.parse(row.dialogue_json) as DialogueProposal,recordedAt:row.recorded_at});}catch{/* corrupt record cannot become memory */}
+  }
+  return result;
+}
