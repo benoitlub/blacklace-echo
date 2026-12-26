@@ -5,6 +5,9 @@ on:
       - 'public/coastal-walk/**'
       - 'public/balade/paysage.js'
       - 'scripts/forest-volcano-walk-smoke.mjs'
+      - 'scripts/forest-branch-night-smoke.mjs'
+      - 'public/coastal-assets.js'
+      - 'public/assets/coastal-walk/**'
       - '.github/workflows/forest-volcano-walk.yml'
 permissions:
   contents: read
@@ -27,6 +30,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ > /dev/null && break
             sleep 1
           done
+          node scripts/forest-branch-night-smoke.mjs
           node scripts/forest-volcano-walk-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()

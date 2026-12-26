@@ -1,7 +1,7 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=walking-feel-2'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=forest-night-1'
 import { startSound, step, fallsSea } from '../balade/son.js?v=studio-spatial-1'
 import { anchors,walkListener } from '../spatial-audio.js?v=studio-spatial-1'
-import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
+import { coastalAssets } from '../coastal-assets.js?v=forest-night-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
@@ -139,11 +139,11 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   const following=autoNext[id]
   next=!localStop&&stops.has(following)?following:null
   const variant=key=>coastalAssets[key]?.[light]?.master?light:'day'
-  getScene(index,variant(leg==='lantern-return'?'lantern-path':leg)).then(loaded=>{
+  getScene(index,variant(leg)).then(loaded=>{
    if(request!==token)return
    paint??=createPainter(document.querySelector('#walk-vista'),document.querySelector('#walk-air'))
    scene=loaded
-   surface.classList.toggle('dusk',light==='night'&&variant(id)==='day')
+   surface.classList.toggle('dusk',light==='night'&&variant(leg)==='day')
    draw(performance.now(),0)
    surface.classList.add('visible')
    link.hidden=true

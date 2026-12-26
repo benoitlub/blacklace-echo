@@ -153,7 +153,7 @@ try {
     assert.equal(await host.locator('#notice').isHidden(), true, 'garden uses a decoded scene, not its placeholder');
     await page.screenshot({path: `artifacts/mushroom-garden-${name}.png`,animations:'disabled',timeout:75000});
     await host.locator('#forward-marker').click();
-    const returnArt = expectedPhase === 'night' ? '/petit-port-rotas/provisoire/quai-nuit.webp' : '/lantern-return/day/master.webp';
+    const returnArt = `/lantern-return/${expectedPhase}/master.webp`;
     const lantern = host.locator(`[data-layer="far"][src$="${returnArt}"]`);
     await host.locator('#stage[data-walk-leg="lantern-return"]').waitFor();
     assert.equal(await host.locator('#forward-marker').getAttribute('href'), '../port/');
