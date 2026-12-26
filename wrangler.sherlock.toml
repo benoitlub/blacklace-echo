@@ -10,6 +10,11 @@ keep_vars = true
 binding = "OCTOPUS"
 service = "octopus-engine-app"
 
+# Read-only approved-provider health via same-account private Service Binding.
+[[services]]
+binding = "PUBLISHER_HEALTH"
+service = "blacklace-publisher-worker"
+
 [[d1_databases]]
 binding = "SHERLOCK_DB"
 database_name = "blacklace-sherlock"

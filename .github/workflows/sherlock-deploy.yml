@@ -50,6 +50,14 @@ jobs:
           cat health.json
           grep -q '"service":"sherlock"' health.json
           grep -Eq '^(200|503)$' status.txt
+      - name: Verify private, read-only Publisher binding
+        env:
+          SHERLOCK_API_TOKEN: ${{ secrets.SHERLOCK_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SHERLOCK_API_TOKEN"
+          curl -fsS --max-time 25 -H "Authorization: Bearer $SHERLOCK_API_TOKEN" 'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/scheduler-health' | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{if(JSON.parse(s).status!=="ready")process.exit(1)})'
+          echo 'Bound Publisher read-only readiness verified; no cycle requested.'
       - name: Verify anonymous counter using a separate test code
         run: |
           set -euo pipefail

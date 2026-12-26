@@ -16,4 +16,15 @@ describe("single producer cutover",()=>{
   expect((await worker.fetch(post(publicId,"test-only"),{...env,SHERLOCK_AUTONOMOUS_CRON_ENABLED:"false"})).status).toBe(503);
  });
  it("disabled cron is inert even without configured bindings",async()=>{await worker.scheduled({},{});});
+ it("health probe uses only the bound Publisher GET without claiming or calling Octopus",async()=>{
+   let calls=0;
+   const e={...env,PUBLISHER_HEALTH:{async fetch(input:RequestInfo|URL){calls++;expect(String(input)).toBe("https://publisher.internal/api/adapter/health");return Response.json({adapterId:"publisher",textProducerConfigured:true,textProvider:"google-gemini"});}}};
+   const url="https://sherlock.test/api/sherlock/scheduler-health";
+   const headers={authorization:"Bearer test-only"};
+   expect((await worker.fetch(new Request(url),e)).status).toBe(401);
+   expect((await worker.fetch(new Request(url,{method:"POST",headers}),e)).status).toBe(405);
+   expect((await worker.fetch(new Request(url,{headers}),env)).status).toBe(503);
+   const response=await worker.fetch(new Request(url,{headers}),e);
+   expect(response.status).toBe(200);expect(await response.json()).toEqual({status:"ready"});expect(calls).toBe(1);
+ });
 });
