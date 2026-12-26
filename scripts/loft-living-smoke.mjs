@@ -123,7 +123,7 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
   await loft.locator('#back').tap();await assertMaster(loft,'retour-interieur',night);
   assert.equal(await surface.getAttribute('data-ready'),null);assert.equal(await letter.isHidden(),true);
   assert.equal(await loft.getByRole('button',{name:'Examiner le courrier Frunch Drinks'}).isHidden(),true);
-  for(const [id,dest] of [['retour-interieur','retour-seuil'],['retour-seuil','retour-quai'],['retour-quai','port']]){
+  for(const [id,dest] of [['retour-interieur','retour-seuil'],['retour-seuil','port']]){
     assert.equal(await loft.locator('body').getAttribute('data-loft-heading'),'quai');
     assert.equal(await loft.locator('#back').getAttribute('href'),id==='retour-interieur'?'#interieur':id==='retour-seuil'?'#seuil':'#approche');
     if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-'+id+'-'+reducedMotion+'.png'});
@@ -145,15 +145,19 @@ async function test(width,height,night,reducedMotion='no-preference',resident=tr
     }
     if(dest!=='port')await assertMaster(loft,dest,night);
   }
-  await loft.locator('#scene[data-place=retour][data-walk=idle]').waitFor({timeout:20000});
+  if(reducedMotion!=='reduce'){
+    await loft.locator('body[data-loft-stage=retour-quai][data-loft-walking=true][data-loft-frame=true]').waitFor({timeout:30000});
+    assert.equal(await loft.locator('#forward').isHidden(),true);
+    await assertMaster(loft,'retour-quai',night);
+    if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-automatic-return-quai.png'});
+    await loft.locator('#scene[data-place=retour][data-walk=walking]').waitFor({timeout:30000});
+    assert.match(await loft.locator('#decor').getAttribute('src'),night?/retour-nuit\.webp$/:/retour-jour\.webp$/);
+  }
+  await loft.locator('#scene[data-place=quai][data-walk=idle]').waitFor({timeout:30000});
   const portMaster=loft.locator('#decor');await portMaster.evaluate(img=>img.decode());
-  assert.match(await portMaster.getAttribute('src'),night?/retour-nuit\.webp$/:/retour-jour\.webp$/);
-  if(process.env.LOFT_SHOTS)await page.screenshot({path:process.env.LOFT_SHOTS+'/loft-'+width+'x'+height+'-'+(night?'night':'day')+'-port-retour.png'});
-  await loft.locator('button[data-target="quai"]').press('Enter');
-  await loft.locator('#scene[data-place=quai][data-walk=idle]').waitFor({timeout:15000});
   assert.match(await portMaster.getAttribute('src'),night?/quai-nuit\.webp$/:/quai-jour\.webp$/);
   const returns=requests.filter(r=>/\/loft-natasha\/assets\/retour-(interieur|seuil|quai)(-nuit)?\.webp$/.test(r));
-  assert.equal(new Set(returns.map(r=>r.split('/').pop())).size,3);
+  assert.equal(new Set(returns.map(r=>r.split('/').pop())).size,reducedMotion==='reduce'?2:3);
   assert.ok(returns.every(r=>r.endsWith(night?'-nuit.webp':'.webp')&&(night||!r.endsWith('-nuit.webp'))),'return masters are phase-local and lazy');
   assert.deepEqual(errors,[]);console.log('Loft journey: actual forward R0 -> R1 -> R2 -> port retour -> quai',width,height,night,reducedMotion,resident);
  }finally{await context.close();}
@@ -187,7 +191,9 @@ async function exteriorClockTest(){
   assert.equal(await page.locator('#steps').evaluate(p=>p.value),returnBefore);
   assert.equal(await page.locator('body').getAttribute('data-loft-travel'),travelBefore);
   await page.locator('#pause-walk').tap();await assertMaster(page,'retour-quai',false);
-  assert.match(await page.locator('#forward').getAttribute('href'),/scene=retour&phase=day$/);
+  await page.locator('body[data-loft-stage=retour-quai][data-loft-walking=true][data-loft-frame=true]').waitFor();
+  await page.locator('#scene[data-place=quai][data-walk=idle]').waitFor({timeout:45000});
+  assert.match(await page.locator('#decor').getAttribute('src'),/quai-jour\.webp$/);
   console.log('Paris clock 19:00/07:00 switches incoming and outgoing stairs during paused motion with unchanged progress: PASS');
  }finally{await context.close();}
 }

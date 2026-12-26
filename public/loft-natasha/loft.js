@@ -9,7 +9,8 @@ import {watchIslandMotion} from '../island-ambience.js';
 import {startSound,step as footfall} from '../balade/son.js?v=marche-continue-1';
 
 // The return is an independent sequence of photographs, facing the quay.
-const quay='../petit-port-rotas/index.html?scene=retour';
+const quay='../petit-port-rotas/index.html?scene=retour&arrival=loft';
+const directQuay='../petit-port-rotas/index.html?scene=quai';
 const stages=Object.freeze({
   approche:{image:'approche',previous:'#retour-quai',back:'↶ Vers le quai',next:'#seuil',action:'S’approcher →',heading:'loft',keys:[[755,460],[813,478],[876,486],[928,472],[959,443]],z:2.28,time:5.1},
   seuil:{image:'seuil',previous:'#retour-seuil',back:'↶ Se retourner',next:'#interieur',action:'Entrer →',heading:'loft',keys:[[823,466],[868,480],[907,483],[952,478],[998,454]],z:1.75,time:3.9},
@@ -47,6 +48,7 @@ function updateFreeTalk(status){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let stage, live, scene, painter, motion, raf=0, last, drag, ready=false, serial=0;
+let pendingReturn=false;
 let living, livingRaf=0, stopWeather, livingClock=0, lastMotion;
 let interiorPhase='day',phaseTimer=0,phaseLoading=null,phaseSerial=0;
 const parisHour=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'});
@@ -58,8 +60,13 @@ function targetLink(destination){
  return url.href;
 }
 function finishNavigation(destination){
- if(destination.startsWith('#'))location.hash=destination;
- else location.href=targetLink(destination);
+ if(stage==='retour-seuil'&&destination==='#retour-quai'){
+   if(reduced.matches){location.href=targetLink(directQuay);return;}
+   // Only the completed descent chains automatically. An explicit turn to R2 stays put.
+   pendingReturn=true;
+   location.hash=destination;
+ }else if(destination.startsWith('#'))location.hash=destination;
+ else location.href=targetLink(reduced.matches&&destination===quay?directQuay:destination);
 }
 const livingSurface=$('#loft-living'),look=$('#loft-look');
 function lookControl(){const focused=stage==='interieur'&&state.panX>160;look.hidden=stage!=='interieur'||!living||reduced.matches;look.setAttribute('aria-pressed',String(focused));look.textContent=focused?'↙ Revenir au bureau':'Regarder la baie ↗';}
@@ -200,13 +207,13 @@ async function checkScenePhase(){
 function stopPhaseWatch(){clearInterval(phaseTimer);phaseTimer=0;phaseSerial++;phaseLoading=null;}
 function watchPhase(){stopPhaseWatch();phaseTimer=setInterval(()=>void checkScenePhase(),30000);}
 function controls(){
-  const moving=Boolean(motion);
+  const moving=Boolean(motion||pendingReturn&&stage==='retour-quai');
   document.body.dataset.loftWalking=String(moving);
   if(stages[stage])back.textContent=moving?'Interrompre la marche':stages[stage].back;
   walk.hidden=stage==='interieur'&&!moving;
   if(!moving)delete document.body.dataset.loftTravel;
   letterInspector.project();
-  progress.hidden=!moving;pause.hidden=!moving;
+  progress.hidden=!moving;pause.hidden=!moving;pause.disabled=!motion;
   progress.value=motion?.elapsed/motion?.duration||0;
   pause.textContent=motion?.paused?'▶':'Ⅱ';
   pause.setAttribute('aria-label',motion?.paused?'Reprendre la marche':'Suspendre la marche');
@@ -249,34 +256,39 @@ function tick(t){
   if(fraction>=1){const destination=motion.destination;stop();finishNavigation(destination);}
   else schedule();
 }
-async function start(id,destination){
+async function start(id,destination,continuing=false){
   if(motion||reduced.matches)return;
   const current=++serial, conf=stages[id];phaseSerial++;phaseLoading=null;
   try{
     const {image,phase}=await loadFrame(id,localPhase());
-    if(current!==serial||document.hidden||reduced.matches)return;
+    if(current!==serial)return;
+    if(reduced.matches){if(continuing)finishNavigation(destination);return;}
+    if(document.hidden&&!continuing)return;
     if(stage==='interieur')stopLiving();
     scene={...conf,id,image,phase,index:23,stableGeometry:true};document.body.dataset.loftMaster=phase;
     Object.assign(state,{f:0,panX:0,panY:0,phase:0,motion:0});
-    motion={destination,elapsed:0,duration:conf.time,stride:-1,paused:false};document.body.dataset.loftTravel='0';
+    pendingReturn=false;motion={destination,elapsed:0,duration:conf.time,stride:-1,paused:false};document.body.dataset.loftTravel='0';
     render();controls();schedule();void checkScenePhase();
   } catch {
-    if(current===serial)finishNavigation(destination);
+    if(current===serial){pendingReturn=false;finishNavigation(destination);}
   }
 }
 function go(event,id,destination){
-  if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||reduced.matches)return;
-  if(!ready)return; // Keep ordinary hash links working if the image has not loaded.
+  if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(reduced.matches&&id==='retour-seuil'){event.preventDefault();finishNavigation(destination);return;}
+  if(reduced.matches)return;
+  if(!ready&&id!=='retour-seuil')return; // Preserve ordinary links except the explicit continuous descent.
   event.preventDefault();
   // Trigger sound only on a deliberate tap, never when the loft merely loads.
   if(sessionStorage.getItem('blacklace-audio')!=='off')startSound(true);
+  if(id==='retour-seuil')void prepareFrame('retour-quai',localPhase()).catch(()=>{});
   void start(id,destination);
 }
 forward.addEventListener('click',e=>{const step=stages[stage];if(step.next)go(e,stage,step.next);});
 // An explicit turn changes to the photographed counter-view at the same
 // stopping point. It is not a reversed animation, a mirror, or a simulated
 // continuous 180° sweep through unphotographed surroundings.
-back.addEventListener('click',e=>{if(motion){e.preventDefault();sync(true);}});
+back.addEventListener('click',e=>{if(motion||pendingReturn){e.preventDefault();pendingReturn=false;sync(true);}});
 
 look.addEventListener('click',()=>{if(stage!=='interieur'||!living||motion||reduced.matches)return;const focused=state.panX>160;state.panX=focused?0:310;state.panY=0;drawLiving();});
 pause.addEventListener('click',()=>{
@@ -287,6 +299,7 @@ function sync(force=false){
   const id=location.hash.slice(1), next=Object.hasOwn(stages,id)?id:'approche';
   if(next===stage&&!force)return;
   const step=stages[next], current=++serial;
+  if(next!=='retour-quai')pendingReturn=false;
   stop();stopPhaseWatch();stopLiving();stage=next;ready=false;scene=undefined;look.hidden=true;look.setAttribute('aria-pressed','false');look.textContent='Regarder la baie ↗';
   $('#loft-christmas')?.remove();
   document.body.dataset.loftStage=stage;document.body.dataset.loftHeading=step.heading;document.body.dataset.loftFrame='false';letterInspector.project();
@@ -294,6 +307,7 @@ function sync(force=false){
   const requestedPhase=localPhase();delete document.body.dataset.loftMaster;
   decor.src=getFrame(step.image,requestedPhase).src;decor.classList.remove('arrive');void decor.offsetWidth;decor.classList.add('arrive');
   walk.hidden=stage==='interieur';convo.hidden=stage!=='interieur';
+  controls();
   if(step.next){
     forward.href=targetLink(step.next);forward.textContent=step.action;
   }
@@ -306,7 +320,8 @@ function sync(force=false){
       ready=true;revealPhase(id,phase,image);watchPhase();
       // The clock may have crossed a boundary while the photograph was decoding.
       if(localPhase()!==requestedPhase)void checkScenePhase();
-    }).catch(()=>{});
+      if(id==='retour-quai'&&pendingReturn)void start(id,step.next,true);
+    }).catch(()=>{if(current===serial&&pendingReturn){pendingReturn=false;controls();}});
   }
   live?.destroy();live=undefined;updateFreeTalk('away');figure.hidden=true;
   if(stage==='interieur'){
@@ -339,7 +354,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 reduced.addEventListener('change',()=>{
   const destination=motion?.destination;
-  if(reduced.matches&&destination)finishNavigation(destination);
+  if(reduced.matches&&pendingReturn){pendingReturn=false;finishNavigation(quay);}
+  else if(reduced.matches&&destination)finishNavigation(destination);
   else sync(true);
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
