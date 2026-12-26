@@ -1,7 +1,7 @@
-import {paths,getScene,master,clamp,mix,ease,calm,createPainter,projectScenePoint} from './paysage.js?v=raccord-lanternes-2'
+import {paths,getScene,master,clamp,mix,ease,calm,createPainter,projectScenePoint} from './paysage.js?v=forest-night-1'
 import {startSound,toggle,step,environment,chime,fallsSea} from './son.js?v=studio-spatial-1'
 import {anchors,walkListener} from '../spatial-audio.js?v=studio-spatial-1'
-import {coastalAssets} from '../coastal-assets.js?v=masters-nuit-1'
+import {coastalAssets} from '../coastal-assets.js?v=forest-night-1'
 import {createCollectionSession} from '../collection-session.js?v=pepin-roll-2'
 import {mountCollectionUI} from '../collection-ui.js?v=poche-cotiere-1'
 import {mountLiquidScenery} from '../liquid-scenery.js?v=poche-cotiere-1'
@@ -10,7 +10,7 @@ const {PI,abs,sin,cos,min,max,exp}=Math
 const paint=createPainter(),stage=$('stage'),view=$('view'),guide=$('guide')
 const css=document.body.classList
 const params=new URLSearchParams(location.search)
-const phaseFor=s=>params.get('phase')==='night'&&coastalAssets[s.id==='lantern-return'?'lantern-path':s.id]?.night?.master?'night':'day'
+const phaseFor=s=>params.get('phase')==='night'&&coastalAssets[s.assetId??s.id]?.night?.master?'night':'day'
 const loadScene=i=>getScene(i,phaseFor(paths[i]))
 const entry=Math.max(0,paths.findIndex(s=>s.id===params.get('depart')))
 const initialView=0, returnView=paths.findIndex(s=>s.id==='lantern-return')

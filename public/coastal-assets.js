@@ -87,8 +87,9 @@ export const coastalAssets = {
       "master": "master.webp"
     }
   },
-  "mangrove-inner": { "day": { "master": "master.webp" } },
-  "sator-hidden": { "day": { "master": "master.webp" } },
+  "mangrove-inner": { "day": { "master": "master.webp" }, "night": { "master": "master.webp" } },
+  "sator-hidden": { "day": { "master": "master.webp" }, "night": { "master": "master.webp" } },
+  "lantern-return": { "day": { "master": "master.webp" }, "night": { "master": "master.webp" } },
   "mangrove": {
     "day": {
       "far": "far.webp",

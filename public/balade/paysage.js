@@ -38,9 +38,7 @@ export const sidePaths=[
 
 ]
 export const master = (s,phase='day') => new URL(
- s.id==='lantern-return'&&phase==='night'
-  ? '../assets/petit-port-rotas/provisoire/quai-nuit.webp'
-  : '../assets/coastal-walk/'+(s.assetId??s.id)+'/'+phase+'/master.webp',
+ '../assets/coastal-walk/'+(s.assetId??s.id)+'/'+phase+'/master.webp',
  import.meta.url
 ).href
 const loaded=new Map()
@@ -55,8 +53,7 @@ export function getScene(i,phase='day'){
   const depth=data&&data.byteLength===49179?new Uint8Array(data):null
   // The new image frames its steps further left and does not share the day depth map.
   const nightPath={keys:[[760,655],[675,578],[624,528],[594,461],[581,370]],z:2.6}
-  const nightReturn={keys:[[1234,644],[1199,600],[1153,553],[1099,495],[1035,435]],z:1.75,waterMask:7}
-  return {...s,...(lanternNight?nightPath:s.id==='lantern-return'&&phase==='night'?nightReturn:{}),index:i,image,depth,lanternNight}
+  return {...s,...(lanternNight?nightPath:{}),index:i,image,depth,lanternNight}
  }).catch(e=>{loaded.delete(cacheKey);throw e})
  loaded.set(cacheKey,ready)
  return ready
