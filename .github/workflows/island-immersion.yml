@@ -87,6 +87,7 @@ jobs:
       - name: Verify the selected sector
         env:
           SECTOR: ${{ matrix.sector }}
+          CHECK_SCOPE: ${{ needs.plan.outputs.scope }}
         run: |
           set -euo pipefail
           npm run preview -- --host 127.0.0.1 --port 8080 &

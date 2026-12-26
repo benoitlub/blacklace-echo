@@ -10,21 +10,66 @@
     #hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:10;pointer-events:none}
     #hud a,#hud button{background:#10201cbb;padding:10px 14px;min-height:44px;border:1px solid #ffffff25;border-radius:24px;color:white;text-decoration:none;pointer-events:auto;font:inherit;display:flex;align-items:center;cursor:pointer;touch-action:manipulation}
     #status{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 1px 5px #000;background:#1018179c;width:fit-content;max-width:calc(100% - 24px);margin:auto;padding:8px 13px;border-radius:18px}
-    #status:empty,#hud button[hidden]{display:none}
+    #face-tools{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:12px;right:12px;display:flex;justify-content:center;gap:8px;z-index:11;pointer-events:none}
+    #face-tools button{background:#10201cbb;min-height:44px;padding:8px 13px;border:1px solid #ffffff25;border-radius:22px;color:white;font:inherit;pointer-events:auto;touch-action:manipulation}
+    #face[aria-pressed=true],#mirror[aria-pressed=true]{background:#215c50de;border-color:#94e4cb80}
+    body.face-active #status{bottom:max(76px,calc(env(safe-area-inset-bottom) + 60px))}
+    #status:empty,#hud button[hidden],#face-tools[hidden]{display:none}
+    @media(max-width:350px){#hud a,#hud button{padding:9px 10px;font-size:13px}}
   </style>
 </head>
 <body>
   <main id="view" aria-label="Rotas de nuit"></main>
   <nav id="hud" aria-label="Navigation">
     <a href="../../rotas/">← Rotas</a>
+    <button id="face" type="button" aria-pressed="false" hidden>◎ Visage</button>
     <button id="reset" type="button" aria-label="Revenir vers la fontaine" hidden>↻ Fontaine</button>
   </nav>
+  <div id="face-tools" role="group" aria-label="Suivi du visage" hidden>
+    <button id="mirror" type="button" aria-pressed="true" aria-label="Inverser le mode miroir">Miroir : oui</button>
+    <button id="head-center" type="button" aria-label="Recentrer le suivi du visage">Recentrer</button>
+  </div>
   <p id="status" role="status">Entrée dans Rotas…</p>
   <script type="module">
+    import { mountFaceView } from '../../src/lib/bubble-face.ts';
     import { mountBubble, validFaces } from '../../src/lib/immersion-bubble.ts';
     const host = document.querySelector('#view');
     const status = document.querySelector('#status');
     const reset = document.querySelector('#reset');
+    const faceButton = document.querySelector('#face');
+    const tools = document.querySelector('#face-tools');
+    const mirror = document.querySelector('#mirror');
+    const center = document.querySelector('#head-center');
+    const root = new URL(import.meta.env.BASE_URL, location.origin);
+    let tracker, viewFace, mirrored = true, statusTimer = 0;
+    function message(text, transient=false) {
+      clearTimeout(statusTimer);status.textContent=text;
+      if(transient)statusTimer=setTimeout(()=>{if(status.textContent===text)status.textContent=''},2600);
+    }
+    function onFaceState(state) {
+      if(state==='active'||state==='calibrated'||state==='lost'){
+        tools.hidden=false;document.body.classList.add('face-active');
+        message(state==='calibrated'?'Suivi actif. Glisse pour changer de cap.':state==='lost'?'Visage hors champ. Le tactile reste disponible.':'Regarde droit vers l’écran pour calibrer.',state==='calibrated');
+      }else{
+        tools.hidden=true;document.body.classList.remove('face-active');viewFace?.clear();
+        if(state==='pending')message('Autorise la caméra frontale. Analyse locale uniquement.');
+        else if(state==='error')message('Caméra indisponible. Le tactile reste disponible.',true);
+        else if(state==='reduced')message('Suivi désactivé : préférence mouvement réduit.',true);
+        else message('');
+      }
+    }
+    async function addFaceControls(viewer) {
+      try {
+        const { installFaceParallax } = await import(/* @vite-ignore */ new URL('face-parallax.js', root).href);
+        viewFace = mountFaceView(viewer);
+        tracker = installFaceParallax({button:faceButton, vendorBase:new URL('vendor/mediapipe/',root).href,
+          headPose:true,localOnly:true,autoResume:false,onMove:(x,y,roll)=>viewFace.move(x,y,roll),onState:onFaceState});
+        faceButton.hidden=false;
+        mirror.addEventListener('click',()=>{mirrored=!mirrored;mirror.setAttribute('aria-pressed',String(mirrored));
+          mirror.textContent='Miroir : '+(mirrored?'oui':'non');viewFace.setMirror(mirrored)});
+        center.addEventListener('click',()=>{tracker.recenter();viewFace.clear();message('Regarde droit vers l’écran pour recalibrer.',true)});
+      }catch(error){console.warn('Suivi facial indisponible :', error);faceButton.hidden=true;}
+    }
     const base = import.meta.env.BASE_URL + 'metaverse/bubbles/rotas/';
     async function start() {
       try {
@@ -39,10 +84,11 @@
         status.textContent = 'Glisse pour regarder autour de toi.';
         host.addEventListener('pointerdown', () => { status.textContent = ''; }, { once: true });
         reset.hidden = false;
-        const recenter = () => viewer.setLook(data.initialYaw, 0);
+        const recenter = () => {tracker?.recenter();viewFace?.clear();viewer.setLook(data.initialYaw, 0);};
         reset.addEventListener('pointerup', recenter);
         reset.addEventListener('click', recenter);
-        window.addEventListener('pagehide', event => { if (!event.persisted) viewer.dispose(); });
+        void addFaceControls(viewer);
+        window.addEventListener('pagehide', event => { if (!event.persisted) {tracker?.destroy();viewFace?.dispose();viewer.dispose();clearTimeout(statusTimer);} });
       } catch (error) {
         host.style.backgroundImage = 'url("' + base + 'north.jpg")';
         host.dataset.ready = 'fallback';

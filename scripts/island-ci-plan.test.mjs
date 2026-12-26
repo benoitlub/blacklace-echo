@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ALL, SECTORS, MAX_ISOLATED_SCRIPT, planPaths, readChangedPaths } from './island-ci-plan.mjs';
+import { ALL, SECTORS, MAX_ISOLATED_SCRIPT, commandsForSector, planPaths, readChangedPaths } from './island-ci-plan.mjs';
 const set=p=>[...p.sectors].sort();
 test('a local 360 change selects only the panorama sector and core',()=>{
  const p=planPaths(['metaverse/rotas-360/index.html','src/lib/bubble-face.ts','scripts/rotas-face-smoke.mjs','docs/immersion-bubbles.md']);
@@ -54,4 +54,13 @@ test('NUL diff includes both renamed paths and deletions',()=>{
   process.chdir(d);
   assert.deepEqual(readChangedPaths(base).sort(),['deleted.txt','new name.txt','old name.txt']);
  }finally{process.chdir(cwd);rmSync(d,{recursive:true,force:true});}
+});
+test('full sweeps also test the new Rotas bubble and face controls without duplicating targeted PR checks',()=>{
+ const full=commandsForSector('panoramas',{full:true}).map(c=>c.args.at(-1));
+ assert.deepEqual(full,[
+  'scripts/panorama360.test.mjs','scripts/panorama360-smoke.mjs','scripts/face-pose.test.mjs',
+  'scripts/rotas-bubble-smoke.mjs','scripts/rotas-face-smoke.mjs'
+ ]);
+ assert.equal(commandsForSector('panoramas').length,2);
+ assert.throws(()=>commandsForSector('unknown'));
 });

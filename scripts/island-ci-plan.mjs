@@ -18,6 +18,13 @@ export const SECTORS = Object.freeze({
   port: [smoke('port-options-smoke'),{...smoke('port-presentation-smoke'),env:{PORT_TOUR_QUICK:'1'}}]
 });
 export const ALL = Object.freeze(Object.keys(SECTORS));
+// Full sweeps also exercise the new Rotas bubble module, beyond the legacy inventory.
+// Local PRs already receive these checks from the specialized rotas-bubble workflow.
+export const FULL_PANORAMA_EXTRAS=[unit('face-pose.test'),smoke('rotas-bubble-smoke'),smoke('rotas-face-smoke')];
+export function commandsForSector(name,{full=false}={}){
+ if(!Object.hasOwn(SECTORS,name))throw Error('Unknown sector: '+name);
+ return [...SECTORS[name],...(full&&name==='panoramas'?FULL_PANORAMA_EXTRAS:[])];
+}
 export const MAX_ISOLATED_SCRIPT='scripts/living-layers-smoke.mjs';
 const direct = new Map(Object.entries(SECTORS).flatMap(([sector,commands])=>commands.map(c=>[c.args.at(-1),[sector]])));
 direct.set(MAX_ISOLATED_SCRIPT,['max']);
@@ -76,9 +83,8 @@ function emitPlan(plan){
  console.log(JSON.stringify(plan,null,2));
 }
 function runSector(name){
- if(!Object.hasOwn(SECTORS,name))throw Error('Unknown sector: '+name);
  let failed=false;
- for(const command of SECTORS[name]){
+ for(const command of commandsForSector(name,{full:process.env.CHECK_SCOPE==='full'})){
   console.log('::group::'+command.args.join(' '));
   const result=spawnSync(process.execPath,command.args,{stdio:'inherit',env:{...process.env,...command.env}});
   if(result.error||result.status!==0){failed=true;console.error('Sector test failed',command.args.join(' '),result.error??result.status??result.signal);}

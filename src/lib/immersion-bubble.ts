@@ -39,6 +39,8 @@ export async function mountBubble(host: HTMLElement, scene: BubbleScene, night =
   const initialYaw = scene.initialYaw ?? 0;
   let yaw = initialYaw, pitch = 0, pointer: number | null = null, x = 0, y = 0;
   let disposed = false;
+  // Manual navigation is the anchor; head motion is an independent relative offset.
+  let headYaw = 0, headPitch = 0, headRoll = 0;
   const clamp = () => {
     yaw = ((yaw % 360) + 360) % 360;
     pitch = Math.max(-89.5, Math.min(89.5, pitch));
@@ -55,10 +57,14 @@ export async function mountBubble(host: HTMLElement, scene: BubbleScene, night =
   };
   const render = () => {
     if (disposed) return;
-    camera.lookAt(direction(yaw, pitch));
+    const actualYaw = ((yaw + headYaw) % 360 + 360) % 360;
+    const actualPitch = Math.max(-89.5, Math.min(89.5, pitch + headPitch));
+    camera.lookAt(direction(actualYaw, actualPitch));
+    camera.rotateZ(THREE.MathUtils.degToRad(headRoll));
     camera.updateMatrixWorld();
     renderer.render(world, camera);
-    host.dataset.yaw = String(yaw); host.dataset.pitch = String(pitch);
+    host.dataset.yaw = String(actualYaw); host.dataset.pitch = String(actualPitch); host.dataset.roll = String(headRoll);
+    host.dataset.anchorYaw = String(yaw); host.dataset.anchorPitch = String(pitch);
     for (const { h, a } of markers) {
       const v = direction(h.yaw, h.pitch);
       const front = v.dot(camera.getWorldDirection(new THREE.Vector3())) > 0;
@@ -113,6 +119,13 @@ export async function mountBubble(host: HTMLElement, scene: BubbleScene, night =
     setLook(nextYaw: number, nextPitch: number) {
       if (!Number.isFinite(nextYaw) || !Number.isFinite(nextPitch)) return;
       yaw = nextYaw; pitch = nextPitch; clamp(); render();
+    },
+    setHeadOffset(nextYaw: number, nextPitch: number, nextRoll = 0) {
+      if (![nextYaw,nextPitch,nextRoll].every(Number.isFinite)) return;
+      headYaw = Math.max(-90, Math.min(90, nextYaw));
+      headPitch = Math.max(-45, Math.min(45, nextPitch));
+      headRoll = Math.max(-10, Math.min(10, nextRoll));
+      render();
     },
     dispose() {
       if (disposed) return;
