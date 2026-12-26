@@ -49,6 +49,8 @@ try{
  assert.equal(await view.getAttribute('data-anchor-yaw'),'185','manual heading coexists with face offsets');
  await page.locator('#head-center').click();
  await page.waitForFunction(()=>{const v=document.querySelector('#view').dataset;return Math.abs(Number(v.yaw)-185)<.1&&Math.abs(Number(v.pitch))<.1&&Math.abs(Number(v.roll))<.1});
+ // Recenter samples the next detected frame as neutral, so wait for that calibration.
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Suivi actif.'));
  await page.evaluate(()=>{window.__syntheticPose={x:.36,y:.45,t:.026}});
  await page.waitForFunction(()=>Number(document.querySelector('#view').dataset.yaw)<170);
  await page.evaluate(()=>{window.__syntheticPose=null});
