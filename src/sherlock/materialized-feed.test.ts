@@ -1,6 +1,10 @@
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
-import {describe,it,expect} from "vitest";
+import {describe,it,expect,vi} from "vitest";
+import {createSession} from "./persistence";
+import {initialWorld,runCycle} from "./world-core";
+import {commitOctopusCycle} from "./octopus-cycle";
+import worker from "./worker";
 import type {D1Database,D1Statement} from "./persistence";
 import {materializedFeed} from "./materialized-feed";
 const hasSqlite=Number(process.versions.node.split(".")[0])>=22;
@@ -63,5 +67,69 @@ describe.skipIf(!hasSqlite)("bounded public world projection (SQLite)",()=>{
   expect(sqlite.prepare("SELECT payload FROM sherlock_public_materialized WHERE session_id='new'").get()!.payload).toBeNull();
   expect(sqlite.prepare("SELECT count(*) AS total FROM sherlock_events").get()!.total).toBe(5002);
   sqlite.close();
+ });
+});
+
+describe.skipIf(!hasSqlite)("Stable world facts, live local clock (real Worker on SQLite)",()=>{
+ it("serves fresh hourly availability without reconstructing the unchanged journal",async()=>{
+  const {DatabaseSync}=await import("node:sqlite");
+  const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
+  const migrate=(name:string)=>sqlite.exec(readFileSync(resolve(process.cwd(),"src/sherlock/migrations",name+".sql"),"utf8"));
+  for(const name of ["0001_world_log","0002_cycle_decisions","0003_dialogues","0007_narrative_missions","0008_public_materialized","0011_state_checkpoint"])migrate(name);
+  const reads:{sql:string;count:number}[]=[];
+  class Statement implements D1Statement{
+   vals:unknown[]=[];
+   constructor(readonly sql:string){}
+   bind(...v:unknown[]){this.vals=v;return this;}
+   async first<T>(){const row=sqlite.prepare(this.sql).get(...this.vals as never[])??null;reads.push({sql:this.sql,count:row?1:0});return row as T|null;}
+   async all<T>(){const rows=sqlite.prepare(this.sql).all(...this.vals as never[]);reads.push({sql:this.sql,count:rows.length});return {results:rows as T[]};}
+   async run(){return sqlite.prepare(this.sql).run(...this.vals as never[]);}
+  }
+  const db:D1Database={prepare(sql){return new Statement(sql)},async batch(statements){
+   sqlite.exec("BEGIN");try{const results=[];for(const stmt of statements)results.push(await stmt.run());sqlite.exec("COMMIT");return results;}
+   catch(e){sqlite.exec("ROLLBACK");throw e;}
+  }};
+  const id="44444444-4444-4444-4444-444444444444";
+  let state=initialWorld([{id:"natasha",place:"rotas"},{id:"marty",place:"port"},{id:"max",place:"max"}]);
+  await createSession(db,id,state);
+  // A real historical ledger, not a series of production ticks.
+  sqlite.exec("BEGIN");
+  for(let i=0;i<120;i++){
+    const action={actor:"marty",kind:"wait" as const,occupation:"work" as const};const next=runCycle(state,[action]);
+    for(const [position,event] of next.events.entries())sqlite.prepare("INSERT INTO sherlock_events(session_id,cycle,position,event_id,event_json) VALUES(?,?,?,?,?)").run(id,event.cycle,position,event.id,JSON.stringify(event));
+    sqlite.prepare("INSERT INTO sherlock_cycle_decisions(session_id,cycle,operation_id,source,actor_id,action_json) VALUES(?,?,?,?,?,?)").run(id,next.state.cycle,"clock-fixture-"+i,"octopus",action.actor,JSON.stringify(action));
+    state=next.state;
+  }
+  sqlite.exec("COMMIT");
+  const env={SHERLOCK_DB:db,SHERLOCK_PUBLIC_SESSION_ID:id,SHERLOCK_PUBLIC_ORIGIN:"https://test",SHERLOCK_WORLD_TIMEZONE:"Europe/Paris"};
+  const feed=async()=>{const result=await worker.fetch(new Request("https://test/api/sherlock/public-feed"),env);expect(result.status).toBe(200);return await result.json();};
+  vi.useFakeTimers({toFake:["Date"]});
+  try {
+    vi.setSystemTime(new Date("2026-12-27T05:30:00Z"));const first=await feed();
+    expect(first.world).toMatchObject({hour:6,cycle:120,timeZone:"Europe/Paris"});
+    expect(first.residents.find((x:{id:string})=>x.id==="natasha").available).toBe(false);
+    expect(reads.some(x=>x.sql.includes("ORDER BY sequence ASC"))).toBe(true);
+    reads.length=0;
+    vi.setSystemTime(new Date("2026-12-27T07:30:00Z"));const second=await feed();
+    expect(second.world.hour).toBe(8);expect(second.world.cycle).toBe(first.world.cycle);
+    expect(second.residents.find((x:{id:string})=>x.id==="natasha")).toMatchObject({available:true,occupation:null});
+    expect(second.entries).toEqual(first.entries);expect(second.dialogues).toEqual(first.dialogues);
+    for(let i=0;i<24;i++){
+      vi.setSystemTime(new Date(Date.parse("2026-12-27T08:30:00Z")+i*3600000));const next=await feed();
+      expect(next.world.cycle).toBe(120);
+    }
+    expect(reads).toHaveLength(25);
+    expect(reads.every(x=>x.count===1&&x.sql.startsWith("SELECT revision, scope, payload FROM sherlock_public_materialized"))).toBe(true);
+    // A genuinely committed action, not a clock change, still invalidates facts.
+    reads.length=0;
+    await commitOctopusCycle(db,id,"max",async()=>({action:{actor:"max",kind:"wait",occupation:"work"},source:"octopus",operationId:"max-fixture"}),true);
+    expect(reads.some(x=>x.sql.includes("sherlock_narrative_offers")||x.sql.includes("sherlock_narrative_choices"))).toBe(false);
+    reads.length=0;
+    const updated=await feed();expect(updated.world.cycle).toBe(121);
+    expect(updated.residents.find((x:{id:string})=>x.id==="max").occupation).toBe("work");
+    expect(reads.some(x=>x.sql.includes("ORDER BY sequence ASC"))).toBe(true);
+    expect(JSON.stringify(updated)).not.toContain("max-fixture");
+    expect(JSON.stringify(updated)).not.toContain(id);
+  } finally {vi.useRealTimers();sqlite.close();}
  });
 });

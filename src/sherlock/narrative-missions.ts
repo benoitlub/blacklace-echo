@@ -159,11 +159,11 @@ export function projectMission(def:NarrativeMission,record:MissionRecord,session
  return p;
 }
 export function missionContext(def:NarrativeMission,record:MissionRecord,session:PersistedSession,actor:string):NarrativeContext|undefined{
- if(session.state.cycle<record.offeredAtCycle)return;
+ const role=def.roles.find(r=>r.actor===actor);
+ if(!role||session.state.cycle<record.offeredAtCycle)return;
  const p=projectMission(def,record,session);
  const options=allowed(def,p,session,actor,session.state.cycle);
- const role=def.roles.find(r=>r.actor===actor);
- if(!role||!options.length)return;
+ if(!options.length)return;
  const relayNotice=options.includes("carry-letter")?"Une enveloppe scellée au loft est destinée à Marty. Tu peux choisir de la prendre pour la lui remettre en main propre, même si tu refuses ton propre contrat.":options.includes("offer-letter")?"Tu as pris l’enveloppe et tu rencontres réellement Marty, qui est éveillé. Tu peux lui proposer de prendre la lettre.":options.includes("receive-letter")?"Natasha te propose en personne l’enveloppe qu’elle a prise au loft. Tu peux la prendre ou refuser la remise; accepter la lettre ne vaut pas accord sur le contrat.":def.relay?.recipient===actor&&p.relay.received?"Tu as reçu physiquement ton enveloppe; tu restes libre de répondre au contrat quand tu es disponible.":undefined;
  const sealed=options.includes("receive-letter");
  return {id:def.id,sponsor:def.sponsor,brief:sealed?"Une lettre scellée de Frunch Drinks t’est proposée en main propre. Son contenu ne peut être lu qu’après réception.":def.brief,signature:sealed?"":def.signature,letterAt:def.relay?.recipient===actor?(p.relay.received?.meeting.location??p.relay.offered?.meeting.location??role.letterAt):role.letterAt,...(relayNotice?{relayNotice}:{}),statuses:p.meeting?p.statuses:{[actor]:p.statuses[actor]},agreement:p.meeting?p.agreement:{},meeting:p.meeting,concepts:sealed?[]:def.concepts,options};
