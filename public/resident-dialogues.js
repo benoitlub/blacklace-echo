@@ -32,6 +32,14 @@ export const RESIDENT_CONVERSATIONS = {
       {label:'Tu notes tout ?',reply:()=> 'Dans mon carnet, oui. Sauf les choses que j’oublie de noter. Ce sont souvent les meilleures.'}
     ]
   },
+  'ten-net': {
+    greeting:'Tu cherches une idée de tatouage, ou tu veux juste regarder la lumière changer ?',
+    topics:[
+      {label:'Les tatouages fluorescents',reply:()=> 'Le jour, un dessin discret. La nuit, il raconte une autre histoire.'},
+      {label:'L’œil orange de Natasha',reply:()=> 'Un œil qui s’illumine quand le jour s’éteint. Pour une fois, le dessin regarde aussi la nuit.'},
+      {label:'Tes motifs préférés',reply:()=> 'Les spirales, les yeux et les signes qui laissent un peu de place à l’imagination.'},
+    ]
+  },
   'marie-jeanne': {
     greeting:'Bienvenue à Porsa Rotas. Tu viens pour découvrir l’île ou pour retrouver quelqu’un ?',
     topics:[

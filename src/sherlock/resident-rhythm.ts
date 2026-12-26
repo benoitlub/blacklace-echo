@@ -8,6 +8,7 @@ const ANCHORS: Readonly<Record<string, readonly PlaceId[]>> = {
   "marie-jeanne": ["port"], natasha: ["rotas"], marty: ["rotas"],
   max: ["max"], ludmila: ["ludmila"], lolo: ["institute"],
   nikolas: ["institute"], slobodane: ["sator", "reboot"],
+  birdy:["birdy-cafe"], pepin:["feuch-rolls"],
 };
 export type ResidencePressure = {
   ownWaits: number;

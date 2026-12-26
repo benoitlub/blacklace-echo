@@ -1,14 +1,14 @@
 /** Blacklace location identity registry. User-confirmed aliases, NOT a geographic route graph.
  * No secret lore, paid access, Unity scene or runtime availability is implied.
- * Kept separate from Sherlock S-001's nine-node simulation graph.
+ * Kept separate from Sherlock's simulation graph; a few actual public routes may be registered.
  */
 export const LOCATION_IDENTITIES = [
   { id: "max", name: "Max Liberty", aliases: ["Bar de la plage"], worldCorePlaceId: "max" },
   { id: "seawall", name: "Digue et peintures de Marty", aliases: ["Route côtière"], worldCorePlaceId: null },
   { id: "sator", name: "Dolmens SATOR", aliases: ["Clairière SATOR"], worldCorePlaceId: "sator" },
   { id: "reboot", name: "Cascade de la Fée Belette", aliases: ["Cascade Reboot"], worldCorePlaceId: "reboot" },
-  { id: "birdy-cafe", name: "Café Birdy", aliases: ["Terrasse de Birdy"], worldCorePlaceId: null },
-  { id: "feuch-rolls", name: "Boutique Feuch Rolls", aliases: ["Boutique de Pépin"], worldCorePlaceId: null },
+  { id: "birdy-cafe", name: "Café Birdy", aliases: ["Terrasse de Birdy"], worldCorePlaceId: "birdy-cafe" },
+  { id: "feuch-rolls", name: "Boutique Feuch Rolls", aliases: ["Boutique de Pépin"], worldCorePlaceId: "feuch-rolls" },
   { id: "port", name: "Port de Porsa Rotas", aliases: [], worldCorePlaceId: "port" },
   { id: "rotas", name: "Village de Rotas", aliases: [], worldCorePlaceId: "rotas" },
   { id: "institute", name: "Feuch Institute", aliases: [], worldCorePlaceId: "institute" },

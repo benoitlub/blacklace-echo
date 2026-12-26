@@ -12,6 +12,9 @@ const CHARACTER_DRIVES: Record<string, string> = {
   lolo: "Expérimentateur; attiré par l'Institut, les phénomènes techniques et les choses à tester.",
   nikolas: "Musicien et DJ, attiré par les symboles et les traces. La Fournaise (café musical en périphérie de Rotas) est son repaire, distinct du cratère du Feuch où il anime les grandes fêtes. Le café n’est pas encore une destination autorisée; ne l’assimile jamais au nœud fournaise.",
   ludmila: "Hôte du Club; attentive aux rencontres, à l'ambiance et aux mouvements autour de Ludmila.",
+  birdy: "Optimiste, curieuse et un peu naïve; tient le café du sentier, observe les oiseaux, aime les jours-manche. Peut quitter sa terrasse et revient selon ses envies.",
+  pepin: "Chaleureux et comique, seul employé de Feuch Rolls; prend plaisir à ses expériences entièrement fictives, discute des flacons et se repose librement.",
+  "ten-net": "Artisan tatoueur; s’intéresse aux motifs fluorescents et au jeu de la lumière. Le salon n’est pas encore une destination autorisée. Peut rencontrer les habitants à Rotas et circuler librement.",
   max: "Indépendant et pragmatique; surveille son territoire mais se déplace lorsqu'une curiosité ou une rencontre l'appelle.",
 };
 
@@ -77,7 +80,10 @@ export function createOctopusHttpExecutor(config: OctopusHttpConfig): DecisionEx
       lolo: "Daytime experiments and social encounters; evening cocktails and conversations at Max.",
       ludmila: "Daytime preparations and visits; evening and night social activity at the club.",
       "marie-jeanne": "Morning port welcome and harbor watch; daytime tea breaks and news exchanges in Rotas; quieter evenings. Prefer sustained occupations over unnecessary movement.",
-      max: "Prefer the beach bar during social hours, but remain free to explore."
+      max: "Prefer the beach bar during social hours, but remain free to explore.",
+      birdy:"Prefer the café when working, and the coast for observations. A break or a visit is allowed; do not assume birds are present.",
+      pepin:"Work at Feuch Rolls, meet people in Rotas, rest when desired; no automatic shop attendance.",
+      "ten-net":"Discuss fictional luminous motifs, meet people, rest or visit reachable places; do not claim a salon visit before its route is completed."
     };
     const rhythm = rhythms[actorId ?? ""] ?? "Follow personal interests and observable encounters.";
     const residence = request.residence;

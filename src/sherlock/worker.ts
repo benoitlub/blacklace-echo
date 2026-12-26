@@ -51,6 +51,10 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
   { id: "nikolas", place: "sator" },
   { id: "ludmila", place: "ludmila" },
   { id: "max", place: "max" },
+  // New residents are initially unavailable until they make their own choices.
+  { id: "birdy", place: "birdy-cafe", occupation:"rest" },
+  { id: "pepin", place: "feuch-rolls", occupation:"rest" },
+  { id: "ten-net", place: "rotas", occupation:"rest" },
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
