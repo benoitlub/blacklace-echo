@@ -90,7 +90,8 @@ describe.skipIf(!hasSqlite)("Stable world facts, live local clock (real Worker o
    catch(e){sqlite.exec("ROLLBACK");throw e;}
   }};
   const id="44444444-4444-4444-4444-444444444444";
-  let state=initialWorld([{id:"natasha",place:"rotas"},{id:"marty",place:"port"},{id:"max",place:"max"}]);
+  // Keep the clock fixture below Feuch level 2 (Lili in Rotas otherwise grants round-the-clock availability).
+  let state=initialWorld([{id:"natasha",place:"observatoire"},{id:"marty",place:"port"},{id:"max",place:"max"}]);
   await createSession(db,id,state);
   // A real historical ledger, not a series of production ticks.
   sqlite.exec("BEGIN");
@@ -107,6 +108,7 @@ describe.skipIf(!hasSqlite)("Stable world facts, live local clock (real Worker o
   try {
     vi.setSystemTime(new Date("2026-12-27T05:30:00Z"));const first=await feed();
     expect(first.world).toMatchObject({hour:6,cycle:120,timeZone:"Europe/Paris"});
+    expect(first.world.feuch).toBeLessThan(2);
     expect(first.residents.find((x:{id:string})=>x.id==="natasha").available).toBe(false);
     expect(reads.some(x=>x.sql.includes("ORDER BY sequence ASC"))).toBe(true);
     reads.length=0;
