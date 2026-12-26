@@ -122,3 +122,20 @@ describe("Sherlock Octopus HTTP boundary", () => {
     }
   });
 });
+
+
+describe("agenda transmitted in resident decision",()=>{
+ it("uses the published agenda in the actual model request without forcing attendance",async()=>{
+  vi.useFakeTimers();vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
+  try{
+   const fetcher=vi.fn(async(_url:string|URL|Request,init?:RequestInit)=>{
+    const mission=JSON.parse(String(init?.body));
+    expect(mission.context.metadata.festivities.roles.official.organizer).toBe("Maire Révennes");
+    expect(mission.context.metadata.festivities.agenda).toHaveLength(3);
+    expect(mission.prompt).toContain("Never teleport");
+    return new Response(JSON.stringify({status:"completed",operationId:mission.operationId,output:{action:{actor:"marie-jeanne",kind:"wait"}}}),{status:200});
+   });
+   expect((await createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:fetcher as typeof fetch})(request)).action).toEqual({actor:"marie-jeanne",kind:"wait"});
+  }finally{vi.useRealTimers();}
+ });
+});
