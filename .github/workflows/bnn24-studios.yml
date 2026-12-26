@@ -1,0 +1,29 @@
+name: BNN24 standalone visit
+on:
+  pull_request:
+    paths:
+      - 'public/bnn24-studios/**'
+      - 'scripts/test-bnn24-studios.mjs'
+      - '.github/workflows/bnn24-studios.yml'
+permissions:
+  contents: read
+jobs:
+  browser-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Test autonomous entry in three actual browser layouts
+        run: node scripts/test-bnn24-studios.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bnn24-browser-captures
+          path: bnn24-ci-captures/
+          if-no-files-found: ignore
+          retention-days: 7
