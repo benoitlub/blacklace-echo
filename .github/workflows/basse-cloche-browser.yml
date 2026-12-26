@@ -1,0 +1,32 @@
+name: Basse-Cloche browser proof
+on:
+  pull_request:
+    paths:
+      - 'public/basse-cloche/**'
+      - 'scripts/basse-cloche-browser.mjs'
+      - '.github/workflows/basse-cloche-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the real direct entry in portrait and landscape
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8085 > /tmp/basse-cloche-vite.log 2>&1 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8085/blacklace-echo/basse-cloche/ >/dev/null && break; sleep 1; done
+          node scripts/basse-cloche-browser.mjs || { cat /tmp/basse-cloche-vite.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basse-cloche-browser-proof
+          path: qa-output/basse-cloche/
+          if-no-files-found: ignore
