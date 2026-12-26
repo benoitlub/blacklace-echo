@@ -155,7 +155,9 @@ describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
    }
    async run(){return sqlite.prepare(this.sql).run(...this.vals as never[]);}
   }
+  let beforeBatch:(()=>void)|undefined;
   const db:D1Database={prepare(sql){return new Statement(sql)},async batch(statements){
+   const race=beforeBatch;beforeBatch=undefined;race?.();
    sqlite.exec("BEGIN");try{const results=[];for(const stmt of statements)results.push(await stmt.run());sqlite.exec("COMMIT");return results;}
    catch(e){sqlite.exec("ROLLBACK");throw e;}
   }};
@@ -216,6 +218,46 @@ describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
   await expect(verifyCommittedCycle(db,sessionId,result.events,{...commit,operationId:"wrong"})).rejects.toThrow("Persisted provenance verification failed");
   const altered=result.events.map((event,index)=>index===0?{...event,id:"tampered"}:event);
   await expect(verifyCommittedCycle(db,sessionId,altered,commit)).rejects.toThrow("Persisted cycle verification failed");
+  // Applying checkpoint migration never replays or drops old events; cold first
+  // cycle builds the checkpoint as part of the actual atomic commit.
+  sqlite.exec(migration("0011_state_checkpoint"));
+  expect(sqlite.prepare("SELECT cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId)).toMatchObject({cycle:null,state_json:null});
+  const routine=async (operationId:string)=>commitOctopusCycle(db,sessionId,undefined,async request=>{
+    const action=request.allowedActions[0];return {action,operationId,source:"octopus"};
+  });
+  const scansOfEvents=()=>reads.filter(r=>r.sql.includes("FROM sherlock_events WHERE session_id = ? ORDER BY sequence ASC")).length;
+  reads.length=0;
+  const cold=await routine("checkpoint-cold");
+  expect(scansOfEvents()).toBe(2);
+  expect(JSON.parse((sqlite.prepare("SELECT state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId) as {state_json:string}).state_json)).toEqual(cold.state);
+  reads.length=0;
+  const hot=await routine("checkpoint-hot");
+  expect(scansOfEvents()).toBe(1);
+  expect((await loadSession(db,sessionId))?.state).toEqual(hot.state);
+  // A rollback must retain the previously committed checkpoint, rather than a
+  // speculative resident state. The missing narrative offer FK/table is local.
+  const hotState=hot.state, hotAction={actor:"marty",kind:"wait" as const};
+  const failed=runCycle(hotState,[hotAction]);
+  await expect(appendCycle(db,sessionId,hotState.cycle,failed.events,{actorId:"marty",action:hotAction,operationId:"checkpoint-rollback",source:"octopus"},{missionId:"bad",choice:"accept"})).rejects.toThrow();
+  expect(JSON.parse((sqlite.prepare("SELECT state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId) as {state_json:string}).state_json)).toEqual(hotState);
+  expect((await loadSession(db,sessionId))?.state).toEqual(hotState);
+  // Cast additions invalidate derived state; old characters and journal survive.
+  await ensureSessionCharacters(db,sessionId,[{id:"lolo",place:"institute"}]);
+  expect(sqlite.prepare("SELECT cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId)).toMatchObject({cycle:null,state_json:null});
+  const expanded=await routine("checkpoint-expanded");
+  expect(expanded.state.characters.lolo).toBeDefined();
+  expect((await loadSession(db,sessionId))?.state).toEqual(expanded.state);
+  // Simulate a concurrent baseline edit between checkpoint read and event
+  // transaction. The first INSERT must abort, preserving all earlier events.
+  beforeBatch=()=>{sqlite.prepare("UPDATE sherlock_sessions SET initial_json=initial_json WHERE id=?").run(sessionId);};
+  await expect(routine("checkpoint-race")).rejects.toThrow();
+  expect((await loadSession(db,sessionId))?.state).toEqual(expanded.state);
+  expect(sqlite.prepare("SELECT COUNT(*) AS n FROM sherlock_cycle_decisions WHERE operation_id=?").get("checkpoint-race")).toMatchObject({n:0});
+  await routine("checkpoint-recovered");
+  // Invalidate on an administrative historical edit even if the latest cycle
+  // did not change. No such administrative edit is performed in live Sherlock.
+  sqlite.prepare("UPDATE sherlock_events SET event_json=event_json WHERE session_id=? AND cycle=1").run(sessionId);
+  expect(sqlite.prepare("SELECT cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId)).toMatchObject({cycle:null,state_json:null});
   sqlite.close();
  });
 });

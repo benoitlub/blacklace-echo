@@ -55,6 +55,33 @@ export async function loadSession(db: D1Database, sessionId: string): Promise<Pe
   return { ...world, decisions };
 }
 
+type CheckpointRow={revision:number;cycle:number|null;state_json:string|null};
+
+/** A checkpoint is a derived cache invalidated transactionally by every mutation of
+ * the authoritative baseline or event journal. Older isolated schemas may omit it.
+ * A quota/other DB error must fail closed rather than trigger a full replay.
+ */
+async function appendBasis(db:D1Database,sessionId:string):Promise<{state:WorldState;revision:number|null}|null>{
+  let row:CheckpointRow|null;
+  try{
+    row=await db.prepare("SELECT revision,cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?")
+      .bind(sessionId).first<CheckpointRow>();
+  }catch(error){
+    if(!/no such table:\s*(?:main\.)?sherlock_state_checkpoint/i.test(String(error)))throw error;
+    const world=await loadEventState(db,sessionId);
+    return world?{state:world.state,revision:null}:null;
+  }
+  if(!row)return null;
+  if(!Number.isSafeInteger(row.revision)||row.revision<0)throw new Error("Invalid state checkpoint revision");
+  if(row.state_json!==null&&row.cycle!==null){
+    const state=parseJSON<WorldState>(row.state_json);
+    if(state.cycle!==row.cycle||!state.characters||!state.hidden)throw new Error("Invalid state checkpoint");
+    return {state,revision:row.revision};
+  }
+  const world=await loadEventState(db,sessionId);
+  return world?{state:world.state,revision:row.revision}:null;
+}
+
 /** Append exactly one complete validated cycle, atomically.
  * The unique (session_id, cycle) cycle-start row prevents two writers from
  * committing the same cycle. D1 batch is transactional: failure rolls back all.
@@ -67,10 +94,10 @@ export async function appendCycle(
     throw new Error("A cycle must start with its next cycle.started event");
   // Validate against fresh authoritative events; the historical decision ledger
   // is not consulted by applyEvent or the transaction's unique constraints.
-  const session = await loadEventState(db, sessionId);
-  if (!session) throw new Error("Session not found");
-  if (session.state.cycle !== expectedCycle) throw new Error("Stale cycle");
-  let next = session.state;
+  const basis = await appendBasis(db, sessionId);
+  if (!basis) throw new Error("Session not found");
+  if (basis.state.cycle !== expectedCycle) throw new Error("Stale cycle");
+  let next = basis.state;
   for (let i = 0; i < events.length; i++) {
     const event = events[i];
     if (event.id !== `${expectedCycle + 1}:${i}` || event.cycle !== expectedCycle + 1 ||
@@ -78,15 +105,24 @@ export async function appendCycle(
     next = applyEvent(next, event);
   }
   if (!decision.operationId.trim() || decision.source !== "octopus" || !decision.actorId.trim()) throw new Error("Invalid decision provenance");
-  const statements = events.map((event, i) => db.prepare(
-    "INSERT INTO sherlock_events (session_id, cycle, position, event_id, event_json) VALUES (?, ?, ?, ?, ?)"
-  ).bind(sessionId, event.cycle, i, event.id, JSON.stringify(event)));
+  const statements = events.map((event, i) => {
+    // The first event fails the NOT NULL constraint if baseline/events changed
+    // after our checkpoint read. Within the atomic batch, its trigger invalidates
+    // the old checkpoint; subsequent source writes and replacement are all-or-none.
+    if(i===0&&basis.revision!==null)return db.prepare(
+      "INSERT INTO sherlock_events(session_id,cycle,position,event_id,event_json) VALUES(CASE WHEN (SELECT revision FROM sherlock_state_checkpoint WHERE session_id=?)=? THEN ? ELSE NULL END,?,?,?,?)"
+    ).bind(sessionId,basis.revision,sessionId,event.cycle,i,event.id,JSON.stringify(event));
+    return db.prepare("INSERT INTO sherlock_events (session_id, cycle, position, event_id, event_json) VALUES (?, ?, ?, ?, ?)")
+      .bind(sessionId,event.cycle,i,event.id,JSON.stringify(event));
+  });
   statements.push(db.prepare("INSERT INTO sherlock_cycle_decisions (session_id, cycle, operation_id, source, actor_id, action_json) VALUES (?, ?, ?, ?, ?, ?)").bind(sessionId, expectedCycle + 1, decision.operationId, decision.source, decision.actorId, JSON.stringify(decision.action)));
   if(narrative?.offeredAtCycle!==undefined){
     if(narrative.offeredAtCycle!==expectedCycle)throw new Error("Narrative offer must be contemporaneous");
     statements.push(db.prepare("INSERT INTO sherlock_narrative_offers(session_id,mission_id,offered_cycle) VALUES(?,?,?)").bind(sessionId,narrative.missionId,expectedCycle));
   }
   if(narrative) statements.push(db.prepare("INSERT INTO sherlock_narrative_choices(session_id,mission_id,cycle,actor_id,operation_id,choice) VALUES(?,?,?,?,?,?)").bind(sessionId,narrative.missionId,expectedCycle+1,decision.actorId,decision.operationId,narrative.choice));
+  if(basis.revision!==null)statements.push(db.prepare("UPDATE sherlock_state_checkpoint SET cycle=?,state_json=? WHERE session_id=?")
+    .bind(next.cycle,JSON.stringify(next),sessionId));
   await db.batch(statements);
   return next;
 }
