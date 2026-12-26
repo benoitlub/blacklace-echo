@@ -1,0 +1,75 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {describe,it,expect} from "vitest";
+import type {D1Database,D1Statement} from "./persistence";
+import {latestProof,runAutonomousTick} from "./autonomous-scheduler";
+
+const NOW=Date.parse("2026-12-26T06:00:00Z");
+describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous scheduler with native SQLite",()=>{
+ async function fixture(){
+  const {DatabaseSync}=await import("node:sqlite");
+  const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
+  for(const name of ["0001_world_log","0002_cycle_decisions","0009_autonomous_scheduler"])sqlite.exec(readFileSync(resolve("src/sherlock/migrations",name+".sql"),"utf8"));
+  sqlite.exec("INSERT INTO sherlock_sessions(id,initial_json) VALUES('world','{}')");
+  class Statement implements D1Statement{
+   vals:unknown[]=[];constructor(readonly sql:string){}
+   bind(...v:unknown[]){this.vals=v;return this;}
+   async first<T>(){return (sqlite.prepare(this.sql).get(...this.vals as never[])??null) as T|null;}
+   async all<T>(){return {results:sqlite.prepare(this.sql).all(...this.vals as never[]) as T[]};}
+   async run(){return sqlite.prepare(this.sql).run(...this.vals as never[]);}
+  }
+  const db:D1Database={prepare(sql){return new Statement(sql)},async batch(){throw new Error("unexpected batch");}};
+  const append=(cycle:number,time:number,valid=true)=>{
+   const insert=sqlite.prepare("INSERT INTO sherlock_events(session_id,cycle,position,event_id,event_json) VALUES('world',?,?,?,?)");
+   insert.run(cycle,0,cycle+":0",JSON.stringify({cycle,type:"cycle.started"}));
+   insert.run(cycle,1,cycle+":1",JSON.stringify({cycle,type:"character.waited",actor:valid?"marty":"lolo"}));
+   sqlite.prepare("INSERT INTO sherlock_cycle_decisions(session_id,cycle,operation_id,source,actor_id,action_json,recorded_at) VALUES('world',? ,?,'octopus','marty',?,?)").run(cycle,"op"+cycle,JSON.stringify({actor:"marty",kind:"wait"}),new Date(time).toISOString());
+  };
+  let calls=0,health=0;
+  const fetcher=(async()=>{health++;return Response.json({adapterId:"publisher",textProducerConfigured:true,textProvider:"google-gemini"});}) as typeof fetch;
+  const execute=async()=>{calls++;append(96+calls,NOW+(calls-1)*60*60*1000);return Response.json({state:{cycle:96+calls},source:"octopus",operationId:"op"+(96+calls)});};
+  return {sqlite,db,append,fetcher,execute,counts:()=>({calls,health})};
+ }
+ it("claims once even with simultaneous scheduled invocations, then allows a later successful cycle",async()=>{
+  const f=await fixture();f.append(96,NOW-3600000);
+  const opts={db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:f.execute};
+  const results=await Promise.all([runAutonomousTick(opts),runAutonomousTick(opts),runAutonomousTick(opts)]);
+  expect(results.filter(x=>x.status==="advanced").length).toBe(1);expect(f.counts()).toEqual({calls:1,health:1});
+  expect((await runAutonomousTick({...opts,now:NOW+60000})).status).toBe("recent");
+  expect((await runAutonomousTick({...opts,now:NOW+3600000})).cycle).toBe(98);expect(f.counts()).toEqual({calls:2,health:2});f.sqlite.close();
+ });
+ it("does not execute after provider changes, holds the entire UTC day",async()=>{
+  const f=await fixture();f.append(96,NOW-3600000);
+  const opts={db:f.db,sessionId:"world",now:NOW,fetcher:(async()=>Response.json({adapterId:"publisher",textProducerConfigured:true,textProvider:"paid-other"})) as typeof fetch,execute:f.execute};
+  let failed=false;try{await runAutonomousTick(opts);}catch{failed=true;}expect(failed).toBe(true);
+  expect((await runAutonomousTick({...opts,now:NOW+3600000,fetcher:f.fetcher})).status).toBe("held");expect(f.counts()).toEqual({calls:0,health:0});f.sqlite.close();
+ });
+ it("does not retry after an ambiguous committed response",async()=>{
+  const f=await fixture();f.append(96,NOW-3600000);
+  const opts={db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:async()=>{await f.execute();throw new Error("lost response");}};
+  let failed=false;try{await runAutonomousTick(opts);}catch{failed=true;}expect(failed).toBe(true);
+  expect((await latestProof(f.db,"world")).cycle).toBe(97);
+  expect((await runAutonomousTick({...opts,now:NOW+3600000,execute:f.execute})).status).toBe("held");expect(f.counts()).toEqual({calls:1,health:1});
+  f.sqlite.close();
+ });
+ it("releases a failed-day hold only on the next UTC day with a 45 minute gap",async()=>{
+  const f=await fixture();f.append(96,NOW-3600000);
+  const failedAt=Date.parse("2026-12-26T23:50:00Z");
+  const opts={db:f.db,sessionId:"world",now:failedAt,fetcher:f.fetcher,execute:async()=>new Response(null,{status:503})};
+  let failed=false;try{await runAutonomousTick(opts);}catch{failed=true;}expect(failed).toBe(true);
+  expect((await runAutonomousTick({...opts,now:failedAt+20*60000})).status).toBe("held");
+  const resumed=await runAutonomousTick({...opts,now:failedAt+60*60000,execute:f.execute});
+  expect(resumed.status).toBe("advanced");f.sqlite.close();
+ });
+ it("rejects a decision with no matching event before touching provider",async()=>{
+  const f=await fixture();f.append(96,NOW-3600000,false);
+  let failed=false;try{await runAutonomousTick({db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:f.execute});}catch{failed=true;}
+  expect(failed).toBe(true);expect(f.counts()).toEqual({calls:0,health:0});f.sqlite.close();
+ });
+ it("holds if response is successful but proof has not been persisted",async()=>{
+  const f=await fixture();f.append(96,NOW-3600000);
+  const opts={db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:async()=>Response.json({state:{cycle:97},operationId:"op97",source:"octopus"})};
+  let failed=false;try{await runAutonomousTick(opts);}catch{failed=true;}expect(failed).toBe(true);
+  expect((await runAutonomousTick({...opts,now:NOW+3600000,execute:f.execute})).status).toBe("held");expect(f.counts()).toEqual({calls:0,health:1});f.sqlite.close();
+ });
+});

@@ -1,9 +1,6 @@
-name: Sherlock autonomous cycle
+name: Sherlock legacy scheduler tests
 on:
   workflow_dispatch:
-  schedule:
-    # Change cadence to refresh GitHub's scheduled workflow association.
-    - cron: '37 * * * *'
   pull_request:
     paths:
       - '.github/workflows/sherlock-cycle-tick.yml'
@@ -11,7 +8,6 @@ on:
       - 'scripts/sherlock-cycle-tick.test.mjs'
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: sherlock-cycle-${{ github.ref == 'refs/heads/main' && 'world' || github.ref }}
   cancel-in-progress: false
@@ -25,18 +21,3 @@ jobs:
         with:
           node-version: 22
       - run: node --test scripts/sherlock-cycle-tick.test.mjs
-  tick:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: One real Octopus decision if due
-        env:
-          SHERLOCK_API_TOKEN: ${{ secrets.SHERLOCK_API_TOKEN }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/sherlock-cycle-tick.mjs

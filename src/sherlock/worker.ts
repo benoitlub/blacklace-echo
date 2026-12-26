@@ -17,12 +17,14 @@ import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentProjection } from "./resident-projection";
 import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
 import { materializedFeed, type FeedBuild } from "./materialized-feed";
+import { runAutonomousTick } from "./autonomous-scheduler";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
   VISITOR_COUNTS_ENABLED?: string;
   VISITOR_COUNTS_LIMIT?: { limit(input: {key:string}): Promise<{success:boolean}> };
   SHERLOCK_API_TOKEN?: string;
+  SHERLOCK_AUTONOMOUS_CRON_ENABLED?: string;
   SHERLOCK_NARRATIVE_ENABLED?: string;
   SHERLOCK_COMIC_INCIDENTS_ENABLED?: string;
   OCTOPUS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
@@ -51,8 +53,7 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
-export default {
-  async fetch(request: Request, env: SherlockBindings): Promise<Response> {
+async function handleRequest(request: Request, env: SherlockBindings, fromScheduler=false): Promise<Response> {
     const url = new URL(request.url);
     if (isVisitorCount(url.pathname)) {
       return collectVisitorCount(request, env.SHERLOCK_DB, env.VISITOR_COUNTS_ENABLED === "true", env.VISITOR_COUNTS_LIMIT);
@@ -285,6 +286,8 @@ export default {
       } catch (error) { return json({ error: errorMessage(error) }, 503); }
     }
     if (request.method === "POST" && match[2] === "cycles") {
+      // Reject any late legacy GitHub tick against the public session after cutover.
+      if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED==="true"&&sessionId===env.SHERLOCK_PUBLIC_SESSION_ID&&!fromScheduler)return json({error:"Public world uses the autonomous scheduler"},409);
       if (!env.OCTOPUS) return json({ error: "Octopus service binding unavailable" }, 503);
       try {
         const executor = createOctopusHttpExecutor({
@@ -338,7 +341,18 @@ export default {
       }
     }
     return json({ error: "Method not allowed" }, 405);
+}
+
+export default {
+  fetch(request:Request,env:SherlockBindings):Promise<Response>{return handleRequest(request,env);},
+  async scheduled(_event:unknown,env:SherlockBindings):Promise<void>{
+    if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED!=="true")return;
+    if(!env.SHERLOCK_DB||!env.SHERLOCK_API_TOKEN||!env.OCTOPUS||!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID))throw new Error("Autonomous scheduler not configured");
+    const sessionId=env.SHERLOCK_PUBLIC_SESSION_ID;
+    const result=await runAutonomousTick({
+      db:env.SHERLOCK_DB,sessionId,
+      execute:()=>handleRequest(new Request("https://sherlock.internal/api/sherlock/sessions/"+sessionId+"/cycles",{method:"POST",headers:{authorization:"Bearer "+env.SHERLOCK_API_TOKEN}}),env,true)
+    });
+    console.log("SHERLOCK autonomous",result.status,result.cycle);
   },
 };
-
-
