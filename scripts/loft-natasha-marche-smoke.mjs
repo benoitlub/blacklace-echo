@@ -93,9 +93,25 @@ async function test(width,height,reducedMotion='no-preference'){
   await page.locator('#back').tap();
   await page.waitForURL('**/#seuil');await page.locator('body[data-loft-stage="seuil"][data-loft-master]').waitFor();await verifyChristmas(page);
   await page.locator('#back').tap();await page.waitForURL('**/#retour-seuil');await page.locator('body[data-loft-stage="retour-seuil"][data-loft-master]').waitFor();await verifyChristmas(page);
-  await page.locator('#forward').tap();await page.waitForURL('**/#retour-quai');await page.locator('body[data-loft-stage="retour-quai"][data-loft-master]').waitFor();
-  await page.locator('body[data-loft-stage=retour-quai][data-loft-heading=quai]').waitFor();
-  assert.match(await page.locator('#forward').getAttribute('href'),/scene=retour&phase=day$/);
+  await page.locator('#forward').tap();
+  if(reducedMotion!=='reduce'){
+    await page.locator('body[data-loft-stage=retour-quai][data-loft-heading=quai][data-loft-walking=true][data-loft-frame=true]').waitFor({timeout:30000});
+    assert.equal(await page.locator('#forward').isHidden(),true);
+    // Pause on the second leg: it must still be interruptible.
+    await page.locator('#pause-walk').tap();
+    await page.locator('#pause-walk[aria-label="Reprendre la marche"]').waitFor();
+    await page.locator('#pause-walk').tap();
+  }
+  await page.locator('#scene[data-place=quai][data-walk=idle]').waitFor({timeout:45000});
+  assert.equal(new URL(page.url()).searchParams.get('scene'),'quai');
+  assert.equal(new URL(page.url()).searchParams.has('arrival'),false);
+  assert.match(await page.locator('#decor').getAttribute('src'),/quai-jour\.webp$/);
+  // A deliberate turn from the approach still stops at the independent counter-view.
+  await page.goto(base+'loft-natasha/#approche');
+  await page.locator('body[data-loft-stage=approche][data-loft-master]').waitFor();
+  await page.locator('#back').tap();
+  await page.waitForURL('**/#retour-quai');
+  await page.locator('body[data-loft-stage=retour-quai][data-loft-walking=false][data-loft-master]').waitFor();
   await verifyChristmas(page);
   await page.locator('#back').tap();await page.waitForURL('**/#approche');await page.locator('body[data-loft-stage="approche"][data-loft-master]').waitFor();
   await verifyChristmas(page);

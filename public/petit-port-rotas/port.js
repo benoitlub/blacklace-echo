@@ -9,6 +9,8 @@ function startPortAudio(){if(!soundStarted&&sessionStorage.getItem('blacklace-au
 const exits={rotas:'../map?place=rotas&room=cote',lanternes:'../coastal-walk/index.html#lantern-path',loft:'../loft-natasha/'};
 const params=new URLSearchParams(location.search),requested=params.get('phase');
 const readPlace=(query=new URLSearchParams(location.search))=>Object.hasOwn(places,query.get('scene'))?query.get('scene'):'sortie';
+let autoArrival=params.get('arrival')==='loft'&&readPlace(params)==='retour';
+if(autoArrival){const cleaned=new URL(location.href);cleaned.searchParams.delete('arrival');history.replaceState(history.state,'',cleaned);}
 const phase=requested==='day'||requested==='night'?requested:(new Date().getHours()>=7&&new Date().getHours()<19?'day':'night');
 if(params.get('from')==='max-junction'){
  places.sortie.links.push(['max-junction','Retour vers Max Liberty',.49,.79]);
@@ -30,7 +32,7 @@ function snapshotFrame(){
  snapshot.getContext('2d').drawImage(canvas,0,0);snapshot.classList.add('fade');
 }
 function fadeFrame(){requestAnimationFrame(()=>requestAnimationFrame(()=>snapshot.classList.remove('fade')))}
-function setURL(place){const u=new URL(location.href);u.searchParams.set('scene',place);history.pushState({place},'',u)}
+function setURL(place){const u=new URL(location.href);u.searchParams.set('scene',place);if(autoArrival){history.replaceState({place},'',u);autoArrival=false;}else history.pushState({place},'',u)}
 function showMarkers(){
  markers.replaceChildren();
  for(const [target,label,u,v] of places[id].links){
@@ -95,7 +97,7 @@ async function finish(target,fromHistory=false){
  try{
   const loaded=await load(next.art);if(token!==revision)return;
   id=target;scene=loaded;state.f=next.f;state.phase=0;if(crossing||fromHistory)panX=panY=0;fallback.src=loaded.image.src;fallback.alt=next.title;title.textContent=next.title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();if(!fromHistory)setURL(id);draw(performance.now(),0);if(crossing)fadeFrame();resume();
- }catch{fadeFrame();stage.dataset.walk='idle';status.textContent='Le décor suivant ne se charge pas. Réessayez.';showMarkers();resume()}
+ }catch{autoArrival=false;fadeFrame();stage.dataset.walk='idle';status.textContent='Le décor suivant ne se charge pas. Réessayez.';showMarkers();resume()}
 }
 function go(target){
  if(walk||stage.dataset.walk!=='idle')return;
@@ -140,13 +142,13 @@ stage.addEventListener('pointerup',e=>{
 stage.addEventListener('pointercancel',e=>{if(drag?.pointerId===e.pointerId)drag=null});
 stage.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}},true);
 window.addEventListener('keydown',e=>{if(walk||e.target.closest?.('button,a'))return;const delta=45;if(e.key==='ArrowLeft')panX-=delta;else if(e.key==='ArrowRight')panX+=delta;else if(e.key==='ArrowUp')panY-=delta;else if(e.key==='ArrowDown')panY+=delta;else return;e.preventDefault();startPortAudio();resume()});
-window.addEventListener('popstate',()=>{const p=readPlace();if(p!==id||stage.dataset.walk==='walking'){walk=null;drag=null;state.motion=0;stage.dataset.walk='walking';void finish(p,true)}});
+window.addEventListener('popstate',()=>{autoArrival=false;const p=readPlace();if(p!==id||stage.dataset.walk==='walking'){walk=null;drag=null;state.motion=0;stage.dataset.walk='walking';void finish(p,true)}});
 addEventListener('resize',resume);
 reduced.addEventListener('change',resume);
 const unsubscribeAudio=sharedAudio?.subscribe?.(playing=>{if(playing){startPortAudio();resume()}});
 window.addEventListener('pagehide',e=>{if(!e.persisted)unsubscribeAudio?.()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(frame);frame=0;last=0}else{if(walk&&hiddenAt)walk.start+=performance.now()-hiddenAt;hiddenAt=0;resume()}});
-load(places[id].art).then(loaded=>{scene=loaded;state.f=places[id].f;fallback.src=loaded.image.src;fallback.alt=places[id].title;title.textContent=places[id].title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();resume()}).catch(()=>{status.textContent='Le petit port ne peut pas se charger.';stage.dataset.walk='error'});
+load(places[id].art).then(loaded=>{scene=loaded;state.f=places[id].f;fallback.src=loaded.image.src;fallback.alt=places[id].title;title.textContent=places[id].title;stage.dataset.place=id;stage.dataset.walk='idle';status.textContent='';showMarkers();if(autoArrival)go('quai');else resume()}).catch(()=>{status.textContent='Le petit port ne peut pas se charger.';stage.dataset.walk='error'});
 
 // The social pilot projects portraits through the existing coastal camera.
 window.blacklacePresenceAnchor=slot=>{
