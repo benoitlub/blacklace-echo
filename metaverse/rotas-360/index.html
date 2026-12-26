@@ -2,5 +2,6 @@
 import {mountBubble} from '../../src/lib/immersion-bubble.ts';
 const status=document.querySelector('#status');
 const base=import.meta.env.BASE_URL+'metaverse/bubbles/rotas/';
-try{const manifest=await fetch(base+'manifest.json');if(!manifest.ok)throw Error('Images en attente de livraison');const data=await manifest.json();const viewer=await mountBubble(document.querySelector('#view'),{id:'rotas',day:data.faces.map(x=>base+x),night:data.faces.map(x=>base+x),returnHref:'../../rotas/'},true);status.textContent='Glissez pour regarder autour de vous';window.addEventListener('pagehide',()=>viewer.dispose(),{once:true});}catch(e){status.textContent='Prototype indisponible : '+e.message;}
+async function start(){try{const manifest=await fetch(base+'manifest.json');if(!manifest.ok)throw Error('Images en attente de livraison');const data=await manifest.json();const viewer=await mountBubble(document.querySelector('#view'),{id:'rotas',day:data.faces.map(x=>base+x),night:data.faces.map(x=>base+x),returnHref:'../../rotas/'},true);status.textContent='Glissez pour regarder autour de vous';window.addEventListener('pagehide',()=>viewer.dispose(),{once:true});}catch(e){status.textContent='Prototype indisponible : '+e.message;}}
+void start();
 </script></body></html>
