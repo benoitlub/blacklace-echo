@@ -139,3 +139,21 @@ describe("agenda transmitted in resident decision",()=>{
   }finally{vi.useRealTimers();}
  });
 });
+
+
+describe("physical mail decision support",()=>{
+ it("offers a mailbox habit before the actor is in the loft without revealing an unseen letter",async()=>{
+  const outside:DecisionRequest={...request,state:initialWorld([{id:"natasha",place:"max"}]),allowedActions:[{actor:"natasha",kind:"move",to:"rotas"},{actor:"natasha",kind:"wait"}]};
+  const fetcher=vi.fn(async(_url:string|URL|Request,init?:RequestInit)=>{
+   const m=JSON.parse(String(init?.body));
+   expect(m.context.metadata.postal.habit).toContain("relever le courrier");
+   expect(m.context.metadata.postal.current).toBeNull();
+   expect(JSON.stringify(m.context.metadata.postal)).not.toContain("Frunch");
+   expect(m.prompt).toContain("Postal decision support");
+   expect(m.context.metadata.allowedActions).toEqual(outside.allowedActions);
+   return new Response(JSON.stringify({status:"completed",operationId:m.operationId,output:{action:{actor:"natasha",kind:"wait"}}}),{status:200});
+  });
+  const result=await createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:fetcher as typeof fetch})(outside);
+  expect(result.action).toEqual({actor:"natasha",kind:"wait"});
+ });
+});
