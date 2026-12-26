@@ -1,4 +1,4 @@
-import {createPainter,clamp,ease} from '../balade/paysage.js?v=porsa-depth-3';
+import {createPainter,clamp,ease,projectScenePoint} from '../balade/paysage.js?v=porsa-depth-3';
 import {startSound,step,environment} from '../balade/son.js?v=studio-spatial-1';
 import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=porsa-depth-3';
 import {resolveIslandAmbience} from '../island-ambience.js';
@@ -18,7 +18,7 @@ const destinations={
   places:[{id:'max',label:'Longer le sable vers Max Liberty',dir:'↑',x:52,y:53,nx:50,ny:54,href:'../map?place=max&from=porsa-rotas'}]}
 };
 const params=new URLSearchParams(location.search);
-let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0;
+let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0,markerOrigin=null;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
 let host,sharedNature;try{if(parent!==window){host=parent.blacklaceImmersion;sharedNature=parent.blacklaceSharedAudio?.nature}}catch{}
 function setNature(){sharedNature?.setScene?.(id==='plage'?'porsa-plage':id==='rond'?'porsa-rond':'porsa-quai',night==='night')}
@@ -33,7 +33,7 @@ function draw(now=performance.now(),dt=0){
  state.panX=panX;state.panY=panY;
  try{
   if(!paint&&!reduced.matches){stage.dataset.painter='true';paint=createPainter($('vista'),$('air'));}
-  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';}
+  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';if(!walk)syncWaypoints(cam);}
   else stage.dataset.painter='false';
  }catch{stage.dataset.painter='false';paint=null;}
  stage.dataset.progress=state.f.toFixed(3);
@@ -92,10 +92,19 @@ pause.addEventListener('click',e=>{
 });
 cancel.addEventListener('click',()=>{stop();walk=null;void render()});
 back.addEventListener('click',()=>{stop();walk=null;if(id==='quai')routeHref('../port/');else if(id==='rond')local('quai');else local('rond')});
+function syncWaypoints(cam){
+ const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+ if(!markerOrigin||markerOrigin.w!==w||markerOrigin.h!==h)markerOrigin={cam,w,h};
+ for(const el of choices.children){const u=Number(el.dataset.u),v=Number(el.dataset.v),origin=projectScenePoint(scene,markerOrigin.cam,u,v,w,h),point=projectScenePoint(scene,cam,u,v,w,h);
+  const dx=clamp(point[0]-origin[0],-w*.12,w*.12),dy=clamp(point[1]-origin[1],-h*.10,h*.10);
+  el.style.setProperty('--bl-dx',dx+'px');el.style.setProperty('--bl-dy',dy+'px');
+ }
+}
 function setChoices(view){
+ markerOrigin=null;
  choices.replaceChildren();
  for(const target of view.places){
-  const button=document.createElement('button');button.type='button';button.dataset.target=target.id;
+  const button=document.createElement('button');button.type='button';button.dataset.target=target.id;button.dataset.u=target.x/100;button.dataset.v=target.y/100;button.setAttribute('data-bl-ui-waypoint','');
   for(const [name,value] of [['left',target.x],['top',target.y],['narrow-left',target.nx],['narrow-top',target.ny]])button.style.setProperty('--'+name,value+'%');
   const direction=document.createElement('span');direction.className='dir';direction.textContent=target.dir;direction.setAttribute('aria-hidden','true');
   button.append(direction,document.createTextNode(target.label));button.addEventListener('click',()=>choose(target));choices.append(button);

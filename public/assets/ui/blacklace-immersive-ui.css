@@ -1,0 +1,28 @@
+/* Blacklace immersive chrome: restrained glass for controls; gold letterforms for world routes.
+   Existing scene transforms, hit targets, navigation handlers and modal content remain authoritative. */
+:root{--bl-ui-ink:#ffebc5;--bl-ui-glass:#10282bd9;--bl-ui-edge:#e5c99977;--bl-ui-focus:#ffe4a3;--bl-ui-gold:#ffdc91;--bl-ui-shadow:0 2px 2px #382413,0 3px 8px #000,0 0 12px #000b}
+[data-bl-ui-control]{color:var(--bl-ui-ink)!important;background:var(--bl-ui-glass)!important;border:1px solid var(--bl-ui-edge)!important;border-radius:12px!important;font-family:system-ui,sans-serif;min-height:44px;min-width:44px}
+[data-bl-ui-control]:focus-visible,[data-bl-ui-waypoint]:focus-visible{outline:2px solid var(--bl-ui-focus)!important;outline-offset:3px}
+[data-bl-ui-waypoint]{color:var(--bl-ui-ink)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px;min-height:44px;min-width:44px;font:700 clamp(13px,1.8vw,22px)/1.13 Georgia,serif!important;text-shadow:var(--bl-ui-shadow)!important;text-align:center;overflow-wrap:normal}
+[data-bl-ui-waypoint] :is(.dir,.direction,small){color:var(--bl-ui-gold)!important;text-shadow:0 1px 3px #000,0 0 8px #dca35f80}
+[data-bl-ui-waypoint]:is(:focus-visible,:hover){background:#10282b80!important}
+#stage [data-bl-ui-world-anchor]{transform:translate(-50%,-50%);max-width:min(38%,180px)}
+#stage [data-bl-ui-world-anchor] small{font-size:1.04em}
+[data-bl-ui-chrome]{transition:opacity 260ms ease}
+:root[data-bl-ui-idle] [data-bl-ui-chrome]{opacity:0!important;pointer-events:none!important}
+:root[data-bl-ui-idle] [data-bl-ui-chrome] :is(a,button,summary){pointer-events:none!important}
+:root[data-bl-ui-idle] [data-bl-ui-chrome]:focus-within{opacity:1!important;pointer-events:auto!important}
+:root[data-bl-ui-idle] [data-bl-ui-chrome]:focus-within :is(a,button,summary){pointer-events:auto!important}
+#bl-ui-reveal{position:fixed;z-index:10001;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;min-width:44px;padding:8px 13px;border:1px solid var(--bl-ui-edge);border-radius:24px;color:var(--bl-ui-ink);background:#10282bba;font:600 13px system-ui;cursor:pointer;opacity:0;pointer-events:none}
+:root[data-bl-ui-idle] #bl-ui-reveal,#bl-ui-reveal:focus-visible{opacity:1;pointer-events:auto}
+#bl-ui-reveal[hidden]{display:none!important}
+@media (max-width:480px){[data-bl-ui-waypoint]{font-size:clamp(12px,3.2vw,17px)!important}}
+@media(prefers-reduced-motion:reduce){[data-bl-ui-chrome]{transition:none!important}}
+/* React-native scenes already implement their own quiet timers. Keep their menus, panels, and dialogue intact. */
+.rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door)>strong{color:var(--bl-ui-ink);background:transparent!important;border:0!important;text-shadow:var(--bl-ui-shadow)!important;opacity:1;font-family:Georgia,serif!important}
+.rotas-visit :is(.rv-tools,.rv-paths)>summary,.max-visit :is(.max-face-local,.max-full-icon){background:var(--bl-ui-glass);color:var(--bl-ui-ink);border-color:var(--bl-ui-edge);border-radius:12px}
+
+/* Porsa labels follow the route's actual painter rather than a static overlay. */
+#porsa-choices button[data-bl-ui-waypoint]{max-width:28vw;text-shadow:var(--bl-ui-shadow)!important}
+#porsa-choices button[data-bl-ui-waypoint] .dir{font-size:1.28em}
+@media(max-width:480px){#porsa-choices button[data-bl-ui-waypoint]{max-width:29vw}}

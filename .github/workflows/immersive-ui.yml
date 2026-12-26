@@ -1,0 +1,28 @@
+name: Shared immersive UI
+on:
+  pull_request:
+    paths:
+      - 'public/assets/ui/blacklace-immersive-ui.*'
+      - 'public/coastal-walk/forest-wayfinding.js'
+      - 'scripts/immersive-ui*.mjs'
+      - '.github/workflows/immersive-ui.yml'
+permissions:
+  contents: read
+jobs:
+  shared-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node --test scripts/immersive-ui.test.mjs
+      - run: npm install
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/siestodrome/ >/dev/null && break; sleep 1; done
+          node scripts/immersive-ui-smoke.mjs
