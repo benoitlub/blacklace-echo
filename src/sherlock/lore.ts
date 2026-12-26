@@ -19,6 +19,7 @@ const source = {
   nikolas: notion("2d139119725380efa346f979d200e17a"),
   birdy: "https://github.com/benoitlub/blacklace-echo/tree/main/public/cafe-birdy",
   pepin: "https://github.com/benoitlub/blacklace-echo/tree/main/public/feuch-rolls",
+  "ten-net": "https://github.com/benoitlub/blacklace-echo/blob/main/docs/residents-expansion-20261226.md",
   ludmila: notion("2d139119725380fbb4dee5bb97703985"),
 };
 const fact = (id: string, text: string, subjectIds: string[], sourceUrl: string, sourceTitle: string,
@@ -49,6 +50,10 @@ export const CHARACTER_BIOS: Readonly<Record<string, CharacterBio>> = {
     fact("pepin.role", "Pépin est le seul employé de la boutique Feuch Rolls à Rotas, comique et chaleureux.", ["pepin"], source.pepin, "Feuch Rolls / canon Benoît 22-12"),
     fact("pepin.absence", "Il peut s’absenter de la boutique : Sherlock doit confirmer les rencontres et non le décor.", ["pepin"], source.pepin, "Feuch Rolls / canon Benoît 22-12"),
   ] },
+  "ten-net": { id: "ten-net", name: "Ten-Net", sourceUrl: source["ten-net"], facts: [
+    fact("ten-net.role","Ten-Net est tatoueur. Son atelier n’est pas encore accessible ; il s’intéresse aux motifs fluorescents.",["ten-net"],source["ten-net"],"Registre Blacklace et canon Benoît 26-12"),
+    fact("ten-net.natasha","Natasha porte un tatouage en forme d’œil qui s’illumine en orange la nuit. L’auteur du tatouage n’est pas établi.",["ten-net","natasha"],source["ten-net"],"Canon Benoît 26-12"),
+  ]},
   ludmila: { id: "ludmila", name: "Ludmila", sourceUrl: source.ludmila, facts: [
     fact("ludmila.club", "Gardienne du Club Rouge, DJ et curatrice d'expériences perceptives.", ["ludmila"], source.ludmila, "Ludmila"),
   ] },

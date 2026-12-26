@@ -76,3 +76,16 @@ describe("world signals", () => {
     expect(feuch?.trace).not.toContain("feuch");
   });
 });
+
+
+describe("raccords des nouveaux habitants",()=>{
+ it("permet les allers-retours réellement raccordés sans inventer le salon Ten-Net",()=>{
+  const initial=initialWorld([{id:"birdy",place:"birdy-cafe",occupation:"rest"},{id:"pepin",place:"feuch-rolls",occupation:"rest"},{id:"ten-net",place:"rotas",occupation:"rest"}]);
+  const first=runCycle(initial,[{actor:"birdy",kind:"move",to:"max"},{actor:"pepin",kind:"move",to:"rotas"},{actor:"ten-net",kind:"wait",occupation:"work"}]);
+  const second=runCycle(first.state,[{actor:"birdy",kind:"move",to:"birdy-cafe"},{actor:"pepin",kind:"move",to:"feuch-rolls"}]);
+  expect(second.state.characters.birdy.place).toBe("birdy-cafe");
+  expect(second.state.characters.pepin.place).toBe("feuch-rolls");
+  expect(second.state.characters["ten-net"].place).toBe("rotas");
+  expect(replay(initial,[...first.events,...second.events])).toEqual(second.state);
+ });
+});
