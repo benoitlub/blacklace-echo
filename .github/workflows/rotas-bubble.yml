@@ -5,6 +5,11 @@ on:
       - 'metaverse/rotas-360/**'
       - 'public/metaverse/bubbles/**'
       - 'src/lib/immersion-bubble.ts'
+      - 'src/lib/bubble-face.ts'
+      - 'public/face-parallax.js'
+      - 'scripts/rotas-face-smoke.mjs'
+      - 'scripts/face-pose.test.mjs'
+      - 'src/test/bubble-face.test.ts'
       - 'src/test/immersion-bubble.test.ts'
       - 'scripts/rotas-bubble-smoke.mjs'
       - '.github/workflows/rotas-bubble.yml'
@@ -23,7 +28,8 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm install
-      - run: npm test -- src/test/immersion-bubble.test.ts
+      - run: npm test -- src/test/immersion-bubble.test.ts src/test/bubble-face.test.ts
+      - run: node --test scripts/face-pose.test.mjs
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -35,6 +41,7 @@ jobs:
             sleep 1
           done
           node scripts/rotas-bubble-smoke.mjs
+          node scripts/rotas-face-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
