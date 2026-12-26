@@ -210,4 +210,10 @@ try {
   }
 } finally { await browser.close(); }
 
-await import('./living-layers-smoke.mjs');
+// Local callers still exercise every living layer by default. In CI the exact same
+// smoke runs as the independent max-isolated job, avoiding a second GPU-heavy pass.
+if (process.env.IMMERSION_MAX_SEPARATE_CI !== '1') {
+  await import('./living-layers-smoke.mjs');
+} else {
+  console.log('Max living-layer assertions covered by the mandatory max-isolated workflow job.');
+}

@@ -162,8 +162,8 @@ jobs:
           node scripts/dialogue-dock-smoke.mjs
           node scripts/max-sherlock-clips-smoke.mjs
           node scripts/max-beach-radio-smoke.mjs
-          echo 'Resources before long island immersion (includes Max living layers)'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
-          node scripts/island-immersion-smoke.mjs
+          echo 'Resources before long island immersion (Max living layers run separately)'; free -m; ps -eo pid,ppid,stat,rss,comm --sort=-rss | head -20
+          IMMERSION_MAX_SEPARATE_CI=1 node scripts/island-immersion-smoke.mjs
           node scripts/port-options-smoke.mjs
           PORT_TOUR_QUICK=1 node scripts/port-presentation-smoke.mjs
           node scripts/birdy-raccord-smoke.mjs
@@ -179,3 +179,15 @@ jobs:
         with:
           name: island-immersion
           path: artifacts/
+  full-coverage:
+    if: always()
+    needs: [max-isolated, continuity]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both complete suites
+        env:
+          MAX_RESULT: ${{ needs.max-isolated.result }}
+          CONTINUITY_RESULT: ${{ needs.continuity.result }}
+        run: |
+          printf 'Max isolated: %s\nContinuity: %s\n' "$MAX_RESULT" "$CONTINUITY_RESULT"
+          test "$MAX_RESULT" = success && test "$CONTINUITY_RESULT" = success
