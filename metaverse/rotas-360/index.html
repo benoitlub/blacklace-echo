@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Rotas — Nuit 360°</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#101817;color:#fff;font:15px system-ui,sans-serif;overflow:hidden}
+    #view{height:100vh;height:100dvh;width:100%;overflow:hidden;background-position:center;background-size:cover}
+    #hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:10;pointer-events:none}
+    #hud a,#hud button{background:#10201cbb;padding:10px 14px;min-height:44px;border:1px solid #ffffff25;border-radius:24px;color:white;text-decoration:none;pointer-events:auto;font:inherit;display:flex;align-items:center;cursor:pointer;touch-action:manipulation}
+    #status{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 1px 5px #000;background:#1018179c;width:fit-content;max-width:calc(100% - 24px);margin:auto;padding:8px 13px;border-radius:18px}
+    #status:empty,#hud button[hidden]{display:none}
+  </style>
+</head>
+<body>
+  <main id="view" aria-label="Rotas de nuit"></main>
+  <nav id="hud" aria-label="Navigation">
+    <a href="../../rotas/">← Rotas</a>
+    <button id="reset" type="button" aria-label="Revenir vers la fontaine" hidden>↻ Fontaine</button>
+  </nav>
+  <p id="status" role="status">Entrée dans Rotas…</p>
+  <script type="module">
+    import { mountBubble, validFaces } from '../../src/lib/immersion-bubble.ts';
+    const host = document.querySelector('#view');
+    const status = document.querySelector('#status');
+    const reset = document.querySelector('#reset');
+    const base = import.meta.env.BASE_URL + 'metaverse/bubbles/rotas/';
+    async function start() {
+      try {
+        const response = await fetch(base + 'manifest.json');
+        if (!response.ok) throw Error('manifest');
+        const data = await response.json();
+        if (data.night !== true || !validFaces(data.faces)) throw Error('panorama');
+        const scene = { id: 'rotas', night: data.faces.map(x => base + x),
+          initialYaw: data.initialYaw, returnHref: '../../rotas/' };
+        const viewer = await mountBubble(host, scene, true);
+        host.dataset.ready = 'true';
+        status.textContent = 'Glisse pour regarder autour de toi.';
+        host.addEventListener('pointerdown', () => { status.textContent = ''; }, { once: true });
+        reset.hidden = false;
+        const recenter = () => viewer.setLook(data.initialYaw, 0);
+        reset.addEventListener('pointerup', recenter);
+        reset.addEventListener('click', recenter);
+        window.addEventListener('pagehide', event => { if (!event.persisted) viewer.dispose(); });
+      } catch (error) {
+        host.style.backgroundImage = 'url("' + base + 'north.jpg")';
+        host.dataset.ready = 'fallback';
+        status.textContent = 'La vue 360° est indisponible sur cet appareil.';
+        console.warn('Rotas 360:', error);
+      }
+    }
+    void start();
+  </script>
+</body>
+</html>
