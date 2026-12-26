@@ -6,6 +6,19 @@ export default function RotasShopSignal() {
   const announcement=useEventAnnouncement();
   const [posterOpen,setPosterOpen]=useState(false);
   const video=useRef<HTMLVideoElement>(null);
+  const [needsPlay,setNeedsPlay]=useState(false);
+  const showPoster=Boolean(announcement&&posterOpen);
+  function resumeVideo(){
+    const screen=video.current;
+    if(!screen)return;
+    screen.muted=true;
+    void screen.play().then(()=>setNeedsPlay(false)).catch(()=>{if(!screen.hidden)setNeedsPlay(true)});
+  }
+  useEffect(()=>{
+    const screen=video.current;
+    if(!screen)return;
+    if(showPoster){screen.pause();setNeedsPlay(false)}else resumeVideo();
+  },[showPoster]);
   useEffect(()=>{if(!announcement)setPosterOpen(false);},[announcement]);
   return <div className="rv-shop-signal" data-playing={playing}>
     <svg className="rv-shop-circuit" viewBox="0 0 1000 1778" preserveAspectRatio="none" aria-hidden="true">
@@ -19,14 +32,15 @@ export default function RotasShopSignal() {
       </g>
     </svg>
     <div className="rv-shop-broadcast" role="region" aria-label="Écran de la boutique">
-      <video ref={video} hidden={Boolean(announcement&&posterOpen)} playsInline controls preload="metadata" aria-label="Vidéo de Natasha"
-        onPlaying={() => setPlaying(true)} onWaiting={() => setPlaying(false)}
+      <video ref={video} hidden={showPoster} autoPlay muted loop playsInline preload="auto" aria-label="Vidéo de Natasha"
+        onPlaying={() => {setPlaying(true);setNeedsPlay(false)}} onWaiting={() => setPlaying(false)}
         onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
         onError={() => setPlaying(false)}
         src={`${import.meta.env.BASE_URL}assets/videos/natasha-live.mp4`} />
-      {announcement&&posterOpen&&<img className="bl-event-shop-screen-art" src={posterUrl(announcement)} alt="" />}
+      {needsPlay&&!showPoster&&<button className="rv-shop-resume" type="button" onClick={resumeVideo} aria-label="Démarrer la vidéo de Natasha">▶</button>}
+      {showPoster&&announcement&&<img className="bl-event-shop-screen-art" src={posterUrl(announcement)} alt="" />}
       <p><i aria-hidden="true" />Natasha · Enregistrement</p>
-      {announcement&&<button className="bl-event-shop-toggle" type="button" aria-label={"Voir l’affiche : "+announcement.title} title={announcement.title} onClick={()=>{video.current?.pause();setPosterOpen(true);}}>✦ {announcement.title}</button>}
+      {announcement&&<button className="bl-event-shop-toggle" type="button" aria-label={"Voir l’affiche : "+announcement.title} title={announcement.title} onClick={()=>{video.current?.pause();setPosterOpen(true);}}><strong>✦ {announcement.title}</strong><span>Programme du 31 décembre</span></button>}
       {announcement&&posterOpen&&<EventPosterDialog announcement={announcement} onClose={()=>setPosterOpen(false)}/> }
     </div>
   </div>;
