@@ -55,3 +55,9 @@ body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-letter:n
 .loft-letter-hit:focus-visible{outline:2px solid #ffe6aa;outline-offset:3px;background:#d6ad5b19}
 .loft-letter-dialog{position:fixed;margin:auto;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c9a66e;border-radius:12px;background:#12292deF;color:#ffe9bf;padding:16px;font:15px/1.5 system-ui;user-select:text;touch-action:manipulation}
 .loft-letter-dialog::backdrop{background:#071821bf}.loft-letter-dialog h2{margin:0 0 8px;font:700 21px Georgia,serif}.loft-letter-dialog p{margin:10px 0}.loft-letter-dialog .control{display:flex;margin-left:auto}
+
+/* A single look control makes the actual window visible even in narrow portrait.
+   It changes the shared crop, never the positions of the figure or envelopes. */
+#loft-look{position:fixed;right:max(.65rem,env(safe-area-inset-right));top:calc(max(.65rem,env(safe-area-inset-top)) + 50px);z-index:2;font-size:.81rem;padding:.3rem .66rem;min-height:44px;background:#0d2229bc}
+body[data-loft-walking="true"] #loft-look{display:none}
+@media(prefers-reduced-motion:reduce){#loft-look{display:none!important}}

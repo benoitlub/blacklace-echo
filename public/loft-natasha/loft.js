@@ -3,7 +3,7 @@ import {drawLoftLetters} from './loft-letter.js?v=letter-1';
 import {mountLoftLetterInspector} from './loft-letter-inspector.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
 import {createPainter} from '../balade/paysage.js?v=raccord-lanternes-2';
-import {createLoftLiving} from './loft-living.js?v=window-4';
+import {createLoftLiving,sourceViewport} from './loft-living.js?v=depth-5';
 import {watchIslandMotion} from '../island-ambience.js';
 import {startSound,step as footfall} from '../balade/son.js?v=marche-continue-1';
 
@@ -43,17 +43,20 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let stage, live, scene, painter, motion, raf=0, last, drag, ready=false, serial=0;
 let living, livingRaf=0, stopWeather, livingClock=0;
-const livingSurface=$('#loft-living');
+const livingSurface=$('#loft-living'),look=$('#loft-look');
+function lookControl(){const focused=stage==='interieur'&&state.panX>160;look.hidden=stage!=='interieur'||!living||reduced.matches;look.setAttribute('aria-pressed',String(focused));look.textContent=focused?'↙ Revenir au bureau':'Regarder la baie ↗';}
 function stopLiving(){ cancelAnimationFrame(livingRaf);livingRaf=0;livingClock=0;stopWeather?.();stopWeather=undefined;living?.clear();living=undefined;delete livingSurface.dataset.ready;document.body.style.removeProperty('--loft-look-x');document.body.style.removeProperty('--loft-look-y'); }
 function drawLiving(t=performance.now()){
   if(!living||stage!=='interieur'||motion||document.hidden||reduced.matches)return;
   const x=state.panX/430,y=state.panY/210;
-  document.body.style.setProperty('--loft-look-x',`${45+x*36}%`);
-  document.body.style.setProperty('--loft-look-y',`${50+y*38}%`);
-  living.draw(t,{x,y,animate:true});letterInspector.project();
+  const xp=45+x*36,yp=50+y*38;
+  document.body.style.setProperty('--loft-look-x',`${xp}%`);
+  document.body.style.setProperty('--loft-look-y',`${yp}%`);
+  const viewport=sourceViewport(window.innerWidth,window.innerHeight,xp,yp);
+  living.draw(t,{x,y,animate:true,viewport});lookControl();letterInspector.project();
 }
 function livingTick(t){livingRaf=0;if(!living||stage!=='interieur'||motion||document.hidden||reduced.matches)return;
-  if(t-livingClock>=32){livingClock=t;drawLiving(t);}
+  if(t-livingClock>=(innerWidth<600?50:34)){livingClock=t;drawLiving(t);}
   livingRaf=requestAnimationFrame(livingTick);
 }
 function resumeLiving(){if(living&&!livingRaf&&!motion&&!document.hidden&&!reduced.matches)livingRaf=requestAnimationFrame(livingTick);}
@@ -205,6 +208,7 @@ back.addEventListener('click',e=>{
   if(stage==='seuil')go(e,'approche','#approche',true);
   else go(e,'seuil','#seuil',true);
 });
+look.addEventListener('click',()=>{if(stage!=='interieur'||!living||motion||reduced.matches)return;const focused=state.panX>160;state.panX=focused?0:310;state.panY=0;drawLiving();});
 pause.addEventListener('click',()=>{
   if(!motion)return;
   motion.paused=!motion.paused;stopFrame();controls();schedule();
@@ -213,7 +217,7 @@ function sync(force=false){
   const id=location.hash.slice(1), next=Object.hasOwn(stages,id)?id:'approche';
   if(next===stage&&!force)return;
   const step=stages[next], current=++serial;
-  stop();stopLiving();stage=next;ready=false;scene=undefined;
+  stop();stopLiving();stage=next;ready=false;scene=undefined;look.hidden=true;look.setAttribute('aria-pressed','false');look.textContent='Regarder la baie ↗';
   $('#loft-christmas')?.remove();
   document.body.dataset.loftStage=stage;document.body.dataset.loftFrame='false';
   back.href=step.previous;back.textContent=step.back;
@@ -228,7 +232,7 @@ function sync(force=false){
       showStaticFrame(image);
       scene={...step,id:stage,image,index:23,stableGeometry:true};
       Object.assign(state,{f:0,panX:0,panY:0,phase:0,motion:0});
-      ready=true;if(stage==='interieur')startLiving();
+      ready=true;if(stage==='interieur'){startLiving();lookControl();}
     }).catch(()=>{});
   }
   live?.destroy();live=undefined;updateFreeTalk('away');figure.hidden=true;

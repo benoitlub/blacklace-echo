@@ -27,6 +27,8 @@ async function test(width,height,reducedMotion='no-preference'){
  const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
  try{
   await ctx.addInitScript(()=>{window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL='/test-feed';sessionStorage.setItem('blacklace-audio','off');Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;});
+  await ctx.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
+  await ctx.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',night:false}}));
   await ctx.route('**/test-feed',route=>route.fulfill({json:{world:{cycle:78},residents:[{id:'natasha',place:'rotas',scene:'natasha-loft',occupation:'studio-session',available:true}],sceneProps:[{scene:'natasha-loft',kind:'frunch-letter',recipient:'natasha'},{scene:'natasha-loft',kind:'frunch-letter',recipient:'marty'}]}}));
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -88,6 +90,8 @@ async function shellSeason(month,day,expected){
  const ctx=await browser.newContext({viewport:{width:360,height:820},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  try{
   await ctx.addInitScript(({month,day})=>{Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>day;sessionStorage.setItem('blacklace-audio','off');},{month,day});
+  await ctx.route('https://blacklace-sherlock.benoitlubert.workers.dev/**',r=>r.abort());
+  await ctx.route('**/api/aloisia/ambience',r=>r.fulfill({json:{phase:'phase-signal',night:false}}));
   const page=await ctx.newPage();
   await page.goto(base+'island/?qa=1#petit-port-rotas%2F%3Fscene%3Dquai');
   const loft=page.frameLocator('#scene');

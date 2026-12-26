@@ -1,0 +1,36 @@
+name: Natasha loft depth browser proof
+on:
+  pull_request:
+    paths:
+      - 'public/loft-natasha/**'
+      - 'scripts/loft-living-smoke.mjs'
+      - 'scripts/loft-depth-logic.mjs'
+      - '.github/workflows/loft-depth-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/loft-depth-logic.mjs
+      - run: npm install
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the loft's actual public entry, window, mail, route and portrait and landscape
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 > /tmp/loft-vite.log 2>&1 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/loft-natasha/ >/dev/null && break; sleep 1; done
+          mkdir -p qa-output/loft-depth
+          LOFT_SHOTS=qa-output/loft-depth node scripts/loft-living-smoke.mjs
+          node scripts/loft-natasha-marche-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loft-depth-browser-proof
+          path: qa-output/loft-depth/
+          if-no-files-found: ignore
