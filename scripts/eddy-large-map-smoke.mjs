@@ -1,12 +1,18 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const browser=await chromium.launch({args:["--no-sandbox"]});
+const browser=await chromium.launch({args:["--no-sandbox","--enable-unsafe-swiftshader"]});
 try {
   for(const [width,height] of [[390,844],[844,390],[1280,800]]){
     const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000,isMobile:width<1000});
     await context.route("**/*",route=>route.request().url().startsWith("http://127.0.0.1:8080/")?route.continue():route.abort());
     const page=await context.newPage();
     await page.goto("http://127.0.0.1:8080/blacklace-echo/?route=%2Fatelier-eddy");
+    await page.getByText("Modèle 3D de la place de Rotas",{exact:false}).waitFor({timeout:30000});
+    assert.equal(await page.locator(".eddy-rotas canvas").count(),1);
+    await page.getByRole("button",{name:"Tourner en 3D"}).click();
+    await page.getByRole("button",{name:"Vue en plan"}).click();
+    await page.getByRole("button",{name:"Rotas · modèle 3D"}).count();
+    await page.getByRole("button",{name:"Île · vue générale"}).click();
     const svg=page.getByLabel("Plan interactif des lieux");
     await svg.waitFor();
     assert.equal(await svg.locator("g[role=button]").count(),12);
