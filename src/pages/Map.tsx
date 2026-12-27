@@ -138,6 +138,11 @@ const BlacklaceMap = () => {
             const from = entry.from;
             const to = entry.to;
             const points = islandRoute(from, to);
+            // A feed event can predate the current authored map. Never draw a nonexistent shortcut.
+            if (points.length < 2) {
+              setPresences(current => ({ ...current, [entry.actor]: { actor: entry.actor, place: to, cycle: entry.cycle, moving: false, activity: entry.activity, intention: entry.intention, lastEvent: `Arrivée à ${ISLAND_LOCATION_BY_ID[to].label}` } }));
+              continue;
+            }
             setPresences(current => ({ ...current, [entry.actor]: { actor: entry.actor, place: from, cycle: entry.cycle, moving: true, travelPoint: points[0], activity: entry.activity, intention: entry.intention, lastEvent: `Se déplace vers ${ISLAND_LOCATION_BY_ID[to].label}` } }));
             const legMs = Math.max(420, Math.floor(4200 / Math.max(1, points.length - 1)));
             points.slice(1).forEach((point, index) => {
