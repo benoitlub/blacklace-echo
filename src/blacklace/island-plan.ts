@@ -1,5 +1,5 @@
-// Plan adopté depuis l’export de la table d’Eddy fils.
-// Les coordonnées sont des pourcentages de la carte HoloMap.
+// Dernier export d’Eddy fils fourni par Benoît le 27 décembre 2026 à 12h53.
+// Neuf positions conservées et onze liaisons ; coordonnées en pourcentages HoloMap.
 export const ISLAND_PLAN = {
   "version": 1,
   "nodes": [
@@ -94,6 +94,14 @@ export const ISLAND_PLAN = {
     {
       "from": "institute",
       "to": "sator"
+    },
+    {
+      "from": "institute",
+      "to": "observatoire"
+    },
+    {
+      "from": "observatoire",
+      "to": "fournaise"
     }
   ]
 } as const;
