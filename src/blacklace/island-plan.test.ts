@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ISLAND_LOCATIONS, ISLAND_ROUTES, islandRoute } from "./island-geography";
-import { ISLAND_PLAN } from "./island-plan";
+import { EDDY_AUTHORED_PLAN, ISLAND_PLAN } from "./island-plan";
 import { CONNECTIONS, initialWorld, replay, runCycle } from "../sherlock/world-core";
 import { metaverseCandidate } from "./eddy-metaverse";
 
@@ -14,7 +14,13 @@ describe("plan d’Eddy importé",()=>{
     expect([...CONNECTIONS.fournaise].sort()).toEqual(["observatoire","reboot"]);
     expect(CONNECTIONS.institute).toContain("observatoire");
     expect(CONNECTIONS.observatoire).toContain("fournaise");
-    expect(ISLAND_PLAN.edges).toHaveLength(11);
+    expect(ISLAND_PLAN.edges).toHaveLength(12);
+    expect(CONNECTIONS.port).toContain("max");
+    expect(EDDY_AUTHORED_PLAN.nodes).toHaveLength(12);
+    expect(EDDY_AUTHORED_PLAN.edges).toHaveLength(18);
+    expect(EDDY_AUTHORED_PLAN.nodes.find(n=>n.id==="sator")?.x).toBe(57.78166029188368);
+    expect(EDDY_AUTHORED_PLAN.nodes.map(n=>n.id)).toEqual([...ISLAND_PLAN.nodes.map(n=>n.id),"natasha-loft","birdy-cafe","porsa-crossroads"]);
+    expect(Object.keys(CONNECTIONS)).not.toContain("natasha-loft");
   });
   it("ne dessine pas de raccourci absent du plan",()=>{
     expect(islandRoute("institute","fournaise")).toEqual([]);
@@ -25,9 +31,9 @@ describe("plan d’Eddy importé",()=>{
     expect(ISLAND_ROUTES).toHaveLength(ISLAND_PLAN.edges.length);
   });
   it("joint les coordonnées et tracés proposés au manifeste",()=>{
-    const result=metaverseCandidate({version:1,nodes:[...ISLAND_PLAN.nodes],edges:[...ISLAND_PLAN.edges]});
-    expect(result.world.blacklaceGeography.nodes).toHaveLength(ISLAND_PLAN.nodes.length);
-    expect(result.world.blacklaceGeography.routes).toHaveLength(ISLAND_PLAN.edges.length);
+    const result=metaverseCandidate({version:1,nodes:[...EDDY_AUTHORED_PLAN.nodes],edges:[...EDDY_AUTHORED_PLAN.edges]});
+    expect(result.world.blacklaceGeography.nodes).toHaveLength(EDDY_AUTHORED_PLAN.nodes.length);
+    expect(result.world.blacklaceGeography.routes).toHaveLength(EDDY_AUTHORED_PLAN.edges.length);
   });
 });
 
