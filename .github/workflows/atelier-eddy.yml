@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/blacklace/eddy-geometry.ts'
+      - 'src/blacklace/eddy-metaverse.ts'
+      - 'src/test/eddy-metaverse.test.ts'
       - 'src/components/world/EddyRelief.tsx'
       - 'src/pages/EddyOffice.tsx'
       - 'src/pages/eddy-office.css'
@@ -21,6 +23,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install --no-package-lock --no-audit --no-fund
-      - run: npx vitest run src/test/eddy-geometry.test.ts
+      - run: npx vitest run src/test/eddy-geometry.test.ts src/test/eddy-metaverse.test.ts
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
