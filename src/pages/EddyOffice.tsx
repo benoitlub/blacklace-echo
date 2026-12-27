@@ -1,3 +1,4 @@
+import { assembleWithMetaverse, type Assembly } from "@/blacklace/eddy-client";
 import { metaverseCandidate } from "@/blacklace/eddy-metaverse";
 import EddyRelief from "@/components/world/EddyRelief";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +25,10 @@ export default function EddyOffice() {
   const [selected,setSelected] = useState<string|null>(null);
   const [pending,setPending] = useState<string|null>(null);
   const [notice,setNotice] = useState("");
+  const [assembly,setAssembly] = useState<Assembly|null>(null);
+  const [connection,setConnection] = useState<"idle"|"loading"|"error"|"ready">("idle");
+  const [connectionMessage,setConnectionMessage] = useState("");
+  const request = useRef<AbortController|null>(null);
   const drag = useRef<string|null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -32,6 +37,34 @@ export default function EddyOffice() {
     return { ...edge, points: a && b ? routeBetween(a,b) : [] };
   }),[plan]);
   useEffect(() => { const timer=window.setTimeout(()=>{ try { localStorage.setItem(storageKey,JSON.stringify(plan)); } catch { setNotice("Stockage local indisponible."); } },300); return ()=>window.clearTimeout(timer); },[plan]);
+  useEffect(() => {
+    setAssembly(null); setConnection("idle"); setConnectionMessage("");
+    return ()=>{request.current?.abort();request.current=null;};
+  },[plan]);
+  async function connectMetaverse() {
+    request.current?.abort();
+    const controller=new AbortController();request.current=controller;
+    setConnection("loading");setAssembly(null);setConnectionMessage("");
+    const timeout=window.setTimeout(()=>controller.abort(),15000);
+    try {
+      const result=await assembleWithMetaverse(plan,controller.signal);
+      if(request.current!==controller || controller.signal.aborted)return;
+      setAssembly(result);setConnection("ready");
+      setConnectionMessage(result.status==="incomplete"
+        ? "Plan reçu. "+result.missing.length+" faces restent à fournir."
+        : "Plan assemblé par Metaverse.");
+    } catch(error) {
+      if(request.current!==controller)return;
+      setConnection("error");
+      setConnectionMessage(controller.signal.aborted?"Délai de connexion dépassé.":error instanceof Error?error.message:"Connexion impossible.");
+    } finally {window.clearTimeout(timeout);}
+  }
+  function downloadAssembly() {
+    if(!assembly)return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(assembly.manifest,null,2)],{type:"application/json"}));
+    const a=document.createElement("a");a.href=url;a.download="blacklace-metaverse-assemble.json";a.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   function update(p: Plan) { setPlan(p); }
   function position(e: React.PointerEvent<SVGSVGElement>): Point {
     const el=svg.current!, pt=el.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
@@ -75,6 +108,8 @@ export default function EddyOffice() {
       <button onClick={addNode}>Ajouter un lieu</button>
       <button onClick={()=>exportPlan()}>Exporter JSON</button>
       <button onClick={()=>exportPlan(true)}>Candidat Metaverse</button>
+      <button disabled={connection==="loading" || !plan.nodes.length} onClick={()=>void connectMetaverse()}>{connection==="loading"?"Connexion…":"Assembler avec Metaverse"}</button>
+      {assembly && <button onClick={downloadAssembly}>Exporter la réponse</button>}
       <button onClick={()=>file.current?.click()}>Importer</button>
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>{void importPlan(e.target.files?.[0]);e.target.value="";}}/>
       <button onClick={()=>{if(window.confirm("Restaurer le plan initial ?")){update(initialPlan());setSelected(null);setPending(null);setNotice("Plan restauré.");}}}>Restaurer</button>
@@ -106,6 +141,7 @@ export default function EddyOffice() {
       </section>
     </div>
     <aside aria-live="polite">
+      <p>Metaverse Creator · {connectionMessage || "Connexion à la demande. Le plan sera transmis au service."}</p>
       <p>{mode==="connect"?(pending?"Choisis le second lieu.":"Choisis le premier lieu à relier."):"Glisse un lieu sur le plan pour recalculer les chemins."} {notice}</p>
       {node && <><strong>{node.label}</strong> · {node.x.toFixed(1)} / {node.y.toFixed(1)}
         <p>Position {(["x","y"] as const).map(axis=><label key={axis}> {axis.toUpperCase()} <input type="number" min="0" max="100" step="1" value={Math.round(node[axis])} onChange={e=>{const n={...node,[axis]:Number(e.target.value)}; if(onIsland(n.x,n.y))update({...plan,nodes:plan.nodes.map(v=>v.id===n.id?n:v)});}}/> </label>)}</p>
