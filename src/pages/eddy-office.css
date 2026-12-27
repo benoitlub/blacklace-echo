@@ -60,3 +60,10 @@
   .eddy-expanded .eddy-count-detail{font-size:12px}
   .eddy-expanded .eddy-inventory{padding-top:65px}
 }
+
+.eddy-rotas{margin-top:12px}
+.eddy-rotas canvas{display:block;width:100%;height:100%}
+.eddy-rotas input{background:#10232b;color:#fff0d3;border:1px solid #54777e;border-radius:6px;padding:8px;max-width:100%}
+.eddy-expanded .eddy-rotas{position:fixed;inset:0;z-index:10000;overflow:auto;background:#0b1c25;padding:8px}
+.eddy-expanded .eddy-rotas .eddy-map-header{position:sticky;top:0}
+.eddy-expanded .eddy-rotas>div:not(.eddy-map-header):not(.eddy-inventory-list){height:65dvh!important}
