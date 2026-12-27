@@ -1,3 +1,4 @@
+import {mountDialogueBubbles} from './dialogue-bubbles.js?v=1';
 import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction, localResidentTurn } from './resident-dialogues.js?v=two-replies-1';
 
@@ -44,6 +45,7 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   }
   const notice=element('p','bl-resident-notice');notice.setAttribute('role','status');
   if(!inlineHost)box.append(markers,panel,notice);
+  const bubbles=mountDialogueBubbles(panel,{line:reply,choices:inlineHost?composer:topics});
   let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
   const answers=new Map();
   function replyTurn(row){
@@ -158,5 +160,5 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   void refresh();const timer=setInterval(refresh,15000);
   window.addEventListener('hashchange',changed);document.addEventListener('visibilitychange',refresh);
   function open(id){const row=here().find(row=>row.id===id);const button=[...markers.children].find(node=>node.dataset.resident===id);if(!row||!button||!RESIDENT_CONVERSATIONS[id])return false;show(row,button);return true;}
-  return {refresh,open,destroy(){alive=false;request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();if(inlineHost)panel.remove();}};
+  return {refresh,open,destroy(){alive=false;bubbles.destroy();request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();if(inlineHost)panel.remove();}};
 }

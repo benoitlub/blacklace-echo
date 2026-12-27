@@ -1,4 +1,4 @@
-import {useEffect,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 type SceneContext={hour:number;feuch:number};
 type SceneAction={label:string;path?:string;url?:string};
 type LocalTurn={line:string;choices:{next:number;label:string}[]};
@@ -8,6 +8,7 @@ const base=import.meta.env.BASE_URL;
 const defaults={hour:12,feuch:0};
 type LocalModule={localResidentTurn:(id:string,selected:number,context:SceneContext)=>LocalTurn;residentAction:(id:string,row:SceneResident)=>SceneAction|null};
 export default function SceneDialogue({place,residents,context=defaults,preferred,onChoose,greeting,actions,alwaysActions,portraitFor,children}:Props){
+ const panel=useRef<HTMLElement>(null);
  const [chosen,setChosen]=useState(preferred??"");
  const [module,setModule]=useState<LocalModule>();
  const actor=residents.find(r=>r.actor===chosen)??residents.find(r=>r.actor===preferred)??residents[0];
@@ -21,12 +22,18 @@ export default function SceneDialogue({place,residents,context=defaults,preferre
   void import(/* @vite-ignore */ url).then(module=>{if(alive)setModule(module);}).catch(()=>{});
   return()=>{alive=false;};
  },[]);
+ useEffect(()=>{
+  let alive=true;let control:{destroy():void}|undefined;
+  const url=new URL(base+"dialogue-bubbles.js?v=1",location.origin).href;
+  void import(/* @vite-ignore */ url).then(m=>{const el=panel.current;if(alive&&el)control=m.mountDialogueBubbles(el,{line:el.querySelector(".bl-inline-line"),choices:el.querySelector(".bl-two-options")});}).catch(()=>{});
+  return()=>{alive=false;control?.destroy();};
+ },[key]);
  if(!actor)return null;
  const index=step.key===key?step.choice:-1;
  const fallback:LocalTurn={line:index===0?"Prends le temps de découvrir l’île.":index===1?"Bonne promenade !":greeting||"Bonjour, "+actor.name+" est là.",choices:[{next:0,label:"Je découvre l’île."},{next:1,label:"Je poursuis ma promenade."}]};
  const turn=module?.localResidentTurn(actor.actor,index,context)||fallback;
  const choose=(value:number)=>setStep({key,choice:value});
- return <section className="bl-inline-conversation bl-two-replies" aria-label="Dialogue du lieu" onKeyDown={event=>{if(event.key==="Escape")event.stopPropagation()}}>
+ return <section ref={panel} className="bl-inline-conversation bl-two-replies" aria-label="Dialogue du lieu" onKeyDown={event=>{if(event.key==="Escape")event.stopPropagation()}}>
   <p className="bl-inline-line" tabIndex={0} aria-live="polite">{turn.line}</p>
   <div className="bl-inline-controls">
    {portrait&&<img key={portrait} className="bl-inline-portrait" src={portrait} alt={actor.name} draggable={false}/>}

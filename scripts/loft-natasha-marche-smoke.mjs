@@ -72,7 +72,7 @@ async function test(width,height,reducedMotion='no-preference'){
   assert.equal(await page.locator('#loft-letter').isVisible(),true);
   await page.locator('[data-loft-topic=news]').tap();
   await page.locator('#figure[src$="accueille.png"]').waitFor();
-  await page.locator('[data-loft-topic=studio]').tap();
+  await page.locator('#conversation').getByRole('button',{name:'Répondre',exact:true}).tap();await page.locator('[data-loft-topic=studio]').tap();
   await page.locator('#figure[src$="au-micro.png"]').waitFor();
 
   await page.locator('#back').tap();

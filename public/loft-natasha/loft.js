@@ -1,3 +1,4 @@
+import {mountDialogueBubbles} from '../dialogue-bubbles.js?v=1';
 import {mountNatashaLoft} from '../natasha-loft-live.js?v=letter-1';
 import {drawLoftLetters} from './loft-letter.js?v=letter-1';
 import {mountLoftLetterInspector} from './loft-letter-inspector.js';
@@ -25,6 +26,7 @@ const root=$('#loft'), decor=$('#decor'), figure=$('#figure'), vista=$('#loft-vi
 const walk=$('#walk'), back=$('#back'), forward=$('#forward'), progress=$('#steps'), pause=$('#pause-walk');
 const convo=$('#conversation'), endpoint=window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL;
 const freeTalk=$('#natasha-free-dialogue');
+const bubbles=mountDialogueBubbles(convo,{line:$('[data-loft-line]'),choices:$('[data-loft-choices]')});
 const letterCanvas=$('#loft-letter'),letterNote=$('[data-loft-letter-note]');
 const letterInspector=mountLoftLetterInspector(letterCanvas);
 function showLetters(recipients){
@@ -360,6 +362,6 @@ reduced.addEventListener('change',()=>{
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
 addEventListener('hashchange',()=>sync());
-addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopPhaseWatch();stopLiving();live?.destroy();letterInspector.destroy();dialogue?.destroy();dialogue=null;}});
+addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopPhaseWatch();stopLiving();live?.destroy();letterInspector.destroy();bubbles.destroy();dialogue?.destroy();dialogue=null;}});
 addEventListener('pageshow',()=>{schedule();resumeLiving();void checkScenePhase();});
 sync();

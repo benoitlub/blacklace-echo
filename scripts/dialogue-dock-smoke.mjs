@@ -38,6 +38,12 @@ try {
     await choice.selectOption('marty');
     await rotas.getByRole('button',{name:'Où vas-tu livrer ?'}).tap();
     await rotas.getByText(/Le plus long, ce n’est pas le chemin/).waitFor();
+    const respond=rotas.getByRole('button',{name:'Répondre',exact:true});await respond.waitFor();
+    assert.equal(await rotas.locator('.bl-two-options').isVisible(),false);
+    await respond.tap();await rotas.locator('.bl-two-options button').first().waitFor();
+    await rotas.getByRole('button',{name:'Relire',exact:true}).waitFor({timeout:18000});
+    assert.equal(await rotas.locator('.bl-inline-line').isVisible(),false);
+    await rotas.getByRole('button',{name:'Relire',exact:true}).tap();await rotas.getByText(/Le plus long, ce n’est pas le chemin/).waitFor();
     await choice.selectOption('ludmila');
     await rotas.getByRole('button',{name:'Parle-moi du Miracle.'}).tap();
     await rotas.getByText(/Le Miracle devra garder un peu de mystère/).waitFor();

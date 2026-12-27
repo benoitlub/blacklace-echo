@@ -35,6 +35,7 @@ try {
       const line=await rotas.locator('.bl-inline-line').innerText();
       assert.ok(line.length>20 && line!==initial);
       if(name==='Natasha')assert.ok((await rotas.getByRole('link',{name:'Ouvrir la transmission de Natasha'}).getAttribute('href')).endsWith('control#liveScreen'));
+      await rotas.getByRole('button',{name:'Répondre',exact:true}).click();
       await topics.first().focus();
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.rotas-visit').count(),1,'Escape cannot exit while choosing');
