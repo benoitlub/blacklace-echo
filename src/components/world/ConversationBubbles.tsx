@@ -29,7 +29,7 @@ export default function ConversationBubbles({ place, turns, invitation, onReply,
     let alive = true;
     setReady(false);
     setFailed(false);
-    const url = new URL(import.meta.env.BASE_URL + "conversation-bubbles.mjs", location.origin).href;
+    const url = new URL(import.meta.env.BASE_URL + "conversation-bubbles.mjs?v=overlay-3", location.origin).href;
     void import(/* @vite-ignore */ url).then((module: BubbleModule) => {
       if (!alive || !host.current) return;
       control.current = module.mountConversationBubbles(host.current, {
@@ -41,7 +41,7 @@ export default function ConversationBubbles({ place, turns, invitation, onReply,
   }, [place]);
   useEffect(() => { if (ready) control.current?.update(turns); }, [ready, turns]);
   useEffect(() => { if (ready && invitation) control.current?.invite(invitation); }, [ready, invitation]);
-  return <><link rel="stylesheet" href={import.meta.env.BASE_URL + "conversation-bubbles.css"} /><div className={passive ? "bl-caption-bubbles" : "bl-scene-bubbles"} ref={host}>
+  return <><link rel="stylesheet" href={import.meta.env.BASE_URL + "conversation-bubbles.css?v=overlay-3"} /><div className={passive ? "bl-caption-bubbles" : "bl-scene-bubbles"} ref={host}>
     {failed && <p role="status">Les bulles sont momentanément indisponibles.</p>}
   </div></>;
 }

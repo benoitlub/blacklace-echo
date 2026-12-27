@@ -1,4 +1,4 @@
-import { mountConversationBubbles } from './conversation-bubbles.mjs';
+import { mountConversationBubbles } from './conversation-bubbles.mjs?v=overlay-3';
 import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction, localResidentTurn } from './resident-dialogues.js?v=two-replies-1';
 
@@ -13,12 +13,12 @@ function element(tag, className, text) {
 export function mountResidentEncounters(root, {place,url,base,read,onResidents,showMarkers=true,returnFocus,listOnly=false,inlineHost} = {}) {
   if (!url && !read) return {destroy(){},refresh:async()=>{},open(){return false;}};
   base = new URL(base || './', location.href);
-  if(!document.querySelector('link[data-conversation-bubbles]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('conversation-bubbles.css',base).href;link.dataset.conversationBubbles='';document.head.append(link);}
+  if(!document.querySelector('link[data-conversation-bubbles]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('conversation-bubbles.css?v=overlay-3',base).href;link.dataset.conversationBubbles='';document.head.append(link);}
   if (!document.querySelector('link[data-resident-styles]')) {
     const link = document.createElement('link');link.rel='stylesheet';link.href=new URL('resident-encounters.css',base).href;link.dataset.residentStyles='';document.head.append(link);
   }
   if (!Array.from(document.querySelectorAll('link[rel=stylesheet]')).some(link=>new URL(link.href).pathname.endsWith('/sherlock-caption.css'))) {
-    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('sherlock-caption.css?v=inline-npc-1',base).href;document.head.append(link);
+    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('sherlock-caption.css?v=overlay-3',base).href;document.head.append(link);
   }
   // Some scene canvases are intentionally aria-hidden. Interactive encounters
   // belong next to those canvases, not inside their inaccessible subtree.

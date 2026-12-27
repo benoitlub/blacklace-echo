@@ -4,7 +4,7 @@ const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
 const names = ['max', 'marty', 'ludmila', 'marie-jeanne'];
 try {
-  for (const [width, height] of [[820,360], [393,851]]) {
+  for (const [width, height] of [[820,360], [393,851], [360,500]]) {
     const context = await browser.newContext({viewport:{width,height}, reducedMotion:'reduce',isMobile:true,hasTouch:true,deviceScaleFactor:2});
     const cors={'access-control-allow-origin':'*'};
     let fixturePlace='rotas',requests=0;
@@ -18,21 +18,27 @@ try {
       await panel.waitFor();
       const choices=panel.locator('.bl-two-options button');await choices.first().waitFor();
       assert.equal(await choices.count(),2);assert.equal(await panel.getByRole('textbox').count(),0);
-      const {bounds,scene,position,rects} = await panel.evaluate(panel=>{
+      const {bounds,scene,container,position,background,pointer,rects} = await panel.evaluate(panel=>{
         const rect=el=>{const r=el?.getBoundingClientRect();return r&&{x:r.x,y:r.y,width:r.width,height:r.height};};
         let scene=panel.previousElementSibling;
         while(scene&&!scene.classList.contains('bl-inline-scene'))scene=scene.previousElementSibling;
-        return {bounds:rect(panel),scene:rect(scene),position:getComputedStyle(panel).position,rects:[...panel.querySelectorAll('.bl-two-options button')].map(rect)};
+        return {bounds:rect(panel),scene:rect(scene),container:rect(panel.parentElement),position:getComputedStyle(panel).position,background:getComputedStyle(panel).backgroundColor,pointer:getComputedStyle(panel).pointerEvents,rects:[...panel.querySelectorAll('.bl-two-options button')].map(rect)};
       });
-      assert.ok(scene && scene.y+scene.height <= bounds.y+1,'scene and dialogue must not overlap');
-      assert.ok(bounds.y >= height * .53, JSON.stringify(bounds));
-      assert.ok(height-bounds.y-bounds.height <= 3, JSON.stringify(bounds));
-      assert.equal(['absolute','fixed'].includes(position),false);
-      assert.ok(rects.every(r=>r.x>=-1&&r.x+r.width<=width+1&&r.width>=44&&r.height>=44&&r.y>=bounds.y&&r.y+r.height<=bounds.y+bounds.height+1),JSON.stringify(rects));
+      assert.ok(scene&&container&&scene.height>=container.height-2,'the image occupies the entire scene '+JSON.stringify({scene,container}));
+      assert.ok(bounds.y>=scene.y && bounds.y+bounds.height<=scene.y+scene.height+1,'dialogue floats inside scene');
+      assert.ok(bounds.height<=height*(width>height?.59:.43)+2,'no large dialogue row '+JSON.stringify(bounds));
+      assert.ok(bounds.width<=Math.min(width-45,440),'compact overlay '+JSON.stringify(bounds));
+      assert.equal(position,'absolute');assert.ok(background==='rgba(0, 0, 0, 0)'||background==='transparent',background);assert.equal(pointer,'none');
+      assert.ok(rects.every(r=>r.x>=-1&&r.x+r.width<=width+1&&r.width>=44&&r.height>=44&&r.y>=bounds.y-1&&r.y+r.height<=bounds.y+bounds.height+2),JSON.stringify(rects));
     };
     await page.goto(base+'map?place=rotas');
     const rotas=page.getByRole('region',{name:'Dialogue du lieu'});
     await check(rotas);
+    const waypoint=page.locator('.rv-hotspot.rv-waypoint:not(.rv-bookshop-door)').first();
+    const mark=await waypoint.evaluate(e=>{const a=e.querySelector('span'),b=e.querySelector('strong'),r=a.getBoundingClientRect();return {width:r.width,height:r.height,unrotated:parseFloat(getComputedStyle(a).width),radius:getComputedStyle(a).borderRadius,background:getComputedStyle(e).backgroundColor,label:getComputedStyle(b).backgroundColor,opacity:getComputedStyle(b).opacity,tap:e.getBoundingClientRect().height};});
+    assert.ok(mark.unrotated===6&&mark.width<=Math.ceil(Math.sqrt(2)*6)&&mark.height<=Math.ceil(Math.sqrt(2)*6)&&parseFloat(mark.radius)<=1&&mark.tap>=44,'no round waypoint button '+JSON.stringify(mark));
+    assert.equal(mark.background,'rgba(0, 0, 0, 0)');assert.equal(mark.label,'rgba(0, 0, 0, 0)');assert.equal(mark.opacity,'1');
+    await page.screenshot({path:`artifacts/rotas-dialogue-overlay-${width}x${height}.png`});
     assert.equal(await page.locator('.rv-note').count(),0);
     const choice=rotas.getByRole('combobox',{name:'Avec qui parler'});
     await choice.selectOption('marty');

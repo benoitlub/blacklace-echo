@@ -29,8 +29,9 @@ export function mountConversationBubbles(root, {place, onReply = () => {}, durat
   const line = make('p', 'bl-line bl-inline-line');
   bubble.append(speaker, line);
   bubble.hidden = true;
-  const historyButton = make('button', 'bl-history-toggle', 'Échanges');
+  const historyButton = make('button', 'bl-history-toggle', '⋯');
   historyButton.type = 'button';
+  historyButton.setAttribute('aria-label', 'Échanges'); historyButton.title = 'Relire les échanges';
   historyButton.hidden = true;
   historyButton.setAttribute('aria-expanded', 'false');
   const history = make('div', 'bl-history');
@@ -118,7 +119,7 @@ const mounted=new WeakMap();
 export function readingTime(text){return Math.max(4000,Math.min(16000,2200+String(text).trim().split(/\s+/).length*300));}
 function loadStyle(doc){
  if(doc.querySelector('link[data-bl-dialogue-bubbles]'))return;
- const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./conversation-bubbles.css?v=shared-2',import.meta.url).href;link.dataset.blDialogueBubbles='';doc.head.append(link);
+ const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./conversation-bubbles.css?v=overlay-3',import.meta.url).href;link.dataset.blDialogueBubbles='';doc.head.append(link);
 }
 export function mountDialogueBubbles(panel,{line,choices, speechBox, duration=readingTime}={}){
  if(!panel||!line||!choices)return {destroy(){}};

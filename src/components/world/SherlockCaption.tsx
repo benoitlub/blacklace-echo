@@ -30,5 +30,5 @@ export default function SherlockCaption({place}:{place:"rotas"|"max"}){
   document.addEventListener("visibilitychange",refresh);
   return()=>{alive=false;abort.abort();clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
  },[place]);
- return <><link rel="stylesheet" href={import.meta.env.BASE_URL+"sherlock-caption.css?v=portrait-fit-1"}/>{turns.length>0&&<ConversationBubbles key={place} place={place} turns={turns} passive/>}</>;
+ return <><link rel="stylesheet" href={import.meta.env.BASE_URL+"sherlock-caption.css?v=overlay-3"}/>{turns.length>0&&<ConversationBubbles key={place} place={place} turns={turns} passive/>}</>;
 }

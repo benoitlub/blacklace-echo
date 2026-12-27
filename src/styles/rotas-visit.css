@@ -340,24 +340,33 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
 .rotas-visit[data-island-embedded=true][data-scene=square] .rv-tools:not(:has([data-depth-toggle])){display:none!important}
 .rotas-visit[data-island-embedded=true][data-scene=square] .rv-atmosphere button[data-depth-toggle]{display:block!important}
 
-/* Rotas: walking points remain on the painted passage, with a concise, readable destination.
-   Observations retain their discreet dot. The optional shortcut list never fills the view. */
-.rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door) > span{
- width:32px;height:32px;margin:auto;border:1px solid #ffe4a3!important;
- background:#102e2de6!important;color:#fff4d8;font:700 21px/1 system-ui,sans-serif;
- box-shadow:0 2px 6px #0009;
+/* Destination names belong to the scenery, not to an opaque menu.
+   Keep the same world coordinates / click targets; strip the old round markers. */
+.rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door){
+ display:flex;align-items:center;justify-content:center;gap:4px;
+ width:max-content;max-width:116px;min-width:44px;min-height:44px;height:auto;
+ background:transparent!important;border:0!important;border-radius:4px!important;box-shadow:none!important;
+ padding:5px 3px!important;
 }
-.rotas-visit .rv-hotspot.rv-waypoint > strong{
- opacity:1;top:calc(50% + 17px);min-width:0;width:max-content;max-width:106px;
- text-align:center;white-space:normal;background:#102e2de6;color:#fff2cf;
- border:1px solid #dfc18c85;border-radius:6px;padding:3px 6px;
- font:600 clamp(11px,1.65vw,14px)/1.18 Georgia,serif;text-shadow:0 1px 2px #000;
+.rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door)>span{
+ width:6px;height:6px;min-width:6px;margin:0;
+ background:#fff0c8!important;border:0!important;border-radius:1px!important;
+ transform:rotate(45deg);font-size:0!important;box-shadow:0 0 7px #000b,0 0 5px #ffe0aa99;
 }
-.rotas-visit .rv-hotspot.rv-waypoint:hover > span,
-.rotas-visit .rv-hotspot.rv-waypoint:focus-visible > span{background:#a27431!important}
+.rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door)>strong{
+ position:static;transform:none;opacity:1;min-width:0;width:auto;max-width:106px;
+ text-align:left;white-space:normal;background:transparent!important;color:#fff4d8;
+ border:0!important;padding:0!important;font:700 clamp(12px,1.8vw,16px)/1.16 Georgia,serif;
+ text-shadow:0 1px 5px #000,0 2px 6px #000,0 0 4px #000;pointer-events:none;
+}
+.rotas-visit .rv-hotspot.rv-waypoint:is(:hover,:focus-visible)>strong{color:#fff3bb;text-shadow:0 0 8px #fff0a655,0 2px 5px #000}
 .rotas-visit .rv-hotspot.rv-waypoint:focus-visible{outline:2px solid #ffe4a3;outline-offset:2px}
-.rotas-visit .rv-tea-door:not(:hover):not(:focus-visible)>*{opacity:1}
-.rotas-visit .rv-hotspot.rv-tea-door{width:44px;height:44px}
+.rotas-visit .rv-hotspot.rv-tea-door{min-height:44px}
+.rotas-visit .rv-footer>.rv-shop-route,.rotas-visit .rv-footer .rv-paths>summary{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ color:#fff1cc;text-shadow:0 1px 4px #000,0 2px 5px #000;font:600 12px/1.2 system-ui,sans-serif!important;
+ padding:5px 8px!important;min-height:44px;min-width:44px
+}
 .rotas-visit .rv-footer .rv-stops{
  grid-template-columns:minmax(0,1fr);width:min(190px,calc(100vw - 90px));
  max-height:min(42dvh,250px);gap:3px;padding:5px;border-radius:9px;
@@ -369,6 +378,8 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
 }
 .rotas-visit .rv-footer .rv-paths[open]{background:transparent}
 .rotas-visit .rv-return-place{min-height:44px;white-space:nowrap}
+.rotas-visit:has(.rv-paths[open])>.bl-inline-conversation{visibility:hidden}
 @media (max-width:430px){
- .rotas-visit .rv-hotspot.rv-waypoint > strong{max-width:83px;font-size:11px}
+ .rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door)>strong{max-width:82px;font-size:12px}
+ .rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door){max-width:97px}
 }
