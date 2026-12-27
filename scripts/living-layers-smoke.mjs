@@ -81,8 +81,26 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     assert.equal(new Set(palettes.map(p=>p.color)).size, 5);
     assert.equal(new Set(palettes.map(p=>p.hue)).size, 5);
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
-    await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
-      selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84));
+    await wood.and(page.locator('[data-perception=normal]')).waitFor();
+    // In the software-GPU desktop runner, RAF can stall while five mask layers
+    // are composited. Poll on a timer instead of depending on RAF scheduling.
+    // Keep the original visual threshold and capture real element state on failure.
+    try {
+      await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
+        selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84),undefined,
+        {polling:200,timeout:60000});
+    } catch (error) {
+      console.error('Max opacity diagnostics', await page.evaluate(()=>({
+        viewport:[innerWidth,innerHeight], visibility:document.visibilityState,
+        timeline:document.timeline.currentTime,
+        layers:[...document.querySelectorAll('.bl-wood-life,.bl-sea-life')].map(el=>({
+          className:el.className,perception:el.getAttribute('data-perception'),
+          opacity:getComputedStyle(el).opacity,transition:getComputedStyle(el).transition,
+          animations:el.getAnimations().map(a=>({type:a.constructor.name,state:a.playState,currentTime:a.currentTime}))
+        }))
+      })));
+      throw error;
+    }
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     assert.equal(await page.locator('.max-set').evaluate(el=>getComputedStyle(el).filter),'none','no global scene distortion');
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'max-fresco-clouds');
