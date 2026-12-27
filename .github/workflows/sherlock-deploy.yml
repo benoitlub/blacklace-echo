@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'src/sherlock/**'
+      - 'src/blacklace/island-plan.ts'
       - 'public/resident-policy.js'
       - 'src/blacklace/sherlock-feed.ts'
       - 'src/blacklace/sherlock-feed.test.ts'

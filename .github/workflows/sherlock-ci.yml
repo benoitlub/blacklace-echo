@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/sherlock/**'
       - '.github/workflows/sherlock-d1-smoke.yml'
+      - '.github/workflows/sherlock-deploy.yml'
       - '.github/workflows/sherlock-frunch-offer.yml'
       - 'scripts/sherlock-frunch-offer*'
       - 'wrangler.sherlock.toml'
