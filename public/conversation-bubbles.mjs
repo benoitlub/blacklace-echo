@@ -55,13 +55,14 @@ export function mountConversationBubbles(root, {place, onReply = () => {}, durat
       if (seen.has(t.id)) continue;
       seen.add(t.id); queue.push(t); log.push(t);
       historyButton.hidden = false;
-      const item = make('p', 'bl-history-line', t.speaker + ' · ' + t.text);
-      history.append(item);
+      if (!history.hidden) history.append(make('p', 'bl-history-line', t.speaker + ' · ' + t.text));
     }
     showNext();
   }
   historyButton.addEventListener('click', () => {
     history.hidden = !history.hidden;
+    history.replaceChildren();
+    if (!history.hidden) for (const t of log) history.append(make('p', 'bl-history-line', t.speaker + ' · ' + t.text));
     historyButton.setAttribute('aria-expanded', String(!history.hidden));
   });
   function invite({id, choices = [], freeText = false} = {}) {
