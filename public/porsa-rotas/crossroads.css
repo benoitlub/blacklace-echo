@@ -18,3 +18,7 @@
  #porsa-choices button[data-target=rond],#porsa-choices button[data-target=max]{max-width:55vw}
 }
 @media (max-height:420px){#porsa header{top:max(8px,env(safe-area-inset-top));gap:7px}#porsa-controls{bottom:max(10px,env(safe-area-inset-bottom));right:120px}}
+
+/* Authored screen positions retain their portrait arrangement; relative reprojection follows the painted scene. */
+#porsa-choices button{transform:translate(calc(-50% + var(--bl-dx,0px)),calc(-50% + var(--bl-dy,0px)))}
+@media(prefers-reduced-motion:reduce){#porsa-choices button{transform:translate(-50%,-50%)}}

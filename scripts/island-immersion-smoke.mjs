@@ -187,15 +187,22 @@ try {
     assert.ok(await page.evaluate(() => window.audioContexts.length===2 && window.audioContexts.every(c=>c.state==='suspended')), 'walking respects shared mute');
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.audioContexts.every(c => c.state === 'running'));
+    // A real idle header must reveal before its deliberately inactive controls can be used.
+    await host.locator('html[data-bl-ui-idle]').waitFor({state:'attached',timeout:15000});
+    assert.equal(await host.locator('header nav').evaluate(el=>getComputedStyle(el).pointerEvents),'none','idle navigation must not intercept scenery taps');
+    await host.locator('#bl-ui-reveal').click();
+    await host.locator('html[data-bl-ui-idle]').waitFor({state:'detached'});
     await host.locator('#atlas').click();
     await host.getByRole('button',{name:'La clairière SATOR',exact:true}).click();
     await host.locator('#stage[data-scene="sator"]').waitFor();
+    if(await host.locator('html[data-bl-ui-idle]').count()) await host.locator('#bl-ui-reveal').click();
     await host.locator('#atlas').click();
     await host.locator('#trail').click();
     await host.locator('#world[data-scene="sator"]').waitFor();
     assert.equal(await host.locator('#enter').count(),0,'coastal scene has no entrance curtain');
     await host.locator('#film-walk').click();
     await host.locator('#stage[data-scene="sator"]').waitFor();
+    if(await host.locator('html[data-bl-ui-idle]').count()) await host.locator('#bl-ui-reveal').click();
     await host.locator('#signature').click();
     await host.locator('#port[data-phase="explore"]').waitFor();
     assert.equal(await host.locator('.film-walk').count(),0,'no cinematic shortcut at the port');

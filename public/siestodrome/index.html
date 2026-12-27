@@ -8,8 +8,8 @@ body[data-contemplation="true"] .dock{display:none}body[data-contemplation="true
 
 .scene .scene-anchor{position:absolute;z-index:3;min-width:44px;min-height:44px;padding:.3rem .6rem;border:1px solid #fff3ccad;background:#10292dcc;font-size:.78rem;transform:translate(-50%,-50%);box-shadow:0 2px 8px #0008;touch-action:manipulation}
 .scene .scene-anchor:hover{background:#355d58}
-</style></head>
-<body>
+</style><link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head>
+<body data-bl-ui-page="siesto">
 <div class="scene" id="scene" tabindex="0" role="region" aria-label="Vue du Siestodrome. Glisser pour regarder dans cette vue." data-mode="approche"><canvas id="photo" role="img" aria-label="Approche locale du Siestodrome depuis le sentier de pierre"></canvas><canvas id="living" aria-hidden="true"></canvas><div class="shade"></div><button id="sceneAnchor" class="scene-anchor" hidden aria-label="Avancer sur le chemin">→</button></div>
 <header class="top"><div class="label"><h1>Le Siestodrome</h1><small>NOA YO · Blacklace Island</small></div><div class="float"><button id="son" aria-pressed="false" aria-label="Activer l’ambiance naturelle">♫ Son</button><button id="plein" aria-label="Plein écran">⛶</button></div></header>
 <main class="dock" id="dock" data-open="false">
@@ -20,4 +20,4 @@ body[data-contemplation="true"] .dock{display:none}body[data-contemplation="true
   <span class="hint site-note" id="note">Approche locale · deux cadrages distincts, route extérieure à raccorder.</span>
 </main><button id="restore" aria-label="Afficher les commandes du hamac" hidden>Commandes</button>
 <script type="module" src="siestodrome.js?v=v42-local"></script>
-</body></html>
+<script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>

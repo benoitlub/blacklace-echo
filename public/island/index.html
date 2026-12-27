@@ -23,7 +23,7 @@ html[data-birdy-table] #island-bag, html[data-birdy-table] #island-calm{
 
 /* Keep the normal entry hidden only until the immersive host initializes. */
 html:not([data-modern-ready]) #scene,html:not([data-modern-ready]) #enter,html:not([data-modern-ready]) .tool,html:not([data-modern-ready]) #resume-external,html:not([data-modern-ready]) #status{display:none!important}
-</style></head><body>
+</style><link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head><body data-bl-ui-page="island">
 <iframe id="scene" title="Blacklace Island" allow="camera; fullscreen; autoplay"></iframe>
 <button id="full" class="tool" aria-label="Activer le plein écran" aria-pressed="false">⛶</button>
 <button id="sound" class="tool" aria-label="Activer les ambiances" aria-pressed="false">♪</button>
@@ -33,4 +33,4 @@ html:not([data-modern-ready]) #scene,html:not([data-modern-ready]) #enter,html:n
 
 <script type="module" src="../island-shell.js?v=entry-2"></script>
 <script type="module" src="../island-audience.js?v=consent-1"></script>
-</body></html>
+<script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
