@@ -44,8 +44,9 @@ export function mountImmersiveUI(doc=document,win=window,page=doc.body.dataset.b
  const visible=selector=>selector&&Array.from(doc.querySelectorAll(selector)).some(el=>!el.hidden&&el.getClientRects().length&&win.getComputedStyle(el).visibility!=='hidden');
  const locked=()=>pointerDown||doc.hidden||visible(cfg.lock)||doc.querySelector('[data-bl-ui-chrome] :focus-visible,[data-bl-ui-chrome]:focus-visible,details[open] [data-bl-ui-control]:focus-visible');
  function idle(){if(stopped)return;if(locked()){timer=win.setTimeout(idle,IDLE_MS);return}root.setAttribute('data-bl-ui-idle','');}
- function show(){if(stopped)return;root.removeAttribute('data-bl-ui-idle');win.clearTimeout(timer);reveal.hidden=Boolean(visible(cfg.manual));if(!doc.hidden)timer=win.setTimeout(idle,IDLE_MS);}
- const down=()=>{pointerDown=true;show()},up=()=>{pointerDown=false;show()};
+ // An explicit reveal control must remain clickable while pointer/focus enters it.
+ function show(event){if(stopped||event?.target===reveal||event?.relatedTarget===reveal)return;root.removeAttribute('data-bl-ui-idle');win.clearTimeout(timer);reveal.hidden=Boolean(visible(cfg.manual));if(!doc.hidden)timer=win.setTimeout(idle,IDLE_MS);}
+ const down=event=>{pointerDown=true;show(event)},up=event=>{pointerDown=false;show(event)};
  const listeners=[['pointerdown',down],['pointerup',up],['pointercancel',up],['lostpointercapture',up],['pointermove',show],['keydown',show],['focusin',show],['focusout',show],['visibilitychange',show]];
  for(const [type,fn] of listeners)doc.addEventListener(type,fn,{capture:true,passive:true});
  win.addEventListener('hashchange',show);win.addEventListener('pageshow',show);reveal.addEventListener('click',()=>{show();const first=Array.from(doc.querySelectorAll('[data-bl-ui-chrome] :is(button,a,summary),[data-bl-ui-chrome]:is(button,a,summary)')).find(el=>!el.hidden&&el.getClientRects().length);first?.focus({preventScroll:true});});
