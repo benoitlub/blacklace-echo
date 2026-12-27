@@ -81,7 +81,11 @@ export function initialWorld(characters: readonly CharacterState[]): WorldState 
   return { cycle: 0, characters: byId, hidden };
 }
 
-export function applyEvent(state: WorldState, event: WorldEvent): WorldState {
+// Old recorded movements remain replayable after the map changes.
+const LEGACY_CORRIDORS: readonly (readonly [PlaceId,PlaceId])[] = [
+  ["max","ludmila"], ["institute","fournaise"],
+];
+function applyEventWithHistory(state: WorldState, event: WorldEvent, historical: boolean): WorldState {
   if (event.cycle !== state.cycle + (event.type === "cycle.started" ? 1 : 0)) throw new Error("Invalid event cycle");
   if (event.type === "cycle.started") return { ...state, cycle: event.cycle };
   if (event.type === "characters.met") {
@@ -104,12 +108,17 @@ export function applyEvent(state: WorldState, event: WorldEvent): WorldState {
     if(event.occupation) return {...state,characters:{...state.characters,[actor.id]:{...actor,occupation:event.occupation,occupationSince:actor.occupation===event.occupation?actor.occupationSince??event.cycle:event.cycle,lastAction:"wait"}}};
     return { ...state, characters: { ...state.characters, [actor.id]: { ...actor, activity: "observing", intention: `Observer ${event.at}`, lastAction: "wait" } } };
   }
-  if (actor.place !== event.from || !CONNECTIONS[event.from].includes(event.to)) throw new Error("Invalid movement");
+  const oldCorridor=historical && LEGACY_CORRIDORS.some(([a,b])=>
+    (event.from===a && event.to===b) || (event.from===b && event.to===a));
+  if (actor.place !== event.from || (!CONNECTIONS[event.from]?.includes(event.to) && !oldCorridor)) throw new Error("Invalid movement");
   return { ...state, characters: { ...state.characters, [actor.id]: { ...actor, place: event.to, occupation: undefined, occupationSince: undefined, activity: "exploring", intention: `Explorer ${event.to}`, lastAction: "move" } } };
 }
 
+export function applyEvent(state: WorldState, event: WorldEvent): WorldState {
+  return applyEventWithHistory(state,event,false);
+}
 export function replay(initial: WorldState, events: readonly WorldEvent[]): WorldState {
-  return events.reduce(applyEvent, initial);
+  return events.reduce((state,event)=>applyEventWithHistory(state,event,true), initial);
 }
 
 /** Caller supplies actions: this core never claims an agent chose them autonomously. */
