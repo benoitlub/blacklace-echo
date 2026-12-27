@@ -10,7 +10,7 @@
 #stage [data-bl-ui-world-anchor] small{font-size:1.04em}
 [data-bl-ui-chrome]{transition:opacity 260ms ease}
 :root[data-bl-ui-idle] [data-bl-ui-chrome]{opacity:0!important;pointer-events:none!important}
-:root[data-bl-ui-idle] [data-bl-ui-chrome] :is(a,button,summary){pointer-events:none!important}
+:root[data-bl-ui-idle] [data-bl-ui-chrome]:not(:focus-within) *{pointer-events:none!important}
 :root[data-bl-ui-idle] [data-bl-ui-chrome]:focus-within{opacity:1!important;pointer-events:auto!important}
 :root[data-bl-ui-idle] [data-bl-ui-chrome]:focus-within :is(a,button,summary){pointer-events:auto!important}
 #bl-ui-reveal{position:fixed;z-index:10001;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;min-width:44px;padding:8px 13px;border:1px solid var(--bl-ui-edge);border-radius:24px;color:var(--bl-ui-ink);background:#10282bba;font:600 13px system-ui;cursor:pointer;opacity:0;pointer-events:none}
