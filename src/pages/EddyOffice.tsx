@@ -1,5 +1,6 @@
 import { assembleWithMetaverse, type Assembly } from "@/blacklace/eddy-client";
 import { metaverseCandidate } from "@/blacklace/eddy-metaverse";
+import { EDITOR_LOCATIONS } from "@/blacklace/eddy-locations";
 import EddyRelief from "@/components/world/EddyRelief";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -22,6 +23,8 @@ const pair = (p: Point) => p.x + "," + p.y;
 export default function EddyOffice() {
   const [plan,setPlan] = useState<Plan>(loadPlan);
   const [mode,setMode] = useState<"move"|"connect">("move");
+  const [placing,setPlacing] = useState<string|null>(null);
+  const [search,setSearch] = useState("");
   const [selected,setSelected] = useState<string|null>(null);
   const [pending,setPending] = useState<string|null>(null);
   const [notice,setNotice] = useState("");
@@ -71,6 +74,15 @@ export default function EddyOffice() {
     const q=pt.matrixTransform(el.getScreenCTM()!.inverse());
     return {x:clamp(q.x/7.2,0,100),y:clamp(q.y/4.8,0,100)};
   }
+  const available=EDITOR_LOCATIONS.filter(n=>!plan.nodes.some(p=>p.id===n.id));
+  const placingLocation=available.find(n=>n.id===placing);
+  function placeExisting(e:React.PointerEvent<SVGSVGElement>) {
+    if(!placingLocation)return;
+    const p=position(e);
+    if(!onIsland(p.x,p.y)){setNotice("Choisis un point sur l’île.");return;}
+    update({...plan,nodes:[...plan.nodes,{id:placingLocation.id,label:placingLocation.label,...p}]});
+    setSelected(placingLocation.id);setPlacing(null);setMode("move");setNotice("Lieu positionné. Relie-le si un passage existe.");
+  }
   function choose(id: string) {
     setSelected(id);
     if (mode !== "connect") return;
@@ -116,7 +128,7 @@ export default function EddyOffice() {
     </div>
     <div className="eddy-grid">
       <section><h2>Plan de travail</h2>
-        <svg ref={svg} viewBox="0 0 720 480" aria-label="Plan interactif des lieux" onPointerMove={e=>{
+        <svg ref={svg} viewBox="0 0 720 480" aria-label="Plan interactif des lieux" onPointerDown={placeExisting} onPointerMove={e=>{
           if (!drag.current) return;
           const p=position(e); if(!onIsland(p.x,p.y)) return;
           update({...plan,nodes:plan.nodes.map(n=>n.id===drag.current?{...n,...p}:n)});
@@ -127,9 +139,10 @@ export default function EddyOffice() {
           {Array.from({length:6},(_,i)=><ellipse key={i} cx="374" cy="106" rx={15+i*19} ry={10+i*12} fill="none" stroke="#8eb4a3" opacity=".35"/>)}
           {paths.map(e=><polyline key={e.from+":"+e.to} points={e.points.map(p=>pair(flat(p))).join(" ")} fill="none" stroke="#eac77c" strokeWidth="2.5"/>)}
           {plan.nodes.map(n=>{const p=flat(n);return <g key={n.id} role="button" tabIndex={0} aria-label={n.label} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(n.id);}}}
-            onPointerDown={e=>{e.stopPropagation();choose(n.id);if(mode==="move"){drag.current=n.id;svg.current?.setPointerCapture(e.pointerId);}}}
+            onPointerDown={e=>{if(placingLocation)return;e.stopPropagation();choose(n.id);if(mode==="move"){drag.current=n.id;svg.current?.setPointerCapture(e.pointerId);}}}
             style={{cursor:mode==="move"?"grab":"pointer"}}>
             <circle cx={p.x} cy={p.y} r="11" fill={selected===n.id||pending===n.id?"#ffd47d":"#71d8c6"} stroke="#10232b" strokeWidth="3"/>
+            {available.some(v=>v.parent===n.id) && <text x={p.x-12} y={p.y+23} fontSize="12" fill="#ffdf91">+{available.filter(v=>v.parent===n.id).length}</text>}
             <text x={p.x+14} y={p.y-9} fill="#fff1d2" fontSize="12" paintOrder="stroke" stroke="#10232b" strokeWidth="3">{n.label}</text>
           </g>})}
         </svg>
@@ -140,11 +153,25 @@ export default function EddyOffice() {
         <small>Relief illustratif simulé. Les pentes ne sont pas issues d’un relevé de l’île.</small>
       </section>
     </div>
+    <section className="eddy-inventory">
+      <h2>Les étapes existantes</h2>
+      <p>Les lieux documentés restent disponibles. Un badge + indique des étapes associées au secteur, sans imposer de passage.</p>
+      <label>Rechercher un lieu <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Arepo, Ten-Net, forêt…"/></label>
+      {placingLocation && <p role="status">Clique sur la carte pour placer {placingLocation.label}. <button onClick={()=>setPlacing(null)}>Annuler</button></p>}
+      <div className="eddy-inventory-list">
+        {available.filter(n=>n.label.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))).map(n=>
+          <button key={n.id} aria-pressed={placing===n.id} onClick={()=>{setPlacing(n.id);setMode("move");setPending(null);}}>
+            {n.label}{n.parent ? " · "+(plan.nodes.find(p=>p.id===n.parent)?.label ?? n.parent) : " · à situer"}
+          </button>)}
+      </div>
+    </section>
     <aside aria-live="polite">
       <p>Metaverse Creator · {connectionMessage || "Connexion à la demande. Le plan sera transmis au service."}</p>
       <p>{mode==="connect"?(pending?"Choisis le second lieu.":"Choisis le premier lieu à relier."):"Glisse un lieu sur le plan pour recalculer les chemins."} {notice}</p>
       {node && <><strong>{node.label}</strong> · {node.x.toFixed(1)} / {node.y.toFixed(1)}
         <p>Position {(["x","y"] as const).map(axis=><label key={axis}> {axis.toUpperCase()} <input type="number" min="0" max="100" step="1" value={Math.round(node[axis])} onChange={e=>{const n={...node,[axis]:Number(e.target.value)}; if(onIsland(n.x,n.y))update({...plan,nodes:plan.nodes.map(v=>v.id===n.id?n:v)});}}/> </label>)}</p>
+        {available.filter(v=>v.parent===node.id).map(v=><button key={v.id} onClick={()=>{setPlacing(v.id);setMode("move");setPending(null);}}>Placer {v.label}</button>)}
+        {!["port","rotas","max","ludmila","sator","institute","fournaise","reboot","observatoire"].includes(node.id) && <button onClick={()=>{update({...plan,nodes:plan.nodes.filter(v=>v.id!==node.id),edges:plan.edges.filter(e=>e.from!==node.id&&e.to!==node.id)});setSelected(null);}}>Retirer ce lieu du plan</button>}
         <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><button key={e.from+":"+e.to} onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button>)}</div></>}
     </aside>
     <footer>Plan expérimental local · aucun changement automatique des parcours publics.</footer>

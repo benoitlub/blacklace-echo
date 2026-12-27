@@ -77,14 +77,17 @@ describe("Comic incidents: verified voluntary fictional choices",()=>{
  it("requires Ludmila to witness, reach the club and meet an awake resident before warning",()=>{
   const {s,r}=setup();
   r.entries.push({...turn(s,{actor:"slobodane",kind:"wait"}),choice:"accept-surprise"});
+  turn(s,{actor:"ludmila",kind:"move",to:"rotas"});
   turn(s,{actor:"ludmila",kind:"move",to:"max"});
   expect(comicContext(s,r,"ludmila",t+6000)?.options).toContain("witness-surprise");
   r.entries.push({...turn(s,{actor:"ludmila",kind:"wait"}),choice:"witness-surprise"});
+  turn(s,{actor:"ludmila",kind:"move",to:"rotas"});
   turn(s,{actor:"ludmila",kind:"move",to:"ludmila"});
   expect(comicContext(s,r,"ludmila",t+7000)).toBeUndefined();
+  turn(s,{actor:"marty",kind:"move",to:"rotas"});
   turn(s,{actor:"marty",kind:"move",to:"ludmila"});
-  expect(comicContext(s,r,"ludmila",t+8000)?.options).toContain("warn-club");
+  expect(comicContext(s,r,"ludmila",t+12000)?.options).toContain("warn-club");
   r.entries.push({...turn(s,{actor:"ludmila",kind:"wait"}),choice:"warn-club"});
-  expect(comicContext(s,r,"ludmila",t+9000)).toBeUndefined();
+  expect(comicContext(s,r,"ludmila",t+13000)).toBeUndefined();
  });
 });

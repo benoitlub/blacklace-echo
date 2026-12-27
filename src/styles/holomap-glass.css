@@ -101,3 +101,6 @@
   .holomap-destinations { top: 9px; left: 8px; }
   .holomap-window .i3d-info { bottom: 93px; padding: 8px 10px; }
 }
+
+/* Decorative labels and pulses must not intercept adjacent location pins. */
+.i3d-hotspot .i3d-label, .i3d-hotspot .i3d-pulse, .i3d-hotspot .i3d-pin { pointer-events:none; }
