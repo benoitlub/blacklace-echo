@@ -6,7 +6,6 @@ export type EditorLocation = { id:string; label:string; parent?:string; note?:st
 // A known parent describes containment or a documented district, never a traversable edge.
 const parents:Record<string,string> = {
   ...Object.fromEntries(CONFIRMED_SUBZONES.map(s=>[s.child,s.parent])),
-  "ten-net-tattoo":"rotas",
 };
 const additional:EditorLocation[] = [
   {id:"arepo-inn",label:"Auberge Arepo"},
