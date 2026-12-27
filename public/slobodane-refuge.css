@@ -59,3 +59,9 @@
  #world[data-scene="refuge"][data-slobodane-vision="photism"] .semantic-interior-stack{filter:saturate(var(--sat,1)) hue-rotate(var(--hue,0deg));transition:none}
 }
 
+
+/* Keep the actual tasting controls on one stable, reachable row when the
+   speech bubble opens or retracts. Never clip the mobile touch targets. */
+.bl-inline-refuge .bl-inline-actions{position:sticky;bottom:0;z-index:2;flex:0 0 auto;flex-wrap:nowrap;max-height:none;overflow:visible;pointer-events:auto}
+.bl-inline-refuge .sl-mixtures{flex:1 1 0;min-width:0;max-width:calc(100% - 76px);width:auto}
+.bl-inline-refuge .sl-taste{flex:0 0 auto;min-width:72px}

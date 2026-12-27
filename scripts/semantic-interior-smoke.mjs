@@ -72,8 +72,14 @@ try{
    }
    // The new five-plane refuge must still render the original local Photism on a real taste.
    await page.getByLabel('Les mixtures de Slobodane').selectOption('photism');
-   await page.getByRole('button',{name:'Goûter : La spéciale Slobodane'}).tap();
-   await page.locator('#world[data-slobodane-vision=photism]').waitFor();
+   const taste=page.getByRole('button',{name:'Goûter : La spéciale Slobodane'});
+   await taste.scrollIntoViewIfNeeded();
+   // Choosing a mixture updates the speech bubble; wait until the actual
+   // centre of the taste button remains hit-testable before the real tap.
+   await page.waitForFunction(()=>{const b=document.querySelector('.sl-taste'),r=b?.getBoundingClientRect();return b&&!b.disabled&&r&&r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));},undefined,{timeout:10000});
+   await taste.tap();
+   try{await page.locator('#world[data-slobodane-vision=photism]').waitFor({timeout:5000});}
+   catch(error){console.error('Refuge taste diagnostics',await page.evaluate(()=>({scene:document.querySelector('#world').dataset.scene,vision:document.querySelector('#world').dataset.slobodaneVision,menu:document.querySelector('.sl-mixtures')?.value,button:document.querySelector('.sl-taste')?.outerHTML,dialogue:document.querySelector('.bl-inline-refuge')?.innerText})));throw error;}
    await page.waitForFunction(()=>{const stack=document.querySelector('.semantic-interior-stack:not([hidden])');return stack&&getComputedStyle(stack).filter.includes('blacklace-liquid-1')&&Number(document.querySelector('#blacklace-liquid-1 feDisplacementMap')?.getAttribute('scale'))>8;},undefined,{timeout:15000});
    assert.equal(await page.locator('#forward-marker').evaluate(e=>getComputedStyle(e).filter.includes('blacklace-liquid')),false);
    await page.getByRole('button',{name:'Arrêter la vision'}).tap();
