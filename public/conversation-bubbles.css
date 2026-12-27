@@ -10,39 +10,35 @@
 .bl-replies,.bl-form{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.4rem}
 .bl-input{font:inherit;min-width:0;flex:1;background:#19171f;color:#fff;border:1px solid #bca47b;border-radius:.6rem;padding:.5rem}
 
-.bl-scene-bubbles .bl-bubbles{margin:auto;max-width:100%;font-size:14px}
-.bl-scene-bubbles .bl-bubble,.bl-scene-bubbles .bl-history{padding:.35rem .7rem}
-.bl-caption-bubbles{position:absolute;bottom:calc(58px + max(8px,env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));z-index:39;pointer-events:none}
-.bl-caption-bubbles .bl-bubbles{pointer-events:auto;font-size:14px}
-.bl-caption-bubbles .bl-history-toggle{min-height:44px}
-@media (orientation:landscape) and (max-height:520px){.bl-caption-bubbles{bottom:max(8px,env(safe-area-inset-bottom))}}
-
+/* Speech and replies float independently; blank space passes through. */
+.bl-bubbles{pointer-events:none;max-width:100%;font:13px/1.3 system-ui,sans-serif}
+.bl-bubble,.bl-history,.bl-form{background:#10282dca;border:1px solid #e8c68a65;border-radius:16px;padding:6px 10px;color:#fff4db;box-shadow:0 2px 6px #0005}
+.bl-bubbles :is(button,input,.bl-bubble,.bl-history,.bl-form){pointer-events:auto}
+.bl-bubbles .bl-bubble{width:fit-content;max-width:100%;border-radius:16px 16px 16px 4px;animation:bl-bubble-enter .18s ease-out}
+.bl-bubbles .bl-line{font:13px/1.3 system-ui,sans-serif;max-height:4.2em;overflow:auto;overscroll-behavior:contain}
+.bl-bubbles button{font:12px/1.2 system-ui,sans-serif;background:#10292dcc;min-height:44px;padding:4px 8px;border-radius:18px;border:1px solid #e8c68a65}
+.bl-bubbles .bl-history-toggle{width:44px;height:44px;min-height:44px;padding:0!important;margin:0;font:20px/1 system-ui,sans-serif!important;border-radius:50%;background:#10292db5}
+.bl-bubbles .bl-history{max-height:min(20dvh,135px);width:100%;overscroll-behavior:contain}
+.bl-bubbles .bl-history-line{font-size:12px}
+.bl-scene-bubbles .bl-bubbles,.bl-caption-bubbles .bl-bubbles{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px;margin:0;align-items:start}
+.bl-bubbles .bl-bubble{grid-column:1;grid-row:1}
+.bl-bubbles .bl-history-toggle{grid-column:2;grid-row:1;justify-self:end}
+.bl-bubbles .bl-history{grid-column:1/-1;grid-row:2}
+.bl-bubbles .bl-replies{grid-column:1/-1;grid-row:3;gap:4px;margin:0;justify-content:flex-start}
+.bl-bubbles .bl-replies:empty{display:none}
+.bl-bubbles .bl-replies.bl-two-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bl-bubbles .bl-choice{width:auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty;line-height:1.2;text-align:center;padding:5px 8px}
+.bl-bubbles .bl-form{width:100%;margin:0;gap:3px}
+.bl-caption-bubbles{position:absolute;bottom:calc(68px + max(8px,env(safe-area-inset-bottom)));right:max(62px,env(safe-area-inset-right));left:auto;transform:none;width:min(320px,calc(100% - 78px));z-index:39;pointer-events:none}
+.bl-inline-conversation:has(>.bl-inline-controls:not(:empty)) .bl-scene-bubbles .bl-bubble{grid-column:1/-1}
+.bl-inline-conversation:has(>.bl-inline-controls:not(:empty)) .bl-scene-bubbles .bl-history-toggle{position:absolute;top:0;right:0}
+.bl-inline-conversation .bl-scene-bubbles .bl-bubble[hidden]+.bl-history-toggle:not([hidden]){justify-self:end}
 @media (orientation:landscape) and (max-height:520px) {
- .bl-inline-conversation .bl-scene-bubbles .bl-bubbles {
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  align-items:center;gap:3px;max-width:100%;
- }
- .bl-inline-conversation .bl-scene-bubbles .bl-bubble {grid-column:1;grid-row:1;padding:2px 6px}
- .bl-inline-conversation .bl-scene-bubbles .bl-history-toggle {grid-column:1;grid-row:2;justify-self:center;margin:0}
- .bl-inline-conversation .bl-scene-bubbles .bl-replies {grid-column:2;grid-row:1 / span 2;margin:0}
- .bl-inline-conversation .bl-scene-bubbles .bl-history {grid-column:1 / -1;grid-row:3;max-height:22dvh}
- .bl-inline-conversation .bl-scene-bubbles .bl-line {max-height:2.7em}
+ .bl-caption-bubbles{bottom:calc(56px + env(safe-area-inset-bottom))}
+ .bl-inline-conversation .bl-scene-bubbles .bl-line{max-height:3em}
+ .bl-inline-conversation .bl-inline-actions{max-height:44px;overflow:auto}
 }
-
-@media (orientation:landscape) and (max-height:520px) {
- .bl-inline-conversation:has(.bl-scene-bubbles) {padding-block:0!important}
- .bl-inline-conversation .bl-scene-bubbles .bl-history-toggle {min-height:32px!important;padding:1px 6px!important}
-}
-
-@media (orientation:landscape) and (max-height:520px) {
- .bl-inline-conversation:has(.bl-scene-bubbles) {
-  grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:0 4px!important;
- }
- .bl-inline-conversation:has(.bl-scene-bubbles) > .bl-inline-controls {grid-column:1;grid-row:1;width:auto}
- .bl-inline-conversation:has(.bl-scene-bubbles) > .bl-scene-bubbles {grid-column:1 / -1;grid-row:2;min-width:0}
- .bl-inline-conversation:has(.bl-scene-bubbles) > .bl-inline-actions {grid-column:2;grid-row:1;width:auto;max-width:45vw;max-height:44px;overflow:auto}
-}
-
+@media(prefers-reduced-motion:reduce){.bl-bubbles .bl-bubble{animation:none}}
 
 /* Existing scene-owned dialogue uses the same palette and text bubble module. */
 /* A small, reusable layer, never a new dialogue backend. */
@@ -92,3 +88,11 @@
  .bl-inline-conversation.bl-bubble-panel .bl-speech-bubble{max-height:3.2em!important;padding:4px 10px!important;font-size:14px!important}
  .bl-inline-conversation.bl-bubble-panel .bl-bubble-tools{margin:0 auto}
 }
+
+/* Static scenes: don't fill the viewport with dialogue chrome. */
+.bl-bubble-panel{pointer-events:none!important}
+.bl-bubble-panel :is(button,a,select,input,summary,.bl-speech-bubble,.bl-dialogue-input){pointer-events:auto!important}
+.bl-bubble-panel .bl-choice-bubbles :is(button,a),.bl-bubble-panel .bl-bubble-toggle,.bl-bubble-panel :is(.bl-bubble-write,.birdy-write)>summary{background:#10292dcc!important;border-color:#e8c68a65!important;font-size:12px!important}
+.bl-bubble-panel .bl-speech-bubble{background:#10282dca!important;max-height:min(20dvh,5em)!important;font-size:13px!important}
+.bl-bubble-panel .bl-choice-bubbles{gap:4px!important}
+#conversation.bl-bubble-panel,.nightTalk.bl-bubble-panel{background:transparent!important;max-height: min(45dvh,235px);padding:3px!important}
