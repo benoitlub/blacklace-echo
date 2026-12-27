@@ -61,3 +61,20 @@ body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) #loft-letter:n
 #loft-look{position:fixed;right:max(.65rem,env(safe-area-inset-right));top:calc(max(.65rem,env(safe-area-inset-top)) + 50px);z-index:2;font-size:.81rem;padding:.3rem .66rem;min-height:44px;background:#0d2229bc}
 body[data-loft-walking="true"] #loft-look{display:none}
 @media(prefers-reduced-motion:reduce){#loft-look{display:none!important}}
+
+/* The desk is still interactive through the empty portions of the dialogue.
+   Only real controls take priority over a projected envelope when they overlap. */
+#conversation.bl-bubble-panel { padding: .2rem .35rem; pointer-events:none; }
+#conversation.bl-bubble-panel :is(button,input,summary,.bl-speech-bubble) {
+ position:relative;z-index:7;pointer-events:auto;
+}
+#conversation.bl-bubble-panel [data-loft-choices] {
+ position:relative;z-index:7;justify-content:center;gap:4px;
+}
+#conversation.bl-bubble-panel #natasha-free-dialogue:not([hidden]) { margin-top:.15rem; }
+#conversation.bl-bubble-panel #natasha-free-dialogue .bl-bubble-write { margin:2px auto; }
+#conversation.bl-bubble-panel .bl-bubble-tools { margin:2px auto; }
+#conversation.bl-bubble-panel :is([data-loft-presence],[data-loft-letter-note]) {font-size:.77rem;line-height:1.2}
+@media (orientation:landscape) and (max-height:520px) {
+ #conversation.bl-bubble-panel .bl-speech-bubble {max-height:3em!important;padding:4px 8px!important;}
+}

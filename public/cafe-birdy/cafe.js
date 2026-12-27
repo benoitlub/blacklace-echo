@@ -1,3 +1,4 @@
+import {mountDialogueBubbles} from '../conversation-bubbles.mjs?v=shared-2';
 import {evening,eveningBrain} from './birdy-night.js?v=birdy-rythme-14'
 import {dayChoices} from './birdy-choices.mjs'
 import {dialogueBeats} from './birdy-beats.mjs'
@@ -260,3 +261,7 @@ const nightStatus=$('nightChat').querySelector('small')
 new MutationObserver(()=>{if(nightStatus.textContent.startsWith('Réplique écrite'))nightStatus.textContent='Dialogue scénarisé · sur cet appareil'}).observe(nightStatus,{childList:true})
 showNight(evening.opening)
 
+
+const dayBubbles=mountDialogueBubbles($('conversation'),{line:$('speech'),speechBox:$('speech').parentElement,choices:$('choices')});
+const nightBubbles=mountDialogueBubbles(document.querySelector('.nightTalk'),{line:$('answer'),speechBox:$('answer').parentElement,choices:$('nightChoices')});
+addEventListener('pagehide',e=>{if(!e.persisted){dayBubbles.destroy();nightBubbles.destroy();}});
