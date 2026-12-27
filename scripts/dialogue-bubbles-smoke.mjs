@@ -16,6 +16,7 @@ try{
     window.calls=0;
     window.writer=mountVisitorDialogue(document.querySelector('#write'),{character:()=> 'natasha',place:()=> 'rotas',endpoint:'fixture',fetcher:async()=>{window.calls++;return {ok:true,json:async()=>({source:'scripted',reply:'Une réponse écrite.'})}},onReply:r=>line.textContent=r});
   },base);
+  await page.waitForFunction(()=>Boolean(document.querySelector('link[data-bl-dialogue-bubbles]')?.sheet));
   await page.locator('#choices button').first().tap();
   const respond=page.getByRole('button',{name:'Répondre',exact:true});await respond.waitFor();
   assert.equal(await page.locator('#choices').isVisible(),false);
