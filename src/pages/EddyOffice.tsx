@@ -154,14 +154,14 @@ export default function EddyOffice() {
       </section>
     </div>
     <section className="eddy-inventory">
-      <h2>Les étapes existantes</h2>
-      <p>Les lieux documentés restent disponibles. Un badge + indique des étapes associées au secteur, sans imposer de passage.</p>
-      <label>Rechercher un lieu <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Arepo, Ten-Net, forêt…"/></label>
+      <h2>Les étapes existantes à placer ({available.length})</h2>
+      <p>Les lieux et étapes du sentier sont ici en attente de placement : clique sur un nom puis sur la carte. Cela conserve les positions et liaisons déjà enregistrées. Un badge + indique des étapes associées au secteur, sans imposer de passage.</p>
+      <label>Rechercher un lieu <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Forêt, petit port, plateau, mangrove…"/></label>
       {placingLocation && <p role="status">Clique sur la carte pour placer {placingLocation.label}. <button onClick={()=>setPlacing(null)}>Annuler</button></p>}
       <div className="eddy-inventory-list">
         {available.filter(n=>n.label.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))).map(n=>
           <button key={n.id} aria-pressed={placing===n.id} onClick={()=>{setPlacing(n.id);setMode("move");setPending(null);}}>
-            {n.label}{n.parent ? " · "+(plan.nodes.find(p=>p.id===n.parent)?.label ?? n.parent) : " · à situer"}
+            {n.label}{n.parent ? " · "+(plan.nodes.find(p=>p.id===n.parent)?.label ?? n.parent) : " · à situer"}{n.note && <small>{n.note}</small>}
           </button>)}
       </div>
     </section>

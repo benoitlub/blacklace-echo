@@ -11,11 +11,16 @@ describe("plan d’Eddy importé",()=>{
       const expected=ISLAND_PLAN.edges.flatMap(e=>e.from===n.id?[e.to]:e.to===n.id?[e.from]:[]);
       expect([...CONNECTIONS[n.id]].sort()).toEqual([...expected].sort());
     }
-    expect(CONNECTIONS.fournaise).toEqual(["reboot"]);
+    expect([...CONNECTIONS.fournaise].sort()).toEqual(["observatoire","reboot"]);
+    expect(CONNECTIONS.institute).toContain("observatoire");
+    expect(CONNECTIONS.observatoire).toContain("fournaise");
+    expect(ISLAND_PLAN.edges).toHaveLength(11);
   });
   it("ne dessine pas de raccourci absent du plan",()=>{
     expect(islandRoute("institute","fournaise")).toEqual([]);
     expect(islandRoute("fournaise","reboot").length).toBeGreaterThan(1);
+    expect(islandRoute("observatoire","fournaise").length).toBeGreaterThan(1);
+    expect(islandRoute("institute","observatoire").length).toBeGreaterThan(1);
     expect(islandRoute("reboot","fournaise")).toEqual([...islandRoute("fournaise","reboot")].reverse());
     expect(ISLAND_ROUTES).toHaveLength(ISLAND_PLAN.edges.length);
   });
