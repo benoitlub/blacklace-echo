@@ -1,3 +1,4 @@
+import { mountConversationBubbles } from './conversation-bubbles.mjs';
 import { RESIDENT_NAMES, residentProjection } from './resident-policy.js';
 import { RESIDENT_CONVERSATIONS, residentAction, localResidentTurn } from './resident-dialogues.js?v=two-replies-1';
 
@@ -12,6 +13,7 @@ function element(tag, className, text) {
 export function mountResidentEncounters(root, {place,url,base,read,onResidents,showMarkers=true,returnFocus,listOnly=false,inlineHost} = {}) {
   if (!url && !read) return {destroy(){},refresh:async()=>{},open(){return false;}};
   base = new URL(base || './', location.href);
+  if(!document.querySelector('link[data-conversation-bubbles]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('conversation-bubbles.css',base).href;link.dataset.conversationBubbles='';document.head.append(link);}
   if (!document.querySelector('link[data-resident-styles]')) {
     const link = document.createElement('link');link.rel='stylesheet';link.href=new URL('resident-encounters.css',base).href;link.dataset.residentStyles='';document.head.append(link);
   }
@@ -31,7 +33,10 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   const actionBox=element('div','bl-resident-action');
   const caption=element('p','bl-resident-caption','Dialogue local scénarisé. La présence provient du signal de l’île.');
   const body=element('div','bl-dialogue-body'), composer=element('div','bl-dialogue-composer');
-  body.append(greeting,topics,reply,actionBox,caption);panel.append(titlebar,body,composer);
+  const bubbleHost=element('div','bl-scene-bubbles');
+  let bubbleControl=null, bubbleActor=null, bubblePlace=null, activeTurn=null, activeId='', turnRevision=0;
+  function clearBubbles(){bubbleControl?.destroy();bubbleControl=null;bubbleActor=null;bubblePlace=null;}
+  body.append(bubbleHost,actionBox,caption);panel.append(titlebar,body,composer);
   const inlineSelect=inlineHost?element('select','bl-inline-resident'):null;
   
   if(inlineHost){
@@ -40,23 +45,32 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
     inlineSelect.setAttribute('aria-label','Avec qui parler');
     controls.append(inlineSelect,composer);
     reply.className='bl-inline-line';actionBox.className='bl-inline-actions';
-    panel.replaceChildren(reply,controls,actionBox);inlineHost.append(panel);
+    panel.replaceChildren(controls,bubbleHost,actionBox);inlineHost.append(panel);
   }
   const notice=element('p','bl-resident-notice');notice.setAttribute('role','status');
   if(!inlineHost)box.append(markers,panel,notice);
   let alive=true,busy=false,dirty=false,last=null,selected=null,opener=null,request=null;
   const answers=new Map();
   function replyTurn(row){
-    const turn=localResidentTurn(row.id,answers.get(row.id)??-1,last?.context);
-    reply.textContent=turn.line;greeting.hidden=true;
-    const target=inlineHost?composer:topics;target.replaceChildren();target.setAttribute('aria-label','Deux réponses possibles');
-    for(const choice of turn.choices){const b=element('button','',choice.label);b.type='button';b.onclick=()=>{answers.set(row.id,choice.next);replyTurn(row)};target.append(b);}
+    const place=currentPlace();
+    activeTurn=localResidentTurn(row.id,answers.get(row.id)??-1,last?.context);
+    activeId=row.id+':'+(++turnRevision);
+    if(!bubbleControl||bubbleActor!==row.id||bubblePlace!==place){
+      clearBubbles();bubbleActor=row.id;bubblePlace=place;
+      bubbleControl=mountConversationBubbles(bubbleHost,{place,onReply:({text,invitationId})=>{
+        if(invitationId!==activeId||selected!==row.id)return;
+        const choice=activeTurn.choices.find(c=>c.label===text);
+        if(choice){answers.set(row.id,choice.next);replyTurn(row);}
+      }});
+    }
+    bubbleControl.update([{id:activeId,place,speaker:RESIDENT_NAMES[row.id],text:activeTurn.line}]);
+    bubbleControl.invite({id:activeId,choices:activeTurn.choices.map(c=>c.label)});
   }
   function initialFor(id){const node=element('span','bl-resident-initial',RESIDENT_NAMES[id][0]);node.setAttribute('aria-hidden','true');return node;}
   function currentPlace(){return typeof place==='function'?place():place;}
   function here(){return last?.residents.filter(row=>row.available&&(row.id==='natasha'&&row.place==='rotas'&&row.scene==='natasha-loft'&&row.occupation==='studio-session'?row.scene:row.place)===currentPlace())||[];}
   function closePanel(restore=true){
-    selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
+    clearBubbles();selected=null;panel.hidden=true;delete box.dataset.interacting;markers.querySelectorAll('[aria-expanded]').forEach(node=>node.setAttribute('aria-expanded','false'));
     if(restore){render();const button=[...markers.children].find(node=>node.dataset.resident===opener?.dataset.resident);(showMarkers ? button : returnFocus?.())?.focus();}
   }
   close.onclick=()=>closePanel();
@@ -89,11 +103,11 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
     if(inlinePlace!==place){inlinePlace=place;selected=null;answers.clear();}
     const row=present.find(m=>m.id===selected)||present[0];
     panel.hidden=!row;
-    if(!row){if(selected){selected=null;reply.textContent='';}return;}
+    if(!row){clearBubbles();selected=null;return;}
     updateOptions(inlineSelect,present.map(m=>[m.id,RESIDENT_NAMES[m.id]]));
     const previous=selected;
     inlineSelect.value=row.id;inlineSelect.hidden=present.length<2;
-    if(previous!==row.id||!composer.childElementCount){selected=row.id;replyTurn(row);}
+    if(previous!==row.id||!bubbleControl){selected=row.id;replyTurn(row);}
     renderAction(row);
   }
   if(inlineHost){
@@ -158,5 +172,5 @@ export function mountResidentEncounters(root, {place,url,base,read,onResidents,s
   void refresh();const timer=setInterval(refresh,15000);
   window.addEventListener('hashchange',changed);document.addEventListener('visibilitychange',refresh);
   function open(id){const row=here().find(row=>row.id===id);const button=[...markers.children].find(node=>node.dataset.resident===id);if(!row||!button||!RESIDENT_CONVERSATIONS[id])return false;show(row,button);return true;}
-  return {refresh,open,destroy(){alive=false;request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();if(inlineHost)panel.remove();}};
+  return {refresh,open,destroy(){alive=false;clearBubbles();request?.abort();clearInterval(timer);window.removeEventListener('hashchange',changed);document.removeEventListener('visibilitychange',refresh);box.remove();if(inlineHost)panel.remove();}};
 }
