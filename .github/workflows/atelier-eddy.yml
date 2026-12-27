@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/blacklace/island-*.ts'
+      - 'src/blacklace/eddy-locations*.ts'
+      - 'src/pages/EddyOffice.tsx'
       - 'src/sherlock/world-core.ts'
       - 'src/blacklace/eddy-geometry.ts'
       - 'src/blacklace/eddy-metaverse.ts'
@@ -27,6 +29,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install --no-package-lock --no-audit --no-fund
-      - run: npx vitest run src/test/eddy-geometry.test.ts src/test/eddy-metaverse.test.ts src/test/eddy-client.test.ts src/blacklace/island-plan.test.ts src/sherlock/world-core.test.ts
+      - run: npx vitest run src/test/eddy-geometry.test.ts src/test/eddy-metaverse.test.ts src/test/eddy-client.test.ts src/blacklace/island-plan.test.ts src/blacklace/eddy-locations.test.ts src/sherlock/world-core.test.ts
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
