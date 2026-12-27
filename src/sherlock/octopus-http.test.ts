@@ -26,6 +26,7 @@ describe("Sherlock Octopus HTTP boundary", () => {
     expect(fetcher).toHaveBeenCalledOnce();
     const mission = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(mission.prompt).toContain("Curieuse et indépendante");
+    expect(mission.prompt).toContain("Marie-Jeanne est la fille du maire Révennes");
     expect(mission.prompt).toContain('"actor":"marie-jeanne"');
   });
 
@@ -156,4 +157,19 @@ describe("physical mail decision support",()=>{
   const result=await createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:fetcher as typeof fetch})(outside);
   expect(result.action).toEqual({actor:"natasha",kind:"wait"});
  });
+});
+
+it("passes the reviewed owner role to the actual Marty decision without claiming a delivery",async()=>{
+ const fetcher=vi.fn(async(_url:string|URL|Request,init?:RequestInit)=>{
+  const m=JSON.parse(String(init?.body));
+  expect(m.prompt).toContain("Marty est le livreur attitré");
+  expect(m.prompt).toContain("contrat Frunch déjà offert reste sur son itinéraire initial");
+  expect(m.prompt).not.toContain("Marie-Jeanne est la fille");
+  return Response.json({status:"completed",operationId:m.operationId,output:{action:{actor:"marty",kind:"wait"}}});
+ });
+ const result=await createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",fetcher:fetcher as typeof fetch})({
+  ...request,state:initialWorld([{id:"marty",place:"rotas"}]),allowedActions:[{actor:"marty",kind:"wait"}]
+ });
+ expect(result.action).toEqual({actor:"marty",kind:"wait"});
+ expect(fetcher).toHaveBeenCalledOnce();
 });

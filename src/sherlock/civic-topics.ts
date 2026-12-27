@@ -3,14 +3,14 @@ export const ROTAS_HOUSING_TOPIC = {
   id: "civic.rotas.short-term-rentals",
   status: "ongoing-topic" as const,
   source: "https://github.com/benoitlub/blacklace-echo/issues/217#issuecomment-8074602046",
-  fact: "À Rotas, les locations touristiques de courte durée (type Airbnb) font débat.",
+  fact: "À Rotas, les locations touristiques de courte durée (type Airbnb) font débat. Selon le canon de Benoît, le maire Révennes gère ces hébergements, avec sa fille Marie-Jeanne comme relais d'accueil.",
   perspectives: [
     "Des habitants souhaitent préserver l'accès au logement et les anciennes maisons ternaires.",
     "D'autres habitants apprécient les revenus des locations et de l'accueil de voyageurs.",
     "Il existe des positions intermédiaires : accueil des visiteurs, logement à l'année, équilibre du village.",
   ],
   openQuestions: ["Comment concilier les besoins des habitants et l'accueil des voyageurs ?", "Quelles mesures le maire Révennes pourrait-il envisager ?"],
-  limits: "Aucun vote, événement, décision municipale, prix, nombre de locations, avis d'un personnage ou affiliation familiale n'est attesté. Ne rien présenter comme déjà arrivé.",
+  limits: "Aucun vote, événement, décision municipale, prix, nombre de locations, avis d'un personnage, nouvelle réservation ou disponibilité n'est attesté. Ne rien présenter comme déjà arrivé.",
 } as const;
 
 const civicPlaces = new Set(["rotas", "port", "max", "feuch-rolls", "tea-interior", "eye-interior"]);

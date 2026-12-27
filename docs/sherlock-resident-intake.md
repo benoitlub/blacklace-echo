@@ -1,0 +1,9 @@
+# File d'intégration directe de Sherlock
+
+Le fichier `src/sherlock/resident-intake.ts` est une file typée, issue de décisions explicites de Benoît. Les références GitHub documentent le canon, mais **le Worker ne récupère pas et n'exécute pas de texte d'issue**. Le code est déployé via le circuit Sherlock existant (sans Gérard, Met’ ni appel modèle supplémentaire).
+
+- L'ordre est consulté par `castWithIntake`, aussi bien à la création d'une session qu'au cycle naturel. Un profil prêt en revue ne rejoint jamais le monde sans profil exécutable, approbation explicite et ouverture du verrou d'admission. Aucun lieu inconnu, duplication ou remplacement d'un résident présent.
+- La commande owner-only `GET /api/sherlock/resident-intake` (Bearer existant, non public) lit une ligne d'état initial et produit le reçu de lecture, dont le nombre d'inscriptions effectivement constatées, les priorités, la préparation, et l'éligibilité. Elle ne lance aucun cycle, ne scanne pas le journal, ne transmet aucun visiteur.
+- Au 27 décembre 2026, verrou fermé jusqu'à preuve de stabilité des cycles naturels et validation du premier lot. Les trois profils déjà préparés sur #255 restent préparés, non activés. Aucun redémarrage, aucune admission silencieuse.
+- `owner-roles.ts` raccorde le rôle canonique de MJ et le futur rôle postal de Marty aux requêtes de décision réellement existantes, uniquement lorsque leur propre tour arrive. Elles restent libres de leurs actes. La mission Frunch ancienne est inchangée. Un futur contrat devra prévoir Marty comme livreur avec remise attestée ; la règle ne fabrique pas un courrier, ne constitue pas un registre de livraison et ne simule aucun événement.
+- Une nouvelle demande de Benoît peut être inscrite dans le manifeste révisé et relivrée par le circuit de déploiement, sans intervention de Met’ ni Gérard. Pas d'interprétation autonome de tickets, pas de suivi de visiteurs.

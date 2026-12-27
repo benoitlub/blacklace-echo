@@ -18,6 +18,8 @@ import { publicResidentBase, projectPublicResidentBase, type PublicResidentBase 
 import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
 import { materializedFeed, type FeedBuild } from "./materialized-feed";
 import { runAutonomousTick, verifyApprovedProvider } from "./autonomous-scheduler";
+import {castWithIntake,residentIntakeReceipt} from "./resident-intake";
+import {ROLE_REVISION,FUTURE_POSTAL_POLICY} from "./owner-roles";
 
 export interface SherlockBindings {
   SHERLOCK_DB?: D1Database;
@@ -247,10 +249,22 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
       return json({ error: "Unauthorized" }, 401);
     if (!env.SHERLOCK_DB) return json({ error: "D1 binding unavailable" }, 503);
     const db = env.SHERLOCK_DB;
+    // Owner-only read receipt: a single indexed baseline row, no history,
+    // model request, mutation or scheduler lease. It proves what this Worker read.
+    if(url.pathname==="/api/sherlock/resident-intake"){
+      if(request.method!=="GET")return json({error:"Method not allowed"},405);
+      const sessionId=env.SHERLOCK_PUBLIC_SESSION_ID;
+      if(!sessionId||!validId(sessionId))return json({error:"World session unavailable"},503);
+      try{
+        const initial=await loadInitial(db,sessionId);
+        if(!initial)return json({error:"World session unavailable"},503);
+        return json({...residentIntakeReceipt(initial,BLACKLACE_CAST),roleRevision:ROLE_REVISION,futurePostalPolicy:{carrier:FUTURE_POSTAL_POLICY.carrier,scope:FUTURE_POSTAL_POLICY.scope,legacyFrunchUnchanged:true}});
+      }catch{return json({error:"Resident intake unavailable"},503);}
+    }
     if (request.method === "POST" && url.pathname === "/api/sherlock/sessions") {
       try {
         const sessionId = crypto.randomUUID();
-        await createSession(db, sessionId, initialWorld(BLACKLACE_CAST));
+        await createSession(db, sessionId, initialWorld(castWithIntake(BLACKLACE_CAST)));
         const session = await loadSession(db, sessionId);
         if (!session) throw new Error("Session verification failed");
         return json({ sessionId, ...session }, 201);
@@ -299,7 +313,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
           endpoint: "https://octopus.internal/mission",
           fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
         });
-        await ensureSessionCharacters(db, sessionId, BLACKLACE_CAST);
+        await ensureSessionCharacters(db, sessionId, castWithIntake(BLACKLACE_CAST));
         // Select the resident from the same authoritative session used for the
         // actual decision. Do not separately replay the entire world to choose.
         const result = await commitOctopusCycle(db, sessionId, undefined, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true");
