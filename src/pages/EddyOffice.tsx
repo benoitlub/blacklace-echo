@@ -1,3 +1,4 @@
+import EddyRotasPlan, { INITIAL_ROTAS } from "@/components/world/EddyRotasPlan";
 import { assembleWithMetaverse, type Assembly } from "@/blacklace/eddy-client";
 import { metaverseCandidate } from "@/blacklace/eddy-metaverse";
 import { EDITOR_LOCATIONS } from "@/blacklace/eddy-locations";
@@ -9,11 +10,11 @@ import { clamp, onIsland, routeBetween, validPlan, type Plan, type Point } from 
 import "./eddy-office.css";
 
 function initialPlan(): Plan {
-  return {version:1,nodes:EDDY_AUTHORED_PLAN.nodes.map(n=>({...n})),edges:EDDY_AUTHORED_PLAN.edges.map(e=>({...e}))};
+  return {version:1,rotas:structuredClone(INITIAL_ROTAS),nodes:EDDY_AUTHORED_PLAN.nodes.map(n=>({...n})),edges:EDDY_AUTHORED_PLAN.edges.map(e=>({...e}))};
 }
 const storageKey = "blacklace-eddy-plan-v1";
 function loadPlan(): Plan {
-  try { const p: unknown = JSON.parse(localStorage.getItem(storageKey) || "null"); if (validPlan(p)) return p; } catch { /* use initial plan */ }
+  try { const p: unknown = JSON.parse(localStorage.getItem(storageKey) || "null"); if (validPlan(p)) return {...p,rotas:p.rotas ?? structuredClone(INITIAL_ROTAS)}; } catch { /* use initial plan */ }
   return initialPlan();
 }
 const flat = (p: Point) => ({x: p.x*7.2, y: p.y*4.8});
@@ -21,6 +22,7 @@ const pair = (p: Point) => p.x + "," + p.y;
 
 export default function EddyOffice() {
   const [plan,setPlan] = useState<Plan>(loadPlan);
+  const [scope,setScope] = useState<"rotas"|"island">("rotas");
   const [mode,setMode] = useState<"move"|"connect">("move");
   const [placing,setPlacing] = useState<string|null>(null);
   const [search,setSearch] = useState("");
@@ -129,7 +131,8 @@ export default function EddyOffice() {
   return <main className={"eddy-office"+(expanded?" eddy-expanded":"")}>
     <header><div><small>BLACKLACE · BUREAU D’ARCHITECTURE</small><h1>La table d’Eddy fils</h1></div>
       <Link to="/map">Retour à HoloMap</Link></header>
-    <p>Dispose les lieux, relie-les et observe les chemins proposés sur le relief.</p>
+    <p>Dispose les lieux et relie-les sur la table de travail.</p>
+    <nav className="eddy-map-header" aria-label="Échelle du plan"><button aria-pressed={scope==="rotas"} onClick={()=>setScope("rotas")}>Rotas · modèle 3D</button><button aria-pressed={scope==="island"} onClick={()=>setScope("island")}>Île · vue générale</button></nav>
     <div className="eddy-tools">
       <button onClick={addNode}>Ajouter un lieu</button>
       <button onClick={()=>exportPlan()}>Exporter JSON</button>
@@ -140,7 +143,7 @@ export default function EddyOffice() {
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>{void importPlan(e.target.files?.[0]);e.target.value="";}}/>
       <button onClick={()=>{if(window.confirm("Restaurer le plan initial ?")){update(initialPlan());setSelected(null);setPending(null);setNotice("Plan restauré.");}}}>Restaurer</button>
     </div>
-    <div className="eddy-workspace">
+    {scope==="rotas" ? <EddyRotasPlan value={plan.rotas ?? INITIAL_ROTAS} onChange={rotas=>update({...plan,rotas})} expanded={expanded} onExpand={()=>{setExpanded(v=>!v);setInventoryOpen(false);}}/> : <div className="eddy-workspace">
       <div className="eddy-map-header">
         <strong aria-live="polite" data-testid="eddy-remaining">{available.length} étapes à placer</strong>
         <span className="eddy-count-detail">{plan.nodes.length} lieux · {plan.edges.length} liaisons</span>
@@ -195,8 +198,8 @@ export default function EddyOffice() {
           </button>)}
       </div>
     </section>
-    </div>
-    <aside aria-live="polite">
+    </div>}
+    {scope==="island" && <aside aria-live="polite">
       <p>Metaverse Creator · {connectionMessage || "Connexion à la demande. Le plan sera transmis au service."}</p>
       <p>{mode==="connect"?(pending?"Choisis le second lieu.":"Choisis le premier lieu à relier."):"Glisse un lieu sur le plan pour recalculer les chemins."} {notice}</p>
       {node && <><strong>{node.label}</strong> · {node.x.toFixed(1)} / {node.y.toFixed(1)}
@@ -204,7 +207,8 @@ export default function EddyOffice() {
         {available.filter(v=>v.parent===node.id).map(v=><button key={v.id} onClick={()=>selectToPlace(v.id)}>Placer {v.label}</button>)}
         {!["port","rotas","max","ludmila","sator","institute","fournaise","reboot","observatoire"].includes(node.id) && <button onClick={()=>{update({...plan,nodes:plan.nodes.filter(v=>v.id!==node.id),edges:plan.edges.filter(e=>e.from!==node.id&&e.to!==node.id)});setSelected(null);}}>Retirer ce lieu du plan</button>}
         <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><button key={e.from+":"+e.to} onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button>)}</div></>}
-    </aside>
+    </aside>}
     <footer>Plan expérimental local · aucun changement automatique des parcours publics.</footer>
   </main>;
 }
+

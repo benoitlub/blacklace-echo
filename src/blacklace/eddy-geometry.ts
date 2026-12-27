@@ -1,7 +1,8 @@
+import { validRotas, type RotasPlan } from "./eddy-rotas-plan";
 export type Point = { x: number; y: number };
 export type Node = Point & { id: string; label: string };
 export type Edge = { from: string; to: string };
-export type Plan = { version: 1; nodes: Node[]; edges: Edge[] };
+export type Plan = { version: 1; nodes: Node[]; edges: Edge[]; rotas?: RotasPlan };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 // Illustrative relief only. Replace with a surveyed height map when available.
@@ -55,8 +56,10 @@ export function routeBetween(a: Point, b: Point): Point[] {
 export function validPlan(value: unknown): value is Plan {
   if (!value || typeof value !== 'object') return false;
   const p = value as Plan;
+  if (p.rotas !== undefined && !validRotas(p.rotas)) return false;
   if (p.version !== 1 || !Array.isArray(p.nodes) || !Array.isArray(p.edges) || p.nodes.length > 100 || p.edges.length > 300) return false;
   if (!p.nodes.every(n => n && typeof n.id === 'string' && n.id.length > 0 && typeof n.label === 'string' && n.label.length > 0 && n.label.length <= 80 && Number.isFinite(n.x) && Number.isFinite(n.y) && n.x >= 0 && n.x <= 100 && n.y >= 0 && n.y <= 100)) return false;
   const ids = new Set(p.nodes.map(n => n.id));
   return ids.size === p.nodes.length && p.edges.every(e => e && e.from !== e.to && ids.has(e.from) && ids.has(e.to));
 }
+
