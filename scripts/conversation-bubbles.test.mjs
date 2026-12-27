@@ -1,4 +1,4 @@
-import test from 'node:test';
+import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {validTurns} from '../public/conversation-bubbles.mjs';
 test('public turns are filtered by place and deduplicated',()=>{
