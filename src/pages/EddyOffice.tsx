@@ -1,0 +1,113 @@
+import EddyRelief from "@/components/world/EddyRelief";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ISLAND_LOCATIONS, ISLAND_ROUTES } from "@/blacklace/island-geography";
+import { clamp, onIsland, routeBetween, validPlan, type Plan, type Point } from "@/blacklace/eddy-geometry";
+import "./eddy-office.css";
+
+function initialPlan(): Plan {
+  return { version: 1, nodes: ISLAND_LOCATIONS.map(({id,label,x,y}) => ({id,label,x,y})),
+    edges: ISLAND_ROUTES.map(({from,to}) => ({from,to})) };
+}
+const storageKey = "blacklace-eddy-plan-v1";
+function loadPlan(): Plan {
+  try { const p: unknown = JSON.parse(localStorage.getItem(storageKey) || "null"); if (validPlan(p)) return p; } catch { /* use initial plan */ }
+  return initialPlan();
+}
+const flat = (p: Point) => ({x: p.x*7.2, y: p.y*4.8});
+const pair = (p: Point) => p.x + "," + p.y;
+
+export default function EddyOffice() {
+  const [plan,setPlan] = useState<Plan>(loadPlan);
+  const [mode,setMode] = useState<"move"|"connect">("move");
+  const [selected,setSelected] = useState<string|null>(null);
+  const [pending,setPending] = useState<string|null>(null);
+  const [notice,setNotice] = useState("");
+  const drag = useRef<string|null>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const paths = useMemo(() => plan.edges.map(edge => {
+    const a=plan.nodes.find(n=>n.id===edge.from), b=plan.nodes.find(n=>n.id===edge.to);
+    return { ...edge, points: a && b ? routeBetween(a,b) : [] };
+  }),[plan]);
+  useEffect(() => { const timer=window.setTimeout(()=>{ try { localStorage.setItem(storageKey,JSON.stringify(plan)); } catch { setNotice("Stockage local indisponible."); } },300); return ()=>window.clearTimeout(timer); },[plan]);
+  function update(p: Plan) { setPlan(p); }
+  function position(e: React.PointerEvent<SVGSVGElement>): Point {
+    const el=svg.current!, pt=el.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+    const q=pt.matrixTransform(el.getScreenCTM()!.inverse());
+    return {x:clamp(q.x/7.2,0,100),y:clamp(q.y/4.8,0,100)};
+  }
+  function choose(id: string) {
+    setSelected(id);
+    if (mode !== "connect") return;
+    if (!pending) { setPending(id); return; }
+    if (pending !== id && !plan.edges.some(e=>(e.from===pending&&e.to===id)||(e.from===id&&e.to===pending))) {
+      update({...plan,edges:[...plan.edges,{from:pending,to:id}]}); setNotice("Liaison ajoutée.");
+    }
+    setPending(null);
+  }
+  function addNode() {
+    const label=window.prompt("Nom du nouveau lieu");
+    if (!label?.trim() || plan.nodes.length>=100) return;
+    const id="lieu-"+Date.now();
+    update({...plan,nodes:[...plan.nodes,{id,label:label.trim().slice(0,80),x:51,y:48}]});
+    setSelected(id); setMode("move"); setNotice("Déplace le lieu sur la carte.");
+  }
+  function exportPlan() {
+    const blob=new Blob([JSON.stringify(plan,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob), a=document.createElement("a"); a.href=url; a.download="blacklace-plan-eddy.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function importPlan(f?: File) {
+    if (!f) return;
+    try { if(f.size>1000000) throw Error(); const p: unknown=JSON.parse(await f.text()); if(!validPlan(p)) throw Error(); update(p); setSelected(null); setPending(null); setNotice("Plan importé."); }
+    catch { setNotice("Fichier de plan invalide."); }
+  }
+  const node=plan.nodes.find(n=>n.id===selected);
+  return <main className="eddy-office">
+    <header><div><small>BLACKLACE · BUREAU D’ARCHITECTURE</small><h1>La table d’Eddy fils</h1></div>
+      <Link to="/map">Retour à HoloMap</Link></header>
+    <p>Dispose les lieux, relie-les et observe les chemins proposés sur le relief.</p>
+    <div className="eddy-tools">
+      <button aria-pressed={mode==="move"} onClick={()=>{setMode("move");setPending(null);}}>Déplacer</button>
+      <button aria-pressed={mode==="connect"} onClick={()=>{setMode("connect");setPending(null);}}>Relier</button>
+      <button onClick={addNode}>Ajouter un lieu</button>
+      <button onClick={exportPlan}>Exporter JSON</button>
+      <button onClick={()=>file.current?.click()}>Importer</button>
+      <input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>{void importPlan(e.target.files?.[0]);e.target.value="";}}/>
+      <button onClick={()=>{if(window.confirm("Restaurer le plan initial ?")){update(initialPlan());setSelected(null);setPending(null);setNotice("Plan restauré.");}}}>Restaurer</button>
+    </div>
+    <div className="eddy-grid">
+      <section><h2>Plan de travail</h2>
+        <svg ref={svg} viewBox="0 0 720 480" aria-label="Plan interactif des lieux" onPointerMove={e=>{
+          if (!drag.current) return;
+          const p=position(e); if(!onIsland(p.x,p.y)) return;
+          update({...plan,nodes:plan.nodes.map(n=>n.id===drag.current?{...n,...p}:n)});
+        }} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+          <defs><pattern id="eddy-grid" width="36" height="24" patternUnits="userSpaceOnUse"><path d="M36 0H0V24" fill="none" stroke="#35515b" strokeWidth="1"/></pattern></defs>
+          <rect width="720" height="480" fill="#102b37"/><rect width="720" height="480" fill="url(#eddy-grid)"/>
+          <ellipse cx="367" cy="230.4" rx="345.6" ry="192" fill="#254f48" stroke="#709f90"/>
+          {Array.from({length:6},(_,i)=><ellipse key={i} cx="374" cy="106" rx={15+i*19} ry={10+i*12} fill="none" stroke="#8eb4a3" opacity=".35"/>)}
+          {paths.map(e=><polyline key={e.from+":"+e.to} points={e.points.map(p=>pair(flat(p))).join(" ")} fill="none" stroke="#eac77c" strokeWidth="2.5"/>)}
+          {plan.nodes.map(n=>{const p=flat(n);return <g key={n.id} role="button" tabIndex={0} aria-label={n.label} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(n.id);}}}
+            onPointerDown={e=>{e.stopPropagation();choose(n.id);if(mode==="move"){drag.current=n.id;svg.current?.setPointerCapture(e.pointerId);}}}
+            style={{cursor:mode==="move"?"grab":"pointer"}}>
+            <circle cx={p.x} cy={p.y} r="11" fill={selected===n.id||pending===n.id?"#ffd47d":"#71d8c6"} stroke="#10232b" strokeWidth="3"/>
+            <text x={p.x+14} y={p.y-9} fill="#fff1d2" fontSize="12" paintOrder="stroke" stroke="#10232b" strokeWidth="3">{n.label}</text>
+          </g>})}
+        </svg>
+      </section>
+      <section><h2>Maquette du relief</h2>
+        <EddyRelief plan={plan} paths={paths} selected={selected}/>
+        <p>Fais tourner la maquette et utilise le zoom pour examiner les jonctions.</p>
+        <small>Relief illustratif simulé. Les pentes ne sont pas issues d’un relevé de l’île.</small>
+      </section>
+    </div>
+    <aside aria-live="polite">
+      <p>{mode==="connect"?(pending?"Choisis le second lieu.":"Choisis le premier lieu à relier."):"Glisse un lieu sur le plan pour recalculer les chemins."} {notice}</p>
+      {node && <><strong>{node.label}</strong> · {node.x.toFixed(1)} / {node.y.toFixed(1)}
+        <p>Position {(["x","y"] as const).map(axis=><label key={axis}> {axis.toUpperCase()} <input type="number" min="0" max="100" step="1" value={Math.round(node[axis])} onChange={e=>{const n={...node,[axis]:Number(e.target.value)}; if(onIsland(n.x,n.y))update({...plan,nodes:plan.nodes.map(v=>v.id===n.id?n:v)});}}/> </label>)}</p>
+        <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><button key={e.from+":"+e.to} onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button>)}</div></>}
+    </aside>
+    <footer>Plan expérimental local · aucun changement automatique des parcours publics.</footer>
+  </main>;
+}
