@@ -10,6 +10,7 @@ import "./styles/feuch-modal-fix.css";
 import "./styles/rotas-real-fix.css";
 import Index from "./pages/Index.tsx";
 import Map from "./pages/Map.tsx";
+import EddyOffice from "./pages/EddyOffice";
 import Aloisia from "./pages/Aloisia.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import WorldDirectory from "./pages/WorldDirectory.tsx";
@@ -33,6 +34,7 @@ const App = () => (
           <Route path="/" element={<IslandEntrance />} />
           <Route path="/control" element={<Index />} />
           <Route path="/map" element={<Map />} />
+          <Route path="/atelier-eddy" element={<EddyOffice />} />
           <Route path="/aloisia" element={<Aloisia />} />
           <Route path="/atlas" element={<WorldDirectory />} />
           <Route path="*" element={<NotFound />} />
