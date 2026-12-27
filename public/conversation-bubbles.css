@@ -1,0 +1,18 @@
+.bl-bubbles{font:16px/1.45 system-ui,sans-serif;color:#f8f2e7;max-width:28rem;pointer-events:auto}
+.bl-bubbles [hidden]{display:none!important}
+.bl-bubble,.bl-history,.bl-form{background:rgba(25,23,31,.94);border:1px solid #bca47b;border-radius:1rem;padding:.7rem 1rem}
+.bl-speaker{color:#eac48b;font-size:.8rem;letter-spacing:.06em}
+.bl-line,.bl-history-line{margin:.25rem 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.bl-bubbles button{font:inherit;color:inherit;background:#302a3a;border:1px solid #bca47b;border-radius:1rem;padding:.45rem .8rem;min-height:44px;cursor:pointer}
+.bl-bubbles button:focus-visible,.bl-input:focus-visible{outline:2px solid #f9d194;outline-offset:2px}
+.bl-history-toggle{margin-top:.4rem}
+.bl-history{max-height:14rem;overflow:auto}
+.bl-replies,.bl-form{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.4rem}
+.bl-input{font:inherit;min-width:0;flex:1;background:#19171f;color:#fff;border:1px solid #bca47b;border-radius:.6rem;padding:.5rem}
+
+.bl-scene-bubbles .bl-bubbles{margin:auto;max-width:100%;font-size:14px}
+.bl-scene-bubbles .bl-bubble,.bl-scene-bubbles .bl-history{padding:.35rem .7rem}
+.bl-caption-bubbles{position:absolute;bottom:calc(58px + max(8px,env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));z-index:39;pointer-events:none}
+.bl-caption-bubbles .bl-bubbles{pointer-events:auto;font-size:14px}
+.bl-caption-bubbles .bl-history-toggle{min-height:44px}
+@media (orientation:landscape) and (max-height:520px){.bl-caption-bubbles{bottom:max(8px,env(safe-area-inset-bottom))}}
