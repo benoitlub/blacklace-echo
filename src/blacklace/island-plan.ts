@@ -1,6 +1,6 @@
-// Dernier export d’Eddy fils fourni par Benoît le 27 décembre 2026 à 12h53.
-// Neuf positions conservées et onze liaisons ; coordonnées en pourcentages HoloMap.
-export const ISLAND_PLAN = {
+// Dernier export d’Eddy fils fourni par Benoît le 27 décembre 2026 à 13h20.
+// La table conserve tous les repères et liaisons; les lieux de simulation restent les neuf secteurs connus.
+export const EDDY_AUTHORED_PLAN = {
   "version": 1,
   "nodes": [
     {
@@ -30,8 +30,8 @@ export const ISLAND_PLAN = {
     {
       "id": "sator",
       "label": "Clairière SATOR",
-      "x": 64.90104675292969,
-      "y": 47.683353424072266
+      "x": 57.78166029188368,
+      "y": 49.67015902201335
     },
     {
       "id": "institute",
@@ -56,6 +56,24 @@ export const ISLAND_PLAN = {
       "label": "Observatoire",
       "x": 28.641832139756943,
       "y": 31.54054959615072
+    },
+    {
+      "id": "natasha-loft",
+      "label": "Loft de Natasha",
+      "x": 44.01799096001519,
+      "y": 58.86435190836589
+    },
+    {
+      "id": "birdy-cafe",
+      "label": "Café Birdy",
+      "x": 52.4675793117947,
+      "y": 59.873816172281906
+    },
+    {
+      "id": "porsa-crossroads",
+      "label": "Rond-point de Porsa Rotas",
+      "x": 33.54948043823242,
+      "y": 64.92113749186198
     }
   ],
   "edges": [
@@ -102,6 +120,46 @@ export const ISLAND_PLAN = {
     {
       "from": "observatoire",
       "to": "fournaise"
+    },
+    {
+      "from": "natasha-loft",
+      "to": "rotas"
+    },
+    {
+      "from": "port",
+      "to": "max"
+    },
+    {
+      "from": "sator",
+      "to": "birdy-cafe"
+    },
+    {
+      "from": "port",
+      "to": "porsa-crossroads"
+    },
+    {
+      "from": "porsa-crossroads",
+      "to": "max"
+    },
+    {
+      "from": "rotas",
+      "to": "porsa-crossroads"
+    },
+    {
+      "from": "observatoire",
+      "to": "porsa-crossroads"
     }
   ]
+} as const;
+
+const primaryIds = ["port","rotas","max","ludmila","sator","institute","fournaise","reboot","observatoire"] as const;
+type PrimaryId = typeof primaryIds[number];
+const isPrimary = (id: string): id is PrimaryId => (primaryIds as readonly string[]).includes(id);
+type PrimaryNode = Extract<typeof EDDY_AUTHORED_PLAN.nodes[number], {id:PrimaryId}>;
+type PrimaryEdge = Extract<typeof EDDY_AUTHORED_PLAN.edges[number], {from:PrimaryId;to:PrimaryId}>;
+// Intermediate locations remain editable, without introducing unsupported PNJ PlaceIds.
+export const ISLAND_PLAN = {
+  version: 1,
+  nodes: EDDY_AUTHORED_PLAN.nodes.filter((n): n is PrimaryNode => isPrimary(n.id)),
+  edges: EDDY_AUTHORED_PLAN.edges.filter((e): e is PrimaryEdge => isPrimary(e.from) && isPrimary(e.to)),
 } as const;

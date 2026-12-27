@@ -14,6 +14,7 @@ on:
       - 'src/components/world/EddyRelief.tsx'
       - 'src/pages/EddyOffice.tsx'
       - 'src/pages/eddy-office.css'
+      - 'scripts/eddy-large-map-smoke.mjs'
       - 'src/test/eddy-geometry.test.ts'
       - '.github/workflows/atelier-eddy.yml'
   workflow_dispatch:
@@ -32,3 +33,8 @@ jobs:
       - run: npx vitest run src/test/eddy-geometry.test.ts src/test/eddy-metaverse.test.ts src/test/eddy-client.test.ts src/blacklace/island-plan.test.ts src/blacklace/eddy-locations.test.ts src/sherlock/world-core.test.ts
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/eddy-large-map-smoke.mjs

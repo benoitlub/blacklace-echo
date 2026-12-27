@@ -4,13 +4,12 @@ import { EDITOR_LOCATIONS } from "@/blacklace/eddy-locations";
 import EddyRelief from "@/components/world/EddyRelief";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ISLAND_LOCATIONS, ISLAND_ROUTES } from "@/blacklace/island-geography";
+import { EDDY_AUTHORED_PLAN } from "@/blacklace/island-plan";
 import { clamp, onIsland, routeBetween, validPlan, type Plan, type Point } from "@/blacklace/eddy-geometry";
 import "./eddy-office.css";
 
 function initialPlan(): Plan {
-  return { version: 1, nodes: ISLAND_LOCATIONS.map(({id,label,x,y}) => ({id,label,x,y})),
-    edges: ISLAND_ROUTES.map(({from,to}) => ({from,to})) };
+  return {version:1,nodes:EDDY_AUTHORED_PLAN.nodes.map(n=>({...n})),edges:EDDY_AUTHORED_PLAN.edges.map(e=>({...e}))};
 }
 const storageKey = "blacklace-eddy-plan-v1";
 function loadPlan(): Plan {
@@ -25,6 +24,19 @@ export default function EddyOffice() {
   const [mode,setMode] = useState<"move"|"connect">("move");
   const [placing,setPlacing] = useState<string|null>(null);
   const [search,setSearch] = useState("");
+  const [expanded,setExpanded] = useState(false);
+  const [inventoryOpen,setInventoryOpen] = useState(false);
+  const [view,setView] = useState({zoom:1,cx:360,cy:240});
+  const pan=useRef<{x:number;y:number;cx:number;cy:number;scale:number}|null>(null);
+  const zoomTo=(zoom:number)=>{const z=clamp(zoom,1,3);setView(v=>({zoom:z,cx:clamp(v.cx,360/z,720-360/z),cy:clamp(v.cy,240/z,480-240/z)}));};
+  const mapSection=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(!expanded)return;
+    const old=document.body.style.overflow;document.body.style.overflow="hidden";
+    const dismiss=(e:KeyboardEvent)=>{if(e.key==="Escape"){setExpanded(false);setInventoryOpen(false);}};
+    window.addEventListener("keydown",dismiss);
+    return ()=>{document.body.style.overflow=old;window.removeEventListener("keydown",dismiss);};
+  },[expanded]);
   const [selected,setSelected] = useState<string|null>(null);
   const [pending,setPending] = useState<string|null>(null);
   const [notice,setNotice] = useState("");
@@ -76,6 +88,10 @@ export default function EddyOffice() {
   }
   const available=EDITOR_LOCATIONS.filter(n=>!plan.nodes.some(p=>p.id===n.id));
   const placingLocation=available.find(n=>n.id===placing);
+  function selectToPlace(id:string) {
+    setPlacing(id);setMode("move");setPending(null);setInventoryOpen(false);
+    if(!expanded)mapSection.current?.scrollIntoView({block:"start",behavior:"auto"});
+  }
   function placeExisting(e:React.PointerEvent<SVGSVGElement>) {
     if(!placingLocation)return;
     const p=position(e);
@@ -110,13 +126,11 @@ export default function EddyOffice() {
     catch { setNotice("Fichier de plan invalide."); }
   }
   const node=plan.nodes.find(n=>n.id===selected);
-  return <main className="eddy-office">
+  return <main className={"eddy-office"+(expanded?" eddy-expanded":"")}>
     <header><div><small>BLACKLACE · BUREAU D’ARCHITECTURE</small><h1>La table d’Eddy fils</h1></div>
       <Link to="/map">Retour à HoloMap</Link></header>
     <p>Dispose les lieux, relie-les et observe les chemins proposés sur le relief.</p>
     <div className="eddy-tools">
-      <button aria-pressed={mode==="move"} onClick={()=>{setMode("move");setPending(null);}}>Déplacer</button>
-      <button aria-pressed={mode==="connect"} onClick={()=>{setMode("connect");setPending(null);}}>Relier</button>
       <button onClick={addNode}>Ajouter un lieu</button>
       <button onClick={()=>exportPlan()}>Exporter JSON</button>
       <button onClick={()=>exportPlan(true)}>Candidat Metaverse</button>
@@ -126,13 +140,30 @@ export default function EddyOffice() {
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>{void importPlan(e.target.files?.[0]);e.target.value="";}}/>
       <button onClick={()=>{if(window.confirm("Restaurer le plan initial ?")){update(initialPlan());setSelected(null);setPending(null);setNotice("Plan restauré.");}}}>Restaurer</button>
     </div>
-    <div className="eddy-grid">
-      <section><h2>Plan de travail</h2>
-        <svg ref={svg} viewBox="0 0 720 480" aria-label="Plan interactif des lieux" onPointerDown={placeExisting} onPointerMove={e=>{
+    <div className="eddy-workspace">
+      <div className="eddy-map-header">
+        <strong aria-live="polite" data-testid="eddy-remaining">{available.length} étapes à placer</strong>
+        <span className="eddy-count-detail">{plan.nodes.length} lieux · {plan.edges.length} liaisons</span>
+        <button aria-pressed={mode==="move"} onClick={()=>{setMode("move");setPending(null);}}>Déplacer</button>
+        <button aria-pressed={mode==="connect"} onClick={()=>{setMode("connect");setPending(null);}}>Relier</button>
+        <button aria-expanded={inventoryOpen} onClick={()=>{if(expanded)setInventoryOpen(v=>!v);else document.getElementById("eddy-inventory")?.scrollIntoView({block:"start"});}}>Étapes</button>
+        <button aria-label="Zoom arrière" disabled={view.zoom<=1} onClick={()=>zoomTo(view.zoom/1.5)}>−</button>
+        <button aria-label="Zoom avant" disabled={view.zoom>=3} onClick={()=>zoomTo(view.zoom*1.5)}>+</button>
+        {view.zoom>1 && <button aria-label="Réinitialiser le zoom" onClick={()=>zoomTo(1)}>100 %</button>}
+        <button aria-pressed={expanded} onClick={()=>{setExpanded(v=>!v);setInventoryOpen(false);}}>{expanded?"Quitter le plein écran":"Agrandir la carte"}</button>
+      </div>
+      <div className="eddy-grid">
+      <section ref={mapSection} className="eddy-map-section"><h2 className="eddy-map-title">Plan de travail</h2>
+        {placingLocation && <div className="eddy-placement" role="status">Placer : {placingLocation.label} <button onClick={()=>setPlacing(null)}>Annuler</button></div>}
+        <svg ref={svg} viewBox={`${view.cx-360/view.zoom} ${view.cy-240/view.zoom} ${720/view.zoom} ${480/view.zoom}`} aria-label="Plan interactif des lieux" onPointerDown={e=>{
+          if(placingLocation){placeExisting(e);return;}
+          if(view.zoom>1){const scale=svg.current?.getScreenCTM()?.a;if(scale){pan.current={x:e.clientX,y:e.clientY,cx:view.cx,cy:view.cy,scale};svg.current?.setPointerCapture(e.pointerId);}}
+        }} onPointerMove={e=>{
+          if(pan.current){const p=pan.current;setView(v=>({...v,cx:clamp(p.cx-(e.clientX-p.x)/p.scale,360/v.zoom,720-360/v.zoom),cy:clamp(p.cy-(e.clientY-p.y)/p.scale,240/v.zoom,480-240/v.zoom)}));return;}
           if (!drag.current) return;
           const p=position(e); if(!onIsland(p.x,p.y)) return;
           update({...plan,nodes:plan.nodes.map(n=>n.id===drag.current?{...n,...p}:n)});
-        }} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+        }} onPointerUp={()=>{drag.current=null;pan.current=null;}} onPointerCancel={()=>{drag.current=null;pan.current=null;}}>
           <defs><pattern id="eddy-grid" width="36" height="24" patternUnits="userSpaceOnUse"><path d="M36 0H0V24" fill="none" stroke="#35515b" strokeWidth="1"/></pattern></defs>
           <rect width="720" height="480" fill="#102b37"/><rect width="720" height="480" fill="url(#eddy-grid)"/>
           <ellipse cx="367" cy="230.4" rx="345.6" ry="192" fill="#254f48" stroke="#709f90"/>
@@ -147,30 +178,30 @@ export default function EddyOffice() {
           </g>})}
         </svg>
       </section>
-      <section><h2>Maquette du relief</h2>
+      <section className="eddy-relief-section"><h2>Maquette du relief</h2>
         <EddyRelief plan={plan} paths={paths} selected={selected}/>
         <p>Fais tourner la maquette et utilise le zoom pour examiner les jonctions.</p>
         <small>Relief illustratif simulé. Les pentes ne sont pas issues d’un relevé de l’île.</small>
       </section>
     </div>
-    <section className="eddy-inventory">
+    <section id="eddy-inventory" className={"eddy-inventory"+(inventoryOpen?" eddy-inventory-open":"")}>
       <h2>Les étapes existantes à placer ({available.length})</h2>
       <p>Les lieux et étapes du sentier sont ici en attente de placement : clique sur un nom puis sur la carte. Cela conserve les positions et liaisons déjà enregistrées. Un badge + indique des étapes associées au secteur, sans imposer de passage.</p>
       <label>Rechercher un lieu <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Forêt, petit port, plateau, mangrove…"/></label>
-      {placingLocation && <p role="status">Clique sur la carte pour placer {placingLocation.label}. <button onClick={()=>setPlacing(null)}>Annuler</button></p>}
       <div className="eddy-inventory-list">
         {available.filter(n=>n.label.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))).map(n=>
-          <button key={n.id} aria-pressed={placing===n.id} onClick={()=>{setPlacing(n.id);setMode("move");setPending(null);}}>
+          <button key={n.id} aria-pressed={placing===n.id} onClick={()=>selectToPlace(n.id)}>
             {n.label}{n.parent ? " · "+(plan.nodes.find(p=>p.id===n.parent)?.label ?? n.parent) : " · à situer"}{n.note && <small>{n.note}</small>}
           </button>)}
       </div>
     </section>
+    </div>
     <aside aria-live="polite">
       <p>Metaverse Creator · {connectionMessage || "Connexion à la demande. Le plan sera transmis au service."}</p>
       <p>{mode==="connect"?(pending?"Choisis le second lieu.":"Choisis le premier lieu à relier."):"Glisse un lieu sur le plan pour recalculer les chemins."} {notice}</p>
       {node && <><strong>{node.label}</strong> · {node.x.toFixed(1)} / {node.y.toFixed(1)}
         <p>Position {(["x","y"] as const).map(axis=><label key={axis}> {axis.toUpperCase()} <input type="number" min="0" max="100" step="1" value={Math.round(node[axis])} onChange={e=>{const n={...node,[axis]:Number(e.target.value)}; if(onIsland(n.x,n.y))update({...plan,nodes:plan.nodes.map(v=>v.id===n.id?n:v)});}}/> </label>)}</p>
-        {available.filter(v=>v.parent===node.id).map(v=><button key={v.id} onClick={()=>{setPlacing(v.id);setMode("move");setPending(null);}}>Placer {v.label}</button>)}
+        {available.filter(v=>v.parent===node.id).map(v=><button key={v.id} onClick={()=>selectToPlace(v.id)}>Placer {v.label}</button>)}
         {!["port","rotas","max","ludmila","sator","institute","fournaise","reboot","observatoire"].includes(node.id) && <button onClick={()=>{update({...plan,nodes:plan.nodes.filter(v=>v.id!==node.id),edges:plan.edges.filter(e=>e.from!==node.id&&e.to!==node.id)});setSelected(null);}}>Retirer ce lieu du plan</button>}
         <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><button key={e.from+":"+e.to} onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button>)}</div></>}
     </aside>
