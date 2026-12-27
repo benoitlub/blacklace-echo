@@ -7,7 +7,8 @@ mkdirSync('artifacts', { recursive: true });
 const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
 // Each viewport gets its own Chromium process, including its own software-GPU context.
 // This avoids accumulating large composited surfaces across mobile and desktop runs.
-for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
+// Run the largest surface first on a fresh runner; retain every viewport and assertion.
+for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
   const browser = await chromium.launch(launch);
   try {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
@@ -27,6 +28,25 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
     const maxVisit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
+    // Use real keyboard input after checking focus, without locator.press waiting
+    // for navigation on a purely local React action. Log the actual state on timeout.
+    const activateKeyboard = async (target, label) => {
+      try {
+        await target.waitFor({state:'visible'});
+        assert.ok(await target.isEnabled(), label+' is enabled');
+        await target.focus({timeout:15000});
+        assert.ok(await target.evaluate(el=>document.activeElement===el), label+' receives focus');
+        await page.keyboard.press('Enter');
+      } catch (error) {
+        console.error('Max keyboard diagnostics', label, await page.evaluate(()=>({
+          width:innerWidth,height:innerHeight,visibility:document.visibilityState,
+          active:document.activeElement?.outerHTML.slice(0,200),
+          panel:!!document.querySelector('.max-hologram'),
+          quiet:document.querySelector('.max-visit')?.getAttribute('data-quiet')
+        })));
+        throw error;
+      }
+    };
     // The real contemplative mode can hide the tablet between cocktails.
     // Wake it exactly as a visitor would, then await the specific UI state.
     const choose = async (label, vision) => {
@@ -40,13 +60,13 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
       if(await tablet.getAttribute('aria-expanded')!=='true'){
         // Desktop keyboard activation is a legitimate path even when live effects
         // continuously repaint the large viewport; mobile/landscape still use pointer clicks.
-        if(width>=1200) await tablet.press('Enter');
+        if(width>=1200) await activateKeyboard(tablet,'Cocktails');
         else await tablet.click({noWaitAfter:true});
       }
       await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
       const choice=page.getByRole('button', { name: label, exact: true });
       await choice.waitFor({state:'visible'});
-      if(width>=1200)await choice.press('Enter');
+      if(width>=1200)await activateKeyboard(choice,label);
       else await choice.click();
       await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
       await page.locator('.max-holo-selection strong').getByText(label,{exact:true}).waitFor();
@@ -54,7 +74,7 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
       await drink.waitFor({state:'visible'});
       // This action updates React state, not the URL. Assert the real effect below
       // rather than waiting on an unrelated media/navigation event.
-      if(width>=1200)await drink.press('Enter');
+      if(width>=1200)await activateKeyboard(drink,'Boire '+label);
       else await drink.click();
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
@@ -120,7 +140,7 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     await beachMarker.waitFor({state:'visible'});
     // The GPU-rendered surface can continuously repaint the desktop marker.
     // Activate via the real keyboard route at desktop size; retain pointer coverage on both mobiles.
-    if(width>=1200) await beachMarker.press('Enter');
+    if(width>=1200) await activateKeyboard(beachMarker,'Plage');
     else await beachMarker.click({noWaitAfter:true});
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
