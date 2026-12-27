@@ -17,3 +17,13 @@ describe("plan local de Rotas",()=>{
     expect(validRotas({...rotas,nodes:[...rotas.nodes,rotas.nodes[0]]})).toBe(false);
   });
 });
+
+import { BENOIT_PLAN_3 } from "../blacklace/eddy-benoit-plan-3";
+
+test("export 3 de Benoît conservé avec ses deux échelles",()=>{
+  expect(validPlan(BENOIT_PLAN_3)).toBe(true);
+  expect(BENOIT_PLAN_3.nodes).toHaveLength(15);
+  expect(BENOIT_PLAN_3.edges).toHaveLength(19);
+  expect(BENOIT_PLAN_3.rotas?.nodes).toHaveLength(20);
+  expect(BENOIT_PLAN_3.rotas?.edges).toHaveLength(27);
+});
