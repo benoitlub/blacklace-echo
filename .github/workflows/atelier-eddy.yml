@@ -1,0 +1,30 @@
+name: Atelier Eddy
+on:
+  pull_request:
+    paths:
+      - 'src/blacklace/eddy-geometry.ts'
+      - 'src/blacklace/eddy-metaverse.ts'
+      - 'src/blacklace/eddy-client.ts'
+      - 'src/test/eddy-client.test.ts'
+      - 'src/test/eddy-metaverse.test.ts'
+      - 'src/components/world/EddyRelief.tsx'
+      - 'src/pages/EddyOffice.tsx'
+      - 'src/pages/eddy-office.css'
+      - 'src/test/eddy-geometry.test.ts'
+      - '.github/workflows/atelier-eddy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-package-lock --no-audit --no-fund
+      - run: npx vitest run src/test/eddy-geometry.test.ts src/test/eddy-metaverse.test.ts src/test/eddy-client.test.ts
+      - run: npx tsc --noEmit -p tsconfig.app.json
+      - run: npm run build
