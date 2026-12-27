@@ -1,3 +1,4 @@
+import { metaverseCandidate } from "@/blacklace/eddy-metaverse";
 import EddyRelief from "@/components/world/EddyRelief";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -53,9 +54,10 @@ export default function EddyOffice() {
     update({...plan,nodes:[...plan.nodes,{id,label:label.trim().slice(0,80),x:51,y:48}]});
     setSelected(id); setMode("move"); setNotice("Déplace le lieu sur la carte.");
   }
-  function exportPlan() {
-    const blob=new Blob([JSON.stringify(plan,null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob), a=document.createElement("a"); a.href=url; a.download="blacklace-plan-eddy.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  function exportPlan(forMetaverse = false) {
+    if (forMetaverse && !plan.nodes.length) { setNotice("Plan vide."); return; }
+    const blob=new Blob([JSON.stringify(forMetaverse ? metaverseCandidate(plan) : plan,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob), a=document.createElement("a"); a.href=url; a.download=forMetaverse?"blacklace-metaverse-candidat.json":"blacklace-plan-eddy.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function importPlan(f?: File) {
     if (!f) return;
@@ -71,7 +73,8 @@ export default function EddyOffice() {
       <button aria-pressed={mode==="move"} onClick={()=>{setMode("move");setPending(null);}}>Déplacer</button>
       <button aria-pressed={mode==="connect"} onClick={()=>{setMode("connect");setPending(null);}}>Relier</button>
       <button onClick={addNode}>Ajouter un lieu</button>
-      <button onClick={exportPlan}>Exporter JSON</button>
+      <button onClick={()=>exportPlan()}>Exporter JSON</button>
+      <button onClick={()=>exportPlan(true)}>Candidat Metaverse</button>
       <button onClick={()=>file.current?.click()}>Importer</button>
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>{void importPlan(e.target.files?.[0]);e.target.value="";}}/>
       <button onClick={()=>{if(window.confirm("Restaurer le plan initial ?")){update(initialPlan());setSelected(null);setPending(null);setNotice("Plan restauré.");}}}>Restaurer</button>
