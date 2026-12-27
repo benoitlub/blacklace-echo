@@ -8,7 +8,7 @@ test("relief et limites déterministes", () => {
 });
 test("un chemin rejoint ses deux lieux", () => {
   const a={x:34,y:54}, b={x:61,y:68}, path=routeBetween(a,b);
-  expect(path[0]).toEqual(a); expect(path.at(-1)).toEqual(b);
+  expect(path[0]).toEqual(a); expect(path[path.length-1]).toEqual(b);
   expect(path.slice(1,-1).every(p=>onIsland(p.x,p.y))).toBe(true);
 });
 test("validation des plans importés", () => {
