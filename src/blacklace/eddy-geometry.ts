@@ -1,8 +1,8 @@
 import { validRotas, type RotasPlan } from "./eddy-rotas-plan";
 export type Point = { x: number; y: number };
-export type Node = Point & { id: string; label: string };
-export type Edge = { from: string; to: string };
-export type Plan = { version: 1; nodes: Node[]; edges: Edge[]; rotas?: RotasPlan };
+export type Node = Point & { id: string; label: string; suggested?: boolean };
+export type Edge = { from: string; to: string; suggested?: boolean };
+export type Plan = { version: 1; nodes: Node[]; edges: Edge[]; rotas?: RotasPlan; catalogueVersion?: 1 };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 // Illustrative relief only. Replace with a surveyed height map when available.

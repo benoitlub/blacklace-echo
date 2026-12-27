@@ -1,3 +1,5 @@
+import { withExistingSteps } from "@/blacklace/eddy-existing-steps";
+import { BENOIT_PLAN_3 } from "@/blacklace/eddy-benoit-plan-3";
 import EddyRotasPlan, { INITIAL_ROTAS } from "@/components/world/EddyRotasPlan";
 import { assembleWithMetaverse, type Assembly } from "@/blacklace/eddy-client";
 import { metaverseCandidate } from "@/blacklace/eddy-metaverse";
@@ -5,16 +7,15 @@ import { EDITOR_LOCATIONS } from "@/blacklace/eddy-locations";
 import EddyRelief from "@/components/world/EddyRelief";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { EDDY_AUTHORED_PLAN } from "@/blacklace/island-plan";
 import { clamp, onIsland, routeBetween, validPlan, type Plan, type Point } from "@/blacklace/eddy-geometry";
 import "./eddy-office.css";
 
 function initialPlan(): Plan {
-  return {version:1,rotas:structuredClone(INITIAL_ROTAS),nodes:EDDY_AUTHORED_PLAN.nodes.map(n=>({...n})),edges:EDDY_AUTHORED_PLAN.edges.map(e=>({...e}))};
+  return withExistingSteps(structuredClone(BENOIT_PLAN_3));
 }
 const storageKey = "blacklace-eddy-plan-v1";
 function loadPlan(): Plan {
-  try { const p: unknown = JSON.parse(localStorage.getItem(storageKey) || "null"); if (validPlan(p)) return {...p,rotas:p.rotas ?? structuredClone(INITIAL_ROTAS)}; } catch { /* use initial plan */ }
+  try { const p: unknown = JSON.parse(localStorage.getItem(storageKey) || "null"); if (validPlan(p)) return withExistingSteps({...p,rotas:p.rotas ?? structuredClone(INITIAL_ROTAS)}); } catch { /* use initial plan */ }
   return initialPlan();
 }
 const flat = (p: Point) => ({x: p.x*7.2, y: p.y*4.8});
@@ -124,7 +125,7 @@ export default function EddyOffice() {
   }
   async function importPlan(f?: File) {
     if (!f) return;
-    try { if(f.size>1000000) throw Error(); const p: unknown=JSON.parse(await f.text()); if(!validPlan(p)) throw Error(); update(p); setSelected(null); setPending(null); setNotice("Plan importé."); }
+    try { if(f.size>1000000) throw Error(); const p: unknown=JSON.parse(await f.text()); if(!validPlan(p)) throw Error(); update(withExistingSteps(p)); setSelected(null); setPending(null); setNotice("Plan importé."); }
     catch { setNotice("Fichier de plan invalide."); }
   }
   const node=plan.nodes.find(n=>n.id===selected);
@@ -135,6 +136,7 @@ export default function EddyOffice() {
     <nav className="eddy-map-header" aria-label="Échelle du plan"><button aria-pressed={scope==="rotas"} onClick={()=>setScope("rotas")}>Rotas · modèle 3D</button><button aria-pressed={scope==="island"} onClick={()=>setScope("island")}>Île · vue générale</button></nav>
     <div className="eddy-tools">
       <button onClick={addNode}>Ajouter un lieu</button>
+      <button onClick={()=>{if(window.confirm("Charger ton export 3 dans cette table ? Les modifications locales seront remplacées. Exporte-les avant si tu souhaites les conserver.")){update(withExistingSteps(structuredClone(BENOIT_PLAN_3)));setSelected(null);setPending(null);setPlacing(null);setScope("rotas");setNotice("Export 3 chargé.");}}}>Charger mon export 3</button>
       <button onClick={()=>exportPlan()}>Exporter JSON</button>
       <button onClick={()=>exportPlan(true)}>Candidat Metaverse</button>
       <button disabled={connection==="loading" || !plan.nodes.length} onClick={()=>void connectMetaverse()}>{connection==="loading"?"Connexion…":"Assembler avec Metaverse"}</button>
@@ -156,7 +158,7 @@ export default function EddyOffice() {
         <button aria-pressed={expanded} onClick={()=>{setExpanded(v=>!v);setInventoryOpen(false);}}>{expanded?"Quitter le plein écran":"Agrandir la carte"}</button>
       </div>
       <div className="eddy-grid">
-      <section ref={mapSection} className="eddy-map-section"><h2 className="eddy-map-title">Plan de travail</h2>
+      <section ref={mapSection} className="eddy-map-section"><h2 className="eddy-map-title">Plan de travail</h2><p className="eddy-map-title">Repères bleus et fils pointillés · étapes existantes préplacées à titre indicatif. Les positions et transitions restent à valider.</p>
         {placingLocation && <div className="eddy-placement" role="status">Placer : {placingLocation.label} <button onClick={()=>setPlacing(null)}>Annuler</button></div>}
         <svg ref={svg} viewBox={`${view.cx-360/view.zoom} ${view.cy-240/view.zoom} ${720/view.zoom} ${480/view.zoom}`} aria-label="Plan interactif des lieux" onPointerDown={e=>{
           if(placingLocation){placeExisting(e);return;}
@@ -171,11 +173,11 @@ export default function EddyOffice() {
           <rect width="720" height="480" fill="#102b37"/><rect width="720" height="480" fill="url(#eddy-grid)"/>
           <ellipse cx="367" cy="230.4" rx="345.6" ry="192" fill="#254f48" stroke="#709f90"/>
           {Array.from({length:6},(_,i)=><ellipse key={i} cx="374" cy="106" rx={15+i*19} ry={10+i*12} fill="none" stroke="#8eb4a3" opacity=".35"/>)}
-          {paths.map(e=><polyline key={e.from+":"+e.to} points={e.points.map(p=>pair(flat(p))).join(" ")} fill="none" stroke="#eac77c" strokeWidth="2.5"/>)}
+          {paths.map(e=><polyline key={e.from+":"+e.to} points={e.points.map(p=>pair(flat(p))).join(" ")} fill="none" stroke={e.suggested?"#8bc9e5":"#eac77c"} strokeDasharray={e.suggested?"5 5":undefined} strokeWidth="2.5"/>)}
           {plan.nodes.map(n=>{const p=flat(n);return <g key={n.id} role="button" tabIndex={0} aria-label={n.label} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(n.id);}}}
             onPointerDown={e=>{if(placingLocation)return;e.stopPropagation();choose(n.id);if(mode==="move"){drag.current=n.id;svg.current?.setPointerCapture(e.pointerId);}}}
             style={{cursor:mode==="move"?"grab":"pointer"}}>
-            <circle cx={p.x} cy={p.y} r="11" fill={selected===n.id||pending===n.id?"#ffd47d":"#71d8c6"} stroke="#10232b" strokeWidth="3"/>
+            <circle cx={p.x} cy={p.y} r="11" fill={selected===n.id||pending===n.id?"#ffd47d":n.suggested?"#8bc9e5":"#71d8c6"} stroke="#10232b" strokeWidth="3"/>
             {available.some(v=>v.parent===n.id) && <text x={p.x-12} y={p.y+23} fontSize="12" fill="#ffdf91">+{available.filter(v=>v.parent===n.id).length}</text>}
             <text x={p.x+14} y={p.y-9} fill="#fff1d2" fontSize="12" paintOrder="stroke" stroke="#10232b" strokeWidth="3">{n.label}</text>
           </g>})}
@@ -203,10 +205,11 @@ export default function EddyOffice() {
       <p>Metaverse Creator · {connectionMessage || "Connexion à la demande. Le plan sera transmis au service."}</p>
       <p>{mode==="connect"?(pending?"Choisis le second lieu.":"Choisis le premier lieu à relier."):"Glisse un lieu sur le plan pour recalculer les chemins."} {notice}</p>
       {node && <><strong>{node.label}</strong> · {node.x.toFixed(1)} / {node.y.toFixed(1)}
+        {node.suggested && <button onClick={()=>update({...plan,nodes:plan.nodes.map(n=>n.id===node.id?{...n,suggested:false}:n)})}>Confirmer ce repère</button>}
         <p>Position {(["x","y"] as const).map(axis=><label key={axis}> {axis.toUpperCase()} <input type="number" min="0" max="100" step="1" value={Math.round(node[axis])} onChange={e=>{const n={...node,[axis]:Number(e.target.value)}; if(onIsland(n.x,n.y))update({...plan,nodes:plan.nodes.map(v=>v.id===n.id?n:v)});}}/> </label>)}</p>
         {available.filter(v=>v.parent===node.id).map(v=><button key={v.id} onClick={()=>selectToPlace(v.id)}>Placer {v.label}</button>)}
         {!["port","rotas","max","ludmila","sator","institute","fournaise","reboot","observatoire"].includes(node.id) && <button onClick={()=>{update({...plan,nodes:plan.nodes.filter(v=>v.id!==node.id),edges:plan.edges.filter(e=>e.from!==node.id&&e.to!==node.id)});setSelected(null);}}>Retirer ce lieu du plan</button>}
-        <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><button key={e.from+":"+e.to} onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button>)}</div></>}
+        <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><span key={e.from+":"+e.to}>{e.suggested && <button onClick={()=>update({...plan,edges:plan.edges.map(v=>v===e?{...v,suggested:false}:v)})}>Confirmer le raccord</button>} <button onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button></span>)}</div></>}
     </aside>}
     <footer>Plan expérimental local · aucun changement automatique des parcours publics.</footer>
   </main>;

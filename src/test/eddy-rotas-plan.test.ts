@@ -17,3 +17,25 @@ describe("plan local de Rotas",()=>{
     expect(validRotas({...rotas,nodes:[...rotas.nodes,rotas.nodes[0]]})).toBe(false);
   });
 });
+
+import { BENOIT_PLAN_3 } from "../blacklace/eddy-benoit-plan-3";
+
+test("export 3 de Benoît conservé avec ses deux échelles",()=>{
+  expect(validPlan(BENOIT_PLAN_3)).toBe(true);
+  expect(BENOIT_PLAN_3.nodes).toHaveLength(15);
+  expect(BENOIT_PLAN_3.edges).toHaveLength(19);
+  expect(BENOIT_PLAN_3.rotas?.nodes).toHaveLength(20);
+  expect(BENOIT_PLAN_3.rotas?.edges).toHaveLength(27);
+});
+
+import { withExistingSteps } from "../blacklace/eddy-existing-steps";
+
+test("préplace les étapes sans modifier les repères ni raccords de Benoît",()=>{
+  const enriched=withExistingSteps(BENOIT_PLAN_3);
+  expect(validPlan(enriched)).toBe(true);
+  expect(enriched.nodes.slice(0,15)).toEqual(BENOIT_PLAN_3.nodes);
+  expect(enriched.edges.slice(0,19)).toEqual(BENOIT_PLAN_3.edges);
+  expect(enriched.nodes.some(n=>n.id==="slobodane-refuge" && n.suggested)).toBe(true);
+  expect(enriched.edges.some(e=>e.from==="coastal-trail" && e.to==="birdy-cafe" && e.suggested)).toBe(true);
+  expect(withExistingSteps(enriched)).toEqual(enriched);
+});
