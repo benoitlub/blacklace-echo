@@ -13,7 +13,7 @@ export const SECTORS = Object.freeze({
   coast: [smoke('coastal-bag-smoke'),smoke('coastal-detours-smoke'),smoke('birdy-raccord-smoke'),smoke('route-institut-smoke')],
   panoramas: [unit('panorama360.test'),smoke('panorama360-smoke')],
   grotto: [smoke('grotte-splat-smoke')],
-  residents: [smoke('aloisia-local-smoke'),smoke('dialogue-dock-smoke'),smoke('resident-encounters-smoke')],
+  residents: [smoke('aloisia-local-smoke'),smoke('dialogue-dock-smoke'),smoke('dialogue-bubbles-smoke'),smoke('resident-encounters-smoke')],
   max: [smoke('max-sherlock-clips-smoke'),smoke('max-beach-radio-smoke'),smoke('nikolas-screen-smoke')],
   port: [smoke('port-options-smoke'),{...smoke('port-presentation-smoke'),env:{PORT_TOUR_QUICK:'1'}}]
 });

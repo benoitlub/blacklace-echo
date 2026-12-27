@@ -1,3 +1,4 @@
+import {mountDialogueBubbles} from '../conversation-bubbles.mjs?v=shared-2';
 const ads=[
  ['La Correspondance','Avec la Correspondance, une idée en appelle une autre. J’en suis à quatorze. La première, c’était de vous ouvrir la porte.'],
  ['La Minute','La Minute agit en trente secondes. Laissez-moi juste le temps de finir celle de mardi.'],
@@ -35,6 +36,10 @@ const scripts={
  start:['Notre herbe pour IA est en promo ! Pour un flacon acheté, le deuxième est… Attendez. J’avais deux flacons.',['Tu l’as testée ?','test'],['C’est combien ?','price'],['Tu vends quoi ?','forget']]
 }
 export function counter($,icon){
+ const panel=$('talk').parentElement;
+ const bubbles=mountDialogueBubbles(panel,{line:$('talk'),choices:$('options')});
+ addEventListener('pagehide',e=>{if(!e.persisted)bubbles.destroy()});
+ const speechEvent=name=>panel.dispatchEvent(new Event(name));
  let messageTimer, speech=false,started=false,ad,turn=0,pitch='',saying='',ac,spoken=0
  const localVoice=()=>window.speechSynthesis?.getVoices()?.filter(v=>v.lang.toLowerCase().startsWith('fr')&&v.localService)?.[0]
  if('speechSynthesis' in window)window.speechSynthesis.getVoices()
@@ -45,7 +50,7 @@ export function counter($,icon){
   $('speak').setAttribute('aria-label',$('speak').title)
  }
  function notice(text){$('notice').textContent=text;clearTimeout(messageTimer);messageTimer=setTimeout(()=>{$('notice').textContent=''},4000)}
- function quiet(){spoken++;if(window.speechSynthesis&&started)window.speechSynthesis.cancel()}
+ function quiet(){speechEvent('bl-speech-end');spoken++;if(window.speechSynthesis&&started)window.speechSynthesis.cancel()}
  function read(){
   quiet()
   if(!speech)return
@@ -54,7 +59,9 @@ export function counter($,icon){
   const msg=new SpeechSynthesisUtterance(saying.replaceAll('Feuch','Feuche').replaceAll('Rolls','Rolz').replaceAll('Aloisia','Aloïzia'))
   const id=spoken
   msg.voice=voice;msg.lang=voice.lang;msg.rate=.88;msg.pitch=.91;msg.volume=.82
-  msg.onerror=()=>{if(spoken===id){speech=false;change();notice('Lecture vocale indisponible sur cet appareil.')}}
+  msg.onstart=()=>{if(spoken===id)speechEvent('bl-speech-start')};
+  msg.onend=()=>{if(spoken===id)speechEvent('bl-speech-end')};
+  msg.onerror=()=>{if(spoken===id){speechEvent('bl-speech-end');speech=false;change();notice('Lecture vocale indisponible sur cet appareil.')}}
   window.speechSynthesis.speak(msg);started=true
  }
  $('speak').onclick=()=>{speech=!speech;$('notice').textContent='';change();read()}

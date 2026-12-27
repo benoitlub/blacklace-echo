@@ -42,3 +42,53 @@
  .bl-inline-conversation:has(.bl-scene-bubbles) > .bl-scene-bubbles {grid-column:1 / -1;grid-row:2;min-width:0}
  .bl-inline-conversation:has(.bl-scene-bubbles) > .bl-inline-actions {grid-column:2;grid-row:1;width:auto;max-width:45vw;max-height:44px;overflow:auto}
 }
+
+
+/* Existing scene-owned dialogue uses the same palette and text bubble module. */
+/* A small, reusable layer, never a new dialogue backend. */
+.bl-bubble-panel{background:transparent!important;border:0!important;box-shadow:none!important}
+.bl-bubble-panel::before{display:none!important}
+.bl-bubble-panel .bl-speech-bubble{
+ width:fit-content;max-width:100%;margin:2px auto!important;padding:8px 14px!important;
+ box-sizing:border-box;color:#f8f2e7!important;background:#19171ff0!important;
+ border:1px solid #bca47b!important;border-radius:20px 20px 20px 5px!important;
+ text-align:left;overflow:auto;max-height:min(28dvh,9em)!important;
+ font:clamp(14px,1.8vw,18px)/1.35 system-ui,sans-serif!important;min-height:0!important;
+ animation:bl-bubble-enter .18s ease-out;
+}
+.bl-bubble-panel .bl-speech-bubble[data-bl-folded=true]{display:none!important}
+.bl-bubble-panel .bl-choice-bubbles[data-bl-folded=true]{display:none!important}
+.bl-bubble-panel .bl-choice-bubbles{margin:2px auto!important;gap:6px;max-width:min(100%,720px)}
+.bl-bubble-panel .bl-choice-bubbles :is(button,a),
+.bl-bubble-panel .bl-bubble-toggle,
+.bl-bubble-panel :is(.bl-bubble-write,.birdy-write)>summary{
+ border:1px solid #bca47b!important;border-radius:22px!important;background:#302a3ae9!important;
+ color:#f8f2e7!important;min-height:44px!important;padding:6px 12px!important;font:13px/1.2 system-ui,sans-serif!important;
+ box-shadow:0 2px 6px #0005!important;
+}
+.bl-bubble-panel .bl-bubble-tools{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:2px auto;max-width:100%}
+.bl-bubble-panel .bl-bubble-tools[hidden],.bl-bubble-panel .bl-bubble-toggle[hidden]{display:none!important}
+.bl-bubble-panel :focus-visible{outline:2px solid #ffedac!important;outline-offset:2px}
+.bl-bubble-panel .bl-inline-controls{max-width:100%}
+.bl-bubble-panel .bl-inline-line{grid-column:1/-1}
+.bl-bubble-panel .bl-bubble-tools{grid-column:1/-1}
+.bl-bubble-panel .bl-dialogue-input{border:1px solid #bca47b!important;border-radius:24px!important;background:#302a3ae9!important;padding:2px 8px}
+.bl-bubble-write{width:min(100%,560px);margin:2px auto}
+.bl-bubble-write>summary{list-style:none;cursor:pointer;width:fit-content;box-sizing:border-box;min-height:44px;padding:8px 14px;border:1px solid #bca47b;border-radius:24px;background:#302a3ae9;color:#f8f2e7;font:14px system-ui;display:flex;align-items:center;}
+.bl-bubble-write>summary::-webkit-details-marker{display:none}
+.bl-bubble-write[open]>summary{display:none}
+.bl-bubble-write[open] .bl-dialogue-input{margin:2px 0}
+.bl-bubble-write .bl-bubble-write-close{min-width:44px;min-height:44px;border-radius:50%!important}
+#conversation.bl-bubble-panel,.nightTalk.bl-bubble-panel{min-height:0!important;gap:4px}
+#conversation.bl-bubble-panel:has(#speech){top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;max-height:46dvh;overflow:auto}
+#conversation.bl-bubble-panel .speaker h1{font-size:clamp(18px,3vw,26px)!important}
+.bl-bubble-panel #speech,.bl-bubble-panel #answer{min-height:0!important;max-height:23dvh!important;font:inherit!important}
+.bl-bubble-panel .birdy-beat{font:clamp(14px,2vw,18px)/1.35 system-ui,sans-serif!important}
+@keyframes bl-bubble-enter{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.bl-bubble-panel .bl-speech-bubble{animation:none}}
+
+/* Short-screen layouts retain the existing safe-area and interaction anchors. */
+@media(orientation:landscape) and (max-height:520px){
+ .bl-inline-conversation.bl-bubble-panel .bl-speech-bubble{max-height:3.2em!important;padding:4px 10px!important;font-size:14px!important}
+ .bl-inline-conversation.bl-bubble-panel .bl-bubble-tools{margin:0 auto}
+}

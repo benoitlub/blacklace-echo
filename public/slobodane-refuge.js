@@ -1,3 +1,4 @@
+import {mountDialogueBubbles} from './conversation-bubbles.mjs?v=shared-2';
 import { localResidentTurn } from './resident-dialogues.js?v=two-replies-1';
 const LENGTH = 25000;
 const REST = 20000; // Fictional scene pacing, not a real-world dosing interval.
@@ -127,6 +128,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   for(const item of MIXTURES){const option=make('option','',item.name);option.value=item.id;menu.append(option);}
   const drink=make('button','sl-taste','Goûter');
   actions.append(menu,drink);panel.append(dialogue,controls,actions);inlineHost.append(panel);
+  const bubbles=mountDialogueBubbles(panel,{line:dialogue,choices:composer});
   function localReplies(step=-1,replaceLine=true){ const turn=localResidentTurn('slobodane',step,{hour:new Date().getHours(),feuch:0});if(replaceLine)dialogue.textContent=turn.line;composer.replaceChildren(...turn.choices.map(c=>{const b=make('button','',c.label);b.type='button';b.onclick=()=>localReplies(c.next);return b;})); }
   function select(){
     drink.setAttribute('aria-label','Goûter : '+selection.name);drink.disabled=tasting.phase()!=='ready';
@@ -183,5 +185,5 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const watch = new win.MutationObserver(refresh);
   watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
   refresh();
-  return { destroy() { festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
+  return { destroy() { bubbles.destroy();festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
 }
