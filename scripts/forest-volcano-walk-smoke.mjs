@@ -94,7 +94,17 @@ try {
   await p.locator('#back-marker').tap();await walk('celestial-plateau');
   await p.locator('#back-marker').tap();await walk('volcanic-descent');
   await p.locator('#back-marker').tap();await walk('mangrove');
+  const shortcut=p.locator('#legacy-volcanic-access');
+  await shortcut.waitFor({state:'visible'});
+  assert.equal(await shortcut.getAttribute('href'),'#furnace');
+  assert.equal(await p.locator('#forward-marker').getAttribute('href'),'#volcanic-descent');
+  assert.equal(await p.locator('#branch-marker').getAttribute('href'),'#mangrove-inner');
+  await shortcut.tap();await walk('furnace');
+  assert.equal(await shortcut.getAttribute('href'),'#mangrove');
+  assert.equal(await p.locator('#back-marker').getAttribute('href'),'#celestial-plateau');
+  await shortcut.tap();await walk('mangrove');
   await p.locator('#back-marker').tap();await scene('waterfall');
+  assert.equal(await shortcut.isVisible(),false);
   assert.equal(await p.locator('#steps a[href="#cave"],#steps a[href="#underwater-cave"],a[href*="grotte-splat"]').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS',w,h,phase,'forest/cascade/mangrove/descent/plateau/furnace, local walk & pause + existing manual return views');
