@@ -1,10 +1,10 @@
 import { mountPresence } from './island-presence.js?v=pilot-2';
-import { createCollectionSession } from './collection-session.js?v=pepin-roll-2';
+import { createCollectionSession } from './collection-session.js?v=feuchroll-roots-blobs-1';
 import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
-import { mountLiquidScenery } from './liquid-scenery.js?v=refuge-mixtures-1';
-import { createIslandAudio } from './island-audio.js?v=refuge-mixtures-1';
+import { mountLiquidScenery } from './liquid-scenery.js?v=feuchroll-roots-blobs-1';
+import { createIslandAudio } from './island-audio.js?v=feuchroll-roots-blobs-1';
 import { createIslandNature } from './island-nature.js?v=rotas-walk-sound-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=refuge-mixtures-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=feuchroll-roots-blobs-1';
 
 import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';
@@ -42,10 +42,11 @@ window.blacklaceSharedAudio = session.shared;
 const collection = createCollectionSession({ storage: localStorage });
 window.blacklaceCollection = collection;
 const collectionUI = mountCollectionUI(document, collection);
-let scenery = null, musicProfile = '';
+let scenery = null, musicProfile = '', mushroomPitch=1;
 const collectionTimer = setInterval(() => {
   const state = collection.snapshot();
-  const profile = state.profiles.length > 1 ? 'sator' : state.profiles[0] || null;
+  const profile = state.rollMusic?'roll':state.profiles.length > 1 ? 'sator' : state.profiles[0] || null;
+  const pitch=state.mushroomPitch||1;if(pitch!==mushroomPitch){mushroomPitch=pitch;session.shared.music.setMushroomPitch(pitch);}
   if (profile !== musicProfile) { musicProfile = profile; session.shared.music.setArtifact(profile); }
 }, 250);
 function relative(url) { return url.pathname.slice(base.pathname.length) + url.search + url.hash; }

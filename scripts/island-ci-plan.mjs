@@ -10,7 +10,7 @@ export const SECTORS = Object.freeze({
   journey: [smoke('island-immersion-smoke')],
   interiors: [smoke('semantic-interior-smoke'),smoke('rotas-interiors-smoke'),smoke('immersion-camera-interiors-smoke')],
   rotas: [smoke('rotas-night-smoke'),smoke('rotas-boutique-smoke'),smoke('rotas-3d-smoke')],
-  coast: [smoke('coastal-bag-smoke'),smoke('coastal-detours-smoke'),smoke('birdy-raccord-smoke'),smoke('route-institut-smoke')],
+  coast: [smoke('feuchroll-audio-smoke'),smoke('coastal-bag-smoke'),smoke('coastal-detours-smoke'),smoke('birdy-raccord-smoke'),smoke('route-institut-smoke')],
   panoramas: [unit('panorama360.test'),smoke('panorama360-smoke')],
   grotto: [smoke('grotte-splat-smoke')],
   residents: [smoke('aloisia-local-smoke'),smoke('dialogue-dock-smoke'),smoke('dialogue-bubbles-smoke'),smoke('resident-encounters-smoke')],
