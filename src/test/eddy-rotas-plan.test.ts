@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { validRotas } from "../blacklace/eddy-rotas-plan";
+import { validPlan } from "../blacklace/eddy-geometry";
+import { metaverseCandidate } from "../blacklace/eddy-metaverse";
+
+const rotas={nodes:[{id:"a",label:"Place",x:50,z:50},{id:"b",label:"Auberge",x:60,z:42}],edges:[{from:"a",to:"b"}]};
+const plan={version:1 as const,nodes:[{id:"rotas",label:"Rotas",x:34,y:54}],edges:[],rotas};
+describe("plan local de Rotas",()=>{
+  it("conserve le plan local dans un export et un candidat",()=>{
+    expect(validPlan(plan)).toBe(true);
+    expect(metaverseCandidate(plan).world.blacklaceGeography.rotasLocal?.nodes).toEqual(rotas.nodes);
+    expect(validPlan({...plan,rotas:undefined})).toBe(true);
+  });
+  it("rejette les coordonnées et raccords invalides",()=>{
+    expect(validRotas({...rotas,nodes:[{...rotas.nodes[0],z:101}]})).toBe(false);
+    expect(validPlan({...plan,rotas:{...rotas,edges:[{from:"a",to:"absent"}]}})).toBe(false);
+    expect(validRotas({...rotas,nodes:[...rotas.nodes,rotas.nodes[0]]})).toBe(false);
+  });
+});
