@@ -1,3 +1,4 @@
+import { ISLAND_PLAN } from "../blacklace/island-plan";
 /** SHERLOCK S-001: deterministic, model-free world simulation. No lore is canonized here. */
 export type PlaceId = "port" | "rotas" | "max" | "ludmila" | "sator" | "institute" | "fournaise" | "reboot" | "observatoire";
 export type CharacterId = string;
@@ -62,12 +63,11 @@ export const BLACKLACE_HIDDEN: readonly HiddenEntityState[] = [
 ];
 
 export const PLACES: readonly PlaceId[] = ["port", "rotas", "max", "ludmila", "sator", "institute", "fournaise", "reboot", "observatoire"];
-export const CONNECTIONS: Readonly<Record<PlaceId, readonly PlaceId[]>> = {
-  port: ["rotas"], rotas: ["port", "max", "ludmila", "sator", "institute", "observatoire"],
-  max: ["rotas", "ludmila"], ludmila: ["rotas", "max"], sator: ["rotas", "reboot"],
-  institute: ["rotas", "fournaise"], fournaise: ["institute"], reboot: ["sator"],
-  observatoire: ["rotas"],
-};
+// The same authored graph drives HoloMap and Sherlock movement.
+export const CONNECTIONS: Readonly<Record<PlaceId, readonly PlaceId[]>> =
+  Object.fromEntries(PLACES.map(id => [id, ISLAND_PLAN.edges.flatMap(edge =>
+    edge.from === id ? [edge.to] : edge.to === id ? [edge.from] : []
+  )])) as Record<PlaceId, PlaceId[]>;
 
 export function initialWorld(characters: readonly CharacterState[]): WorldState {
   const byId: WorldState["characters"] = Object.create(null);
