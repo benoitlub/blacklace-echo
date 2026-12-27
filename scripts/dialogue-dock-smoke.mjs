@@ -63,7 +63,11 @@ try {
     assert.equal(await conversation.evaluate(e=>getComputedStyle(e).display),'none','no dialogue overlay above observation');
     assert.equal(await rotas.isVisible(),false);
     const carnet=marketNote.getByRole('button',{name:'Dessiner les étals',exact:true});
+    const drawing=marketNote.locator('svg[data-find-kind="market"]');
+    assert.equal(await drawing.getAttribute('data-revealed'),'false','unfinished field sketch');
     await carnet.tap();
+    assert.equal(await drawing.getAttribute('data-revealed'),'true','actual visual state changes when recording');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('blacklace:rotas-find:market')),'1');
     await marketNote.getByRole('button',{name:'Croquis consigné ✓',exact:true}).waitFor();
     assert.equal(await marketNote.getByRole('button',{name:'Croquis consigné ✓',exact:true}).isEnabled(),false);
     await page.screenshot({path:`artifacts/rotas-market-carnet-${width}x${height}.png`});
@@ -72,7 +76,18 @@ try {
     await rotas.waitFor();
     assert.equal(await choice.inputValue(),'marie-jeanne','the selected resident is preserved after closing observation');
     assert.equal(requests,0);
-    console.log(`PASS ${width}×${height}: market carnet actionable without a dialogue overlap; resident restored`);
+    await page.locator('.rv-paths summary').tap();
+    await page.locator('.rv-paths nav').getByRole('button',{name:'Carnet · 1 trouvaille',exact:true}).tap();
+    await marketNote.getByRole('heading',{name:'Mes trouvailles'}).waitFor();
+    assert.equal(await marketNote.locator('svg[data-find-kind="market"][data-revealed="true"]').count(),1);
+    await marketNote.getByRole('button',{name:'Fermer le détail'}).tap();
+    await page.goto(base+'map?place=rotas&qa=1');
+    await page.locator('.rv-paths summary').tap();
+    await page.locator('.rv-paths nav').getByRole('button',{name:'Carnet · 1 trouvaille',exact:true}).tap();
+    await marketNote.getByRole('heading',{name:'Mes trouvailles'}).waitFor();
+    assert.equal(await marketNote.locator('svg[data-find-kind="market"][data-revealed="true"]').count(),1,'saved sketch survives route reload');
+    await marketNote.getByRole('button',{name:'Fermer le détail'}).tap();
+    console.log(`PASS ${width}×${height}: illustrated market carnet, no dialogue overlap, resident restored, local persistence`);
     if(width<560){
       await context.addInitScript(()=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>14;});
       const embedded=await context.newPage();

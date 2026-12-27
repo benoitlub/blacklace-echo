@@ -7,7 +7,8 @@ mkdirSync('artifacts', { recursive: true });
 const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
 // Each viewport gets its own Chromium process, including its own software-GPU context.
 // This avoids accumulating large composited surfaces across mobile and desktop runs.
-for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
+// Run the largest surface first on a fresh runner; retain every viewport and assertion.
+for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
   const browser = await chromium.launch(launch);
   try {
     const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
@@ -27,6 +28,24 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     const loaded = loc=>loc.evaluate(el=>el.complete && el.naturalWidth>0);
     const goto = path=>page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
     const maxVisit = page.getByRole('dialog',{name:'Visite du Max Liberty'});
+    // The live desktop at 1363x936 passed all five cocktails using normal pointer
+    // clicks. Use that same input path in the software-rendered test rather than
+    // waiting for focus on a continuously repainted element. No forced clicks.
+    const activate = async (target, label) => {
+      try {
+        await target.waitFor({state:'visible'});
+        assert.ok(await target.isEnabled(), label+' is enabled');
+        await target.click({timeout:60000,noWaitAfter:true});
+      } catch (error) {
+        console.error('Max pointer diagnostics', label, await page.evaluate(()=>({
+          width:innerWidth,height:innerHeight,visibility:document.visibilityState,
+          active:document.activeElement?.outerHTML.slice(0,200),
+          panel:!!document.querySelector('.max-hologram'),
+          quiet:document.querySelector('.max-visit')?.getAttribute('data-quiet')
+        })));
+        throw error;
+      }
+    };
     // The real contemplative mode can hide the tablet between cocktails.
     // Wake it exactly as a visitor would, then await the specific UI state.
     const choose = async (label, vision) => {
@@ -38,24 +57,19 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
       await tablet.waitFor({state:'visible'});
       const hit=await tablet.boundingBox(); assert.ok(hit&&hit.height>=44&&hit.x>=0&&hit.x+hit.width<=width&&hit.y>=0&&hit.y+hit.height<=height,'tablet reachable in both orientations');
       if(await tablet.getAttribute('aria-expanded')!=='true'){
-        // Desktop keyboard activation is a legitimate path even when live effects
-        // continuously repaint the large viewport; mobile/landscape still use pointer clicks.
-        if(width>=1200) await tablet.press('Enter');
-        else await tablet.click({noWaitAfter:true});
+        await activate(tablet,'Cocktails');
       }
       await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
       const choice=page.getByRole('button', { name: label, exact: true });
       await choice.waitFor({state:'visible'});
-      if(width>=1200)await choice.press('Enter');
-      else await choice.click();
+      await activate(choice,label);
       await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
       await page.locator('.max-holo-selection strong').getByText(label,{exact:true}).waitFor();
       const drink=page.getByRole('button', { name: '🍸 Boire' });
       await drink.waitFor({state:'visible'});
       // This action updates React state, not the URL. Assert the real effect below
       // rather than waiting on an unrelated media/navigation event.
-      if(width>=1200)await drink.press('Enter');
-      else await drink.click();
+      await activate(drink,'Boire '+label);
       const effect = page.locator('.max-world[data-cocktail-vision="' + vision + '"]');
       const motif = effect.locator('[data-vision-motif="' + vision + '"]');
       await motif.waitFor();
@@ -81,8 +95,26 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     assert.equal(new Set(palettes.map(p=>p.color)).size, 5);
     assert.equal(new Set(palettes.map(p=>p.hue)).size, 5);
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
-    await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
-      selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84));
+    await wood.and(page.locator('[data-perception=normal]')).waitFor();
+    // In the software-GPU desktop runner, RAF can stall while five mask layers
+    // are composited. Poll on a timer instead of depending on RAF scheduling.
+    // Keep the original visual threshold and capture real element state on failure.
+    try {
+      await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
+        selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84),undefined,
+        {polling:200,timeout:60000});
+    } catch (error) {
+      console.error('Max opacity diagnostics', await page.evaluate(()=>({
+        viewport:[innerWidth,innerHeight], visibility:document.visibilityState,
+        timeline:document.timeline.currentTime,
+        layers:[...document.querySelectorAll('.bl-wood-life,.bl-sea-life')].map(el=>({
+          className:el.className,perception:el.getAttribute('data-perception'),
+          opacity:getComputedStyle(el).opacity,transition:getComputedStyle(el).transition,
+          animations:el.getAnimations().map(a=>({type:a.constructor.name,state:a.playState,currentTime:a.currentTime}))
+        }))
+      })));
+      throw error;
+    }
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     assert.equal(await page.locator('.max-set').evaluate(el=>getComputedStyle(el).filter),'none','no global scene distortion');
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'max-fresco-clouds');
@@ -100,10 +132,7 @@ for (const [width,height] of [[393, 800], [800, 360], [1240, 780]]) {
     }
     const beachMarker=page.locator('.max-beach-marker');
     await beachMarker.waitFor({state:'visible'});
-    // The GPU-rendered surface can continuously repaint the desktop marker.
-    // Activate via the real keyboard route at desktop size; retain pointer coverage on both mobiles.
-    if(width>=1200) await beachMarker.press('Enter');
-    else await beachMarker.click({noWaitAfter:true});
+    await activate(beachMarker,'Plage');
     const beach = page.locator('.bl-beach-life');
     await beach.and(page.locator('[data-perception=normal]')).waitFor();
     await page.locator('.max-world--plage [data-vision-motif="cosmique"]').waitFor();
