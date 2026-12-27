@@ -57,10 +57,10 @@ try {
     // Match the owner's report: no permanent menu, clear local choices with 44px targets.
     const teaWaypoint=scene.locator('.rv-hotspot[data-route="tea"]');
     const marker=await teaWaypoint.evaluate(el=>({target:el.getBoundingClientRect().toJSON(),
-      arrow:el.querySelector('span').getBoundingClientRect().toJSON(),
+      arrow:el.querySelector('span').getBoundingClientRect().toJSON(), unrotated:parseFloat(getComputedStyle(el.querySelector('span')).width), radius:getComputedStyle(el.querySelector('span')).borderRadius,
       label:getComputedStyle(el.querySelector('strong')).opacity,
       text:el.querySelector('strong').textContent}));
-    assert.ok(marker.target.width>=44&&marker.target.height>=44&&marker.arrow.width>=30);
+    assert.ok(marker.target.width>=44&&marker.target.height>=44&&marker.unrotated===6&&marker.arrow.width<=9&&parseFloat(marker.radius)<=1,'44px accessible floating label, tiny non-circular marker');
     assert.equal(marker.label,'1');assert.equal(marker.text,'Terrasses du thé');
     const paths=scene.locator('.rv-paths');
     assert.equal(await paths.evaluate(e=>e.open),false);

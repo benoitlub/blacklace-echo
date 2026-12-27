@@ -132,4 +132,6 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 /* Slobodane's cabin has its painted exit in the lower right. Keep the
    conversation above it, including on short phones and during the vision. */
 .bl-inline-static-page[data-bl-ui-page=coast]>.bl-inline-refuge{top:max(62px,calc(env(safe-area-inset-top) + 52px));bottom:auto!important;max-height:min(42dvh,210px)}
-@media (orientation:landscape) and (max-height:520px){.bl-inline-static-page[data-bl-ui-page=coast]>.bl-inline-refuge{max-height: min(58dvh,205px)}}
+@media (orientation:landscape) and (max-height:520px){
+ .bl-inline-static-page[data-bl-ui-page=coast]>.bl-inline-refuge{left:auto;right:max(62px,env(safe-area-inset-right));top:max(48px,env(safe-area-inset-top));max-height:min(42dvh,160px)}
+}
