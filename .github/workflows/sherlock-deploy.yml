@@ -59,6 +59,14 @@ jobs:
           test -n "$SHERLOCK_API_TOKEN"
           curl -fsS --max-time 25 -H "Authorization: Bearer $SHERLOCK_API_TOKEN" 'https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/scheduler-health' | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{if(JSON.parse(s).status!=="ready")process.exit(1)})'
           echo 'Bound Publisher read-only readiness verified; no cycle requested.'
+      - name: Verify owner intake receipt without starting a cycle
+        env:
+          SHERLOCK_API_TOKEN: ${{ secrets.SHERLOCK_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          url='https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/resident-intake'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url")" = 401
+          curl -fsS --max-time 25 -H "Authorization: Bearer $SHERLOCK_API_TOKEN" "$url" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.source!=="reviewed-owner-manifest"||v.revision!=="2026-12-27-owner-271-v1"||v.admissionGate!==false||v.integratedCount<8||v.orders.slice(0,3).map(o=>o.id).join(",")!=="birdy,pepin,ten-net"||v.orders.some(o=>o.eligibleForCast)||v.futurePostalPolicy?.carrier!=="marty")process.exit(1); console.log("Intake loaded; integrated:",v.integratedCount,"; pending orders:",v.orders.filter(o=>o.status!=="integrated").length,"; new admissions held; future courier:",v.futurePostalPolicy.carrier);})'
       - name: Verify anonymous counter using a separate test code
         run: |
           set -euo pipefail
