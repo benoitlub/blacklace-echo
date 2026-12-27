@@ -35,8 +35,8 @@ try {
     const rotas=page.getByRole('region',{name:'Dialogue du lieu'});
     await check(rotas);
     const waypoint=page.locator('.rv-hotspot.rv-waypoint:not(.rv-bookshop-door)').first();
-    const mark=await waypoint.evaluate(e=>{const a=e.querySelector('span'),b=e.querySelector('strong'),r=a.getBoundingClientRect();return {width:r.width,height:r.height,background:getComputedStyle(e).backgroundColor,label:getComputedStyle(b).backgroundColor,opacity:getComputedStyle(b).opacity,tap:e.getBoundingClientRect().height};});
-    assert.ok(mark.width<=8&&mark.height<=8&&mark.tap>=44,'no round waypoint button '+JSON.stringify(mark));
+    const mark=await waypoint.evaluate(e=>{const a=e.querySelector('span'),b=e.querySelector('strong'),r=a.getBoundingClientRect();return {width:r.width,height:r.height,unrotated:parseFloat(getComputedStyle(a).width),radius:getComputedStyle(a).borderRadius,background:getComputedStyle(e).backgroundColor,label:getComputedStyle(b).backgroundColor,opacity:getComputedStyle(b).opacity,tap:e.getBoundingClientRect().height};});
+    assert.ok(mark.unrotated===6&&mark.width<=Math.ceil(Math.sqrt(2)*6)&&mark.height<=Math.ceil(Math.sqrt(2)*6)&&parseFloat(mark.radius)<=1&&mark.tap>=44,'no round waypoint button '+JSON.stringify(mark));
     assert.equal(mark.background,'rgba(0, 0, 0, 0)');assert.equal(mark.label,'rgba(0, 0, 0, 0)');assert.equal(mark.opacity,'1');
     await page.screenshot({path:`artifacts/rotas-dialogue-overlay-${width}x${height}.png`});
     assert.equal(await page.locator('.rv-note').count(),0);

@@ -128,3 +128,8 @@ body:has(.bl-dialogue-dock:not(.bl-dialogue-caption):not([hidden], [hidden] *, d
 .bl-two-replies .bl-inline-line{max-height:3.2em;line-height:1.25}
 @media(max-width:559px){.bl-two-replies .bl-inline-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px}.bl-two-replies .bl-two-options{grid-column:1/-1}.bl-two-replies .bl-inline-controls select{max-width:100%}.bl-two-replies .bl-inline-speaker{max-width:none}.bl-two-replies .bl-inline-line{font-size:clamp(14px,4vw,16px)}}
 @media(orientation:landscape) and (max-height:520px){.bl-two-replies .bl-inline-line{max-height:3.2em;font-size:14px}.bl-two-replies .bl-two-options button{font-size:13px}.bl-two-replies .bl-inline-actions{max-height:44px;overflow:auto}}
+
+/* Slobodane's cabin has its painted exit in the lower right. Keep the
+   conversation above it, including on short phones and during the vision. */
+.bl-inline-static-page[data-bl-ui-page=coast]>.bl-inline-refuge{top:max(62px,calc(env(safe-area-inset-top) + 52px));bottom:auto!important;max-height:min(42dvh,210px)}
+@media (orientation:landscape) and (max-height:520px){.bl-inline-static-page[data-bl-ui-page=coast]>.bl-inline-refuge{max-height: min(58dvh,205px)}}
