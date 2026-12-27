@@ -18,6 +18,7 @@ export function metaverseCandidate(plan: Plan) {
   });
   const geography={
     version:1 as const, coordinateSystem:"holomap-percent",
+    ...(plan.rotas ? {rotasLocal:{coordinateSystem:"rotas-glb-percent-xz",...plan.rotas}} : {}),
     nodes:plan.nodes.map(n=>({...n,scene:ids.get(n.id)!})),
     routes:plan.edges.map(e=>{
       const a=plan.nodes.find(n=>n.id===e.from)!, b=plan.nodes.find(n=>n.id===e.to)!;
