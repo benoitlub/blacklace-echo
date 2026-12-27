@@ -100,7 +100,7 @@ export function mountRefugeNoel(world, { now = () => new Date() } = {}) {
   return {destroy(){observer.disconnect();middle.removeEventListener('load',sync);master.removeEventListener('load',sync);doc.removeEventListener('visibilitychange',sync);win.clearInterval(interval);svg.remove();}};
 }
 
-export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now, inlineHost = stage.parentElement } = {}) {
+export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now, inlineHost = stage.parentElement, onVision = () => {} } = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView, world = stage.querySelector('#world');
   const festive = mountRefugeNoel(world);
   const tasting = createTasting(clock);
@@ -150,6 +150,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     win.clearTimeout(expiry); tasting.stop();
     delete world.dataset.slobodaneVision;
     delete world.dataset.slobodaneStarted;
+    onVision(null);
     aside.replaceChildren();
     stop.hidden = true;
   }
@@ -168,6 +169,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     served = true;
     world.dataset.slobodaneVision = effect.item.id;
     world.dataset.slobodaneStarted = String(clock());
+    onVision(effect.item.id);
     aside.innerHTML = VISIONS[effect.item.id];
     if (effect.item.id === 'echo') {
       const src = world.querySelector('[data-layer="far"]')?.getAttribute('src');
@@ -185,5 +187,5 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
   const watch = new win.MutationObserver(refresh);
   watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
   refresh();
-  return { destroy() { bubbles.destroy();festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
+  return { stopVision() { clearVision(); refreshTaste(); }, destroy() { bubbles.destroy();festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
 }

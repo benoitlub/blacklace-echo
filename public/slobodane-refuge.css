@@ -47,3 +47,15 @@
 .semantic-interior-stack[data-motion-off=true] .sl-refuge-noel{transform:translate(-50%,-50%)}
 .sl-refuge-noel[data-semantic-anchor=master]{transform:translate(calc(var(--x,0)*-12px),calc(var(--y,0)*-7px))}
 @media(prefers-reduced-motion:reduce){.semantic-interior-stack .sl-refuge-noel{transform:translate(-50%,-50%)!important}.sl-refuge-noel[data-semantic-anchor=master]{transform:none!important}}
+
+/* Local vision on the real five-plane cabin, not the hidden legacy master. A
+ * single filter on the composited scenery preserves registration and the HUD. */
+#world[data-scene="refuge"][data-slobodane-vision="photism"] .semantic-interior-stack:not([hidden]){
+ filter:var(--liquid-middle,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg));transition:none
+}
+#stage.no-night-flicker #world[data-scene="refuge"] .sl-vision{display:none!important}
+#stage.no-night-flicker #world[data-scene="refuge"][data-slobodane-vision="photism"] .semantic-interior-stack{filter:none;transition:none}
+@media(prefers-reduced-motion:reduce){
+ #world[data-scene="refuge"][data-slobodane-vision="photism"] .semantic-interior-stack{filter:saturate(var(--sat,1)) hue-rotate(var(--hue,0deg));transition:none}
+}
+

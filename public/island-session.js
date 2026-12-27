@@ -49,7 +49,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
       sync();
       return () => { if (holds.delete(token)) sync(); };
     },
-    music: { sample: () => playing() ? music.sample?.() : undefined, setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
+    music: { sample: () => playing() ? music.sample?.() : undefined, setScene: (...args) => music.setScene(...args), setArtifact: (...args) => music.setArtifact(...args), setRefugeVision: (...args) => music.setRefugeVision?.(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
     nature: { soundscapeSnapshot: () => nature.soundscapeSnapshot?.(), setBayJourney: (...args) => nature.setBayJourney?.(...args), bayFootstep: (...args) => nature.bayFootstep?.(...args), sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), setSpatialOcean: target => nature.setSpatialOcean?.(target), spatialOceanSnapshot: () => nature.spatialOceanSnapshot?.(), start: startNature, pause() {}, resume() {}, destroy() {} },
   };
   async function start() {
@@ -63,7 +63,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     async toggle() { enabled = external || !enabled; external = false; storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); await start(); },
     pauseForExternal() { external = true; sync(); },
     async resumeFromExternal() { external = false; await start(); },
-    leaveScene() { clearSceneBuses(); music.setArtifact(null); if (holds.size) { holds.clear(); sync(); } },
+    leaveScene() { clearSceneBuses(); music.setRefugeVision?.(null); music.setArtifact(null); if (holds.size) { holds.clear(); sync(); } },
     destroy() { subscribers.clear(); clearSceneBuses(); music.destroy(); nature.destroy(); },
   };
 }

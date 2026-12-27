@@ -70,6 +70,15 @@ try{
     assert.ok((await bounds())[4][0]<center[4][0]);await cdp.detach();
 
    }
+   // The new five-plane refuge must still render the original local Photism on a real taste.
+   await page.getByLabel('Les mixtures de Slobodane').selectOption('photism');
+   await page.getByRole('button',{name:'Goûter : La spéciale Slobodane'}).tap();
+   await page.locator('#world[data-slobodane-vision=photism]').waitFor();
+   await page.waitForFunction(()=>{const stack=document.querySelector('.semantic-interior-stack:not([hidden])');return stack&&getComputedStyle(stack).filter.includes('blacklace-liquid-1')&&Number(document.querySelector('#blacklace-liquid-1 feDisplacementMap')?.getAttribute('scale'))>8;},undefined,{timeout:15000});
+   assert.equal(await page.locator('#forward-marker').evaluate(e=>getComputedStyle(e).filter.includes('blacklace-liquid')),false);
+   await page.getByRole('button',{name:'Arrêter la vision'}).tap();
+   await page.waitForFunction(()=>!document.querySelector('#world').hasAttribute('data-slobodane-vision')&&!getComputedStyle(document.querySelector('.semantic-interior-stack')).filter.includes('blacklace-liquid'),undefined,{timeout:5000});
+   console.log('PASS local Photism: visible semantic stack deforms, navigation stable, stop restores scene');
    // Explicit decode failure: original master is visible, no partially loaded planes or old bands.
    await cx.route('**/metaverse/semantic-interiors/gateway/'+phase+'/03-layer.webp*',r=>r.abort());
    await page.goto(base+'coastal-walk/?halte=1#gateway');await page.reload();
