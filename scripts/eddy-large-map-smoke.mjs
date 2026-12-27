@@ -40,7 +40,7 @@ try {
     await page.getByRole("button",{name:"Quitter le plein écran"}).click();
     assert.ok(await remaining.isVisible());
     await page.waitForTimeout(500);
-    await page.reload();await svg.waitFor();
+    await page.reload();await page.getByRole("button",{name:"Île · vue générale"}).click();await svg.waitFor();
     assert.equal(await svg.locator("g[role=button]").count(),13,"Local placements are retained");
     assert.equal(Number((await remaining.innerText()).match(/^\d+/)[0]),initial-1);
     console.log("PASS Eddy large map / live inventory / placement / retained plan",width,height);
