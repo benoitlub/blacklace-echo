@@ -25,19 +25,19 @@ export function RotasFindVisual({kind, revealed = false, angle = 0}: {kind: Find
       <path d="M153 35V156M149 35V154M39 146Q95 139 153 159Q221 140 280 146" stroke="#805b40" strokeOpacity=".65" fill="none"/>
       <text x="50" y="42" fontSize="10" fontFamily="Georgia,serif" fill="#56422c" fontStyle="italic">Rotas · le marché</text>
       <path d="M50 46Q100 43 139 49" stroke="#84694a" strokeWidth=".7" fill="none"/>
-      <g transform="translate(44 52)" opacity={revealed?1:.30} stroke="#594a37" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g transform="translate(44 52) scale(1 .84)" opacity={revealed?1:.30} stroke="#594a37" fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 73L22 7 92 18 105 82M8 32L29 14 92 24 96 40L14 35Z" strokeWidth="1.4"/>
         <path d="M18 33L33 16M30 35L46 18M43 36L59 20M58 37L74 21M73 38L87 24M89 39L94 31" stroke="#397a76" strokeWidth="2.8"/>
         <path d="M22 37V68M91 42V77M21 57L88 62 91 67 20 62ZM24 63L24 72M83 69V79M33 53Q38 44 43 54Z M49 55l3 -12 7 1 4 12M69 56q-5-8 1-13 6 3 6 13" strokeWidth="1.2"/>
         <path d="M7 78Q50 64 107 84M3 88Q51 76 103 91M8 92l17-7 12 9m15-8 15 9 11-7m8 7 9-5" strokeWidth=".8"/>
         <path d="M5 32L20 13 23 5M98 44l6 18" stroke="#a36f35" strokeWidth=".8"/>
       </g>
-      <g transform="translate(165 40)" opacity={revealed?1:.30} stroke="#65503a" fill="none" strokeLinecap="round">
+      <g transform="translate(165 40) scale(1 .80)" opacity={revealed?1:.30} stroke="#65503a" fill="none" strokeLinecap="round">
         <ellipse cx="54" cy="68" rx="40" ry="12" strokeWidth="1.6"/><path d="M14 68v12q38 23 80 0V68M19 78q34 15 70 0M51 67l2-30 4 0 3 30M44 38q9 7 20 0l-4-9H48zM45 31q9-17 18 0M54 31V13M42 67Q46 26 54 13Q64 26 70 67" strokeWidth="1.2"/>
         <path d="M37 68q18 5 35 0M24 13q10 8 3 16M82 12q-10 10-7 20M12 97q22-10 31 0t33 1 26 5" stroke="#38716d" strokeWidth="1.4"/>
-        <path d="M9 91Q26 80 29 94T9 103M82 94q15-9 20 3t-17 7" strokeWidth="1"/>
+        <path d="M9 91Q26 80 29 94T9 103M82 94q15-9 20 3t-17 7M20 74l4 4m7-3 4 5m7-3 4 5m7-3 4 6m7-3 4 5m7-7 4 5m-18-39 4 2m-11 0-5 3" strokeWidth=".85"/>
       </g>
-      {revealed && <text x="168" y="129" fontSize="9" fill="#51452f" fontFamily="Georgia,serif" fontStyle="italic">La spirale revient toujours.</text>}
+      {revealed && <g fontSize="8.5" fill="#51452f" fontFamily="Georgia,serif" fontStyle="italic"><text x="45" y="134">Auvents · cuivre · poteries</text><text x="165" y="130">La spirale revient toujours.</text></g>}
       <path d="M154 153l-3 15 8-4 6 3-5-14" fill="#a76b43"/>
       <path d="M278 29q4 6 3 18M42 25v10" stroke="#fff1cd" strokeOpacity=".8" fill="none"/>
     </g>}
