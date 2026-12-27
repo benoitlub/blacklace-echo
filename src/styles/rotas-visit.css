@@ -397,3 +397,43 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
  .rotas-visit[data-scene="market"] .rv-note .rv-artifact{width:44px;height:44px;margin:0}
  .rotas-visit[data-scene="market"] .rv-note .rv-interaction>button{grid-column:1/-1;min-height:44px;justify-self:start}
 }
+
+/* Found objects: one light, physical-looking vignette over the live landscape.
+   The observation stays exclusive to the existing conversation overlay. */
+.rotas-visit .rv-note[data-find]{width:min(410px,calc(100% - 24px));left:max(12px,env(safe-area-inset-left));bottom:10%;max-height:min(65dvh,520px);padding:14px 15px 14px;background:linear-gradient(145deg,#193a38ee,#10282be8);border:1px solid #c9ab7370;box-shadow:0 12px 38px #03191869;backdrop-filter:blur(8px);scrollbar-width:thin;scrollbar-color:#b79b6685 transparent}
+.rotas-visit .rv-note[data-find] .rv-note-close{position:sticky;top:0;float:right;min-width:44px;min-height:44px;margin:-8px -8px 0 4px;background:#133030c9;border-radius:50%;z-index:2}
+.rotas-visit .rv-note[data-find] h2{font-size:clamp(20px,3vw,26px);line-height:1.15;margin:5px 0 7px}
+.rotas-visit .rv-note[data-find] > p{font-size:12px;line-height:1.4;margin:0 0 4px}
+.rotas-visit .rv-note[data-find] .rv-eyebrow{display:block;color:#e3c58a;font-size:9px;letter-spacing:.13em}
+.rv-find-detail{display:grid;gap:3px;justify-items:center;clear:both}
+.rv-find-art{display:block;width:100%;height:clamp(70px,19dvh,148px);overflow:visible;filter:drop-shadow(0 6px 6px #041e1e44)}
+.rotas-visit .rv-find-object{display:block;padding:0;width:min(100%,290px);min-height:44px;border:0;background:transparent;overflow:visible;border-radius:10px}
+.rotas-visit .rv-find-object:hover,.rotas-visit .rv-find-object:active{background:#a9cdb909}
+.rv-find-object .rv-find-art{transition:filter .25s ease,transform .25s ease}
+.rv-find-object:active .rv-find-art{transform:scale(.97)}
+.rotas-visit .rv-note[data-find] p.rv-find-caption{font-size:12px;line-height:1.4;color:#f5e8cd;margin:2px 0 4px;text-align:left;width:100%}
+.rv-find-gesture{font:10px/1.3 system-ui,sans-serif;letter-spacing:.06em;color:#d4be91;justify-self:start}
+.rotas-visit .rv-find-action{display:block;width:100%;min-height:44px;border-color:#dec18b80;background:#dec18b;color:#183735;font:600 12px/1.3 system-ui,sans-serif}
+.rotas-visit .rv-find-action:hover{background:#f6dfa6;color:#193936}
+.rotas-visit .rv-find-action:disabled{opacity:1;color:#e1e7c6;background:#254b40;border-color:#a8ba8277}
+.rotas-visit .rv-find-journal{display:grid;gap:7px;clear:both}
+.rv-find-journal article{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px;padding:5px;border-top:1px solid #d5b57945}
+.rv-find-journal .rv-find-art{height:64px;width:104px}
+.rv-find-journal strong{font:600 13px/1.3 Georgia,serif;color:#f6dfb1}
+.rotas-visit .rv-find-journal article p{margin:2px 0;font:11px/1.4 system-ui,sans-serif}
+.rv-find-journal .rv-find-journal-text{grid-template-columns:1fr}
+.rotas-visit .rv-find-notebook-link{color:#f5ddaa!important;border-color:#d4b77a88!important}
+@media(max-height:520px) and (orientation:landscape){
+ .rotas-visit .rv-note[data-find]{bottom:5%;width:min(530px,calc(100% - 84px));max-height:78dvh;padding:9px 12px}
+ .rv-find-detail{grid-template-columns:minmax(95px,40%) minmax(0,1fr);align-items:center;gap:5px 10px}
+ .rv-find-detail>.rv-find-art,.rv-find-detail>.rv-find-object{grid-row:1/3;grid-column:1;width:100%;height:90px}
+ .rv-find-detail .rv-find-art{height:90px}
+ .rv-find-detail>.rv-find-caption,.rv-find-detail>.rv-find-action,.rv-find-detail>.rv-find-gesture{grid-column:2}
+ .rv-find-detail>.rv-find-action{justify-self:stretch}
+}
+@media(max-height:540px) and (orientation:portrait){
+ .rotas-visit .rv-note[data-find]{bottom:6%;max-height:70dvh;padding:10px 12px}
+ .rotas-visit .rv-note[data-find] h2{font-size:19px}
+ .rv-find-art{height:85px}
+}
+@media(prefers-reduced-motion:reduce){.rv-find-object .rv-find-art{transition:none}}
