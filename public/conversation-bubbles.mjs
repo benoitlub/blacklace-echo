@@ -26,7 +26,7 @@ export function mountConversationBubbles(root, {place, onReply = () => {}, durat
   const bubble = make('div', 'bl-bubble');
   bubble.setAttribute('role', 'status');
   const speaker = make('strong', 'bl-speaker');
-  const line = make('p', 'bl-line');
+  const line = make('p', 'bl-line bl-inline-line');
   bubble.append(speaker, line);
   bubble.hidden = true;
   const historyButton = make('button', 'bl-history-toggle', 'Échanges');
@@ -67,6 +67,7 @@ export function mountConversationBubbles(root, {place, onReply = () => {}, durat
   function invite({id, choices = [], freeText = false} = {}) {
     if (destroyed || typeof id !== 'string' || !id) return;
     controls.replaceChildren();
+    controls.classList.toggle('bl-two-options', choices.length === 2 && !freeText);
     const submit = value => {
       controls.replaceChildren();
       onReply({ invitationId: id, place: currentPlace, text: value });
