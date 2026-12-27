@@ -281,6 +281,7 @@ const BlacklaceMap = () => {
         <header className="map-topbar">
           <div className="holomap-brand"><span>Blacklace Island</span><h1>HoloMap</h1></div>
           <nav aria-label="Navigation Blacklace">
+            <Link className="bl-pill" to="/atelier-eddy">Bureau d’Eddy</Link>
             <Link className="bl-pill" to="/atlas">Lieux & habitants</Link>
             <a className="bl-pill" href={`${import.meta.env.BASE_URL}port/`}>Retour au port</a>
           </nav>
