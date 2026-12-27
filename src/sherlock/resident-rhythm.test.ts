@@ -20,7 +20,7 @@ describe("actual resident rhythm",()=>{
     expect(p).toMatchObject({ownWaits:2,anchor:false,reason:"leave-visit"});
     expect(p.elapsedHours).toBe(69);
     expect(rhythmChoices(allowedActionsFor(w,"natasha"),w,"natasha",p)).toEqual([
-      {actor:"natasha",kind:"move",to:"rotas"},{actor:"natasha",kind:"move",to:"max"}
+      {actor:"natasha",kind:"move",to:"rotas"}
     ]);
   });
   it("does not confuse other residents' cycles with a personal stay",()=>{
