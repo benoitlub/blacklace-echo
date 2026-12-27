@@ -1,3 +1,4 @@
+import { BENOIT_PLAN_3 } from "@/blacklace/eddy-benoit-plan-3";
 import EddyRotasPlan, { INITIAL_ROTAS } from "@/components/world/EddyRotasPlan";
 import { assembleWithMetaverse, type Assembly } from "@/blacklace/eddy-client";
 import { metaverseCandidate } from "@/blacklace/eddy-metaverse";
@@ -5,12 +6,11 @@ import { EDITOR_LOCATIONS } from "@/blacklace/eddy-locations";
 import EddyRelief from "@/components/world/EddyRelief";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { EDDY_AUTHORED_PLAN } from "@/blacklace/island-plan";
 import { clamp, onIsland, routeBetween, validPlan, type Plan, type Point } from "@/blacklace/eddy-geometry";
 import "./eddy-office.css";
 
 function initialPlan(): Plan {
-  return {version:1,rotas:structuredClone(INITIAL_ROTAS),nodes:EDDY_AUTHORED_PLAN.nodes.map(n=>({...n})),edges:EDDY_AUTHORED_PLAN.edges.map(e=>({...e}))};
+  return structuredClone(BENOIT_PLAN_3);
 }
 const storageKey = "blacklace-eddy-plan-v1";
 function loadPlan(): Plan {
@@ -135,6 +135,7 @@ export default function EddyOffice() {
     <nav className="eddy-map-header" aria-label="Échelle du plan"><button aria-pressed={scope==="rotas"} onClick={()=>setScope("rotas")}>Rotas · modèle 3D</button><button aria-pressed={scope==="island"} onClick={()=>setScope("island")}>Île · vue générale</button></nav>
     <div className="eddy-tools">
       <button onClick={addNode}>Ajouter un lieu</button>
+      <button onClick={()=>{if(window.confirm("Charger ton export 3 dans cette table ? Les modifications locales seront remplacées. Exporte-les avant si tu souhaites les conserver.")){update(structuredClone(BENOIT_PLAN_3));setSelected(null);setPending(null);setPlacing(null);setScope("rotas");setNotice("Export 3 chargé.");}}}>Charger mon export 3</button>
       <button onClick={()=>exportPlan()}>Exporter JSON</button>
       <button onClick={()=>exportPlan(true)}>Candidat Metaverse</button>
       <button disabled={connection==="loading" || !plan.nodes.length} onClick={()=>void connectMetaverse()}>{connection==="loading"?"Connexion…":"Assembler avec Metaverse"}</button>
