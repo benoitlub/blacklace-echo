@@ -69,6 +69,7 @@ export function mountConversationBubbles(root, {place, onReply = () => {}, durat
     controls.replaceChildren();
     controls.classList.toggle('bl-two-options', choices.length === 2 && !freeText);
     const submit = value => {
+      clearTimeout(timer); busy = false; bubble.hidden = true; queue.length = 0;
       controls.replaceChildren();
       onReply({ invitationId: id, place: currentPlace, text: value });
     };
