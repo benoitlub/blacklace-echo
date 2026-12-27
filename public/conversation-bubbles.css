@@ -28,3 +28,8 @@
  .bl-inline-conversation .bl-scene-bubbles .bl-history {grid-column:1 / -1;grid-row:3;max-height:22dvh}
  .bl-inline-conversation .bl-scene-bubbles .bl-line {max-height:2.7em}
 }
+
+@media (orientation:landscape) and (max-height:520px) {
+ .bl-inline-conversation:has(.bl-scene-bubbles) {padding-block:0!important}
+ .bl-inline-conversation .bl-scene-bubbles .bl-history-toggle {min-height:32px!important;padding:1px 6px!important}
+}
