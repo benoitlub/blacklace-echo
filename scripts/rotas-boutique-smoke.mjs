@@ -99,6 +99,9 @@ try {
     await tap(page.getByRole('button',{name:'Tu l’as testée ?',exact:true}));
     await page.getByText('Monsieur, je suis le groupe témoin.',{exact:true}).waitFor();
     const options=page.locator('#options button');assert.equal(await options.count(),2);
+    const reply=page.getByRole('button',{name:'Répondre',exact:true});await reply.waitFor();
+    assert.equal(await page.locator('#options').isVisible(),false,'the old choice must retract');
+    await tap(reply);await options.first().waitFor();
     await tap(options.first());assert.notEqual(await page.locator('#talk').innerText(),'Monsieur, je suis le groupe témoin.');
     assert.equal(freeRequests,0);
     // Pépin changes artwork when answering; verify the visible alternate, not the hidden opening portrait.
