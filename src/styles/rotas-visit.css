@@ -383,3 +383,17 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
  .rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door)>strong{max-width:82px;font-size:12px}
  .rotas-visit .rv-hotspot.rv-waypoint:not(.rv-bookshop-door){max-width:97px}
 }
+
+/* An observation takes over the scene temporarily. The conversation remains
+   mounted (same resident and dialogue state) but cannot cover the card or
+   receive taps/keyboard focus until the detail is closed. */
+.rotas-visit:has(.rv-note) > .bl-inline-conversation,
+.rotas-visit:has(.rv-note) .bl-caption-bubbles{display:none!important}
+@media (max-width:559px) {
+ .rotas-visit[data-scene="market"] .rv-note{padding:12px 34px 12px 12px;max-height:min(49dvh,290px)}
+ .rotas-visit[data-scene="market"] .rv-note h2{font-size:20px;line-height:1.2;margin:4px 0 6px}
+ .rotas-visit[data-scene="market"] .rv-note p{font-size:12px;line-height:1.4;margin:4px 0}
+ .rotas-visit[data-scene="market"] .rv-note .rv-interaction{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px;margin-top:8px}
+ .rotas-visit[data-scene="market"] .rv-note .rv-artifact{width:44px;height:44px;margin:0}
+ .rotas-visit[data-scene="market"] .rv-note .rv-interaction>button{grid-column:1/-1;min-height:44px;justify-self:start}
+}

@@ -49,6 +49,30 @@ try {
     await rotas.getByText(/Le Miracle devra garder un peu de mystère/).waitFor();
     assert.equal(await rotas.getByText(/Le plus long, ce n’est pas le chemin/).count(),0);
     assert.equal(requests,0);
+    // Regression from Benoît's Android screenshot: an observation must never
+    // have a dialogue overlay obscuring its actionable carnet or close button.
+    await page.locator('.rv-paths summary').tap();
+    await page.locator('.rv-paths nav').getByRole('button',{name:'Marché',exact:true}).tap();
+    await page.locator('.rotas-visit[data-scene="market"]').waitFor();
+    await choice.selectOption('marie-jeanne');
+    const marketNote=page.getByRole('complementary',{name:'Détail du lieu'});
+    await page.getByRole('button',{name:'Observer les étals',exact:true}).tap();
+    await marketNote.waitFor();
+    const conversation=page.locator('.rotas-visit > .bl-inline-conversation:not(.bl-inline-tea)');
+    assert.equal(await conversation.count(),1,'conversation remains mounted behind observation');
+    assert.equal(await conversation.evaluate(e=>getComputedStyle(e).display),'none','no dialogue overlay above observation');
+    assert.equal(await rotas.isVisible(),false);
+    const carnet=marketNote.getByRole('button',{name:'Dessiner les étals',exact:true});
+    await carnet.tap();
+    await marketNote.getByRole('button',{name:'Croquis consigné ✓',exact:true}).waitFor();
+    assert.equal(await marketNote.getByRole('button',{name:'Croquis consigné ✓',exact:true}).isEnabled(),false);
+    await page.screenshot({path:`artifacts/rotas-market-carnet-${width}x${height}.png`});
+    await marketNote.getByRole('button',{name:'Fermer le détail'}).tap();
+    await marketNote.waitFor({state:'detached'});
+    await rotas.waitFor();
+    assert.equal(await choice.inputValue(),'marie-jeanne','the selected resident is preserved after closing observation');
+    assert.equal(requests,0);
+    console.log(`PASS ${width}×${height}: market carnet actionable without a dialogue overlap; resident restored`);
     if(width<560){
       await context.addInitScript(()=>{Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>24;Date.prototype.getHours=()=>14;});
       const embedded=await context.newPage();
