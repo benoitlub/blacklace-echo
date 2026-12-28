@@ -59,5 +59,17 @@ class InvitationTest(unittest.TestCase):
             self.assertNotIn("ACTIONS_ID_TOKEN_REQUEST_TOKEN",proc.call_args.kwargs["env"])
             self.assertIn("invite",proc.call_args.kwargs["input"])
 
+    def test_node_transport_secret_is_stdin_and_failure_stage_is_safe(self):
+        with patch.object(m.subprocess,"run") as proc:
+            proc.return_value.stdout='{"status":200,"value":{"actor":"Clochette"}}'
+            self.assertEqual(m.request(m.BASE+"/mailbox/inbox","SECRET"),{"actor":"Clochette"})
+            args=proc.call_args.args[0]
+            self.assertNotIn("SECRET"," ".join(args))
+            self.assertIn("SECRET",proc.call_args.kwargs["input"])
+            proc.return_value.stdout='{"status":403}'
+            with self.assertRaises(m.TransportFailure) as err:
+                m.request(m.BASE+"/mailbox/inbox","SECRET")
+            self.assertEqual((err.exception.stage,err.exception.status),("mailbox",403))
+
 if __name__=="__main__":
     unittest.main()

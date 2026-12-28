@@ -14,21 +14,48 @@ CHOICES = ("accept", "defer", "decline", "silent")
 SCHEMA = {"type": "object", "properties": {"choice": {"enum": list(CHOICES)}},
           "required": ["choice"], "additionalProperties": False}
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+# Use the same Node fetch semantics as the successful existing OIDC probe.
+# Tokens are passed on a private stdin pipe, never in arguments or logs.
+FETCH = r"""
+const fs = require("node:fs");
+(async () => {
+  const x = JSON.parse(fs.readFileSync(0,"utf8"));
+  const headers = {Authorization:"Bearer "+x.token};
+  if(x.body!==null) headers["Content-Type"]="application/json";
+  const r = await fetch(x.url,{method:x.body===null?"GET":"POST",headers,
+    ...(x.body===null?{}:{body:JSON.stringify(x.body)}),redirect:"error",signal:AbortSignal.timeout(20000)});
+  if(!r.ok){process.stdout.write(JSON.stringify({status:r.status}));return;}
+  const bytes = await r.arrayBuffer();
+  if(bytes.byteLength>1048576)throw Error("oversized-response");
+  process.stdout.write(JSON.stringify({status:r.status,value:JSON.parse(new TextDecoder().decode(bytes))}));
+})().catch(()=>{process.exitCode=1;});
+"""
+
+class TransportFailure(Exception):
+    def __init__(self, stage, status):
+        self.stage, self.status = stage, status
 
 def request(url, token, body=None):
     if not isinstance(token, str) or not token or any(c.isspace() for c in token):
         raise ValueError("invalid-credential")
-    req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
-        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
-    with urllib.request.build_opener(NoRedirect()).open(req, timeout=20) as res:
-        data = res.read(1024 * 1024 + 1)
-    if len(data) > 1024 * 1024:
-        raise ValueError("oversized-response")
-    value = json.loads(data)
-    if not isinstance(value, dict):
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or not u.hostname or u.username or u.password or u.port not in (None,443) or u.fragment:
+        raise ValueError("invalid-identity-endpoint")
+    if u.hostname.endswith(".actions.githubusercontent.com"):
+        stage = "oidc"
+    elif u.hostname == "sub-rosa-ea.benoitlubert.workers.dev" and u.path.startswith("/mailbox/"):
+        stage = "mailbox"
+    else:
+        raise ValueError("invalid-identity-endpoint")
+    proc = subprocess.run(["node","-e",FETCH], input=json.dumps({"url":url,"token":token,"body":body}),
+                          capture_output=True,text=True,timeout=25,check=True,
+                          env={k:os.environ[k] for k in ("PATH","HOME","LANG") if k in os.environ})
+    envelope = json.loads(proc.stdout)
+    status = envelope.get("status")
+    if type(status) is not int or not 200 <= status < 300:
+        raise TransportFailure(stage,status)
+    value = envelope.get("value")
+    if not isinstance(value,dict):
         raise ValueError("invalid-response")
     return value
 
@@ -168,7 +195,9 @@ if __name__ == "__main__":
         main(sys.argv[1:])
     except Exception as exc:
         outcome = {"outcome": "blocked", "class": type(exc).__name__}
-        if isinstance(exc, urllib.error.HTTPError):
+        if isinstance(exc, TransportFailure):
+            outcome.update(stage=exc.stage, status=exc.status)
+        elif isinstance(exc, urllib.error.HTTPError):
             outcome["status"] = exc.code
         safe_reasons = {"wrong-workflow", "invalid-identity-endpoint", "invalid-credential", "wrong-identity-or-inbox", "invalid-message", "invalid-invitation", "invalid-cursor", "invitation-not-found", "invalid-choice", "unverified-receipt", "incomplete-inference", "oversized-response", "invalid-response", "oversized-inference", "reconsider-requires-manual-visit", "unsupported-entry-point"}
         if isinstance(exc, ValueError) and str(exc) in safe_reasons:
