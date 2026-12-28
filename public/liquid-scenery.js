@@ -58,9 +58,9 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     const state = session.snapshot();
     const world = doc.querySelector('#world');
     const elapsed = Date.now() - Number(world?.dataset.slobodaneStarted);
-    const tasting = world?.dataset.slobodaneVision === 'photism' && elapsed >= 0 && elapsed < 25000;
+    const tasting = world?.dataset.scene === 'refuge' && world.dataset.slobodaneVision === 'photism' && elapsed >= 0 && elapsed < 25000 && !doc.querySelector('#stage.no-night-flicker');
     const localAmount = tasting ? state.intensity * Math.min(1, elapsed / 2800, (25000-elapsed)/3500) : 0;
-    const roll = state.profiles.includes('roll');
+    const roll = state.profiles.includes('roll') && !tasting;
     const amount = doc.hidden || reduced.matches ? 0 : Math.max(state.amount, localAmount);
     if (!amount && !wasActive) return;
     wasActive = amount > 0;

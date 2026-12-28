@@ -100,7 +100,7 @@ export function mountRefugeNoel(world, { now = () => new Date() } = {}) {
   return {destroy(){observer.disconnect();middle.removeEventListener('load',sync);master.removeEventListener('load',sync);doc.removeEventListener('visibilitychange',sync);win.clearInterval(interval);svg.remove();}};
 }
 
-export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now, inlineHost = stage.parentElement } = {}) {
+export function mountSlobodane(stage, { scene, witnessedTrance = () => false, clock = Date.now, inlineHost = stage.parentElement, onVision = () => {} } = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView, world = stage.querySelector('#world');
   const festive = mountRefugeNoel(world);
   const tasting = createTasting(clock);
@@ -150,6 +150,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     win.clearTimeout(expiry); tasting.stop();
     delete world.dataset.slobodaneVision;
     delete world.dataset.slobodaneStarted;
+    onVision(null);
     aside.replaceChildren();
     stop.hidden = true;
   }
@@ -159,7 +160,30 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     if(tasting.phase()!=='ready')readyTimer=win.setTimeout(refreshTaste,500);
   }
   function returnCalm(){clearVision();dialogue.textContent='La cabane reprend sa forme.';refreshTaste();composer.querySelector('button')?.focus();}
-  drink.onclick = () => {
+  // Mobile Chromium can suppress the synthetic click following a scene drag,
+  // even when pointerdown/up both reach the same control. Handle a completed
+  // stationary touch exactly once; mouse and keyboard retain native click.
+  function touchAction(button, action){
+    let press=null, handledAt=-Infinity;
+    button.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'&&e.isPrimary&&!button.disabled)press={id:e.pointerId,x:e.clientX,y:e.clientY};
+    });
+    button.addEventListener('pointercancel',()=>{press=null;});
+    button.addEventListener('pointerup',e=>{
+      const start=press;press=null;
+      if(!start||start.id!==e.pointerId||button.disabled||
+          Math.hypot(e.clientX-start.x,e.clientY-start.y)>10||
+          !button.contains(doc.elementFromPoint(e.clientX,e.clientY)))return;
+      handledAt=win.performance.now();
+      e.preventDefault();
+      action();
+    });
+    button.addEventListener('click',e=>{
+      if(e.detail>0&&win.performance.now()-handledAt<700)return;
+      action();
+    });
+  }
+  touchAction(drink, () => {
     if (scene() !== 'refuge') return;
     if (tasting.phase() !== 'ready') { dialogue.textContent = say(tasting.phase()); select(); return; }
     clearVision();
@@ -168,6 +192,7 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     served = true;
     world.dataset.slobodaneVision = effect.item.id;
     world.dataset.slobodaneStarted = String(clock());
+    onVision(effect.item.id);
     aside.innerHTML = VISIONS[effect.item.id];
     if (effect.item.id === 'echo') {
       const src = world.querySelector('[data-layer="far"]')?.getAttribute('src');
@@ -180,10 +205,10 @@ export function mountSlobodane(stage, { scene, witnessedTrance = () => false, cl
     stop.hidden = false;
     refreshTaste();
     expiry = win.setTimeout(() => { clearVision();dialogue.textContent=say('rest');refreshTaste(); }, effect.until - clock());
-  };
-  stop.onclick = returnCalm;
+  });
+  touchAction(stop,returnCalm);
   const watch = new win.MutationObserver(refresh);
   watch.observe(world, { attributes: true, attributeFilter: ['data-scene'] });
   refresh();
-  return { destroy() { bubbles.destroy();festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
+  return { stopVision() { clearVision(); refreshTaste(); }, destroy() { bubbles.destroy();festive.destroy(); win.clearTimeout(readyTimer);clearVision(); watch.disconnect();for(const n of [stop,aside,panel])n.remove(); } };
 }
