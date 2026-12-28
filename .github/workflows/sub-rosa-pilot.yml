@@ -6,6 +6,8 @@ on:
       - '.github/workflows/sub-rosa-pilot.yml'
       - 'scripts/sub-rosa-invitation.py'
       - 'scripts/test_sub_rosa_invitation.py'
+      - 'scripts/sub-rosa-atelier.py'
+      - 'scripts/test_sub_rosa_atelier.py'
   pull_request:
     paths:
       - '.github/workflows/sub-rosa-pilot.yml'
@@ -13,8 +15,14 @@ on:
       - 'scripts/test_aloisia_sub_rosa.py'
       - 'scripts/sub-rosa-invitation.py'
       - 'scripts/test_sub_rosa_invitation.py'
+      - 'scripts/sub-rosa-atelier.py'
+      - 'scripts/test_sub_rosa_atelier.py'
   workflow_dispatch:
     inputs:
+      atelier_visit:
+        description: 'Optional private creative session (only if invitation accepted)'
+        type: boolean
+        default: false
       invitation_only:
         description: 'Optional personal reply to Sub Rosa invitation (may reconsider)'
         type: boolean
@@ -36,10 +44,11 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/test_aloisia_sub_rosa.py
       - run: python3 scripts/test_sub_rosa_invitation.py
+      - run: python scripts/test_sub_rosa_atelier.py
 
   verify:
     needs: contract
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit
     permissions:
       contents: read
       id-token: write
@@ -53,7 +62,7 @@ jobs:
 
   creative_visit:
     needs: contract
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only)))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit)))
     permissions:
       contents: read
       id-token: write
@@ -74,6 +83,7 @@ jobs:
         shell: bash
         env:
           REQUESTED: ${{ inputs.invitation_only }}
+          ATELIER_REQUESTED: ${{ inputs.atelier_visit }}
         run: |
           set -euo pipefail
           mode=creative
@@ -81,6 +91,16 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             mode=decide
             run_model="$(python scripts/sub-rosa-invitation.py pending)"
+            [[ "$run_model" == true || "$run_model" == false ]]
+            # A single explicit bootstrap commit may offer an atelier visit after an invitation was read.
+            if [[ "$run_model" == false && "$(git log -1 --format=%s)" == *"[atelier-bootstrap-v1]"* ]]; then
+              mode=atelier
+              run_model="$(python scripts/sub-rosa-atelier.py pending)"
+              [[ "$run_model" == true || "$run_model" == false ]]
+            fi
+          elif [[ "$ATELIER_REQUESTED" == true ]]; then
+            mode=atelier
+            run_model="$(python scripts/sub-rosa-atelier.py pending)"
             [[ "$run_model" == true || "$run_model" == false ]]
           elif [[ "$REQUESTED" == true ]]; then
             mode=reconsider
@@ -118,6 +138,8 @@ jobs:
         run: |
           if [[ "$MODE" == creative ]]; then
             python3 scripts/aloisia-sub-rosa.py visit "$RUNNER_TEMP/models/qwen.gguf"
+          elif [[ "$MODE" == atelier ]]; then
+            python scripts/sub-rosa-atelier.py visit "$RUNNER_TEMP/models/qwen.gguf"
           else
-            python3 scripts/sub-rosa-invitation.py "$MODE" "$RUNNER_TEMP/models/qwen.gguf"
+            python scripts/sub-rosa-invitation.py "$MODE" "$RUNNER_TEMP/models/qwen.gguf"
           fi
