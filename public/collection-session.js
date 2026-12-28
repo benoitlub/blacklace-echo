@@ -29,15 +29,19 @@ export function profileFor(item) {
   return /belette|ludmila|turquoise/i.test(item.name) ? 'belette' : item.kind === 'mushroom' ? 'feuch' : 'sator';
 }
 export function createCollectionSession({ storage, now = Date.now, onChange = () => {} }) {
-  let profiles = [], started = 0, until = 0, intensity = .7, generation = 0, rampFrom = 0, mushrooms = 0;
-  function stop() { profiles = []; started = until = rampFrom = 0; mushrooms = 0; generation++; onChange(); }
+  let profiles = [], started = 0, until = 0, intensity = .7, generation = 0, rampFrom = 0, mushrooms = 0, rollStarted = 0, rollUntil = 0;
+  function stop() { profiles = []; started = until = rampFrom = 0; mushrooms = 0; rollStarted=rollUntil=0; generation++; onChange(); }
   function snapshot() {
     const time = now();
-    if (until && time >= until) stop();
+    if(rollUntil && time>=rollUntil){rollStarted=rollUntil=0;}
+    if (until && time >= until) {
+      if(rollUntil>time && !profiles.includes('roll')){profiles=['roll'];started=rollStarted;until=rollUntil;mushrooms=0;rampFrom=0;generation++;onChange();}
+      else stop();
+    }
     const remaining = Math.max(0, until - time);
     const rise = Math.min(1, Math.max(0, (time - started) / 2800));
     const fall = Math.min(1, remaining / 12000);
-    return { profiles: [...profiles], remaining, intensity, generation, mushrooms, trance: mushrooms >= 3,
+    return { profiles: [...profiles], remaining, intensity, generation, mushrooms, trance: mushrooms >= 3, rollMusic:rollUntil>time, mushroomPitch:1+.05*Math.min(3,mushrooms),
       amount: profiles.length ? intensity * (rampFrom + (1 - rampFrom) * rise * rise * (3 - 2 * rise)) * fall * fall * (3 - 2 * fall) : 0 };
   }
   return {
@@ -56,7 +60,7 @@ export function createCollectionSession({ storage, now = Date.now, onChange = ()
       if (item.kind === 'mushroom') mushrooms++;
       rampFrom = intensity ? previous.amount / intensity : 0;
       const profile = profileFor(item);
-      if (profile === 'roll') { profiles = ['roll']; mushrooms = 0; rampFrom = 0; } else { profiles = profiles.filter(p => p !== 'roll'); if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile]; }
+      if (profile === 'roll') { profiles = ['roll']; mushrooms = 0; rampFrom = 0; rollStarted=now();rollUntil=rollStarted+260000; } else { if(item.kind!=='mushroom'){rollStarted=rollUntil=0;} profiles = profiles.filter(p => p !== 'roll'); if (!profiles.includes(profile)) profiles = [...profiles.slice(-1), profile]; }
       started = now(); until = started + (profile === 'roll' ? 260000 : 90000); generation++; onChange();
       return { ok: true, profile, message: item.name + (item.kind === 'mushroom' ? ' mangé. Le paysage s’éveille…' : item.kind === 'feuch-roll' ? ' activé. La lumière se réchauffe…' : ' activé. Le prisme entre en résonance…') };
     },

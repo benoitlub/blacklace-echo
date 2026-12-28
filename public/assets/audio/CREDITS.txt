@@ -8,3 +8,5 @@ Osmotic Memory — Tsorthan Grove — CC0 — https://opengameart.org/content/os
 Liquid Flame — Of Far Different Nature — CC0 — https://opengameart.org/content/liquid-flame
 
 Noël à Rotas — arrangement instrumental de « Jingle Bells » (James Lord Pierpont, 1857), mélodie du domaine public ; arrangement, interprétation synthétique et mix originaux créés pour Blacklace, sans enregistrement ni échantillon de tiers. Piano, contrebasse, balais et clochettes ; Ogg Opus 74 s. Source reproductible : scripts/render-rotas-noel.py.
+
+Feuchroll Roots Original — composition instrumentale originale pour Blacklace Island, 78 BPM, 49.231 secondes, synthèse directe sans enregistrement ni échantillon de tiers. Boucle Ogg Opus et MP3 alternatif. Générateur reproductible : scripts/render-feuchroll-roots-original.py.

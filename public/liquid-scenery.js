@@ -20,18 +20,37 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     filter.append(noise, flow, warp); defs.append(filter);
     return { id, flow, warp, depth };
   });
+  // The roll has one sparse, feathered mask: only little pockets of scenery
+  // bend. The original, unchanged pixels fill every other part of the image.
+  const blob=doc.createElementNS(ns,'filter');
+  for(const [k,v] of Object.entries({id:'blacklace-roll-blobs',x:'-10%',y:'-10%',width:'120%',height:'120%','color-interpolation-filters':'sRGB'}))blob.setAttribute(k,v);
+  const primitive=(tag,attrs)=>{const n=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);blob.append(n);return n};
+  primitive('feTurbulence',{type:'fractalNoise',baseFrequency:'.009 .014',numOctaves:'1',seed:'32',result:'field'});
+  const blobShift=primitive('feOffset',{in:'field',dx:'0',dy:'0',result:'warping'});
+  const blobWarp=primitive('feDisplacementMap',{in:'SourceGraphic',in2:'warping',scale:'0',xChannelSelector:'R',yChannelSelector:'G',result:'bent'});
+  primitive('feTurbulence',{type:'fractalNoise',baseFrequency:'.005 .007',numOctaves:'1',seed:'71',result:'pockets'});
+  const maskShift=primitive('feOffset',{in:'pockets',dx:'0',dy:'0',result:'pocketMotion'});
+  primitive('feColorMatrix',{in:'pocketMotion',type:'matrix',values:'0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3.2 3.2 3.2 0 -5.3',result:'sparseMask'});
+  primitive('feGaussianBlur',{in:'sparseMask',stdDeviation:'8',result:'softMask'});
+  primitive('feComposite',{in:'bent',in2:'softMask',operator:'in',result:'localWarp'});
+  primitive('feComposite',{in:'SourceGraphic',in2:'softMask',operator:'out',result:'untouched'});
+  primitive('feComposite',{in:'localWarp',in2:'untouched',operator:'arithmetic',k1:'0',k2:'1',k3:'1',k4:'0'});defs.append(blob);
   const style = doc.createElement('style');
   // Match scene surfaces only: no controls, portraits, hotspots or typography.
   style.textContent = `
     #world > .layer {filter:var(--roll-warm,brightness(1)) var(--liquid-far,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
+    #world > .layer[data-layer=far] {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-far,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
     #world > .layer[data-layer=middle] {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg))!important}
     #world > .layer[data-layer=near] {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px)) saturate(var(--near-sat,1)) hue-rotate(var(--near-hue,0deg))!important}
     #stage[data-filmed-trail] #vista {filter:var(--film-bag-filter,none)}
-    #port .landscape.base,#port .depth.far {filter:var(--roll-warm,brightness(1)) var(--liquid-far,blur(0px))}
+    html[data-feuchroll-blobs] #stage[data-filmed-trail] #vista {filter:var(--film-bag-filter,brightness(1)) var(--roll-blob,blur(0px))}
+    html[data-feuchroll-active] #world[data-semantic-interior]:not([data-slobodane-vision=photism]) .semantic-interior-stack {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) saturate(var(--sat,1)) hue-rotate(var(--hue,0deg));transition:none}
+    #port .landscape.base,#port .depth.far {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-far,blur(0px))}
     #port .depth.mid,.scene img.backdrop {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
     #port .depth.near,.scene img.furniture {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px))}
-    img.rv-scene,.max-master,.max-plane,.max-photo {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
-    .rotas-visit--night img.rv-scene {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
+    img.rv-scene,.max-master {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-middle,blur(0px))}
+    .max-plane,.max-photo {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
+    .rotas-visit--night img.rv-scene {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
   `;
   doc.head.append(style);
   const dust=doc.createElement('canvas'); dust.setAttribute('aria-hidden','true');
@@ -50,7 +69,7 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     dc.globalAlpha=1;
   }
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
-  let raf = 0, last = 0, alive = true, wasActive = true, signal = {};
+  let raf = 0, last = 0, alive = true, wasActive = true, signal = {}, trebleSmooth=0, blobPhase=0;
   function tick(time) {
     if (!alive) return;
     raf = win.requestAnimationFrame(tick);
@@ -67,6 +86,19 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     const t = time / 1000;
     const bands=sampleAudio()||{}; const bass=Math.max(0,Math.min(1,Number(bands.bass)||0));
     rollDust(t,roll?amount:0,bass);
+    const treble=Math.max(0,Math.min(1,Number(bands.treble)||0));
+    // The local blobs follow the real upper frequency band; no motion in silence.
+    trebleSmooth=roll&&amount>0?trebleSmooth*.85+treble*.15:0;
+    blobPhase+=trebleSmooth*.085;
+    const blobOn=roll&&amount>.001&&trebleSmooth>.008;
+    doc.documentElement.toggleAttribute('data-feuchroll-active',roll&&amount>.001);
+    doc.documentElement.toggleAttribute('data-feuchroll-blobs',blobOn);
+    doc.documentElement.style.setProperty('--roll-blob',blobOn?'url("#blacklace-roll-blobs")':'blur(0px)');
+    blobWarp.setAttribute('scale',String(blobOn?Math.min(18,Math.min(win.innerWidth,win.innerHeight)*.042)*amount*Math.min(1,trebleSmooth*3):0));
+    if(blobOn){
+      blobShift.setAttribute('dx',String(Math.sin(blobPhase*.8)*22));blobShift.setAttribute('dy',String(Math.cos(blobPhase*.65)*16));
+      maskShift.setAttribute('dx',String(Math.sin(blobPhase*.5)*35));maskShift.setAttribute('dy',String(Math.sin(blobPhase*.35)*28));
+    }
     signal = photismFrame(sampleAudio(), (state.trance || tasting) ? amount : 0, signal);
     const trance = (state.trance || tasting) && amount > 0;
     const slow = state.profiles.includes('belette'), geometric = state.profiles.includes('sator');
@@ -91,5 +123,5 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     });
   }
   raf = win.requestAnimationFrame(tick);
-  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); dust.remove(); doc.documentElement.style.removeProperty('--roll-warm'); doc.documentElement.style.removeProperty('--film-bag-filter'); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
+  return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); dust.remove(); doc.documentElement.style.removeProperty('--roll-warm'); doc.documentElement.style.removeProperty('--roll-blob'); doc.documentElement.removeAttribute('data-feuchroll-active'); doc.documentElement.removeAttribute('data-feuchroll-blobs'); doc.documentElement.style.removeProperty('--film-bag-filter'); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
 }

@@ -21,6 +21,13 @@ describe('island playback ownership', () => {
     session.leaveScene();
     expect(music.setArtifact).toHaveBeenLastCalledWith(null);
   });
+  it('keeps the nomadic roll across navigation without resetting its track', async () => {
+    const {session,music}=fixture(); await session.start();
+    session.shared.music.setArtifact('roll');music.setArtifact.mockClear();
+    session.leaveScene();expect(music.setArtifact).not.toHaveBeenCalled();
+    session.shared.music.setArtifact(null);expect(music.setArtifact).toHaveBeenLastCalledWith(null);
+    session.shared.music.setArtifact('feuch');session.leaveScene();expect(music.setArtifact).toHaveBeenLastCalledWith(null);
+  });
   it('does not let a new scene undo mute', async () => {
     const { session, music, nature } = fixture('off');
     await session.start();

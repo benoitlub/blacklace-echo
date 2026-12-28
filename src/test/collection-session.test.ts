@@ -26,6 +26,14 @@ describe('usable collection',()=>{
     session.use('prism');expect(session.snapshot().profiles).toEqual(['sator']);
     session.stop();expect(session.snapshot().amount).toBe(0);
   });
+  it('keeps roll music on its own 260-second timer while a mushroom bends pitch, then restores roll',()=>{
+    const {storage,session,advance}=fixture();
+    const bag=readBag(storage);bag.roll={name:'Feuch Roll de Pépin',kind:'feuch-roll'};storage.setItem(BAG_KEY,JSON.stringify(bag));
+    session.use('roll');advance(10000);expect(session.snapshot().rollMusic).toBe(true);
+    session.use('mushroom');expect(session.snapshot().profiles).toEqual(['feuch']);expect(session.snapshot().rollMusic).toBe(true);expect(session.snapshot().mushroomPitch).toBeCloseTo(1.05);
+    advance(90001);expect(session.snapshot().profiles).toEqual(['roll']);expect(session.snapshot().mushroomPitch).toBe(1);expect(session.snapshot().rollMusic).toBe(true);
+    advance(160000);expect(session.snapshot().rollMusic).toBe(false);expect(session.snapshot().profiles).toEqual([]);
+  });
   it('does not lose a mushroom when persistence fails and ignores malformed data',()=>{
     const {storage}=fixture();
     const session=createCollectionSession({storage:{...storage,setItem(){throw Error('quota')}}});
