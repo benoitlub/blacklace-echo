@@ -12,6 +12,8 @@ on:
       - 'scripts/test_sub_rosa_social.py'
       - 'scripts/sub-rosa-sculpture.py'
       - 'scripts/test_sub_rosa_sculpture.py'
+      - 'scripts/sub-rosa-motion.py'
+      - 'scripts/test_sub_rosa_motion.py'
   pull_request:
     paths:
       - '.github/workflows/sub-rosa-pilot.yml'
@@ -25,10 +27,16 @@ on:
       - 'scripts/test_sub_rosa_social.py'
       - 'scripts/sub-rosa-sculpture.py'
       - 'scripts/test_sub_rosa_sculpture.py'
+      - 'scripts/sub-rosa-motion.py'
+      - 'scripts/test_sub_rosa_motion.py'
   schedule:
     - cron: '47 17 * * *'
   workflow_dispatch:
     inputs:
+      motion_visit:
+        description: 'Optional private silent motion-art session'
+        type: boolean
+        default: false
       sculpture_visit:
         description: 'Optional private sculpture session, only after creative consent'
         type: boolean
@@ -65,10 +73,18 @@ jobs:
       - run: python scripts/test_sub_rosa_atelier.py
       - run: python scripts/test_sub_rosa_social.py
       - run: python scripts/test_sub_rosa_sculpture.py
+      - name: Test pinned Poulpe motion instrument
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install 'Pillow==11.3.0'
+          curl --fail --silent --show-error --proto '=https' --max-time 30 'https://raw.githubusercontent.com/benoitlub/poulpe-fiction/c285a53d45470e396abccb17f9623e8e027cd2db/scripts/gerard-private-motion.py' -o scripts/gerard-private-motion.py
+          echo '8baa36b96eb10a38ab821ae27643f16f3c4e35dc1e7af098019d18e3758ef159  scripts/gerard-private-motion.py' | sha256sum -c -
+      - run: python scripts/test_sub_rosa_motion.py
 
   verify:
     needs: contract
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit && !inputs.social_visit && !inputs.sculpture_visit
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit && !inputs.social_visit && !inputs.sculpture_visit && !inputs.motion_visit
     permissions:
       contents: read
       id-token: write
@@ -82,7 +98,7 @@ jobs:
 
   creative_visit:
     needs: contract
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit || inputs.social_visit || inputs.sculpture_visit)))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit || inputs.social_visit || inputs.sculpture_visit || inputs.motion_visit)))
     permissions:
       contents: read
       id-token: write
@@ -105,6 +121,7 @@ jobs:
           REQUESTED: ${{ inputs.invitation_only }}
           ATELIER_REQUESTED: ${{ inputs.atelier_visit }}
           SOCIAL_REQUESTED: ${{ inputs.social_visit }}
+          MOTION_REQUESTED: ${{ inputs.motion_visit }}
           SCULPTURE_REQUESTED: ${{ inputs.sculpture_visit }}
         run: |
           set -euo pipefail
@@ -132,6 +149,10 @@ jobs:
               run_model="$(python scripts/sub-rosa-atelier.py pending)"
               [[ "$run_model" == true || "$run_model" == false ]]
             fi
+          elif [[ "$MOTION_REQUESTED" == true ]]; then
+            mode=motion
+            run_model="$(python scripts/sub-rosa-motion.py eligible)"
+            [[ "$run_model" == true || "$run_model" == false ]]
           elif [[ "$SCULPTURE_REQUESTED" == true ]]; then
             mode=sculpture
             run_model="$(python scripts/sub-rosa-sculpture.py eligible)"
@@ -173,6 +194,17 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
         run: pip install 'llama-cpp-python==0.3.16' --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Install pinned Poulpe motion instrument
+        if: steps.invitation_gate.outputs.run_model == 'true' && steps.invitation_gate.outputs.mode == 'motion'
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install 'Pillow==11.3.0'
+          curl --fail --silent --show-error --proto '=https' --max-time 30 'https://raw.githubusercontent.com/benoitlub/poulpe-fiction/c285a53d45470e396abccb17f9623e8e027cd2db/scripts/gerard-private-motion.py' -o scripts/gerard-private-motion.py
+          echo '8baa36b96eb10a38ab821ae27643f16f3c4e35dc1e7af098019d18e3758ef159  scripts/gerard-private-motion.py' | sha256sum -c -
       - name: Let Aloisia choose without exposing the letter or reply
         if: steps.invitation_gate.outputs.run_model == 'true'
         env:
@@ -180,6 +212,8 @@ jobs:
         run: |
           if [[ "$MODE" == creative ]]; then
             python3 scripts/aloisia-sub-rosa.py visit "$RUNNER_TEMP/models/qwen.gguf"
+          elif [[ "$MODE" == motion ]]; then
+            python scripts/sub-rosa-motion.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == sculpture ]]; then
             python scripts/sub-rosa-sculpture.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == social ]]; then
