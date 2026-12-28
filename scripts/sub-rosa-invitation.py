@@ -170,5 +170,8 @@ if __name__ == "__main__":
         outcome = {"outcome": "blocked", "class": type(exc).__name__}
         if isinstance(exc, urllib.error.HTTPError):
             outcome["status"] = exc.code
-        print(json.dumps(outcome))
+        safe_reasons = {"wrong-workflow", "invalid-identity-endpoint", "invalid-credential", "wrong-identity-or-inbox", "invalid-message", "invalid-invitation", "invalid-cursor", "invitation-not-found", "invalid-choice", "unverified-receipt", "incomplete-inference", "oversized-response", "invalid-response", "oversized-inference", "reconsider-requires-manual-visit", "unsupported-entry-point"}
+        if isinstance(exc, ValueError) and str(exc) in safe_reasons:
+            outcome["reason"] = str(exc)
+        print(json.dumps(outcome), file=sys.stderr)
         sys.exit(1)
