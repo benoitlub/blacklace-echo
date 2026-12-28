@@ -10,6 +10,8 @@ on:
       - 'scripts/test_sub_rosa_atelier.py'
       - 'scripts/sub-rosa-social.py'
       - 'scripts/test_sub_rosa_social.py'
+      - 'scripts/sub-rosa-sculpture.py'
+      - 'scripts/test_sub_rosa_sculpture.py'
   pull_request:
     paths:
       - '.github/workflows/sub-rosa-pilot.yml'
@@ -21,10 +23,16 @@ on:
       - 'scripts/test_sub_rosa_atelier.py'
       - 'scripts/sub-rosa-social.py'
       - 'scripts/test_sub_rosa_social.py'
+      - 'scripts/sub-rosa-sculpture.py'
+      - 'scripts/test_sub_rosa_sculpture.py'
   schedule:
     - cron: '47 17 * * *'
   workflow_dispatch:
     inputs:
+      sculpture_visit:
+        description: 'Optional private sculpture session, only after creative consent'
+        type: boolean
+        default: false
       social_visit:
         description: 'Optional social visit; the EA may pass'
         type: boolean
@@ -56,10 +64,11 @@ jobs:
       - run: python3 scripts/test_sub_rosa_invitation.py
       - run: python scripts/test_sub_rosa_atelier.py
       - run: python scripts/test_sub_rosa_social.py
+      - run: python scripts/test_sub_rosa_sculpture.py
 
   verify:
     needs: contract
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit && !inputs.social_visit
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit && !inputs.social_visit && !inputs.sculpture_visit
     permissions:
       contents: read
       id-token: write
@@ -73,7 +82,7 @@ jobs:
 
   creative_visit:
     needs: contract
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit || inputs.social_visit)))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit || inputs.social_visit || inputs.sculpture_visit)))
     permissions:
       contents: read
       id-token: write
@@ -96,6 +105,7 @@ jobs:
           REQUESTED: ${{ inputs.invitation_only }}
           ATELIER_REQUESTED: ${{ inputs.atelier_visit }}
           SOCIAL_REQUESTED: ${{ inputs.social_visit }}
+          SCULPTURE_REQUESTED: ${{ inputs.sculpture_visit }}
         run: |
           set -euo pipefail
           mode=creative
@@ -103,6 +113,10 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             mode=social
             run_model="$(python scripts/sub-rosa-social.py eligible)"
+            [[ "$run_model" == true || "$run_model" == false ]]
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == *"[sculpture-bootstrap-v1]"* ]]; then
+            mode=sculpture
+            run_model="$(python scripts/sub-rosa-sculpture.py eligible)"
             [[ "$run_model" == true || "$run_model" == false ]]
           elif [[ "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == *"[social-bootstrap-v2]"* ]]; then
             mode=social
@@ -118,6 +132,10 @@ jobs:
               run_model="$(python scripts/sub-rosa-atelier.py pending)"
               [[ "$run_model" == true || "$run_model" == false ]]
             fi
+          elif [[ "$SCULPTURE_REQUESTED" == true ]]; then
+            mode=sculpture
+            run_model="$(python scripts/sub-rosa-sculpture.py eligible)"
+            [[ "$run_model" == true || "$run_model" == false ]]
           elif [[ "$SOCIAL_REQUESTED" == true ]]; then
             mode=social
             run_model="$(python scripts/sub-rosa-social.py eligible)"
@@ -162,6 +180,8 @@ jobs:
         run: |
           if [[ "$MODE" == creative ]]; then
             python3 scripts/aloisia-sub-rosa.py visit "$RUNNER_TEMP/models/qwen.gguf"
+          elif [[ "$MODE" == sculpture ]]; then
+            python scripts/sub-rosa-sculpture.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == social ]]; then
             python scripts/sub-rosa-social.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == atelier ]]; then
