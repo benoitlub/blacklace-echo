@@ -29,13 +29,13 @@ test('known sectors union; independent Max and splat flags',()=>{
  assert.deepEqual(set(planPaths(['scripts/rotas-night-smoke.mjs'])),['rotas']);
  assert.deepEqual(set(planPaths(['public/assets/rotas/night.jpg'])),['coast','interiors','journey','rotas']);
 });
-test('all 22 legacy scripts plus bubble interaction test preserved exactly once, separate Max check',()=>{
+test('all 22 legacy scripts plus bubble and Feuchroll tests preserved exactly once, separate Max check',()=>{
  const original=[
  'semantic-interior-smoke','rotas-interiors-smoke','aloisia-local-smoke','coastal-bag-smoke','coastal-detours-smoke',
  'panorama360.test','panorama360-smoke','grotte-splat-smoke','dialogue-dock-smoke','max-sherlock-clips-smoke',
  'max-beach-radio-smoke','island-immersion-smoke','port-options-smoke','port-presentation-smoke',
  'birdy-raccord-smoke','route-institut-smoke','nikolas-screen-smoke','rotas-night-smoke','rotas-boutique-smoke',
- 'rotas-3d-smoke','immersion-camera-interiors-smoke','resident-encounters-smoke','dialogue-bubbles-smoke'
+ 'rotas-3d-smoke','immersion-camera-interiors-smoke','resident-encounters-smoke','dialogue-bubbles-smoke','feuchroll-audio-smoke'
  ].map(x=>'scripts/'+x+'.mjs').sort();
  const cmds=Object.values(SECTORS).flat();
  assert.deepEqual(cmds.map(c=>c.args.at(-1)).sort(),original);
