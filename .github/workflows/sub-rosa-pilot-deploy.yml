@@ -17,12 +17,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: 8744a1c0a46e9da6dc1f547acb3241d445eef2c2
+          ref: ec9fb0d5bdd76415123c1721357a415c3697abd6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test pilot/pilot.test.mjs
+      - run: node --test pilot/pilot.test.mjs pilot/mailbox.test.mjs
       - name: Build the private SUB ROSA volume on its isolated origin
         env:
           VITE_SUB_ROSA_PRIVATE_VIEWER: '1'
@@ -42,11 +42,8 @@ jobs:
             npx --yes wrangler@4 d1 list --json | node -e 'const fs=require("node:fs");const rows=JSON.parse(fs.readFileSync(0,"utf8")).filter(r=>r.name==="sub-rosa-ea");if(rows.length>1)throw Error("Ambiguous SUB ROSA database");console.log(rows[0]?.uuid??"");'
           }
           id="$(read_db)"
-          if [ -z "$id" ]; then
-            npx --yes wrangler@4 d1 create sub-rosa-ea --jurisdiction eu --binding DB --config wrangler.toml
-            # Re-read by exact name, never bind a Blacklace database.
-            id="$(read_db)"
-          fi
+          # This release must use the existing private database, never provision a replacement.
+          test -n "$id"
           [[ "$id" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]
           # The CLI may offer to add a binding in the create step; reset only the temporary config to the pinned source.
           git show HEAD:pilot/wrangler.toml > wrangler.toml
@@ -54,6 +51,10 @@ jobs:
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file schema.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0001_refuges.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0002_refuge_models.sql --config wrangler.toml
+          npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0003_mailbox.sql --config wrangler.toml
+          # Verify only aggregate metadata, never read message bodies or private replies.
+          npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --config wrangler.toml --json --command "SELECT COUNT(*) AS delivered, COUNT(DISTINCT recipient) AS recipients FROM club_mail WHERE sender='Sub Rosa' AND kind='invitation' AND id IN ('intronisation-v1-1','intronisation-v1-2','intronisation-v1-3','intronisation-v1-4') AND recipient IN ('Clochette','Aloisia','Gérard','Gérard II')" |
+            node -e 'const r=JSON.parse(require("node:fs").readFileSync(0,"utf8"))[0]?.results?.[0];if(r?.delivered!==4||r?.recipients!==4)throw Error("Individual invitation delivery not confirmed");console.log("Four individual invitations persisted; no read receipt inferred.");'
           npx --yes wrangler@4 deploy --config wrangler.toml
       - name: Verify the service without exposing the private journal
         run: |
@@ -71,6 +72,13 @@ jobs:
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models/smoke")" = 401
+          for path in /mailbox /mailbox/inbox /mailbox/sent; do
+            test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base$path")" = 401
+          done
+          for path in /mailbox/messages /mailbox/messages/intronisation-v1-1/read /mailbox/messages/intronisation-v1-1/decision; do
+            test "$(curl --max-time 12 -sS -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' "$base$path")" = 401
+          done
+          echo "Mailbox anonymous list, send, read receipt and decision rejected (401)."
           html="$(curl --max-time 15 -fsS "$base/?verify=${GITHUB_SHA:0:12}")"
           grep -q "<title>SUB ROSA" <<< "$html"
           js="$(grep -oE '/assets/index-[A-Za-z0-9_-]+[.]js' <<< "$html" | head -n1)"
