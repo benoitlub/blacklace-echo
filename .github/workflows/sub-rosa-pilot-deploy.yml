@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: 4fdcb4d9b913c9e684e1af102c865c013a019bec
+          ref: 0874eeaf2e182b2511c4bb4b5dc22c35075a6029
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -57,6 +57,7 @@ jobs:
             node -e 'const r=JSON.parse(require("node:fs").readFileSync(0,"utf8"))[0]?.results?.[0];if(r?.delivered!==4||r?.recipients!==4)throw Error("Individual invitation delivery not confirmed");console.log("Four individual invitations persisted; no read receipt inferred.");'
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0004_creative_memory.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0005_social.sql --config wrangler.toml
+          npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0006_social_automatic.sql --config wrangler.toml
           npx --yes wrangler@4 deploy --config wrangler.toml
       - name: Verify the service without exposing the private journal
         run: |
