@@ -8,6 +8,8 @@ on:
       - 'scripts/test_sub_rosa_invitation.py'
       - 'scripts/sub-rosa-atelier.py'
       - 'scripts/test_sub_rosa_atelier.py'
+      - 'scripts/sub-rosa-social.py'
+      - 'scripts/test_sub_rosa_social.py'
   pull_request:
     paths:
       - '.github/workflows/sub-rosa-pilot.yml'
@@ -17,8 +19,14 @@ on:
       - 'scripts/test_sub_rosa_invitation.py'
       - 'scripts/sub-rosa-atelier.py'
       - 'scripts/test_sub_rosa_atelier.py'
+      - 'scripts/sub-rosa-social.py'
+      - 'scripts/test_sub_rosa_social.py'
   workflow_dispatch:
     inputs:
+      social_visit:
+        description: 'Optional social visit; the EA may pass'
+        type: boolean
+        default: false
       atelier_visit:
         description: 'Optional private creative session (only if invitation accepted)'
         type: boolean
@@ -45,10 +53,11 @@ jobs:
       - run: python3 scripts/test_aloisia_sub_rosa.py
       - run: python3 scripts/test_sub_rosa_invitation.py
       - run: python scripts/test_sub_rosa_atelier.py
+      - run: python scripts/test_sub_rosa_social.py
 
   verify:
     needs: contract
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creative_visit && !inputs.invitation_only && !inputs.atelier_visit && !inputs.social_visit
     permissions:
       contents: read
       id-token: write
@@ -62,7 +71,7 @@ jobs:
 
   creative_visit:
     needs: contract
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit)))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.creative_visit || inputs.invitation_only || inputs.atelier_visit || inputs.social_visit)))
     permissions:
       contents: read
       id-token: write
@@ -84,6 +93,7 @@ jobs:
         env:
           REQUESTED: ${{ inputs.invitation_only }}
           ATELIER_REQUESTED: ${{ inputs.atelier_visit }}
+          SOCIAL_REQUESTED: ${{ inputs.social_visit }}
         run: |
           set -euo pipefail
           mode=creative
@@ -98,6 +108,8 @@ jobs:
               run_model="$(python scripts/sub-rosa-atelier.py pending)"
               [[ "$run_model" == true || "$run_model" == false ]]
             fi
+          elif [[ "$SOCIAL_REQUESTED" == true ]]; then
+            mode=social
           elif [[ "$ATELIER_REQUESTED" == true ]]; then
             mode=atelier
             run_model="$(python scripts/sub-rosa-atelier.py pending)"
@@ -138,6 +150,8 @@ jobs:
         run: |
           if [[ "$MODE" == creative ]]; then
             python3 scripts/aloisia-sub-rosa.py visit "$RUNNER_TEMP/models/qwen.gguf"
+          elif [[ "$MODE" == social ]]; then
+            python scripts/sub-rosa-social.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == atelier ]]; then
             python scripts/sub-rosa-atelier.py visit "$RUNNER_TEMP/models/qwen.gguf"
           else
