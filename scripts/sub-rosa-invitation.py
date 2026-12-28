@@ -47,6 +47,9 @@ def request(url, token, body=None):
         stage = "social" if u.path.startswith("/social/") else "atelier" if u.path.startswith("/atelier/") else "mailbox"
     else:
         raise ValueError("invalid-identity-endpoint")
+    # Personal creative work only. No change to mailbox, social or club sharing policy.
+    if stage=="atelier" and not u.path.startswith("/atelier/exhibition"):
+        url=u._replace(query=urllib.parse.urlencode([(k,v) for k,v in urllib.parse.parse_qsl(u.query) if k!="space"]+[("space","personal")])).geturl()
     proc = subprocess.run(["node","-e",FETCH], input=json.dumps({"url":url,"token":token,"body":body}),
                           capture_output=True,text=True,timeout=25,check=True,
                           env={k:os.environ[k] for k in ("PATH","HOME","LANG") if k in os.environ})
