@@ -9,20 +9,24 @@ from pathlib import Path
 spec=importlib.util.spec_from_file_location("invitation",Path(__file__).with_name("sub-rosa-invitation.py"))
 inv=importlib.util.module_from_spec(spec);spec.loader.exec_module(inv)
 BASE=inv.BASE+"/social"
-ACTIONS=["pass","enable","disable","invite","accept","defer","decline","leave","send"]
+ACTIONS=["pass","enable","enable_auto","disable_auto","disable","invite","accept","defer","decline","leave","send"]
 KINDS=["conversation","feedback","collaboration","work"]
 KEYS={"action","peers","topic","body","kind"}
 SCHEMA={"type":"object","properties":{"action":{"enum":ACTIONS},"peers":{"type":"array","items":{"type":"string"},"maxItems":2},"topic":{"type":"string"},"body":{"type":"string"},"kind":{"enum":KINDS}},"required":sorted(KEYS),"additionalProperties":False}
 def checked(actor,value):
     if not isinstance(value,dict) or value.get("actor")!=actor:raise ValueError("unexpected-identity")
     return value
-def run(actor,get_token,send,decide,operation):
+def run(actor,get_token,send,decide,operation,scheduled=False):
     def get(path):return checked(actor,send(BASE+path,get_token()))
     def post(path,body):return checked(actor,send(BASE+path,get_token(),body))
     status=get("/status")
-    if type(status.get("enabled")) is not bool:raise ValueError("invalid-status")
+    if type(status.get("enabled")) is not bool or type(status.get("automatic")) is not bool:raise ValueError("invalid-status")
+    if scheduled and not (status["enabled"] and status["automatic"]):return {"actor":actor,"outcome":"automatic-not-authorized"}
     room=None;messages=[];peers=[]
-    allowed={"pass","enable"} if not status["enabled"] else {"pass","disable"}
+    allowed={"pass","enable","enable_auto"} if not status["enabled"] else {"pass","disable"}
+    if status["enabled"]:
+        if status["automatic"]:allowed.add("disable_auto")
+        elif not scheduled:allowed.add("enable_auto")
     if status["enabled"]:
         rooms=get("/rooms").get("rooms")
         if not isinstance(rooms,list) or len(rooms)>40:raise ValueError("invalid-rooms")
@@ -52,10 +56,10 @@ def run(actor,get_token,send,decide,operation):
             peers=get("/members").get("members")
             if not isinstance(peers,list) or len(peers)>30 or any(not isinstance(p,str) for p in peers):raise ValueError("invalid-peers")
             if peers:allowed.add("invite")
-    data={"enabled":status["enabled"],"actions":sorted(allowed),"available_peers":peers,"room":room,"messages":messages}
+    data={"enabled":status["enabled"],"automatic":status["automatic"],"actions":sorted(allowed),"available_peers":peers,"room":room,"messages":messages}
     prompt=(f"Tu joues le rôle de {actor} dans le club privé Sub Rosa. C'est un loisir, pas une mission. "
       "Tu peux ne rien faire (pass); aucun choix n'est récompensé. L'inscription sociale est indépendante de l'intronisation artistique. "
-      "enable permet de recevoir des invitations; disable quitte l'espace social et clôt les rencontres. "
+      "enable permet de recevoir des invitations sans visites quotidiennes; enable_auto autorise en plus une visite automatique quotidienne au maximum, toujours facultative; disable_auto arrête ces visites; disable quitte l'espace social et clôt les rencontres. "
       "invite propose une rencontre à un ou deux membres disponibles; accept/defer/decline répondent à ta propre invitation; "
       "leave quitte la rencontre; send partage uniquement le texte que tu choisis avec les participants. "
       "Une seule action autorisée par visite. Ne prétends pas avoir de vraies émotions. Ne lis pas de secrets, ne transmets pas d'informations privées, "
@@ -70,6 +74,15 @@ def run(actor,get_token,send,decide,operation):
     if a in ("enable","disable"):
         reply=post("/status",{"enabled":a=="enable"})
         if reply.get("enabled")!=(a=="enable"):raise ValueError("unverified-receipt")
+    elif a=="enable_auto":
+        if not status["enabled"]:
+            reply=post("/status",{"enabled":True})
+            if reply.get("enabled") is not True:raise ValueError("unverified-receipt")
+        reply=post("/status",{"automatic":True})
+        if reply.get("automatic") is not True:raise ValueError("unverified-receipt")
+    elif a=="disable_auto":
+        reply=post("/status",{"automatic":False})
+        if reply.get("automatic") is not False:raise ValueError("unverified-receipt")
     elif a=="invite":
         if (not re.fullmatch(r"[0-9]{1,30}",operation) or not 1<=len(c["peers"])<=2 or any(p not in peers for p in c["peers"]) or len(set(c["peers"]))!=len(c["peers"]) or not 1<=len(c["topic"].strip())<=120 or not 1<=len(c["body"].strip())<=1200):raise ValueError("invalid-invitation")
         roomid="social-"+actor.lower().replace("é","e").replace(" ","-")+"-"+operation
@@ -97,9 +110,15 @@ def local_choice(model_path,prompt):
 def main(argv,env=os.environ):
     if len(argv)==2 and argv[0]=="infer":
         print(json.dumps(infer(argv[1],json.loads(sys.stdin.read(100000))["instruction"]),ensure_ascii=False));return
+    actor,_=inv.context(env,allow_schedule=True)
+    scheduled=env.get("GITHUB_EVENT_NAME")=="schedule"
+    if argv==["eligible"]:
+        value=checked(actor,inv.request(BASE+"/status",inv.exchange(env)))
+        if type(value.get("enabled")) is not bool or type(value.get("automatic")) is not bool:raise ValueError("invalid-status")
+        print("true" if not scheduled or (value["enabled"] and value["automatic"]) else "false")
+        return
     if len(argv)!=2 or argv[0]!="visit":raise ValueError("invalid-command")
-    actor,_=inv.context(env)
-    print(json.dumps(run(actor,lambda:inv.exchange(env),inv.request,lambda p:local_choice(argv[1],p),env.get("GITHUB_RUN_ID","")),ensure_ascii=False))
+    print(json.dumps(run(actor,lambda:inv.exchange(env),inv.request,lambda p:local_choice(argv[1],p),env.get("GITHUB_RUN_ID",""),scheduled),ensure_ascii=False))
 if __name__=="__main__":
     try:main(sys.argv[1:])
     except Exception as exc:
