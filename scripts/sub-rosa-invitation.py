@@ -59,11 +59,11 @@ def request(url, token, body=None):
         raise ValueError("invalid-response")
     return value
 
-def context(env):
+def context(env, allow_schedule=False):
     repo = env.get("GITHUB_REPOSITORY")
     if (repo not in IDENTITIES or env.get("GITHUB_REF") != "refs/heads/main"
             or env.get("GITHUB_WORKFLOW_REF") != repo + "/.github/workflows/sub-rosa-pilot.yml@refs/heads/main"
-            or env.get("GITHUB_EVENT_NAME") not in ("push", "workflow_dispatch")
+            or env.get("GITHUB_EVENT_NAME") not in (("push", "workflow_dispatch", "schedule") if allow_schedule else ("push", "workflow_dispatch"))
             or env.get("GITHUB_RUN_ATTEMPT") != "1"):
         raise ValueError("wrong-workflow")
     return IDENTITIES[repo]
