@@ -27,9 +27,43 @@ export const islandMotionProfiles=Object.freeze({
   'phase-reboot':Object.freeze({wind:.55,sea:.62,cloud:.48,light:.85,particles:.65}),
   'phase-sator':Object.freeze({wind:.82,sea:.80,cloud:.65,light:1.28,particles:1.10}),
 });
+// Separate from the three-hour, zone-specific intervention. The world
+// normally advances hourly and decides again after four public cycles.
+export const skyProfiles=Object.freeze({
+  alize:     {speed:1,     cover:1,   iris:0},
+  eclaircie: {speed:.58,   cover:.24, iris:0},
+  retour:    {speed:-.88,  cover:.84, iris:0},
+  cumulus:   {speed:1.28,  cover:1.5, iris:0},
+  irise:     {speed:.72,   cover:1.1, iris:1}
+});
+export function resolveSky(payload,now=Date.now()){
+  if(typeof payload?.sky!=='string'||!Object.hasOwn(skyProfiles,payload.sky))return 'alize';
+  const date=payload.updatedAt;
+  if(typeof date!=='string')return 'alize';
+  const stamp=Date.parse(date.includes('T')?date:date.replace(' ','T')+'Z');
+  return now-stamp>=-60000&&now-stamp<6*3600000?payload.sky:'alize';
+}
+// Integrate signed travel so reversing the wind never teleports a cloud.
+// The independent age clock keeps billows evolving even at zero wind.
+export function createCloudFront(){
+  let target=skyProfiles.alize;
+  const state={...target,travel:0,age:0,sky:'alize'};
+  function select(key){
+    state.sky=typeof key==='string'&&Object.hasOwn(skyProfiles,key)?key:'alize';
+    target=skyProfiles[state.sky];
+  }
+  function advance(dt,localSpeed=1){
+    const ease=1-Math.exp(-dt/4);
+    for(const key of ['speed','cover','iris'])state[key]+=(target[key]-state[key])*ease;
+    state.travel+=dt*state.speed*localSpeed;
+    state.age+=dt;
+    return state;
+  }
+  return {state,select,advance};
+}
 export function resolveIslandMotion(payload,hour=new Date().getHours(),scene=''){
   const {phase,night}=resolveIslandAmbience(payload,hour,scene);
-  return {phase,night,...islandMotionProfiles[phase]};
+  return {phase,night,sky:resolveSky(payload),...islandMotionProfiles[phase]};
 }
 // Consumers use the existing aggregate ambience endpoint and never send visits.
 export function watchIslandMotion(scene,onMotion){

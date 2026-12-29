@@ -13,12 +13,17 @@ for(const [file,expected] of Object.entries(manifest.assetFilesSHA256)){
 assert.equal(manifest.panorama360,false);
 assert.equal(manifest.liveSherlock,false);
 mkdirSync('artifacts/siestodrome',{recursive:true});
+const ambience='https://blacklace-sherlock.benoitlubert.workers.dev/api/aloisia/ambience';
 const browser=await chromium.launch();
 try{
  for(const [width,height] of [[390,844],[844,390]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,deviceScaleFactor:1});
+  const weather=[],expected=width===390?'irise':'retour';
+  await page.route(ambience,route=>route.fulfill({headers:{'access-control-allow-origin':origin},
+    json:{scope:'local',phase:'phase-sator',zone:'rotas',sky:expected,updatedAt:new Date().toISOString()}}));
   const external=[],errors=[];page.on('pageerror',err=>errors.push(String(err)));
-  page.on('request',req=>{if(!req.url().startsWith(origin+'/'))external.push(req.url());});
+  page.on('request',req=>{if(req.url()===ambience&&req.method()==='GET')weather.push(req.url());
+    else if(!req.url().startsWith(origin+'/'))external.push(req.url());});
   const wait=async(mode,angle=null)=>{
    await page.waitForFunction(([m,a])=>{const el=document.querySelector('#scene');return el.dataset.mode===m&&el.dataset.frameReady==='true'&&(!a||el.dataset.angle===a)},[mode,angle]);
    await page.waitForFunction(()=>document.querySelector('#living').dataset.ready==='true');
@@ -32,6 +37,8 @@ try{
   try{
    assert.equal((await page.goto(entry+'?qa=1')).status(),200);
    await wait('approche');await inViewport();
+   await page.waitForFunction(sky=>document.querySelector('#living').dataset.sky===sky,expected);
+   assert.ok(weather.length>0);
    let masks=JSON.parse(await page.locator('#living').getAttribute('data-masks'));
    assert.ok(masks.sea>200&&masks.pool>200&&masks.sky>200);
    await page.locator('#scene').press('ArrowLeft');
@@ -61,6 +68,7 @@ try{
      });
      await page.waitForFunction(()=>document.querySelector('#living').dataset.frame==='living');
      await page.waitForTimeout(500);
+     assert.equal(await page.locator('#living').getAttribute('data-sky'),expected);
      const first=await sky();
      await page.waitForTimeout(1100);
      const second=await sky();
@@ -72,7 +80,7 @@ try{
    await page.locator('#contempler').click();assert.equal(await page.locator('#restore').isVisible(),true);await page.locator('#restore').click();
    await page.locator('#relever').click();await wait('terrasse');await page.locator('#retourApproche').click();await wait('approche');await inViewport();
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-   console.log(width+'x'+height+': authentic approach, terrace, Noa dialogue, four distinct hammock views, return, zero external requests');
+   console.log(width+'x'+height+': authentic approach, terrace, Noa dialogue, four distinct hammock views, return, only read-only island weather requested');
   }finally{await page.close();}
  }
  const reduced=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});

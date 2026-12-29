@@ -68,7 +68,7 @@
     "reducedMotion": true,
     "desktopJourneyVerified": true,
     "seaRate": 0.44,
-    "cloudflareCalls": 0,
+    "weather": "Read-only GET /api/aloisia/ambience while visible with motion enabled",
     "physicalPhone": false,
     "note": "Preview checked in Chrome, dedicated CI tests exercise public direct path. No physical phone test."
   },

@@ -10,7 +10,7 @@ void main(){
 const fragment = `#version 300 es
 precision highp float;
 uniform highp sampler3D field;
-uniform float time;
+uniform float time,cover,iris;
 uniform bool night;
 in vec2 uv;
 out vec4 color;
@@ -32,7 +32,7 @@ float density(vec3 p,float bank){
   d=max(d,billow(p,vec3(.36,.01,.09),vec3(.48,.28,.31)));
   d=max(d,billow(p,vec3(-.07,.08,.08),vec3(.43,.34,.36)));
   d=max(d,billow(p,vec3(.15,.24,-.07),vec3(.26,.26,.23)));
-  return smoothstep(-.17,.44,d+2.55*(n-.56));
+  return smoothstep(-.17,.44,d+2.55*(n-.56)+.37*(cover-1.));
 }
 
 void main(){
@@ -53,6 +53,9 @@ void main(){
               +1.6*density(p+sun*.35,bank);
     float scatter=.68*exp(-tau*1.05)+.32*exp(-tau*.31);
     vec3 rgb=mix(shade,light,scatter)+vec3(.10,.09,.07)*p.y;
+    // Cool scattered light in the shadow, warm violet along thin edges.
+    vec3 pearl=mix(vec3(.32,.98,.95),vec3(.92,.56,1.),.5+.5*sin(p.y*13.+p.x*4.+time*.13));
+    rgb=mix(rgb,pearl*(night?.64:1.),iris*(.18+.53*scatter)*(1.-.55*rho));
     float a=(1.-sum.a)*(1.-exp(-.53*rho));
     sum+=vec4(rgb,1.)*a;
     if(sum.a>.992)break;
@@ -87,16 +90,19 @@ function makeRenderer(){
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,noise);
   const time=gl.getUniformLocation(program,'time'),night=gl.getUniformLocation(program,'night');
+  const coverage=gl.getUniformLocation(program,'cover'),iridescence=gl.getUniformLocation(program,'iris');
   // Read back once per density change, never for every copy on every frame.
   const cache=Object.assign(document.createElement('canvas'),{width:surface.width,height:surface.height});
   const ctx=cache.getContext('2d');
   ctx.globalCompositeOperation='copy';
   let last=-Infinity,dark;
-  return (seconds,isNight)=>{
+  return (seconds,isNight,cover,iris)=>{
     if(gl.isContextLost())return null;
     if(Math.abs(seconds-last)>=.32||dark!==isNight){
       gl.uniform1f(time,seconds);
       gl.uniform1i(night,Number(isNight));
+      gl.uniform1f(coverage,cover);
+      gl.uniform1f(iridescence,iris);
       gl.drawArrays(gl.TRIANGLES,0,3);
       ctx.drawImage(surface,0,0);
       last=seconds;dark=isNight;
@@ -106,10 +112,10 @@ function makeRenderer(){
 }
 
 let render,still;
-function atlas(seconds,night){
+function atlas(seconds,night,cover,iris){
   try{
     if(render===undefined)render=makeRenderer();
-    const surface=render?.(seconds,night);
+    const surface=render?.(seconds,night,cover,iris);
     if(surface)return surface;
   }catch{ /* The photographic sky remains usable even if GPU setup fails. */ }
   render=null;
@@ -120,21 +126,45 @@ function atlas(seconds,night){
   return still.naturalWidth?still:null;
 }
 
+// The still atlas has the same two layers, with an extra pair for night.
+// Tint only the alpha of these clouds, never the existing landscape.
+let tinted;
+function pearlSheet(sheet,iris,night){
+  if(render||iris<.01)return sheet;
+  if(!tinted)tinted=Object.assign(document.createElement('canvas'),{width:sheet.width,height:sheet.height});
+  const g=tinted.getContext('2d');
+  g.globalCompositeOperation='copy';
+  g.drawImage(sheet,0,0);
+  g.globalCompositeOperation='source-atop';
+  const shimmer=g.createLinearGradient(0,0,sheet.width,0);
+  for(let i=0;i<5;i++)shimmer.addColorStop(i/4,i%2?'#ca7af6':'#55e8df');
+  g.globalAlpha=iris*(night?.21:.35);
+  g.fillStyle=shimmer;
+  g.fillRect(0,0,sheet.width,sheet.height);
+  g.globalAlpha=1;
+  return tinted;
+}
+
+const wrap=x=>x-Math.floor(x);
 // Coordinates in master space: origin, span, centre height, cloud width.
-// Never move the mask with the wind or apply an extra viewport transform.
-export function paintClouds(ctx,seconds,[left,span,cy,size],night=false){
-  const sheet=atlas(seconds,night);
-  if(!sheet)return;
+export function paintClouds(ctx,seconds,[left,span,cy,size],night=false,front){
+  const {age=seconds,cover=1,iris=0}=front??{};
+  const source=atlas(age,night,cover,iris);
+  if(!source)return;
+  const sheet=pearlSheet(source,iris,night);
   const {width:w,height:h}=ctx.canvas;
   const row=sheet.height/(render?2:4),offset=!render&&night?row*2:0;
   ctx.save();
   for(const [index,scale,speed,phase,dy,opacity] of [
-    [1,.68,.007,.77,.09,.71],[0,1,.014,.31,0,.91]
+    [1,.68,.007,.77,.09,.71],[1,.93,.01,.58,-.06,Math.max(0,cover-1)*1.45],
+    [0,1,.014,.31,0,.91]
   ]){
-    const width=size*w*scale;
-    const center=left*w+((phase+seconds*speed)%1)*span*w;
+    if(!opacity)continue;
+    const growth=.88+.12*Math.cos(age*.085+phase*6);
+    const width=size*w*scale*(.62+.38*Math.min(cover,1.35))*(.8+.2*growth);
+    const center=left*w+wrap(phase+seconds*speed)*span*w;
     const y=cy*h+dy*size*w-width*.25;
-    ctx.globalAlpha=opacity;
+    ctx.globalAlpha=Math.min(1,opacity*cover*growth);
     for(const x of [center-span*w,center,center+span*w]){
       if(x+width/2<0||x-width/2>w)continue;
       ctx.drawImage(sheet,0,offset+index*row,sheet.width,row,x-width/2,y,width,width/2);

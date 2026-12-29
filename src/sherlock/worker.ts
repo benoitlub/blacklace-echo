@@ -117,9 +117,9 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
       if (!env.SHERLOCK_DB) return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
       if (request.method === "GET") {
         try {
-          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,zone,world_cycle,updated_at FROM aloisia_ambience WHERE singleton=1").first();
+          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,zone,world_cycle,sky,updated_at FROM aloisia_ambience WHERE singleton=1").first();
           if (!record) return new Response(JSON.stringify({ error: "Ambience uninitialized" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
-          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, scope: record.world_cycle == null ? "global" : "local", zone: record.zone ?? null, worldCycle: record.world_cycle ?? null, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, scope: record.world_cycle == null ? "global" : "local", zone: record.zone ?? null, worldCycle: record.world_cycle ?? null, sky: record.sky ?? null, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
         } catch { return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } }); }
       }
       if (request.method === "PUT") {
@@ -135,7 +135,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
           if (typeof input.phase !== "string" || !Object.prototype.hasOwnProperty.call(presets, input.phase) ||
               typeof input.source !== "string" || ["aloisia-qwen","aloisia-world-signals"].includes(input.source) || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.source)) return json({ error: "Invalid ambience command" }, 400);
           const preset = presets[input.phase];
-          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,zone=NULL,world_cycle=NULL,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
+          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,zone=NULL,world_cycle=NULL,sky=NULL,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
             .bind(input.phase,preset.night,preset.unstable,input.source).run();
           return new Response(JSON.stringify({ phase: input.phase, ...{ night: Boolean(preset.night), unstable: Boolean(preset.unstable) } }), { headers: { "content-type": "application/json", ...cors } });
         } catch { return json({ error: "Ambience update failed" }, 503); }

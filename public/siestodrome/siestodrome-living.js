@@ -100,10 +100,10 @@ export function createNoaEffects(base,overlay,profile){
    [-.02,.68,.212,.38]:[.32,.64,(profile.horizon-56)/h,.246];
  const flight=canvas(w,h),fg=flight.getContext('2d',{willReadFrequently:true});
  const qa=new URLSearchParams(location.search).get('qa')==='1';if(qa)overlay.dataset.qaWaterTuning=JSON.stringify(waterTuning);let previous=null,probeClock=-Infinity;
- function drawClouds(t){
+ function drawClouds(t,front){
   if(!opening)return;
   fg.clearRect(0,0,w,h);
-  paintClouds(fg,t,layout);
+  paintClouds(fg,t,layout,false,front);
   fg.globalCompositeOperation='destination-in';
   fg.drawImage(opening,0,0);
   fg.globalCompositeOperation='source-over';
@@ -130,7 +130,8 @@ export function createNoaEffects(base,overlay,profile){
  function draw(clocks,phase,rocking,animate=true){
   if(!animate){g.clearRect(0,0,w,h);overlay.dataset.frame='static';delete overlay.dataset.qaDelta;delete overlay.dataset.qaFlightPixels;return;}
   const d=out.data;d.fill(0);
-  const cphase=(clocks.cloud/9)%1,other=(cphase+.5)%1,cloudA=(cphase-.5)*18,cloudB=(other-.5)*18,blend=smooth(1-Math.abs(2*cphase-1));
+  overlay.dataset.sky=clocks.front?.sky??'alize';
+  const cphase=((clocks.cloud/9)%1+1)%1,other=(cphase+.5)%1,cloudA=(cphase-.5)*18,cloudB=(other-.5)*18,blend=smooth(1-Math.abs(2*cphase-1));
   for(const name of names){const layer=active[name], mask=masks[name]?.alpha;if(!layer||!mask||name==='net'&&!rocking)continue;
    const {indices,dist}=layer;
    for(let n=0;n<indices.length;n++){
@@ -167,7 +168,7 @@ export function createNoaEffects(base,overlay,profile){
    }
    previous=new Uint8ClampedArray(d);probeClock=clocks.wind;
   }
-  g.putImageData(out,0,0);drawClouds(clocks.cloud);drawFlights(clocks.flight);sun(clocks.wind);
+  g.putImageData(out,0,0);drawClouds(clocks.cloud,clocks.front);drawFlights(clocks.flight);sun(clocks.wind);
   overlay.dataset.frame='living';overlay.dataset.clock=[clocks.cloud,clocks.sea,clocks.pool,clocks.flight].map(v=>v.toFixed(2)).join(',');
   overlay.dataset.squirrel=String(Boolean(profile.flight&&((clocks.flight+2)%28)/28>.20&&((clocks.flight+2)%28)/28<.48));
  }

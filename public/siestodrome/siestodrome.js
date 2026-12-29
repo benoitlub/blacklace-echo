@@ -1,3 +1,4 @@
+import {createCloudFront,watchIslandMotion} from '../island-ambience.js';
 import {profiles,effectContract} from './siestodrome-profile.js';
 import {createNoaEffects,waterTuning} from './siestodrome-living.js?v=v41-water';
 const $=id=>document.getElementById(id);
@@ -8,7 +9,16 @@ const images=new Map();
 for(const [id,p] of Object.entries(profiles)){const im=new Image();im.src=p.src;images.set(id,im);}
 let mode='approche',angle='front',current=profiles.approche,loaded=false,effects=null,loadToken=0;
 let lookX=0,lookY=0,drag=null,sway=!isReduced(),swayStrength=0,swayPhase=0,sound=false,raf=0,last=null,lastFx=-Infinity;
-const clocks={cloud:0,sea:0,pool:0,flight:0,wind:0};
+const front=createCloudFront();
+let stopWeather;
+function syncWeather(){
+ if(isReduced()){
+  stopWeather?.();stopWeather=null;
+ }else if(!stopWeather){
+  stopWeather=watchIslandMotion('siestodrome',({sky})=>front.select(sky));
+ }
+}
+const clocks={front:front.state,cloud:0,sea:0,pool:0,flight:0,wind:0};
 const audio=[new Audio('mer.mp3'),new Audio('eau.mp3')];audio.forEach(a=>{a.loop=true;a.preload='none'});audio[0].volume=.18;audio[1].volume=.11;
 function stopSound(){audio.forEach(a=>a.pause())}
 function setVolume(){audio[0].volume=mode==='hamac'?.22:.13;audio[1].volume=mode==='hamac'?.09:.18}
@@ -20,7 +30,7 @@ function draw(t){
  raf=0;const dt=last===null?0:Math.min(.10,Math.max(0,(t-last)/1000));last=t;
  const resting=mode==='hamac',w=scene.clientWidth,h=scene.clientHeight,iw=current.width,ih=current.height;
  const motion=!isReduced();
- if(motion){clocks.cloud+=dt*.86;clocks.sea+=dt*waterTuning.sea.clockRate;clocks.pool+=dt*.93;clocks.flight+=dt;clocks.wind+=dt;swayPhase+=dt*Math.PI*2/effectContract.cycleSeconds;}
+ if(motion){clocks.cloud=front.advance(dt,.86).travel;clocks.sea+=dt*waterTuning.sea.clockRate;clocks.pool+=dt*.93;clocks.flight+=dt;clocks.wind+=dt;swayPhase+=dt*Math.PI*2/effectContract.cycleSeconds;}
  const active=motion&&resting&&sway;
  if(!motion||!resting)swayStrength=0;else {swayStrength+=(Number(active)-swayStrength)*(1-Math.exp(-dt*2.7));if(!active&&swayStrength<.001)swayStrength=0;}
  const scale=Math.max(w/iw,h/ih)*(resting?(w<h?1.10:1.14):1.045);
@@ -93,11 +103,11 @@ $('contempler').onclick=()=>setContemplation(true);$('restore').onclick=()=>setC
 $('sceneAnchor').onclick=()=>setMode(mode==='approche'?'terrasse':'hamac');$('entrer').onclick=()=>setMode('terrasse');$('retourApproche').onclick=()=>setMode('approche');$('rencontre').onclick=openTalk;$('allonger').onclick=()=>setMode('hamac');$('relever').onclick=()=>setMode('terrasse');
 function updateSway(){$('balancement').setAttribute('aria-pressed',String(sway&&!isReduced()));$('balancement').disabled=isReduced();$('balancement').textContent=sway&&!isReduced()?'Bercement : actif':'Bercement : arrêté'}
 $('balancement').onclick=()=>{if(isReduced())return;sway=!sway;updateSway();schedule()};
-function syncMotion(){if(isReduced()){sway=false;swayStrength=0;effects?.clear();}updateSway();last=null;lastFx=-Infinity;schedule();}
+function syncMotion(){syncWeather();if(isReduced()){sway=false;swayStrength=0;effects?.clear();}updateSway();last=null;lastFx=-Infinity;schedule();}
 reduced.addEventListener('change',syncMotion);syncMotion();
 $('plein').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
 addEventListener('resize',schedule);document.addEventListener('fullscreenchange',schedule);
 document.addEventListener('visibilitychange',()=>{last=null;if(document.hidden){stopSound();if(raf)cancelAnimationFrame(raf);raf=0;drag=null;}else{if(sound)audio.forEach(a=>a.play().catch(()=>{}));schedule()}});
-window.addEventListener('pagehide',()=>{stopSound();cancelAnimationFrame(raf);raf=0;});
-window.addEventListener('pageshow',()=>{last=null;schedule();});
+window.addEventListener('pagehide',()=>{stopWeather?.();stopWeather=null;stopSound();cancelAnimationFrame(raf);raf=0;});
+window.addEventListener('pageshow',()=>{syncWeather();last=null;schedule();});
 void loadView('approche');schedule();

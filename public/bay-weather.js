@@ -1,3 +1,4 @@
+import {createCloudFront} from './island-ambience.js';
 import {paintClouds} from './island-clouds.js';
 // The same source photograph, reprojected only within conservative openings.
 // A mask keeps moving pixels off buildings, trees, people and terrace furniture.
@@ -68,8 +69,9 @@ function imageMask(w,h,img,margin=0){
 }
 export function createBayWeather(canvas){
   const g=canvas.getContext('2d',{alpha:true});let picture,profile,stage,skyWork,masks={},generation=0,ready=false,w=0,h=0;
+  const front=createCloudFront();
   let points=[],target={wind:1,sea:1,cloud:1,light:1},motion={...target},cloudClock=0,seaClock=0,previous=null;
-  function setMotion(value){for(const key of Object.keys(target)){const next=Number(value?.[key]);target[key]=Number.isFinite(next)?clamp(next,.35,1.8):1;}}
+  function setMotion(value){front.select(value?.sky);for(const key of Object.keys(target)){const next=Number(value?.[key]);target[key]=Number.isFinite(next)?clamp(next,.35,1.8):1;}}
   function clear(){if(g)g.clearRect(0,0,canvas.width,canvas.height);}
   async function source(url,key,waterMask){
     const token=++generation;ready=false;delete canvas.dataset.weatherReady;clear();
@@ -128,7 +130,7 @@ export function createBayWeather(canvas){
     // Drift the photographed sky behind the volumetric foreground.
     // Cross-dissolve the wrapped samples over eight seconds; the main interval
     // is a steady slow drift. The mask is anchored to the registered plate.
-    const duration=34,elapsed=seconds%duration,blendStart=26;
+    const duration=34,elapsed=((seconds%duration)+duration)%duration,blendStart=26;
     const speed=w*.00155;
     const dx=elapsed*speed,other=(elapsed-duration)*speed;
     const b=stage.getContext('2d');b.clearRect(0,0,w,h);
@@ -145,7 +147,7 @@ export function createBayWeather(canvas){
     };
     crop(dx,1);
     if(elapsed>blendStart){const a=(elapsed-blendStart)/(duration-blendStart);crop(other,a*a*(3-2*a));}
-    paintClouds(b,seconds,profile.clouds);
+    paintClouds(b,seconds,profile.clouds,false,front.state);
     b.globalCompositeOperation='destination-in';b.drawImage(masks.sky,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,0,0);
     canvas.dataset.cloudTravel=dx.toFixed(2);
   }
@@ -201,8 +203,9 @@ export function createBayWeather(canvas){
     if(!ready||!g)return;
     clear();const dt=previous===null?0:clamp(seconds-previous,0,.2);previous=seconds;
     for(const key of Object.keys(motion))motion[key]+=(target[key]-motion[key])*(1-Math.exp(-dt*1.3));
-    if(animate){cloudClock+=dt*motion.cloud*(profile.externalWater?motion.wind:1);seaClock+=dt*motion.sea;}
+    if(animate){cloudClock=front.advance(dt,motion.cloud*(profile.externalWater?motion.wind:1)).travel;seaClock+=dt*motion.sea;}
     const tc=animate?cloudClock:0,t=animate?seaClock:0;
+    canvas.dataset.sky=front.state.sky;
     canvas.dataset.motionCloud=motion.cloud.toFixed(2);canvas.dataset.motionSea=motion.sea.toFixed(2);
     const fx=clamp(x,-12,12)*w/1000,fy=clamp(y,-8,8)*h/700;
     if(profile.externalWater){
@@ -215,7 +218,7 @@ export function createBayWeather(canvas){
     if(animate||fx||fy)layer(masks.sky,fx+cloud,fy*.5,b=>{
       if(!animate)return;
       b.save();b.translate(fx,fy*.5);
-      paintClouds(b,tc,profile.clouds,!!profile.night);
+      paintClouds(b,tc,profile.clouds,!!profile.night,front.state);
       b.restore();
     });
     if(animate||fx||fy){
