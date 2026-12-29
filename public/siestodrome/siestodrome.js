@@ -1,3 +1,5 @@
+import {mountIslandReading} from '../island-reading.js';
+import {chroniclesBook} from '../island-reading-book.mjs';
 import {createCloudFront,watchIslandMotion} from '../island-ambience.js';
 import {profiles,effectContract} from './siestodrome-profile.js';
 import {createNoaEffects,waterTuning} from './siestodrome-living.js?v=v41-water';
@@ -8,6 +10,7 @@ const captions={approche:'Approche locale du Siestodrome depuis le sentier de pi
 const images=new Map();
 for(const [id,p] of Object.entries(profiles)){const im=new Image();im.src=p.src;images.set(id,im);}
 let mode='approche',angle='front',current=profiles.approche,loaded=false,effects=null,loadToken=0;
+const reading=mountIslandReading({host:document.body,scene:document.body,controls:[$('hamac-lire')],book:chroniclesBook,pagesPerVisit:2,prefix:'noa',label:'Lire dans le hamac',available:()=>mode==='hamac',onOpen(){setContemplation(false,false);}});
 let lookX=0,lookY=0,drag=null,sway=!isReduced(),swayStrength=0,swayPhase=0,sound=false,raf=0,last=null,lastFx=-Infinity;
 const front=createCloudFront();
 let stopWeather;
@@ -93,7 +96,7 @@ function openTalk(){turn('Si vous voulez quelque chose, faites-moi signe, je ser
 function restInvitation(){turn('Prends celui au bord de la côte. Si tu perds la notion du temps, surtout ne la cherche pas.',[['Je m’installe.',()=>setMode('hamac')],['Je profite de la terrasse.',closeTalk]])}
 function setAngle(next){if(mode!=='hamac'||!['front','right','back','up'].includes(next))return;angle=next;scene.dataset.angle=next;lookX=0;lookY=0;for(const b of $('angles').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.angle===next));void loadView(next);}
 for(const b of $('angles').querySelectorAll('button'))b.addEventListener('click',()=>setAngle(b.dataset.angle));
-function setMode(next){setContemplation(false,false);mode=next;scene.dataset.mode=next;angle='front';lookX=0;lookY=0;swayPhase=0;closeTalk();$('mainActions').hidden=next!=='terrasse';$('approachActions').hidden=next!=='approche';$('quiet').hidden=next!=='hamac';$('angles').hidden=next!=='hamac';
+function setMode(next){reading.close(false);setContemplation(false,false);mode=next;scene.dataset.mode=next;angle='front';lookX=0;lookY=0;swayPhase=0;closeTalk();$('mainActions').hidden=next!=='terrasse';$('approachActions').hidden=next!=='approche';$('quiet').hidden=next!=='hamac';$('angles').hidden=next!=='hamac';
  if(next==='hamac')setAngle('front');else{scene.dataset.angle=next;void loadView(next);}
  $('hint').textContent=next==='hamac'?'Glisse dans cette vue, ou change de regard.':'Glisse pour regarder autour de toi.';
  $('note').textContent=next==='hamac'?'Quatre regards distincts · le panorama continu reste à produire.':next==='approche'?'Approche locale · deux cadrages distincts, route extérieure à raccorder.':'Dialogue scénarisé · présence de Noa non synchronisée.';setVolume();schedule();

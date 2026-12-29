@@ -1,0 +1,16 @@
+/* A real scene-space book and a lightweight first-person, paper reader. */
+#birdy-found-book{
+ position:absolute;z-index:2;left:53%;top:70%;width:7.7%;min-width:44px;
+ aspect-ratio:400/576;display:block;touch-action:manipulation;
+ transform:translate(-50%,-50%) perspective(220px) rotateZ(-10deg) rotateX(56deg);
+ transform-origin:center 85%;background:#c9ae8c;border-radius:2px 3px 4px 2px;
+ border:1px solid #6d3926;box-shadow:2px 4px 1px #e8d2ac,3px 6px 0 #755544,3px 9px 9px #241603a8;
+}
+#birdy-found-book img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+#baie[data-bay-phase=night] #birdy-found-book{left:64%;top:52%;width:5.7%;transform:translate(-50%,-50%) perspective(210px) rotateZ(9deg) rotateX(56deg);filter:sepia(.20) brightness(.84)}
+#birdy-found-book:hover,#birdy-found-book:focus-visible{outline:2px solid #ffe4a8;outline-offset:3px}
+#baie[data-reading=true]>.bottom,#world[data-reading=true]>header{visibility:hidden;pointer-events:none}
+#baie[data-reading=true] #bloom{visibility:hidden;pointer-events:none}
+#world[data-reading=true]{min-height:0}
+#birdy-reading-shortcut{white-space:nowrap}
+@media (max-aspect-ratio:6/5),(max-width:620px){#baie .bottom .group{flex-wrap:wrap}}

@@ -17,7 +17,7 @@ try {
  ]){
   const cx=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion:reduce?'reduce':'no-preference'});
   await cx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>23;sessionStorage.setItem('blacklace-audio','off');},hour);
-  await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:hour===23}}));
+  await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:hour===23,sky:'cumulus',updatedAt:new Date().toISOString()}}));
   const page=await cx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // Enter through the actual public café URL and its currently existing table
   // stop; the original walking route is covered by birdy-raccord-smoke.mjs.
@@ -86,6 +86,23 @@ try {
   assert.equal(await bay.getAttribute('data-bay-phase'),hour===23?'night':'day');
   assert.equal(await bay.locator('#flight').isVisible(),hour!==23);
   assert.equal(await bay.locator('#observe').isVisible(),hour!==23);
+  const sunset=bay.locator('[data-sunset=birdy]');
+  if(hour===23||reduce){
+    assert.equal(await sunset.isVisible(),false,'no sunset overlay at night or in reduced motion');
+  }else{
+    await sunset.waitFor({state:'visible'});
+    await page.waitForFunction(()=>{
+      const c=document.querySelector('[data-sunset=birdy]');
+      if(c?.dataset.sky!=='cumulus')return false;
+      const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      for(let i=3;i<d.length;i+=4)if(d[i]>20)return true;
+      return false;
+    });
+    const first=await sunset.getAttribute('data-cloud-travel');
+    await page.waitForFunction(v=>document.querySelector('[data-sunset=birdy]').dataset.cloudTravel!==v,first);
+    assert.equal(await sunset.evaluate(c=>c.getContext('2d').getImageData(c.width/2|0,c.height*.75|0,1,1).data[3]),0);
+  }
+
   assert.match(await bay.locator('#panorama').evaluate(e=>getComputedStyle(e).backgroundImage),hour===23?/nuit\.webp/:/baie\.webp/);
   const decoded=await bay.locator('#panorama').evaluate(async(el,night)=>{
     const path=getComputedStyle(el).backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1];
@@ -96,6 +113,66 @@ try {
   assert.ok(decoded[0]>=1000&&decoded[1]>=600,'real sea art is loaded');
   if(hour!==23)assert.deepEqual(decoded.slice(2),[1536,1024],'real transparent colibri atlas loaded');
   await page.screenshot({path:'artifacts/birdy-bay-'+name+'-sea-stop.png',animations:'disabled'});
+  // The actual book stays in the scene; the reader never replaces the bay.
+  const found=bay.getByRole('button',{name:'Prendre Les Chroniques du Feuch'});
+  await found.waitFor({state:'visible'});
+  await found.locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==400)throw Error('Missing book cover')});
+  await found.tap();
+  const reader=bay.locator('#birdy-reader');
+  await reader.waitFor({state:'visible'});
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 1 · 1/3');
+  assert.match(await bay.locator('#birdy-reading-paper').innerText(),/Avant que les dieux sachent être des dieux/);
+  assert.equal(await bay.getAttribute('data-reading'),'true');
+  assert.ok(await bay.locator('#panorama').isVisible());
+  const bookBox=await reader.boundingBox();
+  assert.ok(bookBox.y>height*.26,'upper panorama remains unobstructed');
+  await page.screenshot({path:'artifacts/birdy-bay-'+name+'-reading.png',animations:'disabled'});
+  await reader.getByRole('button',{name:'Page suivante'}).tap();
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 2 · 2/3');
+  await reader.getByRole('button',{name:'Précédente'}).tap();
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 1 · 1/3');
+  await reader.getByRole('button',{name:'Page suivante'}).tap();
+  await reader.getByRole('button',{name:'Page suivante'}).tap();
+  await reader.getByRole('button',{name:'Terminer la lecture'}).tap();
+  assert.match(await reader.innerText(),/Marque-page glissé/);
+  await reader.getByRole('button',{name:'Reposer le livre'}).tap();
+  await bay.getByRole('button',{name:'Lire',exact:true}).tap();
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 4 · 1/3');
+  await reader.getByRole('button',{name:'Page suivante'}).tap();
+  await reader.getByRole('button',{name:'Page suivante'}).tap();
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 7 · 3/3');
+  await reader.getByRole('button',{name:'Terminer la lecture'}).tap();
+  assert.match(await reader.innerText(),/Marque-page glissé/);
+  const shopUrl=new URL(await reader.getByRole('link',{name:'Librairie de Rotas'}).getAttribute('href'));
+  assert.equal(shopUrl.searchParams.get('place'),'rotas');
+  assert.equal(shopUrl.searchParams.get('room'),'librairie');
+  await reader.getByRole('button',{name:'Reposer le livre'}).tap();
+  assert.equal(await reader.isVisible(),false);
+  if(name==='portrait-day'){
+    // Same browser context, new document and physical resting place.
+    await page.goto(base+'siestodrome/');
+    await page.locator('#entrer').click();
+    await page.locator('#allonger').click();
+    await page.waitForFunction(()=>document.querySelector('#scene').dataset.frameReady==='true');
+    await page.locator('#hamac-lire').click();
+    const hammock=page.getByRole('region',{name:'Lire dans le hamac'});
+    await hammock.waitFor();
+    assert.equal(await hammock.locator('#noa-reading-count').innerText(),'Page 8 · 1/2');
+    await page.evaluate(async()=>{
+      const {mountLiquidScenery}=await import(new URL('../liquid-scenery.js',location.href));
+      window.qaLiquid=mountLiquidScenery(document,{snapshot:()=>({amount:.6,profiles:['mushroom'],intensity:.6})});
+    });
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#photo')).filter.includes('blacklace-liquid'));
+    assert.equal(await hammock.evaluate(e=>getComputedStyle(e).filter),'none');
+    await page.screenshot({path:'artifacts/birdy-bay-noa-reading-mushroom.png',animations:'disabled'});
+    await hammock.getByRole('button',{name:'Page suivante'}).click();
+    await hammock.getByRole('button',{name:'Marque-page · reposer'}).click();
+    await page.evaluate(()=>window.qaLiquid.destroy());
+    await page.goto(base+'cafe-birdy/?phase=day#baie');
+    await bay.getByRole('button',{name:'Lire',exact:true}).tap();
+    assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 9 · 1/3');
+    await reader.getByRole('button',{name:'Marque-page · reposer'}).click();
+  }
   await bay.getByRole('link',{name:'Retrouver Birdy'}).tap();
   await section.waitFor({state:'visible'});
   assert.equal(new URL(page.url()).hash,'#'+id);

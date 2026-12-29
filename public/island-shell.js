@@ -91,13 +91,14 @@ frame.addEventListener('load', () => {
   const atPort = url.pathname === new URL('port/', base).pathname;
   portPhaseObserver?.disconnect();
   const atCafe=isCafe(url);
+  const atNoa=url.pathname===new URL('siestodrome/',base).pathname;
   sound.hidden=atCafe;
   const port = atPort ? doc.querySelector('#port') : null;
   const syncCameraButton = () => {
     const hash=frame.contentWindow.location.hash;
     document.documentElement.toggleAttribute('data-birdy-table',atCafe && ['#terrasse','#soiree'].includes(hash));
     document.documentElement.toggleAttribute('data-observatory',url.pathname===new URL('coastal-walk/',base).pathname && hash==='#observatory');
-    faceButton.hidden = (atCafe && !['#raccord','#balade'].includes(hash)) || Boolean(port && port.dataset.phase !== 'explore');
+    faceButton.hidden = atNoa || (atCafe && !['#raccord','#balade'].includes(hash)) || Boolean(port && port.dataset.phase !== 'explore');
   };
   syncCameraButton();
   if (port) {
@@ -172,3 +173,4 @@ document.addEventListener('visibilitychange', session.sync);
 window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();portPhaseObserver?.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();
 document.documentElement.setAttribute('data-modern-ready', '');
+

@@ -1,6 +1,6 @@
 import {watchIslandMotion} from "../island-ambience.js";
 import {createBayWeather} from '../bay-weather.js';
-import {setBaySpatial} from './nature.js?v=studio-spatial-1';
+import {setBaySpatial,setBaySky} from './nature.js?v=studio-spatial-1';
 import {anchors} from '../spatial-audio.js?v=studio-spatial-1';
 const $=id=>document.getElementById(id);
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
@@ -9,7 +9,7 @@ export function installBayView(daySource){
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const canvases=[day.querySelector('.bay-weather'),night.querySelector('.bay-weather')];
   const painters=canvases.map(createBayWeather);
-  const stopMotion=watchIslandMotion("coast",motion=>painters.forEach(p=>p.setMotion(motion)));
+  const stopMotion=watchIslandMotion("coast",motion=>{setBaySky(motion);painters.forEach(p=>p.setMotion(motion));});
   const loaded=['',''];let current=-1,frame=0,last=0,drag=null,lookX=0,lookY=0,headX=0,headY=0,shared;
   try{if(parent!==window)shared=parent.blacklaceSharedFace;}catch{}
   function apply(){
