@@ -1,3 +1,21 @@
+import {paintClouds} from '../island-clouds.js';
+
+// The overhead opening is threaded with fine leaves. Only the blue daylight
+// behind them should receive clouds. Never advect these branch pixels.
+function cloudMask(w,h,source,profile,sky){
+ const mask=canvas(w,h),g=mask.getContext('2d'),image=g.createImageData(w,h);
+ for(let i=0;i<w*h;i++){
+  const p=i*4;
+  if(profile.canopy){
+   const r=source[p],green=source[p+1],b=source[p+2];
+   image.data[p+3]=255*smooth((b-green-5)/26)*smooth((green-r-4)/28)*smooth((b-105)/75);
+  }else{
+   image.data[p+3]=255*smooth(sky.dist[i]/12);
+  }
+ }
+ g.putImageData(image,0,0);
+ return mask;
+}
 // Native-pixel 2.5D treatment derived from the verified loft pilot.
 // No texture is invented behind occlusions. Source and animated layer share
 // one camera transform; all movement is bounded by the local mask clearance.
@@ -77,8 +95,20 @@ export function createNoaEffects(base,overlay,profile){
  }
  for(const key of ['frame','qaDelta','qaFlightPixels','clock','squirrel'])delete overlay.dataset[key];
  overlay.dataset.ready='true';overlay.dataset.masks=JSON.stringify(counts);
+ const opening=profile.canopy||active.sky?cloudMask(w,h,source,profile,active.sky):null;
+ const layout=profile.canopy?[0,1,.43,.85]:profile.flight?.x<300?
+   [-.02,.68,.212,.38]:[.32,.64,(profile.horizon-56)/h,.246];
  const flight=canvas(w,h),fg=flight.getContext('2d',{willReadFrequently:true});
  const qa=new URLSearchParams(location.search).get('qa')==='1';if(qa)overlay.dataset.qaWaterTuning=JSON.stringify(waterTuning);let previous=null,probeClock=-Infinity;
+ function drawClouds(t){
+  if(!opening)return;
+  fg.clearRect(0,0,w,h);
+  paintClouds(fg,t,layout);
+  fg.globalCompositeOperation='destination-in';
+  fg.drawImage(opening,0,0);
+  fg.globalCompositeOperation='source-over';
+  g.drawImage(flight,0,0);
+ }
  function drawFlights(t){
   if(!profile.flight||!masks.sky)return;
   const f=profile.flight;fg.clearRect(0,0,w,h);
@@ -137,7 +167,7 @@ export function createNoaEffects(base,overlay,profile){
    }
    previous=new Uint8ClampedArray(d);probeClock=clocks.wind;
   }
-  g.putImageData(out,0,0);drawFlights(clocks.flight);sun(clocks.wind);
+  g.putImageData(out,0,0);drawClouds(clocks.cloud);drawFlights(clocks.flight);sun(clocks.wind);
   overlay.dataset.frame='living';overlay.dataset.clock=[clocks.cloud,clocks.sea,clocks.pool,clocks.flight].map(v=>v.toFixed(2)).join(',');
   overlay.dataset.squirrel=String(Boolean(profile.flight&&((clocks.flight+2)%28)/28>.20&&((clocks.flight+2)%28)/28<.48));
  }

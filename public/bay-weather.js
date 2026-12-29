@@ -1,19 +1,23 @@
+import {paintClouds} from './island-clouds.js';
 // The same source photograph, reprojected only within conservative openings.
 // A mask keeps moving pixels off buildings, trees, people and terrace furniture.
 const p=(...xy)=>xy.reduce((out,x,i)=>i%2?(out.at(-1).push(x),out):[...out,[x]],[]);
 export const bayProfiles=Object.freeze({
   birdyDay:{
+    clouds:[0,.37,.164,.125],
     depth:[p(.012,.138,.176,.125,.211,.19,.272,.213,.351,.246,.348,.301,.277,.363,.245,.399,.219,.449,.180,.497,.104,.512,.077,.467,.026,.419,.015,.363)],
     sky:[p(.023,.126,.164,.125,.182,.176,.170,.204,.099,.192,.023,.20),p(.274,.189,.298,.185,.345,.216,.345,.239,.282,.229)],
     water:[p(.108,.406,.202,.388,.251,.381,.237,.434,.187,.486,.106,.515,.085,.478)],
   },
   birdyNight:{
+    clouds:[.80,.21,.23,.157],
     depth:[p(.815,.15,.991,.15,.993,.49,.931,.485,.907,.441,.895,.378,.875,.377,.865,.456,.826,.444,.809,.395,.808,.313)],
     sky:[p(.817,.154,.991,.154,.993,.333,.941,.308,.88,.296,.811,.303)],
     water:[p(.81,.401,.866,.395,.869,.448,.846,.466,.812,.443),p(.916,.388,.993,.391,.993,.502,.935,.478,.907,.452)],
     night:true
   },
   overlook:{
+    clouds:[.42,.59,.092,.259],
     // Trace above the actual promontory and right of the palm. The
     // margin is wider than the vertical feather; no mountain pixels enter.
     sky:[p(.442,0,.998,0,.998,.337,.937,.334,.916,.301,.882,.307,.845,.319,.815,.286,.786,.247,.749,.207,.696,.202,.656,.175,.609,.17,.56,.177,.515,.196,.474,.19,.442,.17)],
@@ -88,6 +92,17 @@ export function createBayWeather(canvas){
       const probe=canvasFor(w,h),ctx=probe.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(art,0,0,w,h);
       const rgba=ctx.getImageData(0,0,w,h).data,alpha=masks.water.getContext('2d').getImageData(0,0,w,h).data;
+      // The seven daytime portraits vary a little. Exclude petals, foliage
+      // and the lamp along the boundary of the opening for each portrait.
+      if(key==='birdyDay'){
+        const sky=masks.sky.getContext('2d'),matte=sky.getImageData(0,0,w,h);
+        for(let i=0;i<rgba.length;i+=4){
+          if(!matte.data[i+3])continue;
+          const blue=rgba[i+2],green=rgba[i+1],red=rgba[i];
+          matte.data[i+3]*=clamp((blue-138)/50,0,1)*clamp((green-red+20)/20,0,1);
+        }
+        sky.putImageData(matte,0,0);
+      }
       points=[];let salt=3719;
       const random=()=>{salt=(salt*16807)%2147483647;return salt/2147483647;};
       for(let j=0;j<3200&&points.length<100;j++){
@@ -110,7 +125,7 @@ export function createBayWeather(canvas){
   }
   function cappedSky(seconds,fx,fy){
     if(!masks.sky)return;
-    // Advance the actual photographed cumulus texture (not faux sprites).
+    // Drift the photographed sky behind the volumetric foreground.
     // Cross-dissolve the wrapped samples over eight seconds; the main interval
     // is a steady slow drift. The mask is anchored to the registered plate.
     const duration=34,elapsed=seconds%duration,blendStart=26;
@@ -130,6 +145,7 @@ export function createBayWeather(canvas){
     };
     crop(dx,1);
     if(elapsed>blendStart){const a=(elapsed-blendStart)/(duration-blendStart);crop(other,a*a*(3-2*a));}
+    paintClouds(b,seconds,profile.clouds);
     b.globalCompositeOperation='destination-in';b.drawImage(masks.sky,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,0,0);
     canvas.dataset.cloudTravel=dx.toFixed(2);
   }
@@ -196,7 +212,12 @@ export function createBayWeather(canvas){
     if(masks.depth)layer(masks.depth,fx,fy);
     // Actual cloud texture moves very slowly. The sky mask never crosses the horizon.
     const cloud=animate?Math.sin(tc/29)*w*.009*motion.wind:0;
-    if(animate||fx||fy)layer(masks.sky,fx+cloud,fy*.5);
+    if(animate||fx||fy)layer(masks.sky,fx+cloud,fy*.5,b=>{
+      if(!animate)return;
+      b.save();b.translate(fx,fy*.5);
+      paintClouds(b,tc,profile.clouds,!!profile.night);
+      b.restore();
+    });
     if(animate||fx||fy){
       layer(masks.water,fx*.79+Math.sin(t*.61)*w*.0009,fy*.65+Math.sin(t*.43)*h*.0012*motion.sea,(b)=>{
         if(!animate)return;

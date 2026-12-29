@@ -50,6 +50,23 @@ try{
    for(const [angle,label] of [['right','Rochers'],['back','Forêt'],['up','Ciel'],['front','Mer']]){
     await page.getByRole('button',{name:label,exact:true}).click();
     await wait('hamac',angle);await inViewport();
+    if(angle==='up'){
+     // In the upper left there are no sun or hammock effects. Read just
+     // the overlay so the rocking camera cannot fake a passing cloud.
+     const sky=()=>page.locator('#living').evaluate(canvas=>{
+      const data=canvas.getContext('2d').getImageData(0,0,460,315).data;
+      let alpha=0;
+      for(let i=3;i<data.length;i+=4)alpha+=data[i];
+      return alpha;
+     });
+     await page.waitForFunction(()=>document.querySelector('#living').dataset.frame==='living');
+     await page.waitForTimeout(500);
+     const first=await sky();
+     await page.waitForTimeout(1100);
+     const second=await sky();
+     assert.ok(first>10000&&second>10000&&first!==second,'clouds move behind the canopy');
+     await page.screenshot({path:'artifacts/siestodrome/ciel-'+width+'.png'});
+    }
    }
    await page.locator('#balancement').click();assert.equal(await page.locator('#balancement').getAttribute('aria-pressed'),'false');
    await page.locator('#contempler').click();assert.equal(await page.locator('#restore').isVisible(),true);await page.locator('#restore').click();
