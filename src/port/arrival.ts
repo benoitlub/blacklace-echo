@@ -237,3 +237,8 @@ window.addEventListener('pageshow', event => {
   if (event.persisted && endpoint) { clearInterval(poll); poll = window.setInterval(refreshResidents, 15000); resumeResidents(); }
 });
 syncBooth();
+
+// Opt-in preview only.
+let magnetismPreview = new URLSearchParams(location.search).get('magnetisme') === '1';
+try { magnetismPreview ||= new URLSearchParams(window.parent.location.search).get('magnetisme') === '1'; } catch { /* standalone */ }
+if (magnetismPreview) void import('./magnetism').then(({mountPortMagnetism}) => mountPortMagnetism(root));
