@@ -1,3 +1,4 @@
+import {mountTerraceReading} from './terrace-reading.js';
 import {mountDialogueBubbles} from '../conversation-bubbles.mjs?v=shared-2';
 import {evening,eveningBrain} from './birdy-night.js?v=birdy-rythme-14'
 import {dayChoices} from './birdy-choices.mjs'
@@ -181,6 +182,7 @@ $('pico').onclick=()=>{
 $('hello').onclick=()=>{if(mode)stopLesson();$('choices').querySelector('button').focus()}
 $('bloom').onclick=$('observe').onclick=()=>showBook(0)
 const creatureConsole=installCreatureConsole(phaseAt);
+const terraceReading=mountTerraceReading();
 let currentBayPhase;
 function updateBay(restart=false){
  const phase=phaseAt();
@@ -198,6 +200,7 @@ function route(){
  if(next!==requested){location.replace('#'+next);return}
  if(next===current){if(next==='baie')updateBay();if(next==='comptoir')creatureConsole.sync();return}
  creatureConsole.close();
+ terraceReading.close(false);
  if($('book').open)$('book').close()
  if(mode)stopLesson()
  for(const id of turns)if(id!=='raccord')$(id).hidden=id!==(next==='raccord'?'balade':next)

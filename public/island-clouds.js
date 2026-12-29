@@ -45,8 +45,8 @@ void main(){
   if(dusk!=0.){
     // Low grazing light. The distant row is reflected in density space.
     sun=normalize(vec3(bank<.5?-dusk:dusk,.14,-.38));
-    shade=vec3(.39,.30,.49);
-    light=vec3(1.11,.75,.45);
+    shade=vec3(.67,.54,.60);
+    light=vec3(1.13,.91,.72);
   }
   vec4 sum=vec4(0.);
   // Front-to-back integration. Short and long optical paths give soft
@@ -180,7 +180,7 @@ export function paintClouds(ctx,seconds,[left,span,cy,size],night=false,front,du
     const width=size*w*scale*(.62+.38*Math.min(cover,1.35))*(.8+.2*growth);
     const center=left*w+wrap(phase+seconds*speed)*span*w;
     const y=cy*h+dy*size*w-width*.25;
-    ctx.globalAlpha=Math.min(1,opacity*cover*growth);
+    ctx.globalAlpha=Math.min(1,opacity*cover*growth)*(dusk?.86:1);
     for(const x of [center-span*w,center,center+span*w]){
       if(x+width/2<0||x-width/2>w)continue;
       ctx.drawImage(sheet,0,offset+index*row,sheet.width,row,x-width/2,y,width,width/2);
