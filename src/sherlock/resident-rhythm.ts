@@ -68,3 +68,16 @@ export function rhythmChoices(actions: readonly ProposedAction[], state: WorldSt
   if (pressure.reason === "curiosity") return [...moves, ...actions.filter(a => a.kind === "wait")];
   return [...actions];
 }
+
+/** A suggestion, never a filter. Protect sleep, home duties and ongoing gatherings. */
+export function quieterExits(state:WorldState,actorId:string,actions:readonly ProposedAction[],
+  gathering:boolean):PlaceId[] {
+  const actor=state.characters[actorId];
+  if(!actor || gathering || actor.occupation==="rest" || ANCHORS[actorId]?.includes(actor.place))return [];
+  const residents=Object.values(state.characters);
+  const count=(place:PlaceId)=>residents.filter(r=>r.place===place).length;
+  if(count(actor.place)<Math.max(4,Math.ceil(residents.length*0.75)))return [];
+  const homes=ANCHORS[actorId]??[];
+  return actions.flatMap(a=>a.actor===actorId&&a.kind==="move"&&count(a.to)<=1?[a.to]:[])
+    .sort((a,b)=>Number(homes.includes(b))-Number(homes.includes(a))||count(a)-count(b));
+}

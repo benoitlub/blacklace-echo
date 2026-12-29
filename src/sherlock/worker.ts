@@ -11,13 +11,13 @@ import { loadDialogues, appendDialogue, newestPendingEncounter, loadRecentDialog
 import {selectMeaningfulDialogues,type MeaningfulMemory} from "./meaningful-memory";
 import { encounterMemories } from "./social-memory";
 import { createOctopusDialogueExecutor } from "./octopus-dialogue";
-import { refreshIntervention } from "./aloisia-interventions";
+import { refreshIntervention, refreshSkyClock, SKY_CRON } from "./aloisia-interventions";
 import { visitorDialogue } from "./visitor-dialogue";
 import { collectVisitorCount, isVisitorCount } from "./visitor-counts";
 import { publicResidentBase, projectPublicResidentBase, type PublicResidentBase } from "./resident-projection";
 import { cloudflarePublicCache, readPublicSnapshot } from "./public-read-cache";
 import { materializedFeed, type FeedBuild } from "./materialized-feed";
-import { runAutonomousTick, verifyApprovedProvider } from "./autonomous-scheduler";
+import { runAutonomousTick, schedulerProgress, TransientBeforeCommit, verifyApprovedProvider } from "./autonomous-scheduler";
 import {castWithIntake,residentIntakeReceipt} from "./resident-intake";
 import {ROLE_REVISION,FUTURE_POSTAL_POLICY} from "./owner-roles";
 
@@ -64,6 +64,14 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "sherlock", status: env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? "configured" : "unavailable" },
         env.SHERLOCK_DB && env.SHERLOCK_API_TOKEN && env.OCTOPUS ? 200 : 503);
+    }
+    if (url.pathname === "/api/sherlock/progress") {
+      if (!env.SHERLOCK_API_TOKEN || request.headers.get("authorization") !== `Bearer ${env.SHERLOCK_API_TOKEN}`) return json({error:"Unauthorized"},401);
+      if (request.method !== "GET") return json({error:"Method not allowed"},405);
+      const id=env.SHERLOCK_PUBLIC_SESSION_ID;
+      if (!env.SHERLOCK_DB || !id || !validId(id)) return json({status:"unavailable"},503);
+      try { return json(await schedulerProgress(env.SHERLOCK_DB,id)); }
+      catch { return json({status:"unverified"},503); }
     }
     // Authenticated, read-only binding readiness check. Never claims a lease or calls a model.
     if (url.pathname === "/api/sherlock/scheduler-health") {
@@ -117,9 +125,9 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
       if (!env.SHERLOCK_DB) return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
       if (request.method === "GET") {
         try {
-          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,zone,world_cycle,sky,updated_at FROM aloisia_ambience WHERE singleton=1").first();
+          const record = await env.SHERLOCK_DB.prepare("SELECT phase,night,unstable,source,zone,world_cycle,sky,sky_updated_at,sky_source,updated_at FROM aloisia_ambience WHERE singleton=1").first();
           if (!record) return new Response(JSON.stringify({ error: "Ambience uninitialized" }), { status: 503, headers: { "content-type": "application/json", ...cors } });
-          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, scope: record.world_cycle == null ? "global" : "local", zone: record.zone ?? null, worldCycle: record.world_cycle ?? null, sky: record.sky ?? null, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+          return new Response(JSON.stringify({ phase: record.phase, night: Boolean(record.night), unstable: Boolean(record.unstable), source: record.source, scope: record.world_cycle == null ? "global" : "local", zone: record.zone ?? null, worldCycle: record.world_cycle ?? null, sky: record.sky ?? null, skySource: record.sky_source ?? null, skyUpdatedAt: record.sky_updated_at ?? null, updatedAt: record.updated_at }), { headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
         } catch { return new Response(JSON.stringify({ error: "Ambience unavailable" }), { status: 503, headers: { "content-type": "application/json", ...cors } }); }
       }
       if (request.method === "PUT") {
@@ -135,7 +143,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
           if (typeof input.phase !== "string" || !Object.prototype.hasOwnProperty.call(presets, input.phase) ||
               typeof input.source !== "string" || ["aloisia-qwen","aloisia-world-signals"].includes(input.source) || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.source)) return json({ error: "Invalid ambience command" }, 400);
           const preset = presets[input.phase];
-          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,zone=NULL,world_cycle=NULL,sky=NULL,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
+          await env.SHERLOCK_DB.prepare("UPDATE aloisia_ambience SET phase=?,night=?,unstable=?,source=?,zone=NULL,world_cycle=NULL,sky=NULL,sky_source=NULL,sky_updated_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE singleton=1")
             .bind(input.phase,preset.night,preset.unstable,input.source).run();
           return new Response(JSON.stringify({ phase: input.phase, ...{ night: Boolean(preset.night), unstable: Boolean(preset.unstable) } }), { headers: { "content-type": "application/json", ...cors } });
         } catch { return json({ error: "Ambience update failed" }, 503); }
@@ -352,6 +360,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
         } catch { dialogueStatus = "unavailable"; }
         return json({ ...result, dialogueStatus, aloisiaStatus });
       } catch (error) {
+        if(fromScheduler && error instanceof TransientBeforeCommit) throw error;
         const message = errorMessage(error);
         const status = message === "Session not found" ? 404 : /Stale cycle|UNIQUE constraint/i.test(message) ? 409 : 502;
         return json({ error: message, committed: "unknown", instruction: "Read the session before retrying." }, status);
@@ -362,8 +371,13 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
 
 export default {
   fetch(request:Request,env:SherlockBindings):Promise<Response>{return handleRequest(request,env);},
-  async scheduled(_event:unknown,env:SherlockBindings):Promise<void>{
-    if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED!=="true")return;
+  async scheduled(event:{cron?:string},env:SherlockBindings):Promise<void>{
+    if(event.cron===SKY_CRON){
+      if(!env.SHERLOCK_DB)throw new Error("Missing weather storage");
+      await refreshSkyClock(env.SHERLOCK_DB);
+      return;
+    }
+    if(event.cron!=="37 * * * *"||env.SHERLOCK_AUTONOMOUS_CRON_ENABLED!=="true")return;
     if(!env.SHERLOCK_DB||!env.SHERLOCK_API_TOKEN||!env.OCTOPUS||!env.PUBLISHER_HEALTH||!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID))throw new Error("Autonomous scheduler not configured");
     const sessionId=env.SHERLOCK_PUBLIC_SESSION_ID;
     const result=await runAutonomousTick({

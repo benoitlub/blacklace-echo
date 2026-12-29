@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { initialWorld } from "./world-core";
 import { allowedActionsFor } from "./octopus-cycle";
 import type { DecisionProvenance } from "./persistence";
-import { residencePressure, rhythmChoices } from "./resident-rhythm";
+import { residencePressure, rhythmChoices, quieterExits } from "./resident-rhythm";
 
 const now = new Date("2026-12-24T09:00:00Z");
 const wait = (actor: string, cycle: number, recordedAt: string, occupation: "chat" | "welcome" = "chat"): DecisionProvenance =>
@@ -59,4 +59,19 @@ describe("actual resident rhythm",()=>{
     const p=residencePressure(w,"natasha",[wait("natasha",20,"2026-12-21 10:00:00"),wait("natasha",28,"2026-12-22 10:00:00"),move("natasha",86,"rotas","2026-12-24 08:55:00")],now);
     expect(p).toMatchObject({ownWaits:0,reason:"fresh"});
   });
+});
+
+it("offers quieter adjacent visits at crowded Rotas while keeping all original choices",()=>{
+  const w=initialWorld(["lolo","slobodane","max","ludmila","marie-jeanne","nikolas","natasha","marty"]
+    .map(id=>({id,place:id==="marty"?"ludmila" as const:"rotas" as const})));
+  const choices=allowedActionsFor(w,"lolo");
+  const before=JSON.stringify(choices);
+  const exits=quieterExits(w,"lolo",choices,false);
+  expect(exits[0]).toBe("institute");
+  for(const to of exits)expect(choices).toContainEqual({actor:"lolo",kind:"move",to});
+  expect(JSON.stringify(choices)).toBe(before);
+  expect(quieterExits(w,"lolo",choices,true)).toEqual([]);
+  expect(quieterExits(w,"natasha",allowedActionsFor(w,"natasha"),false)).toEqual([]);
+  const resting={...w,characters:{...w.characters,lolo:{...w.characters.lolo,occupation:"rest" as const}}};
+  expect(quieterExits(resting,"lolo",choices,false)).toEqual([]);
 });

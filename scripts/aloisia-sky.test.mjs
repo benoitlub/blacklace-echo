@@ -35,3 +35,11 @@ test('smooth reversal, coverage and iridescence do not reset position or age',()
   if(sky==='retour')assert.ok(front.state.travel<before);
  }
 });
+test('a clock front renews the sky without reactivating stale local effects',()=>{
+ const record={scope:'local',phase:'phase-sator',zone:'rotas',updatedAt:'2026-01-01 00:00:00',
+   sky:'irise',skySource:'aloisia-clock',skyUpdatedAt:new Date().toISOString()};
+ const motion=resolveIslandMotion(record,17,'rotas');
+ assert.equal(motion.phase,'phase-signal');
+ assert.equal(motion.sky,'irise');
+ assert.equal(resolveSky({...record,skyUpdatedAt:'invalid'}),'alize');
+});
