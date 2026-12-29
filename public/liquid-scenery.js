@@ -49,6 +49,9 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
     #port .depth.mid,.scene img.backdrop {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
     #port .depth.near,.scene img.furniture {filter:var(--roll-warm,brightness(1)) var(--liquid-near,blur(0px))}
     img.rv-scene,.max-master {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-middle,blur(0px))}
+    /* The reader is a sibling of these scenery surfaces. Text, controls,
+       bookmark and the physical-looking book remain in the stable plane. */
+    #baie #panorama, body[data-bl-ui-page=siesto] #scene #photo, body[data-bl-ui-page=siesto] #scene #living {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-middle,blur(0px))}
     .max-plane,.max-photo {filter:var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0px))}
     .rotas-visit--night img.rv-scene {filter:var(--roll-warm,brightness(1)) var(--roll-blob,blur(0px)) var(--liquid-middle,blur(0px)) brightness(.48) saturate(.66) contrast(1.04) hue-rotate(9deg)}
   `;
@@ -125,3 +128,4 @@ export function mountLiquidScenery(doc, session, sampleAudio = () => undefined) 
   raf = win.requestAnimationFrame(tick);
   return { destroy() { alive = false; win.cancelAnimationFrame(raf); style.remove(); svg.remove(); dust.remove(); doc.documentElement.style.removeProperty('--roll-warm'); doc.documentElement.style.removeProperty('--roll-blob'); doc.documentElement.removeAttribute('data-feuchroll-active'); doc.documentElement.removeAttribute('data-feuchroll-blobs'); doc.documentElement.style.removeProperty('--film-bag-filter'); delete doc.documentElement.dataset.photism; doc.documentElement.style.removeProperty('--photism-spark'); for (const key of ['far','middle','near']) doc.documentElement.style.removeProperty('--liquid-' + key); } };
 }
+

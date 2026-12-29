@@ -9,7 +9,8 @@
 <link rel="preload" href="aller.webp" as="image" fetchpriority="high">
 <link rel="icon" href="sun.svg">
 <link rel="stylesheet" href="style.css?v=birdy-noel-1">
-<link rel="stylesheet" href="terrace-reading.css?v=1">
+<link rel="stylesheet" href="../island-reading.css?v=1">
+<link rel="stylesheet" href="terrace-reading.css?v=2">
 <script type="module" src="cafe.js?v=studio-spatial-1"></script>
 <link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head>
 <body data-bl-ui-page="birdy">
@@ -53,20 +54,6 @@
  <section id="baie" aria-label="La baie depuis la terrasse" hidden>
   <div class="frame"><div id="panorama" class="plate"><canvas id="flight" width="1536" height="1024" aria-label="Un colibri butine l’hibiscus de la terrasse. Des oiseaux survolent la baie."></canvas><button id="bloom" aria-label="Observer le colibri sur l’hibiscus" title="Observer le colibri"></button><button type="button" id="birdy-found-book" aria-label="Prendre Les Chroniques du Feuch" title="Un livre abandonné sur le muret"><img alt="" decoding="async" loading="eager"></button></div></div>
   <div class="bottom"><div><p class="eyebrow">Depuis la terrasse</p><h2>La baie <i>de Rotas</i></h2></div><div class="group"><button id="freeze" class="round" aria-label="Suspendre le vol"><svg><use href="#pause"/></svg></button><button class="pill" id="observe"><svg><use href="#leaf"/></svg>Le colibri</button><button class="pill" id="birdy-reading-shortcut" type="button"><svg aria-hidden="true"><use href="#icon-book"/></svg>Lire</button><a class="gold" href="#terrasse" id="bay-return">Retrouver Birdy</a></div></div>
-  <div id="birdy-reader" role="region" aria-label="Lire sur la terrasse" hidden>
-   <div class="birdy-open-book">
-    <div id="birdy-facing-page" class="birdy-book-page" aria-hidden="true"></div>
-    <article id="birdy-reading-paper" class="birdy-book-page" tabindex="0" aria-label="Page de lecture"></article>
-   </div>
-   <div class="birdy-reading-dock">
-    <div aria-live="polite"><strong id="birdy-reading-count"></strong><small id="birdy-reading-status"></small></div>
-    <button id="birdy-put-book" type="button">Reposer</button>
-    <button id="birdy-prev-page" type="button">Précédente</button>
-    <button id="birdy-next-page" type="button">Page suivante</button>
-    <button id="birdy-reading-restart" type="button" hidden>Relire</button>
-    <a id="birdy-reading-buy" hidden target="_blank" rel="noopener noreferrer">Découvrir le roman</a>
-   </div>
-  </div>
  </section>
  <section id="comptoir" aria-label="Le comptoir du Café Birdy" hidden>
   <div id="machine">

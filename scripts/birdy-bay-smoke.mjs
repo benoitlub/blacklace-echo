@@ -137,13 +137,42 @@ try {
   assert.match(await reader.innerText(),/Marque-page glissé/);
   await reader.getByRole('button',{name:'Reposer le livre'}).tap();
   await bay.getByRole('button',{name:'Lire',exact:true}).tap();
-  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 4 · 1/2');
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 4 · 1/3');
   await reader.getByRole('button',{name:'Page suivante'}).tap();
+  await reader.getByRole('button',{name:'Page suivante'}).tap();
+  assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 7 · 3/3');
   await reader.getByRole('button',{name:'Terminer la lecture'}).tap();
-  assert.match(await reader.innerText(),/Fin de l’extrait/);
-  assert.equal(await reader.getByRole('link',{name:'Découvrir le roman'}).getAttribute('href'),'https://www.amazon.fr/dp/B0HVQ7Z5BB');
+  assert.match(await reader.innerText(),/Marque-page glissé/);
+  const shopUrl=new URL(await reader.getByRole('link',{name:'Librairie de Rotas'}).getAttribute('href'));
+  assert.equal(shopUrl.searchParams.get('place'),'rotas');
+  assert.equal(shopUrl.searchParams.get('room'),'librairie');
   await reader.getByRole('button',{name:'Reposer le livre'}).tap();
   assert.equal(await reader.isVisible(),false);
+  if(name==='portrait-day'){
+    // Same browser context, new document and physical resting place.
+    await page.goto(base+'siestodrome/');
+    await page.locator('#entrer').click();
+    await page.locator('#allonger').click();
+    await page.waitForFunction(()=>document.querySelector('#scene').dataset.frameReady==='true');
+    await page.locator('#hamac-lire').click();
+    const hammock=page.getByRole('region',{name:'Lire dans le hamac'});
+    await hammock.waitFor();
+    assert.equal(await hammock.locator('#noa-reading-count').innerText(),'Page 8 · 1/2');
+    await page.evaluate(async()=>{
+      const {mountLiquidScenery}=await import(new URL('../liquid-scenery.js',location.href));
+      window.qaLiquid=mountLiquidScenery(document,{snapshot:()=>({amount:.6,profiles:['mushroom'],intensity:.6})});
+    });
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#photo')).filter.includes('blacklace-liquid'));
+    assert.equal(await hammock.evaluate(e=>getComputedStyle(e).filter),'none');
+    await page.screenshot({path:'artifacts/birdy-bay-noa-reading-mushroom.png',animations:'disabled'});
+    await hammock.getByRole('button',{name:'Page suivante'}).click();
+    await hammock.getByRole('button',{name:'Marque-page · reposer'}).click();
+    await page.evaluate(()=>window.qaLiquid.destroy());
+    await page.goto(base+'cafe-birdy/?phase=day#baie');
+    await bay.getByRole('button',{name:'Lire',exact:true}).tap();
+    assert.equal(await bay.locator('#birdy-reading-count').innerText(),'Page 9 · 1/3');
+    await reader.getByRole('button',{name:'Marque-page · reposer'}).click();
+  }
   await bay.getByRole('link',{name:'Retrouver Birdy'}).tap();
   await section.waitFor({state:'visible'});
   assert.equal(new URL(page.url()).hash,'#'+id);
