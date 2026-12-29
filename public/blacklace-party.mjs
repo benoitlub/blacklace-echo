@@ -44,7 +44,7 @@ export function drawPartyFilter(ctx,w,h,elapsed,profile,still=false){
   const scale=Math.min(w,h)/576;
   const t=still?8:Math.max(0,elapsed);
   const shore=profile.style==='shore';
-  const count=shore?18:42;
+  const count=shore?27:64;
   const fadeIn=still?1:clamp(t/2,0,1);
   ctx.save();
   for(let i=0;i<count;i++){
@@ -58,15 +58,16 @@ export function drawPartyFilter(ctx,w,h,elapsed,profile,still=false){
     if(shore){
       x=w*(.15+.68*u+.024*Math.sin(t*.27+seed));
       y=h*(.28-.18*age+.013*Math.sin(t*.21+seed));
-      if(i<5){lantern(ctx,x,y,(2.2+3*r)*scale,color,.63*opacity);continue}
+      if(i<5){lantern(ctx,x,y,(3.4+4.4*r)*scale,color,.82*opacity);continue}
     }else{
       x=w*(.07+.86*u+.026*Math.sin(age*Math.PI*2+seed));
       y=h*(.12+.55*age);
     }
-    const size=(1.1+2.9*r)*scale;
+    const size=(shore?1.5+3.1*r:2.5+4.0*r)*scale;
     ctx.save();ctx.translate(x,y);ctx.rotate(seed+t*.54*profile.drift);
-    ctx.globalAlpha=opacity*(profile.night ? .76 : .56);ctx.fillStyle=color;
+    ctx.globalAlpha=opacity*(profile.night ? .83 : .82);ctx.fillStyle=color;
     if(i%3===0){ctx.beginPath();ctx.arc(0,0,size*.58,0,Math.PI*2);ctx.fill()}
+    else if(!shore&&i%4===0){ctx.strokeStyle=color;ctx.lineWidth=Math.max(.8,size*.26);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-size,0);ctx.quadraticCurveTo(-size*.35,-size*.85,size*.15,0);ctx.quadraticCurveTo(size*.5,size*.55,size,0);ctx.stroke()}
     else {ctx.fillRect(-size*.84,-size*.26,size*1.68,size*.52)}
     ctx.restore();
   }
