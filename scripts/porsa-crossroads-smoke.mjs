@@ -10,7 +10,7 @@ mkdirSync('artifacts',{recursive:true});
 for(const art of Object.keys(PORSA_GEOMETRY)){
  const near=porsaDepth(art,.1,.86)[0],far=porsaDepth(art,.65,.14)[0];assert.ok(near>far+.045,art);
  for(let x=0;x<=1;x+=.05)for(let y=0;y<=1;y+=.05){const [depth,wind]=porsaDepth(art,x,y);assert.ok(depth>=.035&&depth<=.171&&wind>=0&&wind<=.8)}
- assert.ok(PORSA_GEOMETRY[art].time>=18);
+ assert.ok(PORSA_GEOMETRY[art].time>=12&&PORSA_GEOMETRY[art].time<=14);
 }
 assert.equal(new Set(Object.values(PORSA_BRANCHES).map(b=>JSON.stringify(b.keys))).size,4);
 try {
@@ -69,8 +69,8 @@ try {
  await c.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
  await c.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:false}}));
  const p=await c.newPage();
- await p.goto(base+'porsa-rotas/?phase=day#quai');await p.locator('#porsa[data-walk=idle]').waitFor();
- await p.getByRole('button',{name:'Suivre le quai',exact:true}).tap();
+ await p.goto(base+'porsa-rotas/?phase=day#quai');await p.locator('#porsa[data-walk=walking]').waitFor();
+ await p.getByRole('button',{name:'Rejoindre le rond-point maintenant',exact:true}).waitFor();
  await p.waitForFunction(()=>Number(document.querySelector('#porsa').dataset.progress)>.025&&document.querySelector('#porsa').dataset.painter==='true',null,{timeout:35000});
  const before=await p.locator('#porsa').getAttribute('data-progress');
  const cdp=await c.newCDPSession(p);
@@ -93,6 +93,18 @@ try {
  await pause.click();await assertPause();
  await pause.tap();await assertResume();
  await p.locator('#porsa[data-place=rond][data-walk=idle]').waitFor({timeout:90000});await p.locator('#porsa-art').evaluate(i=>i.decode());
- console.log('PASS shared walking camera, independent gaze, pause and resume');
+ await p.locator('#porsa-back').tap();
+ await p.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
+ await p.waitForTimeout(500);
+ assert.equal(await p.locator('#porsa').getAttribute('data-progress'),'0.000','return does not auto-loop');
+ await p.getByRole('button',{name:'Suivre le quai',exact:true}).tap();
+ await p.locator('#porsa[data-walk=walking]').waitFor();
+ await p.getByRole('button',{name:'Rejoindre le rond-point maintenant',exact:true}).tap();
+ await p.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
+ await p.locator('[data-target=plage]').tap();
+ await p.locator('[data-target=plage]').tap();
+ await p.locator('#porsa[data-place=plage][data-walk=walking]').waitFor();
+ await p.getByRole('button',{name:'Rejoindre Max Liberty maintenant',exact:true}).waitFor();
+ console.log('PASS automatic walking camera, independent gaze, pause/resume, direct route and no return loop');
  await c.close();
 } finally {await b.close()}

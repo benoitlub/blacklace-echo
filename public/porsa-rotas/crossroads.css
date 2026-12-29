@@ -22,3 +22,8 @@
 /* Authored screen positions retain their portrait arrangement; relative reprojection follows the painted scene. */
 #porsa-choices button{transform:translate(calc(-50% + var(--bl-dx,0px)),calc(-50% + var(--bl-dy,0px)))}
 @media(prefers-reduced-motion:reduce){#porsa-choices button{transform:translate(-50%,-50%)}}
+
+/* The selected destination remains tappable during the actual walk; the other
+   branches are not re-selected mid-stride. */
+#porsa-choices button[hidden]{display:none!important}
+#porsa[data-walk=walking] #porsa-choices button:not([hidden]){max-width:min(230px,60vw);min-height:44px}

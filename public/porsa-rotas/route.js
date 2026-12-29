@@ -26,15 +26,15 @@ export function porsaDepth(art,x,y){
 }
 // Follow visible paving or sand; no synthetic reverse image.
 export const PORSA_GEOMETRY=Object.freeze({
- quai:{keys:[[748,730],[820,641],[913,548],[974,473],[1005,405]],z:3.35,time:19,walkTerrain:'paved',stride:1.12,waterMask:8,sea:.57,birds:.65},
- 'rond-point':{keys:[[768,720],[976,682],[1150,600],[1260,510],[1320,438]],z:3.3,time:18,walkTerrain:'paved',stride:1.12,waterMask:9,sea:.25,birds:.7},
- 'plage-max':{keys:[[800,715],[770,630],[730,555],[700,490],[735,438]],z:3.35,time:19,walkTerrain:'beach',stride:1.12,waterMask:10,sea:.9,birds:.48}
+ quai:{keys:[[748,730],[820,641],[913,548],[974,473],[1005,405]],z:3.35,time:13,walkTerrain:'paved',stride:1.12,waterMask:8,sea:.57,birds:.65},
+ 'rond-point':{keys:[[768,720],[976,682],[1150,600],[1260,510],[1320,438]],z:3.3,time:12,walkTerrain:'paved',stride:1.12,waterMask:9,sea:.25,birds:.7},
+ 'plage-max':{keys:[[800,715],[770,630],[730,555],[700,490],[735,438]],z:3.35,time:13,walkTerrain:'beach',stride:1.12,waterMask:10,sea:.9,birds:.48}
 });
 export const PORSA_BRANCHES=Object.freeze({
- institut:{keys:[[755,721],[554,667],[370,580],[278,510],[230,432]],z:3.28,time:18,walkTerrain:'paved',stride:1.12},
- rotas:{keys:[[768,729],[1030,698],[1160,590],[1018,484],[768,405]],z:3.38,time:21,walkTerrain:'paved',stride:1.12},
- 'petit-port':{keys:[[768,722],[1037,685],[1201,606],[1330,513],[1370,448]],z:3.33,time:19,walkTerrain:'paved',stride:1.12},
- plage:{keys:[[771,727],[1010,735],[1165,677],[1291,589],[1366,526]],z:3.29,time:20,walkTerrain:'paved',stride:1.12}
+ institut:{keys:[[755,721],[554,667],[370,580],[278,510],[230,432]],z:3.28,time:12,walkTerrain:'paved',stride:1.12},
+ rotas:{keys:[[768,729],[1030,698],[1160,590],[1018,484],[768,405]],z:3.38,time:14,walkTerrain:'paved',stride:1.12},
+ 'petit-port':{keys:[[768,722],[1037,685],[1201,606],[1330,513],[1370,448]],z:3.33,time:13,walkTerrain:'paved',stride:1.12},
+ plage:{keys:[[771,727],[1010,735],[1165,677],[1291,589],[1366,526]],z:3.29,time:14,walkTerrain:'paved',stride:1.12}
 });
 export const porsaAsset=(art,phase='day')=>new URL('./assets/'+art+'-'+(phase==='night'?'nuit':'jour')+'.webp',import.meta.url).href;
 const cache=new Map();

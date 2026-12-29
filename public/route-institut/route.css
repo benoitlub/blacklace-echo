@@ -10,3 +10,9 @@ nav{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto;width:max-content;ma
 a,button{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;background:#0a2322cd;border:1px solid #fde3ac69;border-radius:8px;padding:4px 10px;font:600 .88rem/1.2 system-ui}
 a:focus-visible,button:focus-visible{outline:2px solid #ffe6aa;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#scene-art{transform:none}}
+
+/* Keep the diegetic station out of the navigation and the shell's bag/audio slots. */
+#route .foot{z-index:6;padding-left:max(64px,calc(env(safe-area-inset-left) + 56px));padding-right:max(68px,calc(env(safe-area-inset-right) + 56px))}
+#route .bl-rbs-station[data-site=institut]{max-height:23dvh}
+#route .foot h1{font-size:clamp(18px,3vw,30px)}
+@media(max-width:480px){#route .foot{padding-left:12px;padding-right:60px;padding-bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px))}}
