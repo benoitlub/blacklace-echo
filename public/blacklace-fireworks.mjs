@@ -56,7 +56,7 @@ export function mountCelebrationSky(canvas,eligible,{eventAt=activeBlacklaceEven
   }
   function update(){if(document.hidden){hide();return;}if(!raf)render();}
   const interval=setInterval(update,500);const onMotion=()=>{cancelAnimationFrame(raf);raf=0;staticEvent="";update();};reduced.addEventListener("change",onMotion);
-  document.addEventListener("visibilitychange",update);const stop=()=>{clearInterval(interval);document.removeEventListener("visibilitychange",update);reduced.removeEventListener("change",onMotion);hide();};
-  window.addEventListener("pagehide",e=>{if(!e.persisted)stop();else hide();});
+  document.addEventListener("visibilitychange",update);const stop=()=>{clearInterval(interval);document.removeEventListener("visibilitychange",update);reduced.removeEventListener("change",onMotion);window.removeEventListener("pagehide",pagehide);hide();};
+  const pagehide=e=>{if(!e.persisted)stop();else hide();};window.addEventListener("pagehide",pagehide);
   update();return stop;
 }

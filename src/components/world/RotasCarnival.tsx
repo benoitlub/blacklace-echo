@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RotasSceneId } from "@/data/rotasLighting";
 import "./rotas-carnival.css";
 
@@ -127,13 +127,13 @@ const FLOAT_ARTWORK = { lantern: LanternFloat, mask: MaskFloat, moth: MothFloat 
 export default function RotasCarnival({scene, night, options=ROTAS_CARNIVAL_OPTIONS}: {scene: RotasSceneId; night: boolean; options?: CarnivalOptions}) {
   const layout = options.layouts[scene];
   if (!layout) return null;
-  return <TimedParade key={options.calendarSelector} layout={layout} night={night} selector={options.calendarSelector}/>;
+  return <TimedParade key={options.calendarSelector} layout={layout} night={night} scene={scene} selector={options.calendarSelector}/>;
 }
 
-function TimedParade({layout, night, selector}: {layout: SceneLayout; night: boolean; selector: string}) {
+function TimedParade({layout, night, scene, selector}: {layout: SceneLayout; night: boolean; scene: RotasSceneId; selector: string}) {
   const event = useCalendarDecorEvent(selector);
   if (!event) return null;
-  return <svg className="rv-carnival" aria-hidden="true" focusable="false" data-rotas-carnival={event.id} data-night={night}
+  return <><svg className="rv-carnival" aria-hidden="true" focusable="false" data-rotas-carnival={event.id} data-night={night}
       viewBox={`0 0 1000 ${layout.height}`} preserveAspectRatio="none">
     <g className="rv-carnival-lamps">
       {layout.lights.map(([x,y,tone],i) => <g key={i} transform={`translate(${x} ${y}) scale(${layout.lampScale})`}>
@@ -154,5 +154,25 @@ function TimedParade({layout, night, selector}: {layout: SceneLayout; night: boo
         </g>
       </g>)}
     </g>
-  </svg>;
+  </svg><FeteOverlay scene={scene} night={night} height={layout.height}/></>;
+}
+
+/** A separate canvas inside the existing image plane. The already-resolved
+ * Aloisia phase tunes its palette without another request or decision. */
+function FeteOverlay({scene,night,height}:{scene:RotasSceneId;night:boolean;height:number}){
+  const ref=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const canvas=ref.current,viewport=canvas?.closest(".rv-viewport");
+    if(!canvas||!viewport)return;
+    let disposed=false,stop:(()=>void)|undefined;
+    let phase=(viewport as HTMLElement).dataset.aloisiaPhase||"phase-signal";
+    const sync=(e:Event)=>{phase=(e as CustomEvent<{phase:string}>).detail.phase;};
+    viewport.addEventListener("blacklace:ambience",sync);
+    const url=new URL("blacklace-party.mjs",new URL(import.meta.env.BASE_URL,location.origin));
+    void import(/* @vite-ignore */ url.href).then(m=>{
+      if(!disposed)stop=m.mountPartyFilter(canvas,()=>({place:"rotas",scene,night,phase}));
+    }).catch(()=>{});
+    return()=>{disposed=true;stop?.();viewport.removeEventListener("blacklace:ambience",sync);};
+  },[scene,night]);
+  return <canvas ref={ref} className="rv-carnival rv-party-filter" width={800} height={Math.round(height*.8)} aria-hidden="true" hidden/>;
 }
