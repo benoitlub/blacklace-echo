@@ -10,7 +10,7 @@ void main(){
 const fragment = `#version 300 es
 precision highp float;
 uniform highp sampler3D field;
-uniform float time,cover,iris;
+uniform float time,cover,iris,dusk;
 uniform bool night;
 in vec2 uv;
 out vec4 color;
@@ -42,6 +42,12 @@ void main(){
   vec3 sun=normalize(vec3(.82,.72,.24));
   vec3 shade=night?vec3(.095,.12,.25):vec3(.48,.61,.80);
   vec3 light=night?vec3(.59,.71,.99):vec3(1.12,1.065,1.);
+  if(dusk!=0.){
+    // Low grazing light. The distant row is reflected in density space.
+    sun=normalize(vec3(bank<.5?-dusk:dusk,.14,-.38));
+    shade=vec3(.39,.30,.49);
+    light=vec3(1.11,.75,.45);
+  }
   vec4 sum=vec4(0.);
   // Front-to-back integration. Short and long optical paths give soft
   // self-shadowing and a second, more diffuse component in the interior.
@@ -53,6 +59,7 @@ void main(){
               +1.6*density(p+sun*.35,bank);
     float scatter=.68*exp(-tau*1.05)+.32*exp(-tau*.31);
     vec3 rgb=mix(shade,light,scatter)+vec3(.10,.09,.07)*p.y;
+    if(dusk!=0.)rgb+=vec3(.13,.10,.08)*smoothstep(.72,1.,scatter);
     // Cool scattered light in the shadow, warm violet along thin edges.
     vec3 pearl=mix(vec3(.32,.98,.95),vec3(.92,.56,1.),.5+.5*sin(p.y*13.+p.x*4.+time*.13));
     rgb=mix(rgb,pearl*(night?.64:1.),iris*(.18+.53*scatter)*(1.-.55*rho));
@@ -95,10 +102,12 @@ function makeRenderer(){
   const cache=Object.assign(document.createElement('canvas'),{width:surface.width,height:surface.height});
   const ctx=cache.getContext('2d');
   ctx.globalCompositeOperation='copy';
-  let last=-Infinity,dark;
-  return (seconds,isNight,cover,iris)=>{
+  const horizon=gl.getUniformLocation(program,'dusk');
+  let last=-Infinity,dark,side;
+  return (seconds,isNight,cover,iris,dusk)=>{
     if(gl.isContextLost())return null;
-    if(Math.abs(seconds-last)>=.32||dark!==isNight){
+    if(Math.abs(seconds-last)>=.32||dark!==isNight||side!==dusk){
+      gl.uniform1f(horizon,dusk);side=dusk;
       gl.uniform1f(time,seconds);
       gl.uniform1i(night,Number(isNight));
       gl.uniform1f(coverage,cover);
@@ -111,14 +120,21 @@ function makeRenderer(){
   };
 }
 
-let render,still;
-function atlas(seconds,night,cover,iris){
+let render,still,sunsetStill;
+function atlas(seconds,night,cover,iris,dusk){
   try{
     if(render===undefined)render=makeRenderer();
-    const surface=render?.(seconds,night,cover,iris);
+    const surface=render?.(seconds,night,cover,iris,dusk);
     if(surface)return surface;
   }catch{ /* The photographic sky remains usable even if GPU setup fails. */ }
   render=null;
+  if(dusk){
+    if(!sunsetStill){
+      sunsetStill=new Image();
+      sunsetStill.src=new URL('./island-clouds-dusk.webp',import.meta.url).href;
+    }
+    return sunsetStill.naturalWidth?sunsetStill:null;
+  }
   if(!still){
     still=new Image();
     still.src=new URL('./island-clouds.webp',import.meta.url).href;
@@ -126,7 +142,7 @@ function atlas(seconds,night,cover,iris){
   return still.naturalWidth?still:null;
 }
 
-// The still atlas has the same two layers, with an extra pair for night.
+// The still atlas has two layers each for day and night, or two pairs for the opposite sunset directions.
 // Tint only the alpha of these clouds, never the existing landscape.
 let tinted;
 function pearlSheet(sheet,iris,night){
@@ -147,13 +163,13 @@ function pearlSheet(sheet,iris,night){
 
 const wrap=x=>x-Math.floor(x);
 // Coordinates in master space: origin, span, centre height, cloud width.
-export function paintClouds(ctx,seconds,[left,span,cy,size],night=false,front){
+export function paintClouds(ctx,seconds,[left,span,cy,size],night=false,front,dusk=0){
   const {age=seconds,cover=1,iris=0}=front??{};
-  const source=atlas(age,night,cover,iris);
+  const source=atlas(age,night,cover,iris,dusk);
   if(!source)return;
   const sheet=pearlSheet(source,iris,night);
   const {width:w,height:h}=ctx.canvas;
-  const row=sheet.height/(render?2:4),offset=!render&&night?row*2:0;
+  const row=sheet.height/(render?2:4),offset=!render&&(dusk?dusk<0:night)?row*2:0;
   ctx.save();
   for(const [index,scale,speed,phase,dy,opacity] of [
     [1,.68,.007,.77,.09,.71],[1,.93,.01,.58,-.06,Math.max(0,cover-1)*1.45],

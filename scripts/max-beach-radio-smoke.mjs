@@ -21,7 +21,7 @@ try {
       spotifyRequests.push(route.request().url());
       return route.fulfill({ contentType: 'text/html', body: '<title>Player fixture</title><p>Spotify fixture</p>' });
     });
-    await page.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: false } }));
+    await page.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: false, sky: 'cumulus', updatedAt: new Date().toISOString() } }));
     await page.route('**/api/sherlock/public-feed', route => route.fulfill({ json: { entries: [], residents: [] } }));
     await page.goto(base + 'map?place=max');
     await page.getByRole('link', { name: /Nikolas/ }).waitFor();
@@ -29,6 +29,19 @@ try {
     await page.locator('[data-island-audio-control]').waitFor();
     await page.getByRole('button', { name: 'Bar côté plage →' }).tap();
     await page.locator('.max-world--plage img.max-master[src$="/bar-plage.webp"]').evaluate(image => image.decode());
+    const sunset=page.locator('.max-world--plage [data-sunset=max]');
+    await sunset.waitFor({state:'visible'});
+    await page.waitForFunction(()=>{
+      const c=document.querySelector('.max-world--plage [data-sunset=max]');
+      if(c?.dataset.sky!=='cumulus')return false;
+      const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      for(let i=3;i<d.length;i+=4)if(d[i]>20)return true;
+      return false;
+    });
+    const [skyBox,artBox]=await Promise.all([sunset.boundingBox(),page.locator('.max-world--plage .max-master').boundingBox()]);
+    for(const key of ['x','y','width','height'])assert.ok(Math.abs(skyBox[key]-artBox[key])<1,'sky and art share their crop');
+    assert.equal(await sunset.evaluate(c=>c.getContext('2d').getImageData(c.width/2|0,c.height*.75|0,1,1).data[3]),0);
+
     const radio = page.getByRole('button', { name: 'Afficher le lecteur ATY' });
     await radio.waitFor();
     const hit = await radio.boundingBox();
@@ -83,6 +96,7 @@ try {
     if (!muted) await page.waitForFunction(() => window.contextsForRadio.every(ctx => ctx.state === 'running'));
     else assert.equal(await page.evaluate(() => window.contextsForRadio.length), 0);
     await page.getByRole('button', { name: '← Retour au comptoir' }).tap();
+    await page.locator('[data-sunset=max]').waitFor({state:'detached'});
     assert.equal(await radio.count(), 0);
     await page.getByRole('link', { name: /Nikolas/ }).waitFor();
     console.log(`PASS ${mode}: Radio vintage originale, ATY opt-in, persistent hologram, power switch and ${muted ? 'silent return' : 'temporary wave mute'}`);

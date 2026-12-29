@@ -17,7 +17,7 @@ try {
  ]){
   const cx=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion:reduce?'reduce':'no-preference'});
   await cx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>23;sessionStorage.setItem('blacklace-audio','off');},hour);
-  await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:hour===23}}));
+  await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:hour===23,sky:'cumulus',updatedAt:new Date().toISOString()}}));
   const page=await cx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // Enter through the actual public café URL and its currently existing table
   // stop; the original walking route is covered by birdy-raccord-smoke.mjs.
@@ -86,6 +86,23 @@ try {
   assert.equal(await bay.getAttribute('data-bay-phase'),hour===23?'night':'day');
   assert.equal(await bay.locator('#flight').isVisible(),hour!==23);
   assert.equal(await bay.locator('#observe').isVisible(),hour!==23);
+  const sunset=bay.locator('[data-sunset=birdy]');
+  if(hour===23||reduce){
+    assert.equal(await sunset.isVisible(),false,'no sunset overlay at night or in reduced motion');
+  }else{
+    await sunset.waitFor({state:'visible'});
+    await page.waitForFunction(()=>{
+      const c=document.querySelector('[data-sunset=birdy]');
+      if(c?.dataset.sky!=='cumulus')return false;
+      const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      for(let i=3;i<d.length;i+=4)if(d[i]>20)return true;
+      return false;
+    });
+    const first=await sunset.getAttribute('data-cloud-travel');
+    await page.waitForFunction(v=>document.querySelector('[data-sunset=birdy]').dataset.cloudTravel!==v,first);
+    assert.equal(await sunset.evaluate(c=>c.getContext('2d').getImageData(c.width/2|0,c.height*.75|0,1,1).data[3]),0);
+  }
+
   assert.match(await bay.locator('#panorama').evaluate(e=>getComputedStyle(e).backgroundImage),hour===23?/nuit\.webp/:/baie\.webp/);
   const decoded=await bay.locator('#panorama').evaluate(async(el,night)=>{
     const path=getComputedStyle(el).backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1];

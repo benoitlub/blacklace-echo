@@ -1,3 +1,4 @@
+import {createSunset} from '../island-sunset.js'
 import {phaseAt} from './island-time.mjs'
 import {paintBird} from './vol.mjs'
 import {pose} from './motion.mjs'
@@ -11,10 +12,17 @@ const path={scale:.68,tempo:1.04,contact:[{x:586,y:582,angle:-24},{x:438,y:650,a
  {id:0,arrival:1.94,stop:3.14,probes:3},{id:0,arrival:3.73,stop:4.21,probes:1},
  {id:1,arrival:6.42,stop:7.79,probes:3},{id:1,arrival:8.44,stop:9.18,probes:2}
 ]}
+const sunset=createSunset('birdy')
+Object.assign(sunset.canvas.style,{position:'absolute',inset:'0'})
+sunset.canvas.hidden=true
+$('flight').before(sunset.canvas)
+motion.addEventListener('change',()=>{sunset.canvas.hidden=!active||motion.matches})
+export const setBaySky=motion=>sunset.select(motion)
 function flight(t){
  const g=$('flight').getContext('2d')
  if(!g)return
  g.clearRect(0,0,1536,1024)
+ if(!motion.matches)sunset.draw(t)
  // Small, slow-winged terns heading across the headland.
  for(let i=0;i<4;i++){
    let f=(t*54+118+i*1640-68*i)%1740
@@ -60,7 +68,7 @@ function button(){
  $('freeze').querySelector('use').setAttribute('href',held?'#play':'#pause')
 }
 export function flying(on,restart=false){
- active=on;cancelAnimationFrame(frameId);begin=null
+ active=on;sunset.canvas.hidden=!on||motion.matches;cancelAnimationFrame(frameId);begin=null
  if(!active)return
  if(!atlas){
    atlas=new Image();atlas.onload=()=>{painted=true;clock=held?2.54:.33;begin=null;if(active)flight(clock)}
