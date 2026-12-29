@@ -50,7 +50,7 @@ try {
   await p.locator('#next-stop').tap();
   await p.locator('#route[data-stop=virage][data-walk=walking]').waitFor();
   await p.locator('#next-stop').tap();
-  await p.locator('#route[data-stop=parvis][data-walk=walking]').waitFor();
+  await p.locator('#route[data-stop=parvis][data-walk=idle]').waitFor();
   await p.locator('#door').waitFor();
   assert.match(await p.locator('#door').getAttribute('href'),/feuch-institute/);
   await p.locator('#back').tap();

@@ -15,7 +15,7 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',event=>
 }));
 function updateControls(){
  const forward=stop&&nextStep(stop);
- walk.hidden=!scene||(reduced.matches?!forward:camera.f>=1);
+ walk.hidden=!scene||!forward||(!reduced.matches&&camera.f>=1);
  walk.textContent=playing?'Pause':camera.f?'Reprendre':'Avancer';
  walk.setAttribute('aria-pressed',String(playing));
  forwardLink.hidden=!scene||!forward||reduced.matches;
@@ -51,7 +51,7 @@ function tick(now){
  raf=requestAnimationFrame(tick);
 }
 function resume(){
- if(!scene||camera.f>=1)return;
+ if(!scene||!nextStep(stop)||camera.f>=1)return;
  if(reduced.matches){if(nextStep(stop))location.hash=nextStep(stop);return;}
  if(!playing&&!document.hidden&&draw){playing=true;last=0;stage.dataset.walk='walking';updateControls();raf=requestAnimationFrame(tick);}
 }
@@ -84,7 +84,7 @@ async function render(){
  const token=++serial;
  const previous=stop;
  stop=normalizeStop(location.hash.slice(1));const returning=previous&&STOPS.findIndex(s=>s.id===stop)<STOPS.findIndex(s=>s.id===previous);
- const auto=!holdAuto&&!returning&&(stop!=='parvis'||previous==='virage');holdAuto=false;stage.dataset.stop=stop;look=null;stopWalk();clearStation();
+ const auto=!holdAuto&&!returning&&stop!=='parvis';holdAuto=false;stage.dataset.stop=stop;look=null;stopWalk();clearStation();
  const info=STOPS.find(s=>s.id===stop);const light=resolveIslandAmbience(payload).night;
  night=light;title.textContent=info.title;scene=null;updateControls();
  const img=new Image();img.src=assetFor(stop,light);
@@ -95,13 +95,13 @@ async function render(){
  if(token!==serial)return;
  art.alt=info.alt;art.src=img.src;art.hidden=false;
  scene={image:img,index:22,keys:info.keys,z:info.z,time:info.time,walkTerrain:'paved',stride:1.12};
- Object.assign(camera,{f:0,panX:0,panY:0,phase:0,motion:0,intro:1});
+ Object.assign(camera,{f:0,panX:0,panY:0,phase:0,motion:0,intro:stop==='parvis'?0:1});
  status.textContent='';
  if(!reduced.matches){
   stage.querySelectorAll('canvas').forEach(x=>{x.hidden=false});
   try{if(!cachedPainter){const mod=await import('../balade/paysage.js');if(token!==serial)return;cachedPainter=mod.createPainter($('vista'),$('air'));cachedProject=mod.projectScenePoint;}draw=cachedPainter; }catch{draw=null;stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});}
  }else stage.querySelectorAll('canvas').forEach(x=>{x.hidden=true});
- if(stop==='parvis'){stationHost=document.createElement('div');stage.insertBefore(stationHost,stage.querySelector('.foot'));station=mountRbsStation(stationHost,{site:'institut',night:light,x:.30,y:.64,height:.15,cover:[1536,864,reduced.matches?1:1.09]});}
+ if(stop==='parvis'){stationHost=document.createElement('div');stage.insertBefore(stationHost,stage.querySelector('.foot'));station=mountRbsStation(stationHost,{site:'institut',night:light,x:.48,y:.64,height:.15,cover:[1536,864,reduced.matches?1:1.09]});}
  updateControls();paint();
  if(auto&&!reduced.matches&&!document.hidden)resume();
 }
