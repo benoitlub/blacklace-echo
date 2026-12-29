@@ -71,6 +71,6 @@ export const profiles=Object.freeze({
  front:p('hamac.png',{sky:frontSky,sea:frontSea,pool:frontPool,net:frontNet,horizon:230,flight:{x:677,y:187,rx:112,ry:28}}),
  right:p('hamac-right.png',{sky:rightSky,sea:rightSea,net:rightNet,horizon:256,flight:{x:178,y:183,rx:115,ry:35}}),
  back:p('hamac-back.png',{net:backNet,sun:{x:518,y:188,r:96}}),
- up:p('hamac-up.png',{width:752,height:516,crop:[136,32,752,516],net:upNet,sun:{x:662,y:190,r:95}})
+ up:p('hamac-up.png',{canopy:true,width:752,height:516,crop:[136,32,752,516],net:upNet,sun:{x:662,y:190,r:95}})
 });
 export const effectContract=Object.freeze({schema:1,viewKind:'four independent calibrated illustrations',panorama:false,masterPolicy:'unchanged originals; native pixel masks',clockUnits:'seconds',maxSweepDegrees:1.55,cycleSeconds:10.4});

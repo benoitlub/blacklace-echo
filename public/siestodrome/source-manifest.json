@@ -20,7 +20,7 @@
   },
   "livingEffects": {
     "source": "original master pixel masks",
-    "clouds": "two advected texture phases with loop crossfade",
+    "clouds": "Volumetric cumulus over the original drifting sky. A blue-sky matte protects the canopy.",
     "sea": "advancing crest phase",
     "pool": "separate reflection clock",
     "hammock": "local mesh flex plus camera pendulum",
@@ -60,7 +60,6 @@
     "hamac.png",
     "mer.mp3",
     "noa-lunettes.png",
-    "siestodrome-living.js",
     "terrasse.png"
   ],
   "qa": {
