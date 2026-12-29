@@ -1,0 +1,42 @@
+name: Rotas lab browser
+on:
+  pull_request:
+    paths:
+      - 'labs/rotas-navigation.html'
+      - '.github/workflows/rotas-lab.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width":390,"height":844}, has_touch=True)
+              errors = []
+              page.on("pageerror", lambda e: errors.append(str(e)))
+              page.goto(Path("labs/rotas-navigation.html").resolve().as_uri())
+              page.wait_for_function("document.querySelector('#status').textContent.includes('0.0 / 0.0')")
+              page.keyboard.down("ArrowUp")
+              page.wait_for_function("z > 0.5")
+              page.keyboard.up("ArrowUp")
+              page.keyboard.down("ArrowRight")
+              page.wait_for_function("a > 0.2")
+              page.keyboard.up("ArrowRight")
+              page.locator("#reset").click()
+              page.wait_for_function("x === 0 && z === 0 && a === 0")
+              assert page.evaluate("document.querySelector('canvas').width > 0")
+              assert not errors, errors
+              browser.close()
+          PY
