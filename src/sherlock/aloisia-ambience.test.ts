@@ -3,8 +3,8 @@ import worker from "./worker";
 import type { SherlockBindings } from "./worker";
 
 const origin = "https://benoitlub.github.io";
-function mockDb() {
-  const row = { phase: "phase-signal", night: 0, unstable: 0, source: "initial", updated_at: "2026-11-10" };
+function mockDb(sky: string|null=null) {
+  const row = { sky, phase: "phase-signal", night: 0, unstable: 0, source: "initial", updated_at: "2026-11-10" };
   return {
     prepare(sql: string) {
       return {
@@ -12,6 +12,7 @@ function mockDb() {
           return {
             async run() {
               if (sql.startsWith("UPDATE")) {
+                if(sql.includes("sky=NULL"))row.sky=null;
                 row.phase = String(args[0]);
                 row.night = Number(args[1]);
                 row.unstable = Number(args[2]);
@@ -38,17 +39,21 @@ describe("Aloisia shared D1 ambience API", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe(origin);
     expect((await response.json()).phase).toBe("phase-signal");
   });
+  it("exposes persisted sky separately from the local phase",async()=>{
+    const response=await worker.fetch(new Request(url),{SHERLOCK_DB:mockDb("retour")} as unknown as SherlockBindings);
+    expect(await response.json()).toMatchObject({sky:"retour",phase:"phase-signal"});
+  });
   it("rejects unauthenticated mutations", async () => {
     const response = await worker.fetch(new Request(url, { method: "PUT", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ phase: "phase-sator", source: "aloisia" }) }), { SHERLOCK_DB: mockDb(), SHERLOCK_API_TOKEN: "secret" } as unknown as SherlockBindings);
     expect(response.status).toBe(401);
   });
   it("persists authenticated phases and rejects invalid ones", async () => {
-    const db = mockDb();
+    const db = mockDb("irise");
     const env = { SHERLOCK_DB: db, SHERLOCK_API_TOKEN: "secret" };
     const send = (phase: string) => worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer secret", "content-type": "application/json", origin }, body: JSON.stringify({ phase, source: "aloisia" }) }), env as unknown as SherlockBindings);
     expect((await send("phase-sator")).status).toBe(200);
     const response = await worker.fetch(new Request(url), env as unknown as SherlockBindings);
-    expect(await response.json()).toMatchObject({ phase: "phase-sator", night: true, unstable: false });
+    expect(await response.json()).toMatchObject({ sky:null, phase: "phase-sator", night: true, unstable: false });
     expect((await send("bogus")).status).toBe(400);
   });
 });
