@@ -20,17 +20,43 @@ export async function latestProof(db:D1Database,sessionId:string):Promise<Proof>
  return {cycle:decision.cycle,operationId:decision.operation_id,recordedAt:timestamp(decision.recorded_at)};
 }
 export type TickResult={status:"recent"|"held"|"advanced";cycle:number};
-/** Use an explicitly bound Publisher health fetch; no model execution. */
+/** Only thrown at known sites before any attempt to append a world cycle. */
+export class TransientBeforeCommit extends Error {}
+
+export function temporaryStatus(status:number):boolean {
+ return status===408 || status===429 || (status>=500 && status<=599);
+}
+
+/** This probe is read-only. An unapproved provider still fails closed. */
 export async function verifyApprovedProvider(fetcher:typeof fetch):Promise<void>{
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),15000);
- let providerResponse:Response;
- try { providerResponse=await fetcher(HEALTH,{signal:controller.signal}); }
- finally { clearTimeout(timeout); }
- if(!providerResponse.ok)throw new Error("Configured provider unavailable; held until tomorrow UTC");
- const provider=await providerResponse.json() as {adapterId?:string;textProducerConfigured?:boolean;textProvider?:string};
- if(provider.adapterId!=="publisher"||provider.textProducerConfigured!==true||provider.textProvider!=="google-gemini")throw new Error("Approved provider unavailable; held until tomorrow UTC");
+ try {
+   let response:Response;
+   try { response=await fetcher(HEALTH,{signal:controller.signal}); }
+   catch { throw new TransientBeforeCommit("Publisher probe unreachable"); }
+   if(temporaryStatus(response.status))throw new TransientBeforeCommit("Publisher probe temporarily unavailable");
+   if(!response.ok)throw new Error("Publisher probe refused");
+   const provider=await response.json() as {adapterId?:string;textProducerConfigured?:boolean;textProvider?:string};
+   if(provider.adapterId!=="publisher"||provider.textProducerConfigured!==true||provider.textProvider!=="google-gemini")throw new Error("Approved provider unavailable");
+ } catch(error) {
+   if(controller.signal.aborted)throw new TransientBeforeCommit("Publisher probe timed out");
+   throw error;
+ } finally { clearTimeout(timeout); }
 }
+
+/** Private, read-only progress report. No model calls, session or operation identifiers. */
+export async function schedulerProgress(db:D1Database,sessionId:string,now=Date.now()){
+ const {cycle,recordedAt}=await latestProof(db,sessionId);
+ const row=await db.prepare("SELECT stage,last_attempt_ms,held_utc_day FROM sherlock_autonomous_scheduler WHERE session_id=?")
+   .bind(sessionId).first<{stage:string;last_attempt_ms:number;held_utc_day:string|null}>();
+ const ageMinutes=Math.floor((now-recordedAt)/60000);
+ const held=row?.held_utc_day===new Date(now).toISOString().slice(0,10);
+ return {cycle,recordedAt:new Date(recordedAt).toISOString(),ageMinutes,
+   stage:row?.stage??"none",held,lastAttempt:row?new Date(row.last_attempt_ms).toISOString():null,
+   status:ageMinutes>=135?"stalled":ageMinutes< -1?"clock-error":"current"};
+}
+
 export async function runAutonomousTick(options:{
  db:D1Database;sessionId:string;now?:number;fetcher:typeof fetch;execute:()=>Promise<Response>
 }):Promise<TickResult>{
@@ -45,14 +71,41 @@ export async function runAutonomousTick(options:{
  WHERE sherlock_autonomous_scheduler.last_attempt_ms<=? AND (sherlock_autonomous_scheduler.held_utc_day IS NULL OR sherlock_autonomous_scheduler.held_utc_day<>?)
  RETURNING attempt_id`).bind(sessionId,now,token,day,now-MIN_GAP_MS,day).first<{attempt_id:string}>();
  if(claimed?.attempt_id!==token)return {status:"held",cycle:before.cycle};
- const mark=async(stage:string)=>{await db.prepare("UPDATE sherlock_autonomous_scheduler SET stage=? WHERE session_id=? AND attempt_id=?").bind(stage,sessionId,token).run();};
- const release=async(stage:string)=>{await db.prepare("UPDATE sherlock_autonomous_scheduler SET held_utc_day=NULL,stage=? WHERE session_id=? AND attempt_id=?").bind(stage,sessionId,token).run();};
- await verifyApprovedProvider(fetcher);
- await mark('preflight');
- const justBefore=await latestProof(db,sessionId);
- if(justBefore.cycle!==before.cycle||now-justBefore.recordedAt<MIN_GAP_MS){await release('recent');return {status:"recent",cycle:justBefore.cycle};}
- await mark('cycle');
- const response=await execute(); // exactly one authenticated, internal world-cycle call
+ // A displaced invocation must never enter execute, even across a UTC day boundary.
+ const mark=async(stage:string)=>{
+   const owner=await db.prepare("UPDATE sherlock_autonomous_scheduler SET stage=? WHERE session_id=? AND attempt_id=? RETURNING attempt_id")
+     .bind(stage,sessionId,token).first<{attempt_id:string}>();
+   if(owner?.attempt_id!==token)throw new Error("Scheduler lease lost");
+ };
+ const release=async(stage:string)=>{
+   await db.prepare("UPDATE sherlock_autonomous_scheduler SET held_utc_day=NULL,stage=? WHERE session_id=? AND attempt_id=?")
+     .bind(stage,sessionId,token).run();
+ };
+ try { await verifyApprovedProvider(fetcher); }
+ catch(error){
+   if(error instanceof TransientBeforeCommit)await release("provider");
+   throw error;
+ }
+ await mark("preflight");
+ let justBefore:Proof;
+ try { justBefore=await latestProof(db,sessionId); }
+ catch(error){
+   // No call has started. The next hourly tick must validate the proof again.
+   await release("preflight");
+   throw error;
+ }
+ if(justBefore.cycle!==before.cycle||now-justBefore.recordedAt<MIN_GAP_MS){await release("recent");return {status:"recent",cycle:justBefore.cycle};}
+ await mark("cycle");
+ let response:Response;
+ try { response=await execute(); }
+ catch(error){
+   // A generic 503, timeout or lost cycle response is ambiguous. Never unlock it.
+   if(error instanceof TransientBeforeCommit){
+     const current=await latestProof(db,sessionId);
+     if(current.cycle===before.cycle&&current.operationId===before.operationId)await release("cycle");
+   }
+   throw error;
+ }
  if(!response.ok)throw new Error("Cycle response unsuccessful; held until tomorrow UTC");
  await mark('proof');
  const result=await response.json() as {state?:{cycle?:number};operationId?:string;source?:string};

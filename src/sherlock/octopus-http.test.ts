@@ -1,3 +1,4 @@
+import {TransientBeforeCommit} from "./autonomous-scheduler";
 import { describe, expect, it, vi } from "vitest";
 import { createOctopusHttpExecutor } from "./octopus-http";
 import type { DecisionRequest } from "./octopus-cycle";
@@ -172,4 +173,10 @@ it("passes the reviewed owner role to the actual Marty decision without claiming
  });
  expect(result.action).toEqual({actor:"marty",kind:"wait"});
  expect(fetcher).toHaveBeenCalledOnce();
+});
+
+it("distinguishes a temporary Octopus rejection from a generic cycle error",async()=>{
+  const decide=createOctopusHttpExecutor({endpoint:"https://octopus.example/mission",
+    fetcher:(async()=>new Response(null,{status:503})) as typeof fetch});
+  await expect(decide(request)).rejects.toBeInstanceOf(TransientBeforeCommit);
 });

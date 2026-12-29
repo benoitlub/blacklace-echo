@@ -84,8 +84,24 @@ export async function refreshIntervention(db:D1Database,state:WorldState,send?:t
   const unstable=decision.phase==="phase-feuch"||decision.phase==="phase-reboot";
   // A local intervention never changes clock/day-night. The old night field is
   // kept for compatibility; local-aware clients follow their island clock.
-  await db.prepare("UPDATE aloisia_ambience SET phase=?,night=0,unstable=?,source=?,zone=?,world_cycle=?,sky=?,updated_at=CURRENT_TIMESTAMP WHERE singleton=1 AND (world_cycle IS NULL OR world_cycle<?)")
-    .bind(decision.phase,Number(unstable),decision.source,decision.zone,decision.cycle,decision.sky,decision.cycle).run();
+  await db.prepare("UPDATE aloisia_ambience SET phase=?,night=0,unstable=?,source=?,zone=?,world_cycle=?,sky=?,sky_source=?,sky_updated_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE singleton=1 AND (world_cycle IS NULL OR world_cycle<?)")
+    .bind(decision.phase,Number(unstable),decision.source,decision.zone,decision.cycle,decision.sky,decision.source,decision.cycle).run();
   const actual=await db.prepare("SELECT phase,source,zone,world_cycle,sky FROM aloisia_ambience WHERE singleton=1").first<{phase:string;source:string;zone:string|null;world_cycle:number|null;sky:Sky|null}>();
   return actual?.world_cycle===decision.cycle&&actual.phase===decision.phase&&actual.source===decision.source&&actual.zone===decision.zone&&actual.sky===decision.sky?decision:null;
+}
+
+/** Dedicated weather tick. One conditional write at most every four hours.
+ * No model, visitor traffic, world lease, character or local effect involved. */
+export const SKY_CRON="7 * * * *";
+export async function refreshSkyClock(db:D1Database,now=Date.now()){
+  const hour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",hour:"2-digit",hourCycle:"h23"}).format(now));
+  const fronts:readonly Sky[]=["alize","eclaircie","retour","cumulus","alize","retour","eclaircie"];
+  const slot=Math.floor(now/14400000);
+  const sky:Sky=hour>=16&&hour<20 ? (slot%2?"irise":"cumulus") : fronts[slot%fronts.length];
+  const stamp=new Date(now).toISOString().slice(0,19).replace("T"," ");
+  // Conditional UPDATE serializes concurrent triggers. Preserve active manual overrides.
+  return db.prepare(`UPDATE aloisia_ambience SET sky=?,sky_source='aloisia-clock',sky_updated_at=?
+    WHERE singleton=1 AND world_cycle IS NOT NULL
+    AND (sky_updated_at IS NULL OR sky_updated_at<=datetime(?,'-4 hours'))
+    RETURNING sky`).bind(sky,stamp,stamp).first<{sky:Sky}>();
 }

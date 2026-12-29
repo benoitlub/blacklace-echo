@@ -20,3 +20,9 @@ Le même appel demande aussi un choix de ciel, indépendant de la zone. La répo
 | `irise` | Reflets mauves et turquoise limités aux nuages |
 
 Les vues du belvédère, de la terrasse de Birdy et du Siestodrome consultent le ciel à l’ouverture puis toutes les 30 secondes quand elles sont visibles et animées. Le ciel revient à l’alizé après six heures sans décision fraîche ou en cas de panne. Les effets locaux gardent leur portée et leur durée de trois heures. Les images d’origine conservent leurs propres nuages. Les horloges de dérive démarrent à l’entrée dans chaque vue.
+
+## Relais météo indépendant
+
+La migration 0013 sépare `skyUpdatedAt` et `skySource` de la date et de la source de l'intervention locale. Un choix de cycle met à jour les deux horloges. À la minute 07, si le ciel manque ou date d'au moins quatre heures, Aloisia peut renouveler uniquement le ciel via une règle horaire commune. Ce relais déterministe utilise `aloisia-clock`, sans appeler de modèle. Il reste actif si les cycles sont suspendus. Une commande manuelle globale le suspend jusqu'à la reprise des interventions locales.
+
+La mise à jour conditionnelle préserve une décision fraîche et ne prolonge ni les effets de zone ni leur durée de vie. Le navigateur conserve la compatibilité avec `updatedAt` pour les anciennes réponses. Vérifier en production la date du ciel séparément du dernier cycle.

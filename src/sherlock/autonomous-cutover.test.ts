@@ -16,6 +16,22 @@ describe("single producer cutover",()=>{
   expect((await worker.fetch(post(publicId,"test-only"),{...env,SHERLOCK_AUTONOMOUS_CRON_ENABLED:"false"})).status).toBe(503);
  });
  it("disabled cron is inert even without configured bindings",async()=>{await worker.scheduled({},{});});
+ it("isolates the sky cron and only exposes progress to a private GET",async()=>{
+   let queries=0;
+   const skyDb={...db,prepare(sql:string){
+     expect(sql).toContain("UPDATE aloisia_ambience SET sky=");
+     queries++;
+     return {bind(){return {first:async()=>null};}};
+   }} as unknown as D1Database;
+   await worker.scheduled({cron:"7 * * * *"},{SHERLOCK_DB:skyDb});
+   await worker.scheduled({cron:"unknown"},env);
+   expect(queries).toBe(1);
+   const url="https://sherlock.test/api/sherlock/progress";
+   expect((await worker.fetch(new Request(url),env)).status).toBe(401);
+   const headers={authorization:"Bearer test-only"};
+   expect((await worker.fetch(new Request(url,{method:"POST",headers}),env)).status).toBe(405);
+   expect((await worker.fetch(new Request(url,{headers}),env)).status).toBe(503);
+ });
  it("health probe uses only the bound Publisher GET without claiming or calling Octopus",async()=>{
    let calls=0;
    const e={...env,PUBLISHER_HEALTH:{async fetch(input:RequestInfo|URL){calls++;expect(String(input)).toBe("https://publisher.internal/api/adapter/health");return Response.json({adapterId:"publisher",textProducerConfigured:true,textProvider:"google-gemini"});}}};
