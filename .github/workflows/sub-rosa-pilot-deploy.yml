@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: 73faaef67d5b285ec1bae61f9f978b6be237d52e
+          ref: c9b711280a51ca6b31e537f0ea837ce40fddbf11
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -64,6 +64,7 @@ jobs:
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0007_sculpture.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0008_motion.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0009_creative_history.sql --config wrangler.toml
+          npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --file ../migrations/0010_owner_devices.sql --config wrangler.toml
           npx --yes wrangler@4 d1 execute sub-rosa-ea --remote --config wrangler.toml --json --command "SELECT started, json_valid(baseline) AS snapshot_ok, (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'club_record_%') AS sensors FROM club_creative_origin WHERE id=1" |
             node -e 'const r=JSON.parse(require("node:fs").readFileSync(0,"utf8"))[0]?.results?.[0];if(!r?.started||r.snapshot_ok!==1||r.sensors!==9)throw Error("History not initialized");console.log("History ready",new Date(r.started).toISOString(),r.sensors);'
           npx --yes wrangler@4 deploy --config wrangler.toml
@@ -80,6 +81,8 @@ jobs:
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/owner/first-trace")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/owner/creations")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/owner/access")" = 401
+          test "$(curl --max-time 12 -sS -H 'X-Sub-Rosa-Device: 1' -H "Origin: $base" -X POST -o /dev/null -w '%{http_code}' "$base/owner/device")" = 401
+          test "$(curl --max-time 12 -sS -H 'X-Sub-Rosa-Device: 1' -o /dev/null -w '%{http_code}' "$base/owner/access")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke")" = 401
           test "$(curl --max-time 12 -sS -X POST -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models")" = 401
           test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base/refuges/smoke/models/smoke")" = 401
@@ -135,6 +138,8 @@ jobs:
           done
           test "$verified" = yes
           grep -q "Musique avec accompagnement" /tmp/subrosa-shipped.js
+          grep -q "Entrée propriétaire" /tmp/subrosa-shipped.js
+          grep -q "Mémoriser cet appareil" /tmp/subrosa-shipped.js
           grep -q "Mode sans 3D" /tmp/subrosa-shipped.js
           grep -q "Historique cr" /tmp/subrosa-shipped.js
           grep -q "Musique du volume" /tmp/subrosa-shipped.js
