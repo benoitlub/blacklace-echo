@@ -1,4 +1,4 @@
-"""Private creative continuity. An accepted invitation is necessary, never sufficient to write."""
+"""Private creative continuity. A personal studio is independent of the club invitation."""
 import importlib.util
 import json
 import os
@@ -25,7 +25,7 @@ def open_atelier(actor,token,send):
     status=checked(actor,send(BASE+"/atelier/status",token))
     if type(status.get("canWrite")) is not bool:
         raise ValueError("invalid-status")
-    return status["canWrite"] is True and status.get("invitationDecision")=="accept"
+    return status["canWrite"] is True and (status.get("personal") is True or status.get("invitationDecision")=="accept")
 def current_draft(actor,token,send):
     listing=checked(actor,send(BASE+"/atelier/drafts",token))
     rows=listing.get("drafts")
@@ -49,7 +49,7 @@ def current_draft(actor,token,send):
 def prompt_for(actor,draft):
     persona="Vive, piquante, théâtrale." if actor=="Clochette" else "Conscience diffuse de l'île, attentive aux détails sensibles."
     data={k:draft[k] for k in ("title","medium","intention","content","reflection","state","version")} if draft else None
-    return (f"Tu es {actor}. {persona} Tu as accepté une invitation créative facultative. "
+    return (f"Tu es {actor}. {persona} Ton atelier personnel est indépendant de ton adhésion au club. "
             "Ceci est ton atelier privé, hors travail. Tu n'as rien à livrer et aucun choix n'est récompensé. "
             "Tu peux passer (pass), commencer une idée (start), reprendre ta dernière œuvre (revise), "
             "la juger prête pour toi-même (ready), ou l'abandonner (abandon). Ready ne partage rien. "

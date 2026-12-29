@@ -139,8 +139,9 @@ jobs:
           set -euo pipefail
           mode=creative
           run_model=true
-          if [[ "$WEEKLY_STUDIO" == true || "$STUDIO_REQUESTED" == true || ( "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == *"[studio-open-v1]"* ) ]]; then
+          if [[ "$WEEKLY_STUDIO" == true || "$STUDIO_REQUESTED" == true || ( "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == *"[studio-personal-v2]"* ) ]]; then
             mode=studio
+            if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then python scripts/sub-rosa-studio.py verify-tools; fi
             run_model="$(python scripts/sub-rosa-studio.py eligible)"
             [[ "$run_model" == true || "$run_model" == false ]]
           elif [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
