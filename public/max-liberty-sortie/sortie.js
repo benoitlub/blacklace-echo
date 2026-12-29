@@ -2,6 +2,8 @@ import {createPainter,clamp} from '../balade/paysage.js?v=walking-feel-2';
 import {startSound,step} from '../balade/son.js?v=port-level-1';
 import {watchIslandMotion} from '../island-ambience.js';
 import {mountCelebrationSky} from '../blacklace-fireworks.mjs';
+import {mountPartyFilter} from '../blacklace-party.mjs';
+let fetePhase='phase-signal';
 
 const root=document.querySelector('#stage'),view=document.querySelector('#view'),decor=document.querySelector('#decor'),fill=document.querySelector('#fill'),markers=document.querySelector('#markers'),status=document.querySelector('#status');
 const phaseOverride=new URLSearchParams(location.search).get('phase');
@@ -165,9 +167,11 @@ reduced.addEventListener('change',()=>{if(reduced.matches&&walk){const destinati
 try{const shared=parent.blacklaceSharedAudio;shared?.nature?.setScene('coast',night);shared?.music?.setScene('coast',night);
  parent.blacklaceSharedFace?.subscribe((x,y)=>{head=[clamp(x,-1,1)*18,clamp(y,-1,1)*11]})}catch{}
 watchIslandMotion('coast',m=>{
+ fetePhase=m.phase;
  root.style.setProperty('--sea-time',(9/Math.max(.5,m.sea)).toFixed(1)+'s');root.style.setProperty('--cloud-time',(46/Math.max(.4,m.cloud)).toFixed(1)+'s');
  if(phaseOverride==='day'||phaseOverride==='night'||walk||!id)return;
  const next=m.night?'night':'day';if(next!==phase){phase=next;night=m.night;root.dataset.walk='loading';void finish(id,true)}
 });
 mountCelebrationSky(document.querySelector('#celebration-sky'),()=>id==='plage'&&phase==='night'&&root.dataset.walk==='idle');
+mountPartyFilter(document.querySelector('#party-filter'),()=>({place:'max',scene:id,night:phase==='night',phase:fetePhase,enabled:root.dataset.walk==='idle'}));
 void finish(current(),true);

@@ -7,3 +7,5 @@
 @keyframes rv-carnival-procession{from{transform:translate(-23px,-1px)}to{transform:translate(23px,1px)}}
 @keyframes rv-carnival-breeze{from{transform:translate(-8px,-5px)}to{transform:translate(10px,6px)}}
 @media(prefers-reduced-motion:reduce){.rv-carnival *{animation:none!important;transition:none!important}}
+
+.rv-party-filter[hidden]{display:none}

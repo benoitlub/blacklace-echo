@@ -10,18 +10,19 @@ try {
    const page=await c.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(origin+'max-liberty-sortie/?scene=plage&phase=night');
    await page.locator('#stage[data-scene=plage][data-walk=idle]').waitFor();
-   const sky=page.locator('#celebration-sky');assert.equal(await sky.isVisible(),false);
+   const sky=page.locator('#celebration-sky'),party=page.locator('#party-filter');assert.equal(await sky.isVisible(),false);assert.equal(await party.isVisible(),false);
    await page.evaluate(ms=>window._testClock(ms),event.startMs+4200);
-   await sky.waitFor();assert.equal(await sky.getAttribute('data-event'),event.id);
+   await sky.waitFor();await party.waitFor();assert.equal(await sky.getAttribute('data-event'),event.id);assert.equal(await party.getAttribute('data-event'),event.id);assert.equal(await party.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
    const pixels=()=>sky.evaluate(e=>{let d=e.getContext('2d').getImageData(0,0,e.width,e.height).data,n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n});
    await page.waitForFunction(()=>{const e=document.querySelector('#celebration-sky');return e&&e.getContext('2d').getImageData(0,0,e.width,e.height).data.some((x,i)=>i%4===3&&x>0)});
    assert.ok(await pixels()>100);
+   await page.waitForFunction(()=>{const e=document.querySelector('#party-filter');return e&&e.getContext('2d').getImageData(0,0,e.width,e.height).data.some((x,i)=>i%4===3&&x>0)});const partyFirst=await party.evaluate(e=>e.toDataURL());
    const first=await sky.evaluate(e=>e.toDataURL());await page.evaluate(ms=>window._testClock(ms),event.startMs+6800);await page.waitForTimeout(300);
-   const next=await sky.evaluate(e=>e.toDataURL());assert.equal(first===next,reduced==='reduce');
+   const next=await sky.evaluate(e=>e.toDataURL());assert.equal(first===next,reduced==='reduce');assert.equal(partyFirst===await party.evaluate(e=>e.toDataURL()),reduced==='reduce');
    const anchor=await sky.evaluate(e=>{const r=e.getBoundingClientRect(),d=document.querySelector('#decor'),a=d.getBoundingClientRect();return {w:r.width,h:r.height,aw:a.width,ah:a.height,pointer:getComputedStyle(e).pointerEvents}});
    assert.equal(anchor.pointer,'none');assert.ok(anchor.w>=anchor.aw-1&&anchor.h>=anchor.ah-1);
    await page.evaluate(ms=>window._testClock(ms),event.endMs);
-   await sky.waitFor({state:'hidden'});assert.equal(await pixels(),0);
+   await sky.waitFor({state:'hidden'});await party.waitFor({state:'hidden'});assert.equal(await pixels(),0);assert.equal(await party.evaluate(e=>e.getContext('2d').getImageData(0,0,e.width,e.height).data.some((x,i)=>i%4===3&&x>0)),false);
    assert.deepEqual(errors,[]);await c.close();console.log('PASS timed virtual celebration',viewport,reduced,event.id);
  }
 }finally{await browser.close()}

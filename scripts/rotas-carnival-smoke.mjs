@@ -24,12 +24,15 @@ try {
     await visit.waitFor();
     await page.locator("img.rv-scene").first().evaluate(img => img.decode());
     const overlay = visit.locator("[data-rotas-carnival]");
+    const party=visit.locator("canvas.rv-party-filter");
     await page.waitForTimeout(2500);
-    assert.equal(await overlay.count(),0,"nothing before event");
+    assert.equal(await overlay.count(),0,"nothing before event");assert.equal(await party.count(),0);
     await page.clock.setFixedTime(new Date(start));
     await page.waitForTimeout(1000);
     await overlay.waitFor();
     assert.equal(await overlay.getAttribute("data-rotas-carnival"),"carnaval-rotas-2026-12-31");
+    await page.clock.setFixedTime(new Date(start+5000));await party.waitFor();await page.waitForFunction(()=>{const e=document.querySelector("canvas.rv-party-filter");return e&&e.getContext("2d").getImageData(0,0,e.width,e.height).data.some((x,i)=>i%4===3&&x>0)});
+    assert.equal(await party.evaluate(e=>getComputedStyle(e).pointerEvents),"none");const firstParty=await party.evaluate(e=>e.toDataURL());await page.clock.setFixedTime(new Date(start+9000));await page.waitForTimeout(300);assert.equal(firstParty===await party.evaluate(e=>e.toDataURL()),reducedMotion==="reduce");
     assert.equal(await overlay.locator(".rv-carnival-float").count(),3);
     assert.equal(await overlay.locator(".rv-carnival-mote").count(),6);
     assert.equal(await overlay.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
@@ -55,7 +58,7 @@ try {
     assert.equal(await overlay.count(),1,"active right before end");
     await page.clock.setFixedTime(new Date(end));
     await page.waitForTimeout(1000);
-    await overlay.waitFor({state:"detached"});
+    await overlay.waitFor({state:"detached"});await party.waitFor({state:"detached"});
     assert.equal(errors.length,0,errors.join("\n"));
     await context.close();
   }
