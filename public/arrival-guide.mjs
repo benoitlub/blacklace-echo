@@ -1,9 +1,10 @@
 /** Optional port narrative pilot, derived from #324 and #328. Purely local stagecraft.
  * This animal is scenery, not a resident or a claim about Sherlock/Aloisia state. */
 import {FEUCH_FREQUENCY} from './feuch-frequency-calendar.mjs';
-export function discoveryPreview(win=window){
-  if(new URLSearchParams(win.location.search).get('magnetisme')==='1')return true;
-  try{return new URLSearchParams(win.parent.location.search).get('magnetisme')==='1'}catch{return false}
+export function discoveryEnabled(win=window){
+  const explicit=new URLSearchParams(win.location.search).get('magnetisme');
+  if(explicit==='0'||explicit==='1')return explicit==='1';
+  try{return new URLSearchParams(win.parent.location.search).get('magnetisme')!=='0'}catch{return true}
 }
 const css=new URL('./arrival-guide.css',import.meta.url).href;
 const animal=new URL('./port/electric-squirrel.svg',import.meta.url).href;
@@ -30,7 +31,7 @@ function makeAnimal(root,onFollow){
  return {show(visible,phase){group.hidden=!visible||skipped;group.dataset.guidePhase=phase},dispose(){group.remove()}};
 }
 export function mountPortDiscovery(root,{presence,onWalkToBooth,onExplore,onRoundabout}){
- if(!discoveryPreview())return;
+ if(!discoveryEnabled())return;
  const creature=makeAnimal(root,()=>{if(root.dataset.phase==='dock')onWalkToBooth();else if(root.dataset.phase==='explore')onRoundabout()});
  const boardButton=button('Idées de visite',{'class':'pill','aria-haspopup':'dialog','id':'arrival-guide-ideas'});
  const nav=root.querySelector('#mj-dock .mj-actions[aria-label]');nav.prepend(boardButton);
@@ -42,6 +43,7 @@ export function mountPortDiscovery(root,{presence,onWalkToBooth,onExplore,onRoun
  const actions=element('div',{'class':'arrival-guide-actions'}),route=button('Continuer vers le rond-point ↗'),close=button('Fermer');actions.append(route,close);dialog.append(heading,text,list,event,actions);root.append(dialog);
  function sync(){const phase=root.dataset.phase;
    creature.show(['dock','explore'].includes(phase),phase);
+   boardButton.hidden=phase==='welcome';
    text.textContent=presence()==='here'?'Suggestions de Marie-Jeanne, à la guérite.':'Panneau d’information · consultable sans Marie-Jeanne.';
    if(!['kiosk','welcome'].includes(phase)&&dialog.open)dialog.close();
  }
@@ -53,7 +55,7 @@ export function mountPortDiscovery(root,{presence,onWalkToBooth,onExplore,onRoun
  window.addEventListener('pagehide',e=>{if(!e.persisted){observer.disconnect();creature.dispose();boardButton.remove();dialog.remove()} });
 }
 export function mountCrossroadsDiscovery(root){
- if(!discoveryPreview())return;
+ if(!discoveryEnabled())return;
  const creature=makeAnimal(root,()=>root.querySelector('[data-target=plage]:not([hidden])')?.click());
  const sync=()=>creature.show(root.dataset.place==='rond'&&root.dataset.walk==='idle','rond');
  const observer=new MutationObserver(sync);observer.observe(root,{attributes:true,attributeFilter:['data-walk','data-place']});sync();

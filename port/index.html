@@ -183,7 +183,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 </style>
 <link rel="stylesheet" href="../src/port/docking.css">
 <link rel="stylesheet" href="../src/port/presentation.css">
-<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><link rel="stylesheet" href="/assets/ui/blacklace-immersive-ui.css?v=1"><link rel="stylesheet" href="/feuch-frequency-flyer.css?v=1">
+<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><link rel="stylesheet" href="/assets/ui/blacklace-immersive-ui.css?v=1"><link rel="stylesheet" href="/feuch-frequency-flyer.css?v=1"><link rel="stylesheet" href="/arrival-notebook.css?v=1">
 </head>
 <body data-bl-ui-page="port" class="bl-inline-layout bl-inline-static-page">
 <main class="bl-inline-scene" id="port" data-phase="quay" data-night="false">
@@ -235,10 +235,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <section class="start glass" aria-label="Entrée sur l'île">
     <div id="arrival-greeting">
       <h2>BLACKLACE ISLAND</h2>
-      <p>Visitée depuis tous les coins de la galaxie.</p>
-      <p>Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.</p>
-      <p>Ploustroïdes : gratuit.</p>
-      <p>Gérard : gratuit sur présentation d'une pièce d'identité.</p>
+      <div data-blacklace-notebook="greeting"><p>Blacklace Island est un monde imaginaire conçu par Benoît Lubert avec ses Esprits Auxiliaires. Dans son histoire, Aloisia a façonné l’île et sa nature.</p></div>
+      <div class="bl-arrival-joke"><p class="bl-arrival-humour">Visitée depuis tous les coins de la galaxie.</p>
+      <p class="bl-arrival-humour">Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.</p>
+      <p class="bl-arrival-humour">Ploustroïdes : gratuit.</p>
+      <p class="bl-arrival-humour">Gérard : gratuit sur présentation d'une pièce d'identité.</p></div>
       <button id="arrival-intro" type="button">Toucher l'écran pour débarquer.</button>
       <button id="port-presentation-open" type="button" data-port-presentation-open>Visite automatique de l’île</button>
     </div>
@@ -249,6 +250,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <button id="enter-without-camera" type="button">Continuer sans caméra</button>
     </div>
   </section>
+  <div data-blacklace-notebook="port"></div>
   <section id="dock-path" aria-label="Le quai de Porsa Rotas">
     <button id="walk-to-mj" class="pill" type="button">Marcher vers la guérite →</button>
   </section>
@@ -396,5 +398,5 @@ function startPortEncounters(){
 // Vite can evaluate this module before the deferred public feed config.
 if(document.readyState==='complete')startPortEncounters();
 else window.addEventListener('DOMContentLoaded',startPortEncounters,{once:true});
-</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script></body>
+</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script><script type="module" src="/arrival-notebook.mjs?v=1"></script></body>
 </html>

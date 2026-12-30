@@ -12,8 +12,9 @@ try{
   await ctx.addInitScript(hour=>{Date.prototype.getHours=()=>hour;Date.prototype.getMonth=()=>11;Date.prototype.getDate=()=>30},night?23:12);
   await ctx.route('**/*',async r=>{const url=new URL(r.request().url());if(url.origin===new URL(base).origin)return r.continue();if(url.pathname.endsWith('/api/sherlock/public-feed'))return offline?r.fulfill({status:503,json:{error:'offline'}}):r.fulfill({json:feed});if(url.pathname.endsWith('/api/aloisia/ambience'))return r.fulfill({json:{phase:'phase-signal',night}});if(url.pathname.endsWith('/api/sherlock/visitor-count'))return r.fulfill({status:r.request().method()==='POST'?204:200,body:r.request().method()==='POST'?'':JSON.stringify({entries:1,sessions:0}),headers:{'access-control-allow-origin':'*'}});return r.abort()});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(base+'island/?magnetisme=1');
+  await page.goto(base+'island/');
   const scene=page.frameLocator('#scene');
+  await scene.locator('#arrival-intro').waitFor();await scene.locator('#arrival-guide-ideas').waitFor({state:'attached'});assert.equal(await scene.locator('.arrival-guide-follow').isHidden(),true,'no animal over the initial welcome');
   await scene.locator('#arrival-intro').tap();await scene.locator('#enter-without-camera').tap();
   await scene.locator('#port[data-phase=dock]').waitFor();
   const animal=scene.locator('.arrival-guide-follow');await animal.waitFor();await animal.locator('img').evaluate(img=>img.decode());
@@ -43,7 +44,8 @@ try{
   await scene.locator('[data-target=coast-exit]').tap();await scene.locator('#world[data-scene=coast]').waitFor({timeout:30000});
   assert.deepEqual(errors,[]);
   await page.goto(base+'island/?magnetisme=1');await scene.locator('#port[data-phase=explore]').waitFor();await animal.waitFor();await scene.locator('.arrival-guide-skip').tap();assert.equal(await animal.isHidden(),true);assert.equal(await scene.locator('[data-place=roundabout]').isVisible(),true);
-  await page.goto(base+'island/');await scene.locator('#port').waitFor();assert.equal(await scene.locator('.arrival-guide-animal').count(),0,'no opt-in no animal');assert.equal(await scene.locator('#arrival-guide-ideas').count(),0,'no opt-in no board');
-  await ctx.close();console.log('PASS',name,'real port, animated animal, true presence, absent/unknown board, actual roundabout and beach, no default activation');
+  await page.goto(base+'island/');await scene.locator('#port[data-phase=explore]').waitFor();await scene.locator('.arrival-guide-animal').waitFor({state:'attached'});assert.equal(await animal.isHidden(),true,'skip persists in ordinary route');
+  await page.goto(base+'island/?magnetisme=0');await scene.locator('#port[data-phase=explore]').waitFor();await page.waitForTimeout(500);assert.equal(await scene.locator('.arrival-guide-animal').count(),0,'explicit opt-out no animal');assert.equal(await scene.locator('#arrival-guide-ideas').count(),0,'explicit opt-out no board');
+  await ctx.close();console.log('PASS',name,'real port, animated animal, true presence, absent/unknown board, actual roundabout and beach, ordinary visit and optional opt-out');
  }
 }finally{await browser.close()}
