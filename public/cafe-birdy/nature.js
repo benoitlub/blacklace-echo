@@ -1,3 +1,4 @@
+import {createShallowShoal} from '../procedural-life/habitats.mjs';
 import {createSunset} from '../island-sunset.js'
 import {phaseAt} from './island-time.mjs'
 import {paintBird} from './vol.mjs'
@@ -7,7 +8,7 @@ import {createSpatialVoice,spatialTarget} from '../spatial-audio.js?v=studio-spa
 const $=id=>document.getElementById(id)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let frameId,begin,last=-Infinity,clock=0,held=motion.matches,active=false
-let atlas,painted=false
+let atlas,painted=false,shoal,seaMotion=1
 const path={scale:.68,tempo:1.04,contact:[{x:586,y:582,angle:-24},{x:438,y:650,angle:-26}],visits:[
  {id:0,arrival:1.94,stop:3.14,probes:3},{id:0,arrival:3.73,stop:4.21,probes:1},
  {id:1,arrival:6.42,stop:7.79,probes:3},{id:1,arrival:8.44,stop:9.18,probes:2}
@@ -16,13 +17,14 @@ const sunset=createSunset('birdy')
 Object.assign(sunset.canvas.style,{position:'absolute',inset:'0'})
 sunset.canvas.hidden=true
 $('flight').before(sunset.canvas)
-motion.addEventListener('change',()=>{sunset.canvas.hidden=!active||motion.matches})
-export const setBaySky=motion=>sunset.select(motion)
+motion.addEventListener('change',()=>{sunset.canvas.hidden=!active||motion.matches;if(active){held=motion.matches;flying(true)}})
+export const setBaySky=motion=>{sunset.select(motion);seaMotion=Number.isFinite(motion?.sea)?motion.sea:1}
 function flight(t){
  const g=$('flight').getContext('2d')
  if(!g)return
  g.clearRect(0,0,1536,1024)
  if(!motion.matches)sunset.draw(t)
+ shoal?.draw(g,t,{active:!motion.matches,sea:seaMotion})
  // Small, slow-winged terns heading across the headland.
  for(let i=0;i<4;i++){
    let f=(t*54+118+i*1640-68*i)%1740
@@ -69,11 +71,12 @@ function button(){
 }
 export function flying(on,restart=false){
  active=on;sunset.canvas.hidden=!on||motion.matches;cancelAnimationFrame(frameId);begin=null
+ shoal?.pause()
  if(!active)return
  if(!atlas){
    atlas=new Image();atlas.onload=()=>{painted=true;clock=held?2.54:.33;begin=null;if(active)flight(clock)}
    atlas.src='plumage.webp';petal.src='baie.webp'
-   petal.onload=()=>{if(active&&held)flight(clock)}
+   petal.onload=()=>{if(petal.naturalWidth===1536&&petal.naturalHeight===1024){try{shoal=createShallowShoal(petal)}catch{/* keep original wildlife if the optional effect fails */}}if(active&&held)flight(clock)}
  }
  if(restart)clock=held?2.54:.20
  button();flight(clock)

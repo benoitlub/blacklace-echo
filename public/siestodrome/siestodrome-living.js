@@ -1,3 +1,4 @@
+import {createButterflies} from '../procedural-life/habitats.mjs';
 import {paintClouds} from '../island-clouds.js';
 
 // The overhead opening is threaded with fine leaves. Only the blue daylight
@@ -95,6 +96,7 @@ export function createNoaEffects(base,overlay,profile){
  }
  for(const key of ['frame','qaDelta','qaFlightPixels','clock','squirrel'])delete overlay.dataset[key];
  overlay.dataset.ready='true';overlay.dataset.masks=JSON.stringify(counts);
+ const butterflies=profile.butterflies?createButterflies(profile.butterflies):null;
  const opening=profile.canopy||active.sky?cloudMask(w,h,source,profile,active.sky):null;
  const layout=profile.canopy?[0,1,.43,.85]:profile.flight?.x<300?
    [-.02,.68,.212,.38]:[.32,.64,(profile.horizon-56)/h,.246];
@@ -168,7 +170,7 @@ export function createNoaEffects(base,overlay,profile){
    }
    previous=new Uint8ClampedArray(d);probeClock=clocks.wind;
   }
-  g.putImageData(out,0,0);drawClouds(clocks.cloud,clocks.front);drawFlights(clocks.flight);sun(clocks.wind);
+  g.putImageData(out,0,0);drawClouds(clocks.cloud,clocks.front);drawFlights(clocks.flight);sun(clocks.wind);butterflies?.draw(g,clocks.wind);
   overlay.dataset.frame='living';overlay.dataset.clock=[clocks.cloud,clocks.sea,clocks.pool,clocks.flight].map(v=>v.toFixed(2)).join(',');
   overlay.dataset.squirrel=String(Boolean(profile.flight&&((clocks.flight+2)%28)/28>.20&&((clocks.flight+2)%28)/28<.48));
  }
