@@ -1,0 +1,24 @@
+name: Procedural island life
+on:
+  pull_request:
+    paths:
+      - 'public/procedural-life/**'
+      - 'public/cafe-birdy/nature.js'
+      - 'public/siestodrome/**'
+      - 'scripts/life-test.mjs'
+      - '.github/workflows/procedural-life.yml'
+permissions:
+  contents: read
+jobs:
+  habitats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/life-test.mjs
+      - run: |
+          node --check public/cafe-birdy/nature.js
+          node --check public/siestodrome/siestodrome-living.js
+          node --check public/siestodrome/siestodrome-profile.js
