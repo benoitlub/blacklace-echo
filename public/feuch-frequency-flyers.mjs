@@ -26,7 +26,7 @@ export function mountFieldFlyer(trigger,info){
  const venue=doc.createElement('p');venue.className='bl-frequency-venue';venue.textContent=info.venue;
  const directions=doc.createElement('p');directions.textContent=info.directions;
  const route=doc.createElement('a');route.className='bl-frequency-next';route.href=info.href.startsWith('#')?new URL(info.href,win.location.href).href:new URL(info.href,base).href;route.textContent=info.label;
- details.append(name,time,venue,directions);if(info.credit){const credit=doc.createElement('p');credit.className='bl-frequency-credit';credit.textContent=info.credit;details.append(credit);}details.append(route);dialog.append(close,img,details);doc.body.append(dialog);
+ details.append(name,time,venue,directions);if(info.credit){const credit=doc.createElement('p');credit.className='bl-frequency-credit';credit.textContent=info.credit;details.append(credit);}if(trigger.dataset.mjDesk){dialog.append(close,img,details,route);}else{details.append(route);dialog.append(close,img,details);}doc.body.append(dialog);
  const open=()=>{if(!dialog.open){dialog.showModal();close.focus({preventScroll:true});}};
  const hide=()=>{if(dialog.open)dialog.close();};
  const restore=()=>{if(trigger.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});};

@@ -20,3 +20,22 @@
  .mj-desk-dialog .bl-frequency-full-art{height:min(34dvh,280px)}
  #port #mj-scene:not([data-presence=here]) #mj-prompt{flex:1 0 100%;min-width:0}
 }
+
+/* A pinned action row, independent of system-font metrics or wrapped text.
+   Only the explanatory text may scroll, never the action or close control. */
+.bl-frequency-dialog.mj-desk-dialog[open]{box-sizing:border-box;display:grid;overflow:hidden;gap:6px;min-height:0}
+.mj-desk-dialog .bl-frequency-info{box-sizing:border-box;min-height:0;overflow:auto;align-content:start;gap:5px;scrollbar-width:thin}
+.mj-desk-dialog .bl-frequency-next{box-sizing:border-box;min-height:44px;align-self:stretch}
+.mj-desk-dialog .bl-frequency-full-art{box-sizing:border-box;min-height:0;max-height:none;float:none;clear:none;object-fit:contain;margin:0;width:100%;height:100%}
+@media (orientation:portrait){
+ .bl-frequency-dialog.mj-desk-dialog[open]{height:min(640px,calc(100dvh - 168px));grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(85px,min(27dvh,230px)) minmax(0,1fr) 44px}
+ .mj-desk-dialog .bl-frequency-close{position:static;justify-self:end;float:none}
+ .mj-desk-dialog .bl-frequency-info{padding:0 6px 2px}
+}
+@media (orientation:landscape){
+ .bl-frequency-dialog.mj-desk-dialog[open]{width:min(640px,calc(100vw - 114px));height:min(350px,calc(100dvh - 40px));grid-template-columns:minmax(115px,37%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 44px}
+ .mj-desk-dialog .bl-frequency-close{position:absolute;top:8px;right:8px}
+ .mj-desk-dialog .bl-frequency-full-art{grid-column:1;grid-row:1/span 2}
+ .mj-desk-dialog .bl-frequency-info{grid-column:2;grid-row:1;padding:8px 48px 3px 4px}
+ .mj-desk-dialog .bl-frequency-next{grid-column:2;grid-row:2;margin-right:44px}
+}
