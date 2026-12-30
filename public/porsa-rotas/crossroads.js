@@ -1,6 +1,7 @@
 import {createPainter,clamp,ease,projectScenePoint} from '../balade/paysage.js?v=porsa-depth-3';
 import {startSound,step,environment} from '../balade/son.js?v=studio-spatial-1';
 import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=automatic-walk-1';
+import {mountEnvironmentInteractions,imageFrame} from '../environment-interactions.mjs';
 import {mountEyeScene} from '../rotas-eye.mjs';
 import {resolveIslandAmbience} from '../island-ambience.js';
 const $=id=>document.getElementById(id);
@@ -20,6 +21,11 @@ const destinations={
 };
 const params=new URLSearchParams(location.search);
 const eye=mountEyeScene(stage,{place:'rond'});
+const life=mountEnvironmentInteractions(stage,{
+ enabled:()=>['idle','walking'].includes(stage.dataset.walk),
+ staticFrame:()=>imageFrame(art,stage),
+ redraw:()=>{if(scene&&!playing)draw()},
+});
 let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0,markerOrigin=null,holdAuto=false,pendingAuto=false;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
 let host,sharedNature;try{if(parent!==window){host=parent.blacklaceImmersion;sharedNature=parent.blacklaceSharedAudio?.nature}}catch{}
@@ -35,9 +41,9 @@ function draw(now=performance.now(),dt=0){
  state.panX=panX;state.panY=panY;
  try{
   if(!paint&&!reduced.matches){stage.dataset.painter='true';paint=createPainter($('vista'),$('air'));}
-  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';if(!walk){syncWaypoints(cam);if(id==='rond')eye.position(...projectScenePoint(scene,cam,.49,.61,stage.clientWidth,stage.clientHeight));}}
-  else {stage.dataset.painter='false';if(id==='rond'){const w=stage.clientWidth,h=stage.clientHeight,scale=Math.max(w/1536,h/864);eye.position(w/2-.01*1536*scale,h/2+.11*864*scale);}}
- }catch{stage.dataset.painter='false';paint=null;}
+  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';const w=stage.clientWidth,h=stage.clientHeight;life.projected({project:(u,v)=>projectScenePoint(scene,cam,u,v,w,h),source:$('vista'),screen:true});if(!walk){syncWaypoints(cam);if(id==='rond')eye.position(...projectScenePoint(scene,cam,.49,.61,stage.clientWidth,stage.clientHeight));}}
+  else {stage.dataset.painter='false';life.projected(null);if(id==='rond'){const w=stage.clientWidth,h=stage.clientHeight,scale=Math.max(w/1536,h/864);eye.position(w/2-.01*1536*scale,h/2+.11*864*scale);}}
+ }catch{stage.dataset.painter='false';paint=null;life.projected(null);}
  stage.dataset.progress=state.f.toFixed(3);
  stage.dataset.lookX=panX.toFixed(2);
 }
@@ -124,7 +130,7 @@ async function render({automatic}={}){
  // requested before its first decode. A real user stop/return stays idle.
  const shouldAuto=automatic??(!holdAuto&&!wasBack&&(next==='quai'||(next==='plage'&&!comingFromMax&&previous==='rond')));
  pendingAuto=shouldAuto;
- holdAuto=false;stop();walk=null;id=next;const view=destinations[id];night=phase();stage.dataset.place=id;stage.dataset.phase=night;stage.dataset.walk='loading';
+ holdAuto=false;stop();walk=null;id=next;const view=destinations[id];night=phase();stage.dataset.place=id;stage.dataset.phase=night;stage.dataset.walk='loading';life.select('porsa-'+id,night);
  choices.hidden=true;pause.hidden=cancel.hidden=true;title.textContent=view.title;status.textContent='Le décor se charge…';
  back.textContent=id==='quai'?'← Retour au port':id==='rond'?'← Retour au quai':'← Retour au rond-point';
  try{
@@ -154,7 +160,7 @@ stage.addEventListener('keydown',e=>{
  if(x||y){e.preventDefault();panX=clamp(panX+x,-510,510);panY=clamp(panY+y,-260,260);draw()}
 });
 let unsubscribe;try{if(parent!==window)unsubscribe=parent.blacklaceSharedFace?.subscribe((x,y)=>{if(parent.blacklaceSharedFace.active&&!reduced.matches){panX=clamp(-x*300,-510,510);panY=clamp(-y*150,-260,260);draw()}})}catch{}
-window.addEventListener('pagehide',()=>{stop();unsubscribe?.()});
+window.addEventListener('pagehide',e=>{stop();unsubscribe?.();if(!e.persisted)life.destroy()});
 window.addEventListener('hashchange',()=>void render());
 window.addEventListener('resize',()=>requestAnimationFrame(()=>draw()));
 reduced.addEventListener('change',()=>{holdAuto=true;void render()});

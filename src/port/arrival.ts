@@ -243,3 +243,12 @@ void import(/* @vite-ignore */ new URL('arrival-guide.mjs',new URL(import.meta.e
 
 // Optional physical token after disembarking; no change to the entry sequence.
 void import(/* @vite-ignore */ new URL('rotas-eye.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href).then(({mountEyeScene})=>mountEyeScene(root,{place:'port'}));
+
+// Native artwork coordinates: an independent local scenery reaction, no PNJ.
+void import(/* @vite-ignore */ new URL('environment-interactions.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href).then(({mountEnvironmentInteractions,backgroundFrame})=>{
+ const life=mountEnvironmentInteractions(root,{enabled:()=>['dock','explore'].includes(root.dataset.phase||'')&&!root.querySelector('#institute-portal:not([hidden])'),
+  staticFrame:()=>backgroundFrame(root.querySelector('.landscape.base.'+(root.dataset.night==='true'?'night':'day')),root,{width:1536,height:864})});
+ const sync=()=>life.select('port',root.dataset.night==='true'?'night':'day');
+ const observer=new MutationObserver(sync);observer.observe(root,{attributes:true,attributeFilter:['data-night','data-phase']});sync();
+ window.addEventListener('pagehide',e=>{if(!e.persisted){observer.disconnect();life.destroy()}});
+});

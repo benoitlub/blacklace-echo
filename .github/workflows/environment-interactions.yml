@@ -1,0 +1,45 @@
+name: Blacklace environment interactions
+on:
+  pull_request:
+    paths:
+      - 'public/environment-interactions.mjs'
+      - 'public/porsa-rotas/crossroads.js'
+      - 'public/coastal-walk/index.html'
+      - 'public/coastal-walk/marche.js'
+      - 'src/port/arrival.ts'
+      - 'src/components/world/RotasPlaza.tsx'
+      - 'scripts/environment-*-smoke.mjs'
+      - 'scripts/environment-drag-comparison.mjs'
+      - '.github/workflows/environment-interactions.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: git cat-file -e b526259cfdb76a8c877a82d62ff15271b4e7bf53^{commit} || git fetch --depth=1 origin b526259cfdb76a8c877a82d62ff15271b4e7bf53
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/island/ >/dev/null && break; sleep 1; done
+          status=0
+          node scripts/environment-drag-comparison.mjs || status=1
+          node scripts/environment-interactions-smoke.mjs || status=1
+          node scripts/environment-coverage-smoke.mjs || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: environment-interactions-proof
+          path: artifacts/environment-*.png
+          retention-days: 7
