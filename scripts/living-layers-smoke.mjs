@@ -14,6 +14,10 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
   let page;
   try {
     page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
+    // Renderer CSS reads have timed out at 30 s even after the visible target
+    // was resolved. Allow bounded processing time, keeping every visual assertion.
+    page.setDefaultTimeout(90000);
+    page.setDefaultNavigationTimeout(90000);
     // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
     // Expiration boundaries remain covered by cocktail-perception.test.ts.
     await page.clock.setFixedTime(new Date('2026-12-11T21:00:00Z'));
@@ -37,7 +41,7 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
       try {
         await target.waitFor({state:'visible'});
         assert.ok(await target.isEnabled(), label+' is enabled');
-        await target.click({timeout:60000,noWaitAfter:true});
+        await target.click({timeout:90000,noWaitAfter:true});
       } catch (error) {
         console.error('Max pointer diagnostics', label, await page.evaluate(()=>({
           width:innerWidth,height:innerHeight,visibility:document.visibilityState,
@@ -67,8 +71,8 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
       // In portrait, the fourth choice is horizontally scrolled and the menu
       // itself scales in. Wait for the real entry animation and reveal the
       // offscreen button before Playwright's ordinary, unforced pointer click.
-      await page.waitForFunction(()=>document.querySelector('.max-hologram')?.getAnimations().every(a=>a.playState!=='running'),undefined,{polling:200,timeout:60000});
-      await choice.scrollIntoViewIfNeeded({timeout:60000});
+      await page.waitForFunction(()=>document.querySelector('.max-hologram')?.getAnimations().every(a=>a.playState!=='running'),undefined,{polling:200,timeout:90000});
+      await choice.scrollIntoViewIfNeeded({timeout:90000});
       await activate(choice,label);
       try {
         await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
@@ -107,7 +111,7 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
       ['Le Strawberry Feuch', 'feuch'], ['Le Reboot', 'reboot'], ['Le Moscomiul', 'cosmique'],
     ];
     const palettes = [];
-    for (const [label, vision] of visions) palettes.push(await choose(label, vision));
+    for (const [label, vision] of visions) {palettes.push(await choose(label, vision));console.log(`PASS cocktail ${width}×${height}: ${vision}`);}
     assert.equal(new Set(palettes.map(p=>p.color)).size, 5);
     assert.equal(new Set(palettes.map(p=>p.hue)).size, 5);
     await horizon.and(page.locator('[data-perception=normal]')).waitFor();
@@ -118,7 +122,7 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
     try {
       await page.waitForFunction(()=>['.bl-wood-life','.bl-sea-life'].every(
         selector=>Number(getComputedStyle(document.querySelector(selector)).opacity)>.84),undefined,
-        {polling:200,timeout:60000});
+        {polling:200,timeout:90000});
     } catch (error) {
       console.error('Max opacity diagnostics', await page.evaluate(()=>({
         viewport:[innerWidth,innerHeight], visibility:document.visibilityState,
@@ -131,9 +135,11 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
       })));
       throw error;
     }
-    assert.equal(await wood.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-    assert.equal(await page.locator('.max-set').evaluate(el=>getComputedStyle(el).filter),'none','no global scene distortion');
-    assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'max-fresco-clouds');
+    // Read the three related computed styles in one real renderer round-trip.
+    const normalStyles=await wood.evaluate(el=>({pointerEvents:getComputedStyle(el).pointerEvents,animation:getComputedStyle(el).animationName,filter:getComputedStyle(document.querySelector('.max-set')).filter}));
+    assert.equal(normalStyles.pointerEvents,'none');
+    assert.equal(normalStyles.filter,'none','no global scene distortion');
+    assert.equal(normalStyles.animation,'max-fresco-clouds');
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await wood.evaluate(el=>getComputedStyle(el).animationName),'none');
     await page.emulateMedia({reducedMotion:'no-preference'});
