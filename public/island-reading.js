@@ -7,7 +7,7 @@ const element=(tag,className,text)=>{
  if(text!==undefined)node.textContent=text;return node;
 };
 // Mount outside distorted scene planes. The caller supplies scenery and triggers.
-export function mountIslandReading({host=document.body,scene=host,controls=[],book,prefix='bl',label='Lire',available=()=>true,pagesPerVisit=3,onOpen=()=>{},onClose=()=>{}}){
+export function mountIslandReading({host=document.body,scene=host,controls=[],book,prefix='bl',label='Lire',available=()=>true,pagesPerVisit=3,showShopOnPartial=true,returnFocus=null,onOpen=()=>{},onClose=()=>{}}){
  const root=host.ownerDocument.documentElement;
  const id=name=>prefix+'-'+name;
  const storeKey='blacklace.reading.'+book.id;
@@ -30,6 +30,7 @@ export function mountIslandReading({host=document.body,scene=host,controls=[],bo
  const leaf=$('reading-paper'),turn=$('next-page'),prev=$('prev-page'),closeButton=$('put-book'),count=$('reading-count'),status=$('reading-status'),left=$('facing-page'),restart=$('reading-restart'),buy=$('reading-buy');
  buy.href=new URL(book.shop,import.meta.url).href;
  let bookmark=0,session=null,opener=null,gesture=null;
+ const visitLength=()=>typeof pagesPerVisit==='function'?pagesPerVisit():pagesPerVisit;
  function loadBookmark(){
    try{const saved=localStorage.getItem(storeKey)??(legacyKey&&localStorage.getItem(legacyKey));if(saved!==null)bookmark=Number(saved);}catch{}
  }
@@ -42,7 +43,7 @@ export function mountIslandReading({host=document.body,scene=host,controls=[],bo
   leaf.replaceChildren();left.replaceChildren();
   prev.disabled=s.page<=s.start;prev.hidden=s.finished;closeButton.hidden=s.finished;
   restart.hidden=!(s.finished&&s.bookFinished);
-  buy.hidden=!s.finished;
+  buy.hidden=!(s.finished&&(s.bookFinished||showShopOnPartial));
   // Frontispiece on the facing leaf, or the real previous page on landscape.
   const before=book.pages[s.page-1];
   if(before&&!s.finished){
@@ -78,7 +79,7 @@ export function mountIslandReading({host=document.body,scene=host,controls=[],bo
   if(!panel.hidden||!available())return;
   loadBookmark();
   opener=event?.currentTarget||controls[0];
-  session=createReadingSession(book.pages.length,bookmark,pagesPerVisit);
+  session=createReadingSession(book.pages.length,bookmark,visitLength());
   persist(session.state.nextUnread);
   panel.hidden=false;scene.dataset.reading='true';root.dataset.islandReading='true';
   onOpen();paint();
@@ -90,7 +91,7 @@ export function mountIslandReading({host=document.body,scene=host,controls=[],bo
   if(panel.hidden)return;
   panel.hidden=true;delete scene.dataset.reading;delete root.dataset.islandReading;
   gesture=null;onClose();
-  if(restore)(opener?.isConnected?opener:controls[0])?.focus({preventScroll:true});
+  if(restore)(returnFocus?.isConnected?returnFocus:opener?.isConnected?opener:controls[0])?.focus({preventScroll:true});
   opener=null;session=null;
  }
  function next(){
@@ -102,7 +103,7 @@ export function mountIslandReading({host=document.body,scene=host,controls=[],bo
  function previous(){if(!session||session.state.page<=session.state.start)return;session.previous();paint();}
  for(const trigger of controls)trigger.addEventListener('click',open);
  closeButton.addEventListener('click',()=>close());turn.addEventListener('click',next);prev.addEventListener('click',previous);
- restart.addEventListener('click',()=>{persist(0);session=createReadingSession(book.pages.length,0,pagesPerVisit);paint();leaf.focus({preventScroll:true});});
+ restart.addEventListener('click',()=>{persist(0);session=createReadingSession(book.pages.length,0,visitLength());paint();leaf.focus({preventScroll:true});});
  panel.addEventListener('keydown',e=>{
    if(['Escape','ArrowRight','ArrowLeft'].includes(e.key))e.stopPropagation();
    if(e.key==='Escape'){e.preventDefault();close();}
