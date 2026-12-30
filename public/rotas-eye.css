@@ -1,0 +1,45 @@
+/* Physical token is small; the transparent touch target remains 44px. */
+#port .eye-scene-marker,#porsa .eye-scene-marker{position:absolute;z-index:9;width:54px;height:54px;min-height:44px;padding:0;transform:translate(-50%,-50%);background:transparent;border:0;box-shadow:none;border-radius:50%;pointer-events:auto}
+.eye-scene-marker[hidden]{display:none!important}
+#port .eye-scene-marker{left:60%;top:84%}
+#port[data-phase=explore] .eye-scene-marker{top:81%}
+#port .eye-scene-marker img{width:37px;height:auto;pointer-events:none;filter:drop-shadow(0 1px 2px #503516)}
+#port[data-night=true] .eye-scene-marker img{filter:brightness(.7) saturate(.8) drop-shadow(0 1px 2px #dca35a66)}
+#porsa .eye-scene-marker{left:49%;top:61%}
+.eye-sigil{display:block;width:24px;height:13px;border:1px solid #fff0a9;border-radius:50%;background:radial-gradient(ellipse,#fff5c3 0%,#9ee3d6 19%,#b4d7b600 32%,#eac87945 65%,transparent 80%);box-shadow:0 0 9px #f4bf72aa,inset 0 0 8px #f5ca8280;transform:rotate(-8deg);margin:auto;animation:eye-glimmer 2.8s ease-in-out infinite alternate;pointer-events:none}
+#port .eye-scene-marker:focus-visible,#porsa .eye-scene-marker:focus-visible{outline:2px solid #ffdc92}
+@media(max-aspect-ratio:4/5){#port .eye-scene-marker{left:63%;top:81%}#port[data-phase=explore] .eye-scene-marker{top:80%}}
+@keyframes eye-glimmer{from{opacity:.64}to{opacity:1;filter:drop-shadow(0 0 4px #f3bb70)}}
+@media(prefers-reduced-motion:reduce){.eye-sigil,.rv-eye-resonant>span{animation:none!important}}
+/* Only after an explicit touch. No automatic overlay and no route obstruction. */
+#port dialog[data-eye-dialog],#porsa dialog[data-eye-dialog],.rotas-visit dialog[data-eye-dialog]{box-sizing:border-box;width:min(385px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid #bb925c;border-radius:12px;background:#172e31fa;color:#fff0d4;padding:12px 14px;font:14px/1.35 system-ui;box-shadow:0 10px 32px #0007;touch-action:pan-y;overscroll-behavior:contain}
+dialog[data-eye-dialog]::backdrop{background:#07182440}
+dialog[data-eye-dialog] h2{margin:0 0 8px;font:700 19px/1.2 Georgia;color:#ffe0a2}
+dialog[data-eye-dialog] p{margin:8px 0}
+dialog[data-eye-dialog] .eye-close{float:right;margin-left:8px}
+dialog[data-eye-dialog] button,.eye-field-journal button{min-height:44px;padding:6px 10px;background:#173c40;color:#fff4d5;border:1px solid #ffe2a088;border-radius:8px;cursor:pointer;font:600 12px/1.25 system-ui}
+.eye-dialog-coin{float:left;width:60px;height:46px;object-fit:contain;margin:0 9px 5px 0}
+.eye-dialog-coin[data-revealed=true]{filter:drop-shadow(0 0 3px #ffd289)}
+.eye-dialog-actions{display:flex;clear:both;flex-wrap:wrap;gap:8px;margin-top:8px}
+.eye-hint{color:#c4e3d3}
+.eye-traces{clear:both;padding-left:18px;font-size:12px;color:#eddfbd}
+.eye-traces li{margin:4px 0}
+.eye-haptic{display:flex;align-items:center;gap:8px;clear:both;min-height:44px;font-size:12px}
+.eye-reset{clear:both;margin:7px 0;font-size:12px}.eye-reset summary{min-height:32px;cursor:pointer;color:#d4be99}
+.eye-memory{clear:both;margin:10px 0;padding-left:10px;border-left:2px solid #c09b63;color:#ffdfa3;font:italic 16px/1.35 Georgia}
+.eye-notebook-entry{width:100%;margin-top:5px;font:12px system-ui!important}
+.rotas-visit .rv-eye-resonant>span{color:#ffe8a0!important;background:#f6cb74c4!important;box-shadow:0 0 9px 4px #f5ca825e!important;animation:eye-glimmer 2.8s ease-in-out infinite alternate}
+.eye-field-journal{padding:7px 0;border-top:1px solid #b6a37866;font:13px/1.4 system-ui;color:#f5e8cd}
+.eye-field-journal img{width:62px;float:left;margin-right:8px}
+.eye-field-journal button{clear:both;margin-top:7px}
+@media(max-height:460px){#port dialog[data-eye-dialog],#porsa dialog[data-eye-dialog],.rotas-visit dialog[data-eye-dialog]{width:min(510px,calc(100% - 24px))}}
+
+.eye-notebook-entry[hidden]{display:none!important}
+
+/* The actual spiral in the ceiling, not the astrolabe on the table. */
+.rotas-visit .rv-eye-dome-marker{position:absolute;z-index:6;transform:translate(-50%,-50%);width:48px;height:48px;min-width:44px;min-height:44px;border:0;background:transparent;padding:0;box-shadow:none;border-radius:50%}
+.rotas-visit .rv-eye-dome-marker .eye-sigil{width:26px;height:18px;transform:rotate(0);box-shadow:0 0 10px 3px #f4bf72aa,inset 0 0 8px #f5ca8280}
+/* A clue is part of the landscape, not idle chrome. Keep it discernible
+   after labels fade, and never let it compete with an open existing note. */
+.rotas-visit[data-quiet=true] .rv-eye-resonant{opacity:1;pointer-events:auto}
+.rotas-visit:has(.rv-note) .rv-eye-dome-marker,.rotas-visit:has(.bl-resident-encounters[data-interacting]) .rv-eye-dome-marker{visibility:hidden}

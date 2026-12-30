@@ -240,3 +240,6 @@ syncBooth();
 
 // Optional scenic invitation after landing, not a blocking quest; no resident fetch.
 void import(/* @vite-ignore */ new URL('arrival-guide.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href).then(({mountPortDiscovery}) => mountPortDiscovery(root,{presence:()=>presence,onWalkToBooth:walkToMj,onExplore:explorePort,onRoundabout:()=>document.querySelector<HTMLButtonElement>('.landmark[data-place="roundabout"]')?.click()}));
+
+// Optional physical token after disembarking; no change to the entry sequence.
+void import(/* @vite-ignore */ new URL('rotas-eye.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href).then(({mountEyeScene})=>mountEyeScene(root,{place:'port'}));
