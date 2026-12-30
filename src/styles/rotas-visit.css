@@ -158,6 +158,11 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 }
 @media(max-width:360px){.rotas-visit .rv-footer button,.rotas-visit .rv-footer summary{padding-inline:7px}}
 
+/* The master is portrait. Re-use it as a soft ambient extension outside the
+   fitted art; all live objects stay attached to the unwarped master canvas. */
+.rv-shop-room-backdrop{position:absolute;inset:-22px;pointer-events:none;background-position:center 60%;background-size:cover;filter:blur(9px) saturate(.85) brightness(.77);opacity:.95}
+.rotas-visit[data-scene="shop-interior"] .rv-viewport{background:#121c1d;overflow:hidden;overflow:clip}
+.rotas-visit[data-scene="shop-interior"] .rv-canvas{box-shadow:0 0 28px 8px #131c1c33}
 .rotas-visit[data-scene="shop-interior"] .rv-scene{scale:1}
 .rotas-visit.rotas-visit--night[data-scene="shop-interior"] .rv-scene{filter:none}
 
