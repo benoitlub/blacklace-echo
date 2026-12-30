@@ -98,8 +98,10 @@ try {
     await frame.locator('#walk-to-mj').click();
     await frame.locator('#mj-exterior-explore').click();
     await frame.locator('[data-place=roundabout]').click();
-    await frame.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
-    await frame.locator('[data-target=rond]').click();
+    // The quai now starts its one unambiguous walk automatically (#329).
+    // Use the real visible in-world shortcut while walking, not a transient idle state.
+    await frame.locator('#porsa[data-place=quai][data-walk=walking]').waitFor();
+    await frame.getByRole('button', { name: 'Rejoindre le rond-point maintenant', exact: true }).click();
     await frame.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
     await frame.locator('[data-target=rotas]').click();
     await frame.locator('.rotas-visit').waitFor();
