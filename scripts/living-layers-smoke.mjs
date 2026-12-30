@@ -9,9 +9,11 @@ const launch = { executablePath: process.env.CHROMIUM_PATH || undefined, args: [
 // This avoids accumulating large composited surfaces across mobile and desktop runs.
 // Run the largest surface first on a fresh runner; retain every viewport and assertion.
 for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
+  console.log(`START ${width}×${height}: browser and real pointer checks`);
   const browser = await chromium.launch(launch);
+  let page;
   try {
-    const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
+    page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
     // Fix wall-clock time across navigation; GPU screenshot and CI load must not use up a 25 s cocktail.
     // Expiration boundaries remain covered by cocktail-perception.test.ts.
     await page.clock.setFixedTime(new Date('2026-12-11T21:00:00Z'));
@@ -62,8 +64,22 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
       await page.locator('.max-tablet-hotspot[aria-expanded=true]').waitFor();
       const choice=page.getByRole('button', { name: label, exact: true });
       await choice.waitFor({state:'visible'});
+      // In portrait, the fourth choice is horizontally scrolled and the menu
+      // itself scales in. Wait for the real entry animation and reveal the
+      // offscreen button before Playwright's ordinary, unforced pointer click.
+      await page.waitForFunction(()=>document.querySelector('.max-hologram')?.getAnimations().every(a=>a.playState!=='running'),undefined,{polling:200,timeout:60000});
+      await choice.scrollIntoViewIfNeeded({timeout:60000});
       await activate(choice,label);
-      await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
+      try {
+        await choice.and(page.locator('[aria-pressed=true]')).waitFor({state:'visible'});
+      } catch (error) {
+        console.error('Max selection diagnostics', label, await page.evaluate(()=>({
+          pressed:[...document.querySelectorAll('.max-holo-glass[aria-pressed=true]')].map(el=>el.textContent?.trim()),
+          scrollLeft:document.querySelector('.max-holo-track')?.scrollLeft,
+          panel:!!document.querySelector('.max-hologram')
+        })));
+        throw error;
+      }
       await page.locator('.max-holo-selection strong').getByText(label,{exact:true}).waitFor();
       const drink=page.getByRole('button', { name: '🍸 Boire' });
       await drink.waitFor({state:'visible'});
@@ -169,5 +185,8 @@ for (const [width,height] of [[1240, 780], [393, 800], [800, 360]]) {
     assert.deepEqual(svgErrors,[]);
     console.log(`PASS ${width}×${height}: bar, plage, Rotas, arrêt et confort visuel`);
     await page.close();
+  } catch (error) {
+    if (page) await page.screenshot({path:`artifacts/max-failure-${width}x${height}.png`,timeout:10000}).catch(()=>{});
+    throw error;
   } finally { await browser.close(); }
 }
