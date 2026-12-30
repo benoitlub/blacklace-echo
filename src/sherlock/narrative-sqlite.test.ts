@@ -214,7 +214,10 @@ describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
   expect(full?.decisions).toHaveLength(121);
   expect(full?.events.slice(0,prior!.events.length)).toEqual(prior!.events);
   const commit={actorId:"marty",action:full!.decisions.at(-1)!.action,source:"octopus" as const,operationId:"bounded-real-choice"};
+  reads.length=0;
   await expect(verifyCommittedCycle(db,sessionId,result.events,commit)).resolves.toMatchObject({cycle:121,operationId:"bounded-real-choice"});
+  expect(reads).toHaveLength(1);
+  expect(reads[0].count).toBe(1);
   await expect(verifyCommittedCycle(db,sessionId,result.events,{...commit,operationId:"wrong"})).rejects.toThrow("Persisted provenance verification failed");
   const altered=result.events.map((event,index)=>index===0?{...event,id:"tampered"}:event);
   await expect(verifyCommittedCycle(db,sessionId,altered,commit)).rejects.toThrow("Persisted cycle verification failed");
