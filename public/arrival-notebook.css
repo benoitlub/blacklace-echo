@@ -74,3 +74,14 @@
  [data-blacklace-notebook=porsa] .bl-notebook-copy{font-size:12px;line-height:1.25;margin:3px 0 4px}
  [data-blacklace-notebook=porsa] .bl-notebook-body{padding-bottom:5px}
 }
+
+/* Separate the disclosure hit area from the adjacent controls, even in narrow landscape. */
+[data-blacklace-notebook=greeting] .bl-notebook[open]>.bl-notebook-summary{width:calc(100% - 158px);padding-right:7px;box-sizing:border-box}
+@media(max-aspect-ratio:4/5){
+ #port .start:has(#arrival-greeting:not([hidden])){bottom:calc(106px + env(safe-area-inset-bottom))}
+}
+@media(max-height:470px){
+ [data-blacklace-notebook=porsa]:has(.bl-notebook[open]){width:min(560px,calc(100vw - 120px));max-width:min(560px,calc(100vw - 120px))}
+ [data-blacklace-notebook=porsa] .bl-notebook[open]{width:100%;max-width:100%}
+ [data-blacklace-notebook=porsa] .bl-notebook[open]>.bl-notebook-summary{width:calc(100% - 205px);padding-right:8px;box-sizing:border-box}
+}

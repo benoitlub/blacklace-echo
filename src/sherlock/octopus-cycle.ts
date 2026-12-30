@@ -57,6 +57,7 @@ export async function commitOctopusCycle(
   decide: DecisionExecutor,
   narrativeEnabled = false,
   comicEnabled = false,
+  beforeAppend?: () => Promise<void>,
 ): Promise<CommittedCycle> {
   if (!sessionId.trim()) throw new Error("Session ID required");
   const loaded = await loadDecisionSession(db, sessionId);
@@ -126,6 +127,8 @@ export async function commitOctopusCycle(
   if(comic)choice=validateComicChoice(comic,decision.narrativeChoice,decision.action,session);
   const result = runCycle(session.state, [decision.action]);
   const commit={operationId:decision.operationId,source:decision.source,actorId,action:decision.action};
+  // No world event or decision has been written before this boundary.
+  if(beforeAppend)await beforeAppend();
   const committedState=await appendCycle(db,sessionId,session.state.cycle,result.events,commit,choice ? {missionId:comic?COMIC_MISSION_ID:FRUNCH.id,choice,...(comic&&!comicRecord?{offeredAtCycle:session.state.cycle}:{})} : undefined,prepared);
   if(JSON.stringify(committedState)!==JSON.stringify(result.state))throw new Error("Persisted cycle verification failed");
   const provenance=await verifyCommittedCycle(db,sessionId,result.events,commit);

@@ -39,6 +39,7 @@ try{
   await p.locator('summary').tap();assert.match(await p.innerText(),/Une mémoire oubliée/);
   assert.ok(await area(p)<.30,'Reading panel remains small');
   await page.screenshot({path:`artifacts/arrival-quai-${width}x${height}.png`});
+  if(width>600){const [summary,prev]=await Promise.all([p.locator('summary').boundingBox(),p.getByRole('button',{name:'Chapitre précédent'}).boundingBox()]);assert.ok(summary.x+summary.width<=prev.x+2,'Disclosure does not overlap navigation controls');}
   await p.locator('summary').tap();
   const destination=page.getByRole('button',{name:width<600?'Rejoindre le rond-point maintenant':'Suivre le quai'});
   if(await destination.isVisible())await destination.tap();
