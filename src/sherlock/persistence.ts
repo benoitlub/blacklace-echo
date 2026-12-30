@@ -36,8 +36,8 @@ export async function loadInitial(db: D1Database, sessionId: string): Promise<Wo
 }
 
 /** State reconstruction does not require the separate full decision ledger. */
-async function loadEventState(db: D1Database, sessionId: string): Promise<Omit<PersistedSession,"decisions"> | null> {
-  const initial=await loadInitial(db,sessionId);
+async function loadEventState(db: D1Database, sessionId: string, initialSnapshot?:WorldState): Promise<Omit<PersistedSession,"decisions"> | null> {
+  const initial=initialSnapshot??await loadInitial(db,sessionId);
   if (!initial) return null;
   const eventRows = await db.prepare(
     "SELECT event_json FROM sherlock_events WHERE session_id = ? ORDER BY sequence ASC"
@@ -46,13 +46,52 @@ async function loadEventState(db: D1Database, sessionId: string): Promise<Omit<P
   return {initial,events,state:replay(initial,events)};
 }
 
-/** Read the verified session for the actual decision, narrative, or explicit history request. */
-export async function loadSession(db: D1Database, sessionId: string): Promise<PersistedSession | null> {
-  const world = await loadEventState(db,sessionId);
+async function loadSessionUsingInitial(db: D1Database, sessionId: string, initialSnapshot?:WorldState): Promise<PersistedSession | null> {
+  const world = await loadEventState(db,sessionId,initialSnapshot);
   if (!world) return null;
   const decisionRows = await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id = ? ORDER BY cycle ASC").bind(sessionId).all<DecisionRow>();
   const decisions = decisionRows.results.map(row => ({ cycle: row.cycle, operationId: row.operation_id, source: row.source, actorId: row.actor_id, action: parseJSON<DecisionProvenance["action"]>(row.action_json), recordedAt: row.recorded_at }));
   return { ...world, decisions };
+}
+
+/** Read the verified session for the actual decision, narrative, or explicit history request. */
+export function loadSession(db:D1Database,sessionId:string):Promise<PersistedSession|null>{
+  return loadSessionUsingInitial(db,sessionId);
+}
+
+type PreparedCycleBasis=Readonly<{revision:number}>;
+const verifiedBases=new WeakMap<PreparedCycleBasis,{db:D1Database;sessionId:string;stateJson?:string}>();
+
+/** A decision still replays the complete authoritative history exactly once.
+ * Capture the source revision in the same read as the immutable initial snapshot.
+ * On the cold checkpoint path we can reuse the resulting state at append only
+ * if every source stays at that exact revision. Retain the old isolated-schema
+ * behavior; never mistake an unrelated D1 failure for a missing checkpoint.
+ */
+export async function loadDecisionSession(db:D1Database,sessionId:string):Promise<{
+  session:PersistedSession;prepared?:PreparedCycleBasis;
+}|null>{
+  let row:{initial_json:string;revision:number|null;cold:number}|null;
+  try{
+    row=await db.prepare(`SELECT s.initial_json,c.revision,(c.state_json IS NULL) AS cold
+      FROM sherlock_sessions s LEFT JOIN sherlock_state_checkpoint c ON c.session_id=s.id WHERE s.id=?`)
+      .bind(sessionId).first<{initial_json:string;revision:number|null;cold:number}>();
+  }catch(error){
+    if(!/no such table:\s*(?:main\.)?sherlock_state_checkpoint/i.test(String(error)))throw error;
+    const session=await loadSession(db,sessionId);
+    return session?{session}:null;
+  }
+  if(!row)return null;
+  if(row.revision===null||!Number.isSafeInteger(row.revision)||row.revision<0)throw new Error("Invalid state checkpoint revision");
+  const session=await loadSessionUsingInitial(db,sessionId,parseJSON<WorldState>(row.initial_json));
+  if(!session)return null;
+  // Serialize before handing state to the decision service: a caller cannot
+  // mutate the snapshot later. No extra serialization on the warm path.
+  const prepared=Object.freeze({revision:row.revision});
+  // The token is opaque and tied to this database + session; callers cannot
+  // synthesize arbitrary state, even with access to the current revision.
+  verifiedBases.set(prepared,{db,sessionId,...(row.cold===1?{stateJson:JSON.stringify(session.state)}:{})});
+  return {session,prepared};
 }
 
 type CheckpointRow={revision:number;cycle:number|null;state_json:string|null};
@@ -61,23 +100,27 @@ type CheckpointRow={revision:number;cycle:number|null;state_json:string|null};
  * the authoritative baseline or event journal. Older isolated schemas may omit it.
  * A quota/other DB error must fail closed rather than trigger a full replay.
  */
-async function appendBasis(db:D1Database,sessionId:string):Promise<{state:WorldState;revision:number|null}|null>{
+async function appendBasis(db:D1Database,sessionId:string,prepared?:PreparedCycleBasis):Promise<{state:WorldState;revision:number|null}|null>{
+  const verified=prepared?verifiedBases.get(prepared):undefined;
+  if(prepared&&(!verified||verified.db!==db||verified.sessionId!==sessionId))throw new Error("Unverified cycle basis");
   let row:CheckpointRow|null;
   try{
     row=await db.prepare("SELECT revision,cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?")
       .bind(sessionId).first<CheckpointRow>();
   }catch(error){
-    if(!/no such table:\s*(?:main\.)?sherlock_state_checkpoint/i.test(String(error)))throw error;
+    if(prepared||!/no such table:\s*(?:main\.)?sherlock_state_checkpoint/i.test(String(error)))throw error;
     const world=await loadEventState(db,sessionId);
     return world?{state:world.state,revision:null}:null;
   }
   if(!row)return null;
   if(!Number.isSafeInteger(row.revision)||row.revision<0)throw new Error("Invalid state checkpoint revision");
+  if(prepared&&prepared.revision!==row.revision)throw new Error("Stale cycle basis");
   if(row.state_json!==null&&row.cycle!==null){
     const state=parseJSON<WorldState>(row.state_json);
     if(state.cycle!==row.cycle||!state.characters||!state.hidden)throw new Error("Invalid state checkpoint");
     return {state,revision:row.revision};
   }
+  if(verified?.stateJson!==undefined)return {state:parseJSON<WorldState>(verified.stateJson),revision:row.revision};
   const world=await loadEventState(db,sessionId);
   return world?{state:world.state,revision:row.revision}:null;
 }
@@ -87,14 +130,15 @@ async function appendBasis(db:D1Database,sessionId:string):Promise<{state:WorldS
  * committing the same cycle. D1 batch is transactional: failure rolls back all.
  */
 export async function appendCycle(
-  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string; offeredAtCycle?:number}
+  db: D1Database, sessionId: string, expectedCycle: number, events: readonly WorldEvent[], decision: DecisionCommit, narrative?: {missionId:string; choice:string; offeredAtCycle?:number},
+  prepared?:PreparedCycleBasis
 ): Promise<WorldState> {
   if (!Number.isSafeInteger(expectedCycle) || expectedCycle < 0) throw new Error("Invalid expected cycle");
   if (!events.length || events[0].type !== "cycle.started" || events[0].cycle !== expectedCycle + 1)
     throw new Error("A cycle must start with its next cycle.started event");
   // Validate against fresh authoritative events; the historical decision ledger
   // is not consulted by applyEvent or the transaction's unique constraints.
-  const basis = await appendBasis(db, sessionId);
+  const basis = await appendBasis(db, sessionId,prepared);
   if (!basis) throw new Error("Session not found");
   if (basis.state.cycle !== expectedCycle) throw new Error("Stale cycle");
   let next = basis.state;

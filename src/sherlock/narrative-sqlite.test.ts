@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {describe,it,expect} from "vitest";
 import type {D1Database,D1Statement} from "./persistence";
-import {createSession,loadSession,appendCycle,ensureSessionCharacters,verifyCommittedCycle} from "./persistence";
+import {createSession,loadSession,loadDecisionSession,appendCycle,ensureSessionCharacters,verifyCommittedCycle} from "./persistence";
 import {initialWorld,runCycle} from "./world-core";
 import {commitOctopusCycle} from "./octopus-cycle";
 import {loadMission} from "./narrative-persistence";
@@ -228,7 +228,7 @@ describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
   const scansOfEvents=()=>reads.filter(r=>r.sql.includes("FROM sherlock_events WHERE session_id = ? ORDER BY sequence ASC")).length;
   reads.length=0;
   const cold=await routine("checkpoint-cold");
-  expect(scansOfEvents()).toBe(2);
+  expect(scansOfEvents()).toBe(1);
   expect(JSON.parse((sqlite.prepare("SELECT state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId) as {state_json:string}).state_json)).toEqual(cold.state);
   reads.length=0;
   const hot=await routine("checkpoint-hot");
@@ -247,6 +247,15 @@ describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
   const expanded=await routine("checkpoint-expanded");
   expect(expanded.state.characters.lolo).toBeDefined();
   expect((await loadSession(db,sessionId))?.state).toEqual(expanded.state);
+
+  // A concurrent edit *during the remote decision* invalidates the source revision
+  // before append, not after a possible stale cycle is committed.
+  await expect(commitOctopusCycle(db,sessionId,undefined,async request=>{
+    sqlite.prepare("UPDATE sherlock_sessions SET initial_json=initial_json WHERE id=?").run(sessionId);
+    return {action:request.allowedActions[0],operationId:"decision-basis-race",source:"octopus"};
+  })).rejects.toThrow("Stale cycle basis");
+  expect((await loadSession(db,sessionId))?.state).toEqual(expanded.state);
+  expect(sqlite.prepare("SELECT COUNT(*) AS n FROM sherlock_cycle_decisions WHERE operation_id=?").get("decision-basis-race")).toMatchObject({n:0});
   // Simulate a concurrent baseline edit between checkpoint read and event
   // transaction. The first INSERT must abort, preserving all earlier events.
   beforeBatch=()=>{sqlite.prepare("UPDATE sherlock_sessions SET initial_json=initial_json WHERE id=?").run(sessionId);};
@@ -258,6 +267,24 @@ describe.skipIf(!hasSqlite)("Bounded cycle verification (actual SQLite)",()=>{
   // did not change. No such administrative edit is performed in live Sherlock.
   sqlite.prepare("UPDATE sherlock_events SET event_json=event_json WHERE session_id=? AND cycle=1").run(sessionId);
   expect(sqlite.prepare("SELECT cycle,state_json FROM sherlock_state_checkpoint WHERE session_id=?").get(sessionId)).toMatchObject({cycle:null,state_json:null});
+  // Two cold decisions can start from an identical journal. An abandoned read
+  // is inert; a caller cannot fabricate the opaque checkpoint handle. The
+  // first actual commit wins and the other is rejected before mutation.
+  const ignored=await loadDecisionSession(db,sessionId);
+  const first=await loadDecisionSession(db,sessionId),second=await loadDecisionSession(db,sessionId);
+  expect(first?.session.state).toEqual(ignored?.session.state);
+  expect(second?.session.events).toEqual(first?.session.events);
+  const proposed={actor:"marty",kind:"wait" as const};
+  const next=runCycle(first!.session.state,[proposed]);
+  const decision={actorId:"marty",action:proposed,source:"octopus" as const,operationId:"decision-first"};
+  await expect(appendCycle(db,sessionId,first!.session.state.cycle,next.events,{...decision,operationId:"decision-forged"},undefined,{revision:first!.prepared!.revision})).rejects.toThrow("Unverified cycle basis");
+  expect((await loadSession(db,sessionId))?.state).toEqual(first!.session.state);
+  const saved=await appendCycle(db,sessionId,first!.session.state.cycle,next.events,decision,undefined,first!.prepared);
+  await expect(appendCycle(db,sessionId,second!.session.state.cycle,next.events,{...decision,operationId:"decision-second"},undefined,second!.prepared)).rejects.toThrow("Stale cycle basis");
+  const afterConcurrent=await loadSession(db,sessionId);
+  expect(afterConcurrent?.state).toEqual(saved);
+  expect(afterConcurrent?.events.slice(0,first!.session.events.length)).toEqual(first!.session.events);
+  expect(sqlite.prepare("SELECT COUNT(*) AS n FROM sherlock_cycle_decisions WHERE operation_id IN ('decision-forged','decision-second')").get()).toMatchObject({n:0});
   sqlite.close();
  });
 });
