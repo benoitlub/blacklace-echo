@@ -1,3 +1,4 @@
+import {createHammockPanorama} from './hamac-panorama.mjs';
 import {mountIslandReading} from '../island-reading.js';
 import {chroniclesBook} from '../island-reading-book.mjs';
 import {createCloudFront,watchIslandMotion} from '../island-ambience.js';
@@ -9,8 +10,10 @@ const params=new URLSearchParams(location.search),qaReduced=params.get('qa')==='
 const captions={approche:'Approche locale du Siestodrome depuis le sentier de pierre, piscine, bar et côte sauvage',terrasse:'Piscine naturelle à débordement, hamacs, bar et côte sauvage',front:'Vue de la côte sauvage depuis le hamac',right:'Rochers et palmiers à côté du hamac',back:'Sentier forestier derrière le hamac',up:'Canopée et ciel au-dessus du hamac'};
 const images=new Map();
 for(const [id,p] of Object.entries(profiles)){const im=new Image();im.src=p.src;images.set(id,im);}
+let panorama=null,panoramaActive=false,panoramaToken=0;
+const previewPanorama=params.get('panorama')==='1',panoCanvas=$('panorama180');
 let mode='approche',angle='front',current=profiles.approche,loaded=false,effects=null,loadToken=0;
-const reading=mountIslandReading({host:document.body,scene:document.body,controls:[$('hamac-lire')],book:chroniclesBook,pagesPerVisit:2,prefix:'noa',label:'Lire dans le hamac',available:()=>mode==='hamac',onOpen(){setContemplation(false,false);}});
+const reading=mountIslandReading({host:document.body,scene:document.body,controls:[$('hamac-book'),$('hamac-lire')],book:chroniclesBook,pagesPerVisit:2,prefix:'noa',label:'Lire dans le hamac',available:()=>mode==='hamac',onOpen(){setContemplation(false,false);}});
 let lookX=0,lookY=0,drag=null,sway=!isReduced(),swayStrength=0,swayPhase=0,sound=false,raf=0,last=null,lastFx=-Infinity;
 const front=createCloudFront();
 let stopWeather;
@@ -36,6 +39,7 @@ function draw(t){
  if(motion){clocks.cloud=front.advance(dt,.86).travel;clocks.sea+=dt*waterTuning.sea.clockRate;clocks.pool+=dt*.93;clocks.flight+=dt;clocks.wind+=dt;swayPhase+=dt*Math.PI*2/effectContract.cycleSeconds;}
  const active=motion&&resting&&sway;
  if(!motion||!resting)swayStrength=0;else {swayStrength+=(Number(active)-swayStrength)*(1-Math.exp(-dt*2.7));if(!active&&swayStrength<.001)swayStrength=0;}
+ if(panoramaActive){panorama.drawFrame(t,clocks,motion,swayStrength*Math.sin(swayPhase)*1.1,swayStrength*Math.sin(swayPhase)*.7);if(motion)schedule();return;}
  const scale=Math.max(w/iw,h/ih)*(resting?(w<h?1.10:1.14):1.045);
  const ampX=Math.min(22,Math.max(12,w*.033)),ampY=Math.min(7,Math.max(3,h*.01)),maxRoll=effectContract.maxSweepDegrees;
  const padX=resting?ampX+h*Math.sin(maxRoll*Math.PI/180)/2+7:7;
@@ -74,7 +78,7 @@ function draw(t){
 async function loadView(id){
  const token=++loadToken,p=profiles[id],im=images.get(id);scene.dataset.frameReady='false';loaded=false;
  try{
-  await im.decode();if(token!==loadToken)return;
+  await im.decode();if(token!==loadToken||panoramaActive)return;
   // Crop only the stored black margin in the canopy reference, not its art.
   pic.width=p.width;pic.height=p.height;overlay.width=p.width;overlay.height=p.height;
   for(const layer of [pic,overlay]){layer.style.width=p.width+'px';layer.style.height=p.height+'px';}
@@ -86,9 +90,9 @@ async function loadView(id){
  }catch{if(token===loadToken){scene.dataset.frameReady='false';$('hint').textContent='Cette vue ne se charge pas. Reviens à la terrasse.';}}
 }
 scene.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0||e.target.closest?.('button'))return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY};scene.setPointerCapture(e.pointerId)});
-scene.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;lookX=clamp(lookX+(e.clientX-drag.x)/Math.max(120,scene.clientWidth*.55));lookY=clamp(lookY+(e.clientY-drag.y)/Math.max(120,scene.clientHeight*.55));drag.x=e.clientX;drag.y=e.clientY;schedule()});
+scene.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(panoramaActive){panorama.nudge(-(e.clientX-drag.x)*.18,(e.clientY-drag.y)*.18);drag.x=e.clientX;drag.y=e.clientY;schedule();return;}lookX=clamp(lookX+(e.clientX-drag.x)/Math.max(120,scene.clientWidth*.55));lookY=clamp(lookY+(e.clientY-drag.y)/Math.max(120,scene.clientHeight*.55));drag.x=e.clientX;drag.y=e.clientY;schedule()});
 for(const k of ['pointerup','pointercancel','lostpointercapture'])scene.addEventListener(k,e=>{if(drag?.id===e.pointerId)drag=null});
-scene.addEventListener('keydown',e=>{const key=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(key))return;e.preventDefault();if(key==='Home'){lookX=0;lookY=0}else if(key==='ArrowLeft')lookX=clamp(lookX+.15);else if(key==='ArrowRight')lookX=clamp(lookX-.15);else if(key==='ArrowUp')lookY=clamp(lookY+.15);else lookY=clamp(lookY-.15);schedule()});
+scene.addEventListener('keydown',e=>{const key=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(key))return;e.preventDefault();if(panoramaActive){if(key==='Home')panorama.look(0,-12);else panorama.nudge(key==='ArrowLeft'?-5:key==='ArrowRight'?5:0,key==='ArrowUp'?5:key==='ArrowDown'?-5:0);schedule();return;}if(key==='Home'){lookX=0;lookY=0}else if(key==='ArrowLeft')lookX=clamp(lookX+.15);else if(key==='ArrowRight')lookX=clamp(lookX-.15);else if(key==='ArrowUp')lookY=clamp(lookY+.15);else lookY=clamp(lookY-.15);schedule()});
 function closeTalk(){$('welcome').hidden=true;dock.dataset.open='false';schedule()}
 function choice(label,fn){const b=document.createElement('button');b.textContent=label;b.addEventListener('click',fn);return b}
 function turn(text,options){dock.dataset.open='true';schedule();$('welcome').hidden=false;$('quote').textContent=text;$('choices').replaceChildren(...options.map(([label,fn])=>choice(label,fn)))}
@@ -96,8 +100,9 @@ function openTalk(){turn('Si vous voulez quelque chose, faites-moi signe, je ser
 function restInvitation(){turn('Prends celui au bord de la côte. Si tu perds la notion du temps, surtout ne la cherche pas.',[['Je m’installe.',()=>setMode('hamac')],['Je profite de la terrasse.',closeTalk]])}
 function setAngle(next){if(mode!=='hamac'||!['front','right','back','up'].includes(next))return;angle=next;scene.dataset.angle=next;lookX=0;lookY=0;for(const b of $('angles').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.angle===next));void loadView(next);}
 for(const b of $('angles').querySelectorAll('button'))b.addEventListener('click',()=>setAngle(b.dataset.angle));
-function setMode(next){reading.close(false);setContemplation(false,false);mode=next;scene.dataset.mode=next;angle='front';lookX=0;lookY=0;swayPhase=0;closeTalk();$('mainActions').hidden=next!=='terrasse';$('approachActions').hidden=next!=='approche';$('quiet').hidden=next!=='hamac';$('angles').hidden=next!=='hamac';
- if(next==='hamac')setAngle('front');else{scene.dataset.angle=next;void loadView(next);}
+async function startPanorama(token){try{if(!panorama)panorama=await createHammockPanorama(panoCanvas);if(token!==panoramaToken||mode!=='hamac')return;panoramaActive=true;panoCanvas.hidden=false;panorama.look(0,-12);pic.hidden=overlay.hidden=true;$('angles').hidden=true;scene.dataset.panorama='true';scene.dataset.viewKind='spherical-180-preview';scene.dataset.frameReady='true';$('note').textContent='Panorama 180° · aperçu à valider';$('hint').textContent='Glisse pour regarder autour de toi, jusqu’au ciel.';schedule()}catch{if(token===panoramaToken)$('note').textContent='Panorama indisponible · vues originales conservées.';}}
+function setMode(next){panoramaToken++;panoramaActive=false;panoCanvas.hidden=true;pic.hidden=overlay.hidden=false;$('hamac-book').hidden=next!=='hamac';reading.close(false);setContemplation(false,false);mode=next;scene.dataset.mode=next;angle='front';lookX=0;lookY=0;swayPhase=0;closeTalk();$('mainActions').hidden=next!=='terrasse';$('approachActions').hidden=next!=='approche';$('quiet').hidden=next!=='hamac';$('angles').hidden=next!=='hamac';
+ if(next==='hamac'){setAngle('front');if(previewPanorama){const token=panoramaToken;void startPanorama(token);}}else{scene.dataset.angle=next;void loadView(next);}
  $('hint').textContent=next==='hamac'?'Glisse dans cette vue, ou change de regard.':'Glisse pour regarder autour de toi.';
  $('note').textContent=next==='hamac'?'Quatre regards distincts · le panorama continu reste à produire.':next==='approche'?'':'Dialogue scénarisé · présence de Noa non synchronisée.';$('note').hidden=next==='approche';setVolume();schedule();
 }
@@ -105,7 +110,7 @@ function setContemplation(enabled,focus=true){document.body.dataset.contemplatio
 $('contempler').onclick=()=>setContemplation(true);$('restore').onclick=()=>setContemplation(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.dataset.contemplation==='true')setContemplation(false)});
 // Explicit allowlisted origin, never an arbitrary redirect or inferred road.
 if(new URLSearchParams(location.search).get('from')==='birdy'){
- $('sortir').href='../cafe-birdy/#sentier';$('sortir').textContent='← Retour au sentier de Birdy';
+ $('sortir').href='../cafe-birdy/#sentier';$('sortir').textContent='← Birdy';$('sortir').setAttribute('aria-label','Sortir vers le sentier de Birdy');
 }
 $('sceneAnchor').onclick=()=>setMode(mode==='approche'?'terrasse':'hamac');$('entrer').onclick=()=>setMode('terrasse');$('retourApproche').onclick=()=>setMode('approche');$('rencontre').onclick=openTalk;$('allonger').onclick=()=>setMode('hamac');$('relever').onclick=()=>setMode('terrasse');
 function updateSway(){$('balancement').setAttribute('aria-pressed',String(sway&&!isReduced()));$('balancement').disabled=isReduced();$('balancement').textContent=sway&&!isReduced()?'Bercement : actif':'Bercement : arrêté'}
@@ -115,6 +120,8 @@ reduced.addEventListener('change',syncMotion);syncMotion();
 $('plein').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
 addEventListener('resize',schedule);document.addEventListener('fullscreenchange',schedule);
 document.addEventListener('visibilitychange',()=>{last=null;if(document.hidden){stopSound();if(raf)cancelAnimationFrame(raf);raf=0;drag=null;}else{if(sound)audio.forEach(a=>a.play().catch(()=>{}));schedule()}});
+panoCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();panorama?.dispose();panorama=null;panoramaActive=false;panoCanvas.hidden=true;pic.hidden=overlay.hidden=false;if(mode==='hamac'){$('angles').hidden=false;setAngle('front');$('note').textContent='Panorama indisponible · vues originales conservées.';}});
 window.addEventListener('pagehide',()=>{stopWeather?.();stopWeather=null;stopSound();cancelAnimationFrame(raf);raf=0;});
 window.addEventListener('pageshow',()=>{syncWeather();last=null;schedule();});
 void loadView('approche');schedule();
+

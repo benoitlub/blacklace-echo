@@ -11,17 +11,28 @@ body[data-contemplation="true"] .dock{display:none}body[data-contemplation="true
 body[data-reading="true"] .dock,body[data-reading="true"] .top,body[data-reading="true"] #restore{visibility:hidden;pointer-events:none}
 body[data-reading="true"] .shade{opacity:.35}
 .exit-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1rem;border:1px solid var(--edge);border-radius:1.6rem;background:var(--glass);color:var(--ink);font:600 .9rem system-ui;text-decoration:none}.exit-link:focus-visible{outline:2px solid #fff3cc;outline-offset:3px}.exit-link:hover{background:#234247}
+
+/* Exit and real book remain outside idle/contemplation chrome. */
+#sortir{position:fixed;z-index:20;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 60px);padding:.45rem .8rem;background:#10292de8}
+#scene #panorama180{width:100%;height:100%;left:0;top:0;transform:none;z-index:1}
+#hamac-book{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));top:58%;bottom:auto;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;transform:rotate(-9deg);display:grid;justify-items:center;gap:3px;max-width:90px}
+#hamac-book img{width:clamp(52px,13vw,94px);aspect-ratio:2/3;object-fit:cover;border-radius:2px 6px 6px 2px;box-shadow:4px 5px 0 #e5d7b4,7px 8px 14px #000b}
+#hamac-book span{background:#10292de8;border-radius:8px;padding:4px 9px;font-size:.73rem;transform:rotate(9deg)}
+body[data-reading="true"] #hamac-book{visibility:hidden}
+body[data-reading="true"] #sortir{top:max(10px,env(safe-area-inset-top))}
+@media(max-height:420px){#hamac-book{top:43%}#hamac-book img{width:49px}#sortir{top:calc(env(safe-area-inset-top) + 48px)}}
 </style><link rel="stylesheet" href="../island-reading.css?v=1"><link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head>
 <body data-bl-ui-page="siesto">
-<div class="scene" id="scene" tabindex="0" role="region" aria-label="Vue du Siestodrome. Glisser pour regarder dans cette vue." data-mode="approche"><canvas id="photo" role="img" aria-label="Approche locale du Siestodrome depuis le sentier de pierre"></canvas><canvas id="living" aria-hidden="true"></canvas><div class="shade"></div><button id="sceneAnchor" class="scene-anchor" hidden aria-label="Avancer sur le chemin">→</button></div>
+<div class="scene" id="scene" tabindex="0" role="region" aria-label="Vue du Siestodrome. Glisser pour regarder dans cette vue." data-mode="approche"><canvas id="photo" role="img" aria-label="Approche locale du Siestodrome depuis le sentier de pierre"></canvas><canvas id="living" aria-hidden="true"></canvas><canvas id="panorama180" hidden aria-label="Panorama sphérique du hamac"></canvas><div class="shade"></div><button id="sceneAnchor" class="scene-anchor" hidden aria-label="Avancer sur le chemin">→</button></div>
 <header class="top"><div class="label"><h1>Le Siestodrome</h1><small>NOA YO · Blacklace Island</small></div><div class="float"><button id="son" aria-pressed="false" aria-label="Activer l’ambiance naturelle">♫ Son</button><button id="plein" aria-label="Plein écran">⛶</button></div></header>
 <main class="dock" id="dock" data-open="false">
   <p class="hint" id="hint">Glisse pour regarder autour de toi.</p>
   <div class="welcome" id="welcome" hidden><div class="portrait"><img src="noa-lunettes.png" alt="Noa Yo, cousin de Pépin, portant des lunettes rondes orange et turquoise"></div><div class="speech"><strong>NOA YO</strong><p id="quote" aria-live="polite"></p><div class="choices" id="choices"></div></div></div>
-  <div class="actions" id="approachActions"><button id="entrer">→ Avancer vers la terrasse</button><a id="sortir" class="exit-link secondary" href="../map">← Retour à la HoloMap</a></div><div class="actions main-actions" id="mainActions" hidden><button id="rencontre">Un mot de Noa Yo</button><button id="allonger">M’allonger dans le hamac</button><button id="retourApproche" class="secondary">← Revenir à l’approche</button></div>
+  <div class="actions" id="approachActions"><button id="entrer">→ Avancer vers la terrasse</button></div><div class="actions main-actions" id="mainActions" hidden><button id="rencontre">Un mot de Noa Yo</button><button id="allonger">M’allonger dans le hamac</button><button id="retourApproche" class="secondary">← Revenir à l’approche</button></div>
   <nav class="angles" id="angles" aria-label="Quatre regards distincts du hamac" hidden><button data-angle="front" aria-pressed="true">Mer</button><button data-angle="right" aria-pressed="false">Rochers</button><button data-angle="back" aria-pressed="false">Forêt</button><button data-angle="up" aria-pressed="false">Ciel</button></nav><div class="actions quiet" id="quiet" hidden><button id="balancement" aria-pressed="true">Bercement : actif</button><button id="hamac-lire">Lire</button><button id="contempler" class="secondary">Contempler</button><button id="relever">Me relever</button></div>
   <span class="hint site-note" id="note" hidden></span>
-</main><button id="restore" aria-label="Afficher les commandes du hamac" hidden>Commandes</button>
-<script type="module" src="siestodrome.js?v=reading-1"></script>
+</main><a id="sortir" class="exit-link" href="../map" aria-label="Sortir vers la HoloMap">← Sortir</a><button type="button" id="hamac-book" hidden aria-label="Lire Les Chroniques du Feuch"><img alt="Les Chroniques du Feuch"><span>Lire</span></button><button id="restore" aria-label="Afficher les commandes du hamac" hidden>Commandes</button>
+<script type="module" src="siestodrome.js?v=panorama-preview-1"></script>
 <script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
+
 

@@ -1,0 +1,23 @@
+name: Siestodrome panorama private QA
+on:
+  pull_request:
+    paths:
+      - 'public/siestodrome/**'
+      - 'scripts/siestodrome-panorama-preview.mjs'
+      - '.github/workflows/siestodrome-panorama-preview.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 -d public >/tmp/pano-http.log 2>&1 &
+          node scripts/siestodrome-panorama-preview.mjs
