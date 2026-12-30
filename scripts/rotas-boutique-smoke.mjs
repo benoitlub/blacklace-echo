@@ -23,6 +23,16 @@ async function assertShopFraming(terminal) {
   assert.ok(t.x+t.w<=screen.x || screen.x+screen.w<=t.x || t.y+t.h<=screen.y || screen.y+screen.h<=t.y, 'terminal must not hide Natasha’s display');
   return layout;
 }
+async function assertGameLinks(dialog){
+  const links=await dialog.getByRole('link').all();
+  assert.deepEqual(await Promise.all(links.map(a=>a.getAttribute('href'))),[
+    'https://benoitlub.github.io/prohibited-online/',
+    'https://benoitlub.github.io/420-dice-game-reboot/',
+    'https://benoitlub.github.io/blacklace-dice/',
+    'https://benoitlub.github.io/feuchlab/?protocol=dice',
+  ]);
+  for(const a of links)assert.equal(await a.getAttribute('target'),'_blank');
+}
 async function offlineQA(context){
   await context.route('**/*',route=>{
     const target=new URL(route.request().url());
@@ -88,9 +98,9 @@ try {
     await tap(terminal);
     const games=page.getByRole('dialog',{name:'Borne de jeux Blacklace'});
     await games.waitFor();
-    assert.equal(await games.getByRole('link').count(),4);
-    for(const a of await games.getByRole('link').all()){assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.getAttribute('href')).startsWith('https://benoitlub.github.io/'));}
+    await assertGameLinks(games);
     await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
+    if(name==='desktop'){await terminal.press('Enter');await games.waitFor();await games.getByRole('button',{name:'Retour au décor'}).press('Enter');await games.waitFor({state:'hidden'});assert.equal(await terminal.getAttribute('aria-expanded'),'false');}
     const video = page.getByLabel('Vidéo de Natasha');
     assert.equal(await video.evaluate(v => v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls), true);
     assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"36%");
@@ -164,13 +174,19 @@ try {
     await terminal.waitFor();
     await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();});
     for (const [orientation,viewport] of [['portrait',{width:393,height:851}],['landscape',{width:851,height:393}]]) {
-      await page.setViewportSize(viewport);
+      if(orientation==='landscape'){
+        // Playwright's browser window cannot resize while native fullscreen is active.
+        // Return to the regular browser window, rotate, and keep the same live scene.
+        await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen()});
+        await page.waitForTimeout(350);
+        await page.setViewportSize(viewport);
+      }
       await page.waitForTimeout(1000);
       await assertShopFraming(terminal);
       await page.screenshot({path:`artifacts/rotas-boutique-island-${orientation}.png`});
       await terminal.tap();
       const games=scene.getByRole('dialog',{name:'Borne de jeux Blacklace'});
-      await games.waitFor();assert.equal(await games.getByRole('link').count(),4);
+      await games.waitFor();await assertGameLinks(games);
       await games.getByRole('button',{name:'Retour au décor'}).tap();await games.waitFor({state:'hidden'});
     }
     await scene.getByRole('button',{name:'← Rue des boutiques',exact:true}).tap();
