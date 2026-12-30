@@ -237,3 +237,8 @@ window.addEventListener('pageshow', event => {
   if (event.persisted && endpoint) { clearInterval(poll); poll = window.setInterval(refreshResidents, 15000); resumeResidents(); }
 });
 syncBooth();
+
+// Opt-in successor to the #324 port pilot; no additional resident fetch.
+let discovery = new URLSearchParams(location.search).get('magnetisme') === '1';
+try { discovery ||= new URLSearchParams(parent.location.search).get('magnetisme') === '1'; } catch { /* standalone */ }
+if (discovery) void import(/* @vite-ignore */ new URL('arrival-guide.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href).then(({mountPortDiscovery}) => mountPortDiscovery(root,{presence:()=>presence,onWalkToBooth:walkToMj,onExplore:explorePort,onRoundabout:()=>document.querySelector<HTMLButtonElement>('.landmark[data-place="roundabout"]')?.click()}));

@@ -33,7 +33,7 @@ test('all 22 legacy scripts plus bubble and Feuchroll tests preserved exactly on
  const original=[
  'semantic-interior-smoke','rotas-interiors-smoke','aloisia-local-smoke','coastal-bag-smoke','coastal-detours-smoke',
  'panorama360.test','panorama360-smoke','grotte-splat-smoke','dialogue-dock-smoke','max-sherlock-clips-smoke',
- 'max-beach-radio-smoke','island-immersion-smoke','feuch-frequency-flyers-smoke','port-options-smoke','port-presentation-smoke',
+ 'max-beach-radio-smoke','island-immersion-smoke','feuch-frequency-flyers-smoke','port-options-smoke','arrival-guide-smoke','port-presentation-smoke',
  'birdy-raccord-smoke','route-institut-smoke','nikolas-screen-smoke','rotas-night-smoke','rotas-boutique-smoke',
  'rotas-3d-smoke','immersion-camera-interiors-smoke','resident-encounters-smoke','dialogue-bubbles-smoke','feuchroll-audio-smoke'
  ].map(x=>'scripts/'+x+'.mjs').sort();

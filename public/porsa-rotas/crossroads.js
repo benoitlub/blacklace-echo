@@ -159,3 +159,8 @@ async function refreshClock(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else void refreshClock()});
 void render();void refreshClock();setInterval(refreshClock,30000);
+
+// Only the explicitly enabled discovery pilot decorates the real crossroads.
+let guidePreview=params.get('magnetisme')==='1';
+try{guidePreview ||= new URLSearchParams(parent.location.search).get('magnetisme')==='1'}catch{}
+if(guidePreview)void import('../arrival-guide.mjs').then(({mountCrossroadsDiscovery})=>mountCrossroadsDiscovery(stage));
