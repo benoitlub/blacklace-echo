@@ -39,3 +39,7 @@ dialog[data-eye-dialog] button,.eye-field-journal button{min-height:44px;padding
 /* The actual spiral in the ceiling, not the astrolabe on the table. */
 .rotas-visit .rv-eye-dome-marker{position:absolute;z-index:6;transform:translate(-50%,-50%);width:48px;height:48px;min-width:44px;min-height:44px;border:0;background:transparent;padding:0;box-shadow:none;border-radius:50%}
 .rotas-visit .rv-eye-dome-marker .eye-sigil{width:26px;height:18px;transform:rotate(0);box-shadow:0 0 10px 3px #f4bf72aa,inset 0 0 8px #f5ca8280}
+/* A clue is part of the landscape, not idle chrome. Keep it discernible
+   after labels fade, and never let it compete with an open existing note. */
+.rotas-visit[data-quiet=true] .rv-eye-resonant{opacity:1;pointer-events:auto}
+.rotas-visit:has(.rv-note) .rv-eye-dome-marker,.rotas-visit:has(.bl-resident-encounters[data-interacting]) .rv-eye-dome-marker{visibility:hidden}

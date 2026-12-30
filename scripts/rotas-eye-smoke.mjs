@@ -16,7 +16,18 @@ try{
   const state=()=>scene.locator('body').evaluate(()=>JSON.parse(localStorage.getItem('blacklace:lost-eye:v1')));
   const dialog=scene.getByRole('dialog',{name:'L’Œil égaré de Rotas'});
   const close=()=>dialog.getByRole('button',{name:'Fermer',exact:true}).tap();
-  const hit=async(locator)=>{await locator.waitFor();const result=await locator.evaluate(el=>{const r=el.getBoundingClientRect();return {w:r.width,h:r.height,hit:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}});assert.ok(result.w>=44&&result.h>=44&&result.hit,JSON.stringify(result));};
+  const hit=async(locator)=>{
+   await locator.waitFor();
+   // After the scene's camera framing transition, require a true clickable
+   // centre in two consecutive samples. Do not force any pointer action.
+   let result,consecutive=0;
+   for(let n=0;n<40;n++){
+    result=await locator.evaluate(el=>{const r=el.getBoundingClientRect(),actual=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {w:r.width,h:r.height,x:r.x,y:r.y,actual:actual?.outerHTML?.slice(0,200),hit:el.contains(actual)}});
+    if(result.w>=44&&result.h>=44&&result.hit){if(++consecutive===2)return}else consecutive=0;
+    await page.waitForTimeout(100);
+   }
+   assert.fail('No accessible 44px centre after framing: '+JSON.stringify(result));
+  };
   await scene.locator('#arrival-intro').tap();await scene.locator('#enter-without-camera').tap();await scene.locator('#port[data-phase=dock]').waitFor();
   const coin=find('Examiner la pièce de cuivre');await hit(coin);await coin.locator('img').evaluate(i=>i.decode());
   await page.screenshot({path:`artifacts/rotas-eye-${name}-coin.png`});
@@ -47,7 +58,7 @@ try{
   await scene.locator('.rotas-visit[data-scene=square]').waitFor({timeout:30000});assert.match(await page.locator('#scene').getAttribute('src'),/map\?place=rotas&from=porsa-rotas/);
   const fountain=find('Fontaine centrale');await fountain.waitFor();await scene.locator('.rv-eye-resonant').waitFor();
   await page.screenshot({path:`artifacts/rotas-eye-${name}-fontaine.png`});await fountain.tap();await find('Relever le motif dans le carnet').tap();await find('Écouter la résonance de l’Œil').tap();await dialog.getByRole('button',{name:'Approcher la pièce'}).tap();assert.deepEqual((await state()).clues,['rond','fontaine']);await close();await find('Fermer le détail').tap();
-  await find('Entrer dans la Maison de l’Œil').tap();await scene.locator('.rotas-visit[data-scene=eye-interior]').waitFor();const mosaic=find('Examiner la mosaïque');await mosaic.waitFor();const dome=find('Observer la résonance sous le dôme');await hit(dome);await page.screenshot({path:`artifacts/rotas-eye-${name}-maison.png`});await dome.tap();await dialog.getByRole('button',{name:'Approcher la pièce'}).tap();assert.deepEqual((await state()).clues,['rond','fontaine','maison']);assert.match(await dialog.innerText(),/Que la pierre conserve/);await page.screenshot({path:`artifacts/rotas-eye-${name}-memory.png`});await close();
+  await find('Entrer dans la Maison de l’Œil').tap();await scene.locator('.rotas-visit[data-scene=eye-interior]').waitFor();const mosaic=find('Examiner la mosaïque');await mosaic.waitFor();const dome=find('Observer la résonance sous le dôme');await dome.waitFor();await page.screenshot({path:`artifacts/rotas-eye-${name}-maison.png`});await hit(dome);await dome.tap();await dialog.getByRole('button',{name:'Approcher la pièce'}).tap();assert.deepEqual((await state()).clues,['rond','fontaine','maison']);assert.match(await dialog.innerText(),/Que la pierre conserve/);await page.screenshot({path:`artifacts/rotas-eye-${name}-memory.png`});await close();
   await find('Retour à la place').tap();await scene.locator('.rotas-visit[data-scene=square]').waitFor();
   await scene.locator('.rv-paths summary').tap();await scene.getByRole('button',{name:/^Carnet · 2 trouvailles$/}).tap();
   const journal=scene.locator('[data-find=field-notebook]');await journal.waitFor();assert.match(await journal.innerText(),/La spirale du bassin/);assert.match(await journal.innerText(),/Que la pierre conserve/);await page.screenshot({path:`artifacts/rotas-eye-${name}-journal.png`});
