@@ -79,8 +79,55 @@ if (params.has('mesure')) {
     }
     requestAnimationFrame(frame);
   }
+  canvas.addEventListener('pointerdown', () => measure('Marche'));
+  walk.addEventListener('pointerdown', () => measure('Marche'));
   measure('Au repos');
   bird.addEventListener('click', () => measure('Envol'));
+}
+
+// These shape parameters depend only on the seed, never on the camera.
+const foliage = Array.from({ length: 240 }, (_, i) => {
+  const v = noise(i + 300);
+  return {
+    x: noise(i) * 1.6 - .25, y: .57 + v * .27,
+    speed: .04 + v * .055, rx: .016 + v * .024, ry: .007 + v * .012,
+    channel: .68 + .19 * Math.sin(v * 6), channelRadius: .035 + v * .035,
+    color: palette(i % 3 ? '#526f54' : '#779269', i % 3 ? '#314746' : '#435854')
+  };
+});
+
+function drawMangrove(w, h, travel, ratio) {
+  const margin = 2 / ratio;
+  const batch = [];
+  let color;
+  for (const leaf of foliage) {
+    const center = leaf.x - travel * leaf.speed;
+    const x = center * w, y = leaf.y * h;
+    const rx = leaf.rx * w, ry = leaf.ry * h;
+    const left = x - rx, right = x + rx, top = y - ry, bottom = y + ry;
+    if (right < -margin || left > w + margin) continue;
+    // The highest y of the foreground skyline is below .80h everywhere.
+    // Leave an antialiasing margin around the opaque region and canvas edges.
+    if (top > .80 * h + margin && left > margin && right < w - margin) continue;
+    if (Math.abs(center - (leaf.channel - travel * .044)) < leaf.channelRadius) continue;
+
+    // Batch consecutive disjoint ellipses only. Overlapping edges need their
+    // original compositing order, even when both leaves have the same tint.
+    if (color !== leaf.color || batch.some(box =>
+      left <= box.right + margin && right >= box.left - margin &&
+      top <= box.bottom + margin && bottom >= box.top - margin)) {
+      if (batch.length) ctx.fill();
+      batch.length = 0;
+    }
+    if (!batch.length) {
+      ctx.beginPath();
+      ctx.fillStyle = color = leaf.color;
+    }
+    ctx.moveTo(x + rx, y);
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    batch.push({ left, right, top, bottom });
+  }
+  if (batch.length) ctx.fill();
 }
 
 function render() {
@@ -104,12 +151,7 @@ function render() {
     ctx.lineTo(w,h);ctx.fillStyle=[palette('#90a798','#52616a'),palette('#769584','#435961'),palette('#5e806a','#354d51')][band];ctx.fill();
   }
   ctx.fillStyle=palette('#90b7aa','#506977');ctx.fillRect(0,h*.58,w,h*.28);
-  for(let i=0;i<240;i++){
-    const v=noise(i+300), u=noise(i);
-    const y=h*(.57+v*.27), x=(u*1.6-.25-t*(.04+v*.055))*w;
-    if(Math.abs(x/w-(.68+.19*Math.sin(v*6)-t*.044))<.035+v*.035) continue;
-    oval(x,y,w*(.016+v*.024),h*(.007+v*.012),palette(i%3?'#526f54':'#779269',i%3?'#314746':'#435854'));
-  }
+  drawMangrove(w, h, t, ratio);
   boot(w*(.53-t*.07),h*.595,Math.min(w/560,h/530));
   ctx.save();ctx.scale(w,h);
   shape(palette('#455842','#273835'),'M0 .74 Q.23 .65 .5 .74 T1 .76 V1 H0Z');
