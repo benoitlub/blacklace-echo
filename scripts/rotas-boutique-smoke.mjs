@@ -6,14 +6,40 @@ const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 mkdirSync('artifacts', { recursive: true });
+// A Playwright keyboard press alone can activate an offscreen terminal. Check the
+// rendered silhouette and the actual hit target before any touch/click.
+async function assertShopFraming(terminal) {
+  const layout = await terminal.evaluate(button => {
+    const rect = element => { const r=element.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}; };
+    const t=rect(button), art=rect(document.querySelector('img.rv-scene')), screen=rect(document.querySelector('.rv-shop-broadcast'));
+    const hit=document.elementFromPoint(t.x+t.w/2,t.y+t.h/2);
+    return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button};
+  });
+  const {t,art,screen,w,h,hit}=layout;
+  const inside = r => r.x >= -1 && r.y >= -1 && r.x+r.w <= w+1 && r.y+r.h <= h+1;
+  assert.ok(inside(t) && t.w>=44 && t.h>=44 && inside(screen) && hit, JSON.stringify(layout));
+  assert.ok(Math.abs(art.w/art.h-941/1672)<.002, 'master artwork must not be stretched');
+  if(w<=h)assert.ok(inside(art), 'portrait should show the whole master rather than cut both sides');
+  assert.ok(t.x+t.w<=screen.x || screen.x+screen.w<=t.x || t.y+t.h<=screen.y || screen.y+screen.h<=t.y, 'terminal must not hide Natasha’s display');
+  return layout;
+}
+async function offlineQA(context){
+  await context.route('**/*',route=>{
+    const target=new URL(route.request().url());
+    // QA never posts presence/telemetry, fetches external music, or opens a game remotely.
+    if(target.origin!==new URL(base).origin || route.request().method()!=='GET' || /\.(?:mp3|ogg|wav)$/i.test(target.pathname))return route.abort();
+    return route.continue();
+  });
+}
 try {
   for (const [name, profile] of [
-    ['portrait', { ...devices['Pixel 7'], viewport: { width: 393, height: 800 } }],
+    ['portrait', { ...devices['Pixel 7'], viewport: { width: 393, height: 851 } }],
     ['compact', { ...devices['Pixel 7'], viewport: { width: 320, height: 650 } }],
-    ['landscape', { ...devices['Pixel 7'], viewport: { width: 820, height: 390 } }],
+    ['landscape', { ...devices['Pixel 7'], viewport: { width: 851, height: 393 } }],
     ['desktop', { viewport: { width: 1440, height: 900 } }],
   ]) {
     const context = await browser.newContext({ ...profile, reducedMotion: name === 'compact' ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
+    await offlineQA(context);
     await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: true } }));
     const page = await context.newPage();
     const errors = [];
@@ -56,7 +82,10 @@ try {
     const terminal=page.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});
     await terminal.waitFor();
     await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();if(loaded.naturalWidth!==1024)throw Error('wrong source');});
-    await terminal.press('Enter');
+    await page.clock.runFor(1000);
+    await page.waitForTimeout(700);
+    await assertShopFraming(terminal);
+    await tap(terminal);
     const games=page.getByRole('dialog',{name:'Borne de jeux Blacklace'});
     await games.waitFor();
     assert.equal(await games.getByRole('link').count(),4);
@@ -64,7 +93,7 @@ try {
     await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
     const video = page.getByLabel('Vidéo de Natasha');
     assert.equal(await video.evaluate(v => v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls), true);
-    assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"41%");
+    assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"36%");
     await page.waitForFunction(() => {
       const v = document.querySelector('.rv-shop-broadcast video');
       return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
@@ -74,7 +103,7 @@ try {
     assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
     assert.equal(await page.locator('.rv-shop-nodes').evaluate(el => getComputedStyle(el).animationName),
       name === 'compact' ? 'none' : 'rv-shop-current');
-    if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-interieur.png'});
+    await page.screenshot({path:`artifacts/rotas-boutique-interieur-${name}.png`});
     await video.evaluate(element => element.pause());
     await page.locator('.rv-shop-signal[data-playing="false"]').waitFor();
     await tap(page.getByRole('button', { name: '← Rue des boutiques', exact: true }));
@@ -115,6 +144,39 @@ try {
     assert.deepEqual(errors, []);
     console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop, Pépin and return`);
     await context.close();
+  }
+  // The actual island host puts its own controls above the frame. Verify touch and
+  // the camera's live response to rotation, not just the standalone map page.
+  {
+    const context=await browser.newContext({viewport:{width:393,height:851},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+    await offlineQA(context);
+    await context.route('**/api/aloisia/ambience',route=>route.fulfill({json:{phase:'phase-feuch',night:true}}));
+    const page=await context.newPage();
+    await page.goto(base+'island/?qa=1#'+encodeURIComponent('map?place=rotas&room=boutiques'));
+    await page.locator('#enter').tap();
+    const scene=page.frameLocator('#scene');
+    await scene.locator('.rotas-visit[data-scene="shop"]').waitFor();
+    await scene.locator('img.rv-scene').first().evaluate(img=>img.decode());
+    await scene.getByRole('button',{name:'Entrer dans la boutique',exact:true}).tap();
+    await scene.locator('.rotas-visit[data-scene="shop-interior"]').waitFor();
+    await scene.locator('img.rv-scene').first().evaluate(img=>img.decode());
+    const terminal=scene.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});
+    await terminal.waitFor();
+    await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();});
+    for (const [orientation,viewport] of [['portrait',{width:393,height:851}],['landscape',{width:851,height:393}]]) {
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(1000);
+      await assertShopFraming(terminal);
+      await page.screenshot({path:`artifacts/rotas-boutique-island-${orientation}.png`});
+      await terminal.tap();
+      const games=scene.getByRole('dialog',{name:'Borne de jeux Blacklace'});
+      await games.waitFor();assert.equal(await games.getByRole('link').count(),4);
+      await games.getByRole('button',{name:'Retour au décor'}).tap();await games.waitFor({state:'hidden'});
+    }
+    await scene.getByRole('button',{name:'← Rue des boutiques',exact:true}).tap();
+    await scene.locator('.rotas-visit[data-scene="shop"]').waitFor();
+    await context.close();
+    console.log('PASS boutique: real island host, direct touch, portrait and landscape rotation');
   }
   // Test the actual Pépin scene in the island shell (including the alternate portrait),
   // not a detached overlay. Both date boundaries and reduced-motion are covered.

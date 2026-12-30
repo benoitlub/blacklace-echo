@@ -5,7 +5,7 @@ export default function GameTerminal(){
     let alive=true, instance:{destroy():void}|undefined;
     const url=new URL(import.meta.env.BASE_URL+"game-terminal.js",location.origin).href;
     void import(/* @vite-ignore */ url).then(module=>{
-      if(alive&&ref.current)instance=module.mountGameTerminal(ref.current,{x:.24,y:.87,height:.41});
+      if(alive&&ref.current)instance=module.mountGameTerminal(ref.current,{x:.26,y:.88,height:.36});
     }).catch(console.warn);
     return()=>{alive=false;instance?.destroy()};
   },[]);

@@ -75,7 +75,7 @@ const SCENES: Record<SceneId, Scene> = {
     { id: "market", label: "Vers le marché", x: 64, y: 62, destination: "market", description: "Suivre les pavés en spirale." },
   ] },
   bookshop: { title: "Librairie de Rotas", subtitle: "Rayonnages de bois et livres éclairés par les lanternes", ratio: 1672 / 941, stops: [] },
-  "shop-interior": { title: "Boutique Pro.Hibited", subtitle: "Une boutique de curiosités et de jeux, à Rotas", ratio: 9 / 16, stops: [] },
+  "shop-interior": { title: "Boutique Pro.Hibited", subtitle: "Une boutique de curiosités et de jeux, à Rotas", ratio: 941 / 1672, stops: [] },
 };
 // Coordinates of the open cup on the table in tea-interior.webp.
 const FEULINE_CUP = { x: "45.4%", y: "68.8%" };
@@ -140,7 +140,15 @@ function RotasChristmasTree({onParcels}:{onParcels:()=>void}) {
 const PEPIN_SHOP = `${import.meta.env.BASE_URL}feuch-rolls/`;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 type Camera = { zoom: number; x: number; y: number };
-const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .39 : id==="shop" ? .56 : .5 });
+const initialView = (id: SceneId): Camera => ({ zoom: 1, x: .5, y: id === "shop-interior" ? .60 : id==="shop" ? .56 : .5 });
+// Contain the actual portrait master where there is room. For a wide screen,
+// frame the complete game terminal and the broadcast, rather than cropping the floor away.
+const fitArtHeight = (id: SceneId, w: number, h: number, ratio: number) => id === "shop-interior"
+  ? Math.min(w / ratio, h * (w > h ? 1.62 : 1))
+  : Math.max(h, w / ratio);
+const boundArtOffset = (offset: number, viewport: number, art: number) => art <= viewport
+  ? (viewport - art) / 2 : clamp(offset, viewport - art, 0);
+const cameraOffset = (viewport: number, art: number, center: number) => boundArtOffset(viewport / 2 - center * art, viewport, art);
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
   const [hasRotas3d, setHasRotas3d] = useState(false);
@@ -265,12 +273,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const gesture = useRef<{ camera: Camera; x: number; y: number; distance: number } | null>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
-  const baseHeight = Math.max(size.height, size.width / scene.ratio);
+  const baseHeight = fitArtHeight(sceneId, size.width, size.height, scene.ratio);
   const baseWidth = baseHeight * scene.ratio;
   const width = baseWidth * camera.zoom;
   const height = baseHeight * camera.zoom;
-  const offsetX = clamp(size.width / 2 - camera.x * width, size.width - width, 0);
-  const offsetY = clamp(size.height / 2 - camera.y * height, size.height - height, 0);
+  const offsetX = cameraOffset(size.width, width, camera.x);
+  const offsetY = cameraOffset(size.height, height, camera.y);
   const xOnScreen = (x: number) => x / 100 * width + offsetX;
   const shopDoorOnScreen = xOnScreen(33.5) >= 30 && xOnScreen(33.5) <= size.width - 30;
   const shopSignOnScreen = xOnScreen(78) >= 55 && xOnScreen(78) <= size.width - 55;
@@ -373,13 +381,13 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     const metrics = pointerMetrics()!; const initial = gesture.current;
     const nextZoom = initial.distance && metrics.distance ? clamp(initial.camera.zoom * metrics.distance / initial.distance, 1, 2.5) : initial.camera.zoom;
     const w = baseWidth * nextZoom, h = baseHeight * nextZoom;
-    const startX = clamp(size.width / 2 - initial.camera.x * baseWidth * initial.camera.zoom, size.width - baseWidth * initial.camera.zoom, 0);
-    const startY = clamp(size.height / 2 - initial.camera.y * baseHeight * initial.camera.zoom, size.height - baseHeight * initial.camera.zoom, 0);
+    const startX = cameraOffset(size.width, baseWidth * initial.camera.zoom, initial.camera.x);
+    const startY = cameraOffset(size.height, baseHeight * initial.camera.zoom, initial.camera.y);
     const rect = event.currentTarget.getBoundingClientRect();
     const px = initial.x - rect.left, py = initial.y - rect.top;
     const nextX = px - (px - startX) * nextZoom / initial.camera.zoom + metrics.x - initial.x;
     const nextY = py - (py - startY) * nextZoom / initial.camera.zoom + metrics.y - initial.y;
-    setCamera({ zoom: nextZoom, x: (size.width / 2 - clamp(nextX, size.width - w, 0)) / w, y: (size.height / 2 - clamp(nextY, size.height - h, 0)) / h });
+    setCamera({ zoom: nextZoom, x: (size.width / 2 - boundArtOffset(nextX, size.width, w)) / w, y: (size.height / 2 - boundArtOffset(nextY, size.height, h)) / h });
   }
   function pointerEnd(event: ReactPointerEvent<HTMLDivElement>) { pointers.current.delete(event.pointerId); setDragging(pointers.current.size > 0); if (!pointers.current.size && !face.current?.active) resetLook(); startGesture(); }
 
@@ -415,6 +423,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         <div key={sceneId} className="rv-floating-title" aria-hidden="true">{scene.title}</div>
         {!imageError && !imageLoading && (sceneId === "square" || sceneId === "market" || sceneId === "coast") &&
           <CocktailMotif vision={effect?.vision}/>}
+        {sceneId === "shop-interior" && <div className="rv-shop-room-backdrop" aria-hidden="true" style={{ backgroundImage: `url("${sceneArt}")` }} />}
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
