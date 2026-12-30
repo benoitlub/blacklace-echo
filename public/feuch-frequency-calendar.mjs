@@ -14,3 +14,9 @@ export function activeFeuchFrequency(now=Date.now()){
   const elapsed=(minute-1050)*60000+Number(p.second)*1000+((time%1000+1000)%1000);
   return {...FEUCH_FREQUENCY,id:FEUCH_FREQUENCY.id+'-'+day,startMs:time-elapsed,endMs:time-elapsed+FEUCH_FREQUENCY.durationMs};
 }
+
+/** The Plateau uses its authored nocturnal master as festival scenography.
+ * This is a local visual choice, never a change to Aloisia's clock. */
+export function feuchFrequencyStageLight(scene,islandLight,now=Date.now()){
+  return scene==='celestial-plateau'&&activeFeuchFrequency(now)?'night':islandLight;
+}
