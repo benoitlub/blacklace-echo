@@ -27,8 +27,8 @@ export const islandMotionProfiles=Object.freeze({
   'phase-reboot':Object.freeze({wind:.55,sea:.62,cloud:.48,light:.85,particles:.65}),
   'phase-sator':Object.freeze({wind:.82,sea:.80,cloud:.65,light:1.28,particles:1.10}),
 });
-// Separate from the three-hour, zone-specific intervention. The world
-// normally advances hourly and decides again after four public cycles.
+// Separate from the three-hour, zone-specific intervention. Aloisia can also
+// refresh just the sky while the world is paused.
 export const skyProfiles=Object.freeze({
   alize:     {speed:1,     cover:1,   iris:0},
   eclaircie: {speed:.58,   cover:.24, iris:0},
@@ -38,7 +38,7 @@ export const skyProfiles=Object.freeze({
 });
 export function resolveSky(payload,now=Date.now()){
   if(typeof payload?.sky!=='string'||!Object.hasOwn(skyProfiles,payload.sky))return 'alize';
-  const date=payload.updatedAt;
+  const date=payload.skyUpdatedAt??payload.updatedAt;
   if(typeof date!=='string')return 'alize';
   const stamp=Date.parse(date.includes('T')?date:date.replace(' ','T')+'Z');
   return now-stamp>=-60000&&now-stamp<6*3600000?payload.sky:'alize';

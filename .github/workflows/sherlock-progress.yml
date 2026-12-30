@@ -1,0 +1,32 @@
+name: Sherlock progress
+on:
+  schedule:
+    - cron: '53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'benoitlub/blacklace-echo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check last verified cycle without triggering one
+        env:
+          SHERLOCK_API_TOKEN: ${{ secrets.SHERLOCK_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SHERLOCK_API_TOKEN"
+          url='https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/progress'
+          data=$(curl -fsS --max-time 20 --retry 1 -H "Authorization: Bearer $SHERLOCK_API_TOKEN" "$url")
+          jq -e '(.cycle|type)=="number" and (.ageMinutes|type)=="number" and
+            (.stage|test("^(none|provider|preflight|cycle|proof|complete|recent|unclassified)$")) and
+            (.held|type)=="boolean"' <<< "$data" >/dev/null
+          jq -c '{cycle,ageMinutes,stage,held}' <<< "$data"
+          if ! jq -e '.status=="current" and .ageMinutes<135 and .ageMinutes>=-1' <<< "$data" >/dev/null; then
+            echo "::error::Sherlock — progression interrompue ou horloge incohérente. Vérifier la dernière étape avant toute intervention."
+            exit 1
+          fi
