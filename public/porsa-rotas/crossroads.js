@@ -1,6 +1,7 @@
 import {createPainter,clamp,ease,projectScenePoint} from '../balade/paysage.js?v=porsa-depth-3';
 import {startSound,step,environment} from '../balade/son.js?v=studio-spatial-1';
 import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=automatic-walk-1';
+import {mountEyeScene} from '../rotas-eye.mjs';
 import {resolveIslandAmbience} from '../island-ambience.js';
 const $=id=>document.getElementById(id);
 const stage=$('porsa'),art=$('porsa-art'),choices=$('porsa-choices'),title=$('porsa-title'),back=$('porsa-back'),status=$('porsa-status'),pause=$('porsa-pause'),cancel=$('porsa-cancel');
@@ -18,6 +19,7 @@ const destinations={
   places:[{id:'max',label:'Longer le sable vers Max Liberty',dir:'↑',x:52,y:53,nx:50,ny:54,href:'../map?place=max&from=porsa-rotas'}]}
 };
 const params=new URLSearchParams(location.search);
+const eye=mountEyeScene(stage,{place:'rond'});
 let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0,markerOrigin=null,holdAuto=false;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
 let host,sharedNature;try{if(parent!==window){host=parent.blacklaceImmersion;sharedNature=parent.blacklaceSharedAudio?.nature}}catch{}
@@ -33,8 +35,8 @@ function draw(now=performance.now(),dt=0){
  state.panX=panX;state.panY=panY;
  try{
   if(!paint&&!reduced.matches){stage.dataset.painter='true';paint=createPainter($('vista'),$('air'));}
-  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';if(!walk)syncWaypoints(cam);}
-  else stage.dataset.painter='false';
+  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';if(!walk){syncWaypoints(cam);if(id==='rond')eye.position(...projectScenePoint(scene,cam,.49,.61,stage.clientWidth,stage.clientHeight));}}
+  else {stage.dataset.painter='false';if(id==='rond'){const w=stage.clientWidth,h=stage.clientHeight,scale=Math.max(w/1536,h/864);eye.position(w/2-.01*1536*scale,h/2+.11*864*scale);}}
  }catch{stage.dataset.painter='false';paint=null;}
  stage.dataset.progress=state.f.toFixed(3);
  stage.dataset.lookX=panX.toFixed(2);

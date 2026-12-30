@@ -1,5 +1,6 @@
 /** Optional port narrative pilot, derived from #324 and #328. Purely local stagecraft.
  * This animal is scenery, not a resident or a claim about Sherlock/Aloisia state. */
+import {readEye,eyeAvailable} from './rotas-eye.mjs';
 import {FEUCH_FREQUENCY} from './feuch-frequency-calendar.mjs';
 export function discoveryEnabled(win=window){
   const explicit=new URLSearchParams(win.location.search).get('magnetisme');
@@ -56,7 +57,11 @@ export function mountPortDiscovery(root,{presence,onWalkToBooth,onExplore,onRoun
 }
 export function mountCrossroadsDiscovery(root){
  if(!discoveryEnabled())return;
- const creature=makeAnimal(root,()=>root.querySelector('[data-target=plage]:not([hidden])')?.click());
+ const creature=makeAnimal(root,()=>{
+   const marker=root.querySelector('[data-eye-marker=rond]:not([hidden])');
+   if(eyeAvailable(readEye(),'rond')&&marker){marker.click();return}
+   root.querySelector('[data-target=plage]:not([hidden])')?.click();
+ });
  const sync=()=>creature.show(root.dataset.place==='rond'&&root.dataset.walk==='idle','rond');
  const observer=new MutationObserver(sync);observer.observe(root,{attributes:true,attributeFilter:['data-walk','data-place']});sync();
  window.addEventListener('pagehide',e=>{if(!e.persisted){observer.disconnect();creature.dispose()}});

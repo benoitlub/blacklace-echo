@@ -1,3 +1,4 @@
+import {EYE_EVENT,readEye,eyeFinished,openEyeJournal,installEyeStyle} from './rotas-eye.mjs';
 // Carnet d’arrivée : récit éditorial du visiteur, jamais une parole de PNJ.
 export const CHAPTERS=Object.freeze([
   {
@@ -27,6 +28,12 @@ export function mountArrivalNotebook(host,{initial=0,scene=null}={}){
  const next=doc.createElement('button');next.type='button';next.textContent='Suivant ›';next.setAttribute('aria-label','Chapitre suivant');
  nav.append(previous,next);body.append(title,text,nav);details.append(summary,body);
  host.replaceChildren(details);host.dataset.notebookMounted='true';
+ // Keep the original three chapters intact. This separate entry appears only
+ // once an actual visitor has picked up the copper piece.
+ installEyeStyle(doc);const eye=doc.createElement('button');eye.type='button';eye.className='eye-notebook-entry';body.append(eye);
+ const syncEye=()=>{const state=readEye();eye.hidden=state.mode==='new';eye.textContent=eyeFinished(state)?'Œil égaré · mémoire retrouvée':`Œil égaré · ${state.clues.length}/3`;};
+ eye.addEventListener('click',()=>openEyeJournal(scene||doc.body,{source:eye}));
+ window.addEventListener(EYE_EVENT,syncEye);window.addEventListener('storage',syncEye);syncEye();
  let index=initial;
  const render=()=>{const chapter=CHAPTERS[index];summary.textContent=`Carnet de voyage · ${index+1}/${CHAPTERS.length}`;title.textContent=chapter.title;text.textContent=chapter.text;host.dataset.chapter=String(index+1);previous.disabled=index===0;next.disabled=index===CHAPTERS.length-1;};
  const move=step=>{index=Math.max(0,Math.min(CHAPTERS.length-1,index+step));render();};
@@ -40,7 +47,7 @@ export function mountArrivalNotebook(host,{initial=0,scene=null}={}){
  if(observer)observer.observe(scene,{attributes:true,attributeFilter:['data-place','data-phase']});
  details.addEventListener('toggle',()=>{if(!details.open)sync();});
  render();sync();
- return()=>{observer?.disconnect();};
+ return()=>{observer?.disconnect();window.removeEventListener(EYE_EVENT,syncEye);window.removeEventListener('storage',syncEye);};
 }
 if(typeof document!=='undefined'){
  const disposers=[];
