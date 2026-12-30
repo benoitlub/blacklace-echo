@@ -33,4 +33,31 @@ try {
   console.log('PASS Institut',width,height,night?'nuit':'jour','Rotas → dehors → hall facultatif → même escalier');
   await c.close();
  }
+  // The actual exterior route begins without waiting for Avancer.
+ for(const [width,height,phase] of [[390,844,'day'],[844,390,'night']]){
+  const c=await b.newContext({viewport:{width,height},hasTouch:true});
+  await c.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:phase==='night'}}));
+  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(base+'route-institut/?from=porsa-rotas&phase='+phase+'#lisiere');
+  const route=p.locator('#route');
+  await p.waitForFunction(()=>document.querySelector('#route').dataset.walk==='walking'&&Number(document.querySelector('#route').dataset.progress)>.025);
+  const a=Number(await route.getAttribute('data-camera-z'));
+  await p.locator('#walk').tap();
+  const stopped=await route.getAttribute('data-progress');
+  await p.waitForTimeout(500);assert.equal(await route.getAttribute('data-progress'),stopped);
+  await p.locator('#walk').tap();
+  await p.waitForFunction(z=>Number(document.querySelector('#route').dataset.cameraZ)>z+.1,a);
+  await p.locator('#next-stop').tap();
+  await p.locator('#route[data-stop=virage][data-walk=walking]').waitFor();
+  await p.locator('#next-stop').tap();
+  await p.locator('#route[data-stop=parvis][data-walk=idle]').waitFor();
+  await p.locator('#door').waitFor();
+  assert.match(await p.locator('#door').getAttribute('href'),/feuch-institute/);
+  await p.locator('#back').tap();
+  await p.locator('#route[data-stop=virage][data-walk=idle]').waitFor();
+  await p.waitForTimeout(500);assert.equal(await route.getAttribute('data-progress'),'0.000');
+  assert.deepEqual(errors,[]);
+  console.log('PASS Institut automatique',width,height,phase,'pause, raccourci explicite, retour non bouclé');
+  await c.close();
+ }
 } finally { await b.close(); }

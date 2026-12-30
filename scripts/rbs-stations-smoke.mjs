@@ -20,14 +20,14 @@ async function institutAnchor(st,projected){
   if(projected){
    const mod=await import(new URL('../balade/paysage.js',location.href).href);
    const {STOPS}=await import(new URL('contract.mjs?v=2',location.href).href);
-   const scene={index:22,keys:STOPS.find(s=>s.id==='parvis').keys,z:2.6};
+   const info=STOPS.find(s=>s.id==='parvis');const scene={index:22,keys:info.keys,z:info.z,walkTerrain:'paved',stride:1.12};
    const state={f:0,panX:parseFloat(stage.style.getPropertyValue('--look-x'))*15,panY:parseFloat(stage.style.getPropertyValue('--look-y'))*15,yaw:0,pitch:0,phase:0,motion:0,intro:0};
    const cam=mod.camera(scene,state,w/h,performance.now()/1000);
-   [artX,artY]=mod.projectScenePoint(scene,cam,.48,.73,w,h);
+   [artX,artY]=mod.projectScenePoint(scene,cam,.48,.64,w,h);
   }else{
    const art=stage.querySelector('#scene-art'),scale=Math.max(w/art.naturalWidth,h/art.naturalHeight);
    artX=(w-art.naturalWidth*scale)/2+art.naturalWidth*scale*.48;
-   artY=(h-art.naturalHeight*scale)/2+art.naturalHeight*scale*.73;
+   artY=(h-art.naturalHeight*scale)/2+art.naturalHeight*scale*.64;
   }
   return {x:b.x+b.width/2-r.x,y:b.bottom-r.y,artX,artY,projected:el.dataset.projected};
  },projected);
@@ -50,7 +50,11 @@ try{for(const viewport of [{width:393,height:851},{width:851,height:393}])for(co
   await page.goto(base+path);const st=page.locator('.bl-rbs-station[data-site='+site+'][data-phase='+(night?'night':'day')+']');await st.waitFor();const btn=st.getByRole('button',{name:'Ouvrir la borne Fée Belette'});await btn.locator('img').evaluate(i=>i.decode());assert.ok(await btn.locator('img').evaluate(i=>i.naturalWidth===960));
   const box=await btn.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44&&box.x+box.width>0&&box.y+box.height>0&&box.x<viewport.width&&box.y<viewport.height,JSON.stringify({site,box,viewport}));
   if(site==='rotas')assertAnchor(await shopAnchor(st),'Rotas reduced');
-  if(site==='institut')assertAnchor(await institutAnchor(st,false),'Institut reduced');
+  if(site==='institut'){
+   assertAnchor(await institutAnchor(st,false),'Institut reduced');
+   const control=await page.locator('#door').boundingBox();
+   assert.ok(control&&(box.x+box.width<=control.x||control.x+control.width<=box.x||box.y+box.height<=control.y||control.y+control.height<=box.y),'station must not hide entrance control');
+  }
   if(site==='rotas'){const sign=await page.locator('.rv-pepin-sign').boundingBox();assert.ok(sign&&box&&(box.x+box.width<=sign.x||sign.x+sign.width<=box.x||box.y+box.height<=sign.y||sign.y+sign.height<=box.y),'station must not hide the sign');}
   const dial=page.getByRole('dialog',{name:'Borne Fée Belette'});assert.equal(await dial.isVisible(),false);assert.equal(await st.getAttribute('data-interacting'),null);await btn.tap();await dial.waitFor();assert.equal(await st.getAttribute('data-interacting'),'');await dial.locator('img').evaluate(i=>i.decode());const link=dial.getByRole('link',{name:/Commencer le Sable sonore/});assert.equal(await link.getAttribute('href'),'https://fee-belette-sable-sonore.fairy-frog-8671.chatgpt.site/#seances');assert.equal(await link.getAttribute('target'),'_blank');assert.equal(external,0);
   await dial.getByRole('button',{name:'Retour au décor'}).tap();await dial.waitFor({state:'hidden'});assert.equal(await st.getAttribute('data-interacting'),null);
@@ -73,9 +77,9 @@ try{for(const viewport of [{width:393,height:851},{width:851,height:393}])for(co
   await f.getByRole('link',{name:'Vers l’Institut du Feuch',exact:true}).tap();
   const far=async k=>await f.locator('#scene-art[src$="/'+k+'-'+(night?'nuit':'jour')+'.webp"]:not([hidden]), #scene-art[src$="./assets/'+k+'-'+(night?'nuit':'jour')+'.webp"]:not([hidden])').first().waitFor({timeout:60000});
   const st=f.locator('.bl-rbs-station[data-site=institut]');
-  await far('lisiere');await f.locator('#walk').tap();
+  await far('lisiere');await f.locator('#route[data-stop=lisiere][data-walk=walking]').waitFor();
   await f.getByRole('button',{name:'Pause',exact:true}).waitFor();assert.equal(await st.count(),0);
-  await far('virage');await f.locator('#walk').tap();await far('parvis');
+  await far('virage');await f.locator('#route[data-stop=virage][data-walk=walking]').waitFor();await far('parvis');
   await f.locator('.bl-rbs-station[data-site=institut][data-projected=true]').waitFor({timeout:60000});
   const initial=await institutAnchor(st,true);assertAnchor(initial,'Institut projected initial',2.5);
   await page.waitForTimeout(300);
