@@ -49,6 +49,40 @@ function tree(x, width, height, seed) {
   }
   ctx.restore();
 }
+const perch = document.querySelector('#perch');
+const bird = document.querySelector('#bird');
+perch.toggleAttribute('data-night', night);
+bird.addEventListener('click', () => perch.classList.add('flying'));
+bird.addEventListener('animationend', event => {
+  if (event.target === bird) perch.classList.remove('flying');
+});
+
+// Opt-in timing samples successive animation frames on the visitor's device.
+if (params.has('mesure')) {
+  const output = document.querySelector('#timing');
+  let sample = 0;
+  function measure(label) {
+    const current = ++sample;
+    const intervals = [];
+    let first, previous;
+    output.hidden = false;
+    output.textContent = label + ' · mesure en cours…';
+    function frame(now) {
+      if (current !== sample || document.hidden) return;
+      if (previous !== undefined) intervals.push(now - previous);
+      first ??= now;
+      previous = now;
+      if (now - first < 1000) return requestAnimationFrame(frame);
+      const fps = Math.round(intervals.length * 1000 / (now - first));
+      output.textContent = label + ' · ' + fps + ' i/s · intervalle max. ' +
+        Math.round(Math.max(...intervals)) + ' ms';
+    }
+    requestAnimationFrame(frame);
+  }
+  measure('Au repos');
+  bird.addEventListener('click', () => measure('Envol'));
+}
+
 function render() {
   const w=canvas.clientWidth, h=canvas.clientHeight;
   const ratio=Math.min(devicePixelRatio || 1,2);
@@ -81,8 +115,13 @@ function render() {
   shape(palette('#455842','#273835'),'M0 .74 Q.23 .65 .5 .74 T1 .76 V1 H0Z');
   shape(palette('#b29778','#626166'), 'M0 .86 Q.27 .71 .58 .77 Q.83 .82 1 .75 L1 .79 Q.83 .87 .55 .81 Q.3 .76 .12 1 H0Z');
   ctx.restore();
-  tree(w*(.54-t*.91),w*.23,h,11);
+  tree(w*(.33-t*.91),w*.23,h,11);
   tree(w*(1.17-t*.24),w*.14,h*.9,72);
+  // At the bend the bird covers the ridge of the roof. The nearer branch
+  // travels farther than the house as the visitor continues along the road.
+  const houseScale = Math.min(w/560,h/530);
+  perch.style.left = (w*(.53-t*.07 + (.5-t)*.12)) + 'px';
+  perch.style.top = (h*.595 - 9*houseScale) + 'px';
 }
 walk.addEventListener('input',render);
 let drag;
