@@ -1,22 +1,20 @@
-import type {D1Database} from "./persistence";
+import {readLatestCycleEvidence,type D1Database} from "./persistence";
 
 const MIN_GAP_MS=45*60*1000;
 const HEALTH="https://publisher.internal/api/adapter/health";
 type Proof={cycle:number;operationId:string;recordedAt:number};
-type DecisionRow={cycle:number;operation_id:string;source:string;actor_id:string;action_json:string;recorded_at:string};
 function timestamp(value:string):number {
  return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)?value.replace(" ","T")+"Z":value);
 }
 /** Indexed latest decision and its same-cycle events only; never replay the archive here. */
 export async function latestProof(db:D1Database,sessionId:string):Promise<Proof>{
- const decision=await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id=? ORDER BY cycle DESC LIMIT 1").bind(sessionId).first<DecisionRow>();
- if(!decision||decision.source!=="octopus"||!decision.operation_id||!Number.isSafeInteger(decision.cycle)||!Number.isFinite(timestamp(decision.recorded_at)))throw new Error("Missing verified latest decision");
- const latest=await db.prepare("SELECT cycle FROM sherlock_events WHERE session_id=? ORDER BY cycle DESC LIMIT 1").bind(sessionId).first<{cycle:number}>();
- if(latest?.cycle!==decision.cycle)throw new Error("Latest event/decision mismatch");
+ const evidence=await readLatestCycleEvidence(db,sessionId);
+ const decision=evidence?.decision;
+ if(!evidence||!decision||decision.source!=="octopus"||!decision.operation_id||!Number.isSafeInteger(decision.cycle)||!Number.isFinite(timestamp(decision.recorded_at)))throw new Error("Missing verified latest decision");
+ if(evidence.latestCycle!==decision.cycle)throw new Error("Latest event/decision mismatch");
  const a=JSON.parse(decision.action_json);
- const {results}=await db.prepare("SELECT event_json FROM sherlock_events WHERE session_id=? AND cycle=? ORDER BY position ASC").bind(sessionId,decision.cycle).all<{event_json:string}>();
- const events=results.map(r=>JSON.parse(r.event_json));
- if(a.actor!==decision.actor_id||events[0]?.type!=="cycle.started"||!events.some(e=>e.cycle===decision.cycle&&e.actor===a.actor&&((a.kind==="wait"&&e.type==="character.waited"&&e.occupation===a.occupation)||(a.kind==="move"&&e.type==="character.moved"&&e.to===a.to))))throw new Error("Missing matching verified event");
+ const events=evidence.events;
+ if(a.actor!==decision.actor_id||events[0]?.type!=="cycle.started"||!events.some(e=>e.cycle===decision.cycle&&((a.kind==="wait"&&e.type==="character.waited"&&e.actor===a.actor&&e.occupation===a.occupation)||(a.kind==="move"&&e.type==="character.moved"&&e.actor===a.actor&&e.to===a.to))))throw new Error("Missing matching verified event");
  return {cycle:decision.cycle,operationId:decision.operation_id,recordedAt:timestamp(decision.recorded_at)};
 }
 export type TickResult={status:"recent"|"held"|"advanced";cycle:number};
