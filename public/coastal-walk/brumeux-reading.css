@@ -1,0 +1,47 @@
+/* Three exact owner-supplied layers, no aggressive parallax across reconstructed edges. */
+#world[data-scene="brumeux-library"]>.layer[data-layer="far"]{--dx:-4px!important;--dy:-2px!important}
+#world[data-scene="brumeux-library"]>.layer[data-layer="middle"]{--dx:1px!important;--dy:1px!important}
+#world[data-scene="brumeux-library"]>.layer[data-layer="near"]{--dx:5px!important;--dy:3px!important}
+#brumeux-reading{position:absolute;inset:0;pointer-events:none;z-index:8}
+#brumeux-reading[hidden],#brumeux-reading [hidden]{display:none!important}
+#brumeux-book{position:absolute;display:flex;align-items:center;gap:7px;transform:translate(-50%,-50%);pointer-events:auto;
+ padding:5px 10px 5px 5px;min-height:44px;background:#1f2720e8;color:#ffe7b0;border:1px solid #dcb7719c;
+ border-radius:12px;box-shadow:0 6px 16px #0f1009a8,0 0 20px #dfaa4a33;
+ font:700 14px/1.1 system-ui;touch-action:manipulation;cursor:pointer}
+#brumeux-book img{width:24px;height:34px;object-fit:contain;filter:drop-shadow(1px 2px 3px #000)}
+#brumeux-book:disabled{opacity:.55}
+#brumeux-phase{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));margin:0;transform:translateX(-50%);text-align:center;
+ padding:5px 10px;background:#122824d9;border-radius:20px;font:12px/1.2 system-ui;color:#fce5b4;max-width:65vw}
+#brumeux-shelf,#brumeux-load-status{position:absolute;left:50%;bottom:max(60px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 24px);
+ width:max-content;max-width:min(440px,calc(100% - 24px));padding:12px 14px;background:#122724ef;color:#fff4db;border:1px solid #e6c28a8f;border-radius:14px;pointer-events:auto;box-shadow:0 8px 26px #0007}
+.brumeux-book-meta{display:grid;gap:2px}.brumeux-book-meta strong{font:600 19px/1.15 Georgia,serif}.brumeux-book-meta small{color:#e4cda2}
+#brumeux-shelf p{margin:7px 0 8px;font-size:13px}
+.brumeux-choices{display:flex;gap:6px;flex-wrap:wrap}
+.brumeux-choices button{min-height:44px;padding:8px 10px;border:1px solid #efd6a36e;border-radius:18px;background:#315046;color:#fff4db;font:600 13px/1.2 system-ui;touch-action:manipulation}
+.brumeux-choices button[data-pages]{background:#e8c07a;color:#2e2119}
+#brumeux-reading button:focus-visible{outline:2px solid #fff4d9;outline-offset:3px}
+#stage[data-reading=true]{touch-action:pan-y}
+#stage[data-reading=true] #brumeux-book,
+#stage[data-reading=true] #brumeux-phase,
+#stage[data-reading=true] #title,
+#stage[data-reading=true] .destination,
+#stage[data-reading=true] #collection,
+#stage[data-reading=true] #fullscreen-toggle,
+#stage[data-reading=true] #walk-controls,
+#stage[data-reading=true] #local-walk-start,
+#stage[data-reading=true] #film-walk,
+#stage[data-reading=true] header,
+#stage[data-reading=true] footer{visibility:hidden!important}
+#stage #brumeux-reader{z-index:19}
+@media(max-height:500px) and (orientation:landscape){
+ #brumeux-shelf{bottom:18px}
+ #brumeux-reader .birdy-reading-dock>div{min-width:0}
+}
+/* The parent-shell tools occupy the bottom corners even in an iframe. Keep
+   every reader action above that lane; hide standalone tools only while reading. */
+#stage #brumeux-reader{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 54px);height:min(53dvh,500px)}
+html[data-island-reading=true] #island-bag,
+html[data-island-reading=true] #island-calm{visibility:hidden!important}
+@media(max-height:500px) and (orientation:landscape){
+ #stage #brumeux-reader{height:61dvh;bottom:54px;width:min(760px,85vw)}
+}

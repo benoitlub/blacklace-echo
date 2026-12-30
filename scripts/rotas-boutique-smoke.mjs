@@ -6,14 +6,78 @@ const base = process.env.ISLAND_URL || 'http://127.0.0.1:8080/blacklace-echo/';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 mkdirSync('artifacts', { recursive: true });
+// A Playwright keyboard press alone can activate an offscreen terminal. Check the
+// rendered silhouette and the actual hit target before any touch/click.
+async function assertShopFraming(terminal, expectedViewport) {
+  const read = () => terminal.evaluate(button => {
+    const rect = element => { const r=element.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}; };
+    const t=rect(button), art=rect(document.querySelector('img.rv-scene')), screen=rect(document.querySelector('.rv-shop-broadcast'));
+    const hit=document.elementFromPoint(t.x+t.w/2,t.y+t.h/2);
+    const view=document.querySelector('.rv-viewport');
+    return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button,scroll:[view.scrollLeft,view.scrollTop]};
+  });
+  const framed = ({t,art,screen,w,h,hit,scroll}) => {
+    const inside = r => r.x>=-1&&r.y>=-1&&r.x+r.w<=w+1&&r.y+r.h<=h+1;
+    const clear=t.x+t.w<=screen.x||screen.x+screen.w<=t.x||t.y+t.h<=screen.y||screen.y+screen.h<=t.y;
+    return inside(t)&&t.w>=44&&t.h>=44&&inside(screen)&&hit&&scroll.every(n=>n===0)
+      && Math.abs(art.w/art.h-941/1672)<.002 && (w>h||inside(art)) && clear;
+  };
+  let layout=await read();
+  if(expectedViewport){
+    // Native fullscreen exit plus iframe ResizeObserver/camera transitions can
+    // settle asynchronously on CI runners; await the actual new frame, not a
+    // timer pretending the old portrait canvas has already rotated.
+    const deadline=Date.now()+6000;
+    while((layout.w!==expectedViewport.width||layout.h!==expectedViewport.height||!framed(layout))&&Date.now()<deadline){
+      await new Promise(resolve=>setTimeout(resolve,150));layout=await read();
+    }
+    assert.deepEqual([layout.w,layout.h],[expectedViewport.width,expectedViewport.height]);
+  }
+  const {t,art,screen,w,h,hit,scroll}=layout;
+  assert.deepEqual(scroll,[0,0],'native scroll must not offset the scene camera');
+  const inside = r => r.x >= -1 && r.y >= -1 && r.x+r.w <= w+1 && r.y+r.h <= h+1;
+  assert.ok(inside(t) && t.w>=44 && t.h>=44 && inside(screen) && hit, JSON.stringify(layout));
+  assert.ok(Math.abs(art.w/art.h-941/1672)<.002, 'master artwork must not be stretched');
+  if(w<=h)assert.ok(inside(art), 'portrait should show the whole master rather than cut both sides: '+JSON.stringify(layout));
+  assert.ok(t.x+t.w<=screen.x || screen.x+screen.w<=t.x || t.y+t.h<=screen.y || screen.y+screen.h<=t.y, 'terminal must not hide Natasha’s display');
+  return layout;
+}
+async function assertReturnedFocus(terminal){
+  const read=()=>terminal.evaluate(button=>({expanded:button.getAttribute('aria-expanded'),focused:document.activeElement===button}));
+  const deadline=Date.now()+2000;
+  let state=await read();
+  while((state.expanded!=='false'||!state.focused)&&Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,80));state=await read();
+  }
+  assert.deepEqual(state,{expanded:'false',focused:true});
+}
+async function assertGameLinks(dialog){
+  const links=await dialog.getByRole('link').all();
+  assert.deepEqual(await Promise.all(links.map(a=>a.getAttribute('href'))),[
+    'https://benoitlub.github.io/prohibited-online/',
+    'https://benoitlub.github.io/420-dice-game-reboot/',
+    'https://benoitlub.github.io/blacklace-dice/',
+    'https://benoitlub.github.io/feuchlab/?protocol=dice',
+  ]);
+  for(const a of links)assert.equal(await a.getAttribute('target'),'_blank');
+}
+async function offlineQA(context){
+  await context.route('**/*',route=>{
+    const target=new URL(route.request().url());
+    // QA never posts presence/telemetry, fetches external music, or opens a game remotely.
+    if(target.origin!==new URL(base).origin || route.request().method()!=='GET' || /\.(?:mp3|ogg|wav)$/i.test(target.pathname))return route.abort();
+    return route.continue();
+  });
+}
 try {
   for (const [name, profile] of [
-    ['portrait', { ...devices['Pixel 7'], viewport: { width: 393, height: 800 } }],
+    ['portrait', { ...devices['Pixel 7'], viewport: { width: 393, height: 851 } }],
     ['compact', { ...devices['Pixel 7'], viewport: { width: 320, height: 650 } }],
-    ['landscape', { ...devices['Pixel 7'], viewport: { width: 820, height: 390 } }],
+    ['landscape', { ...devices['Pixel 7'], viewport: { width: 851, height: 393 } }],
     ['desktop', { viewport: { width: 1440, height: 900 } }],
   ]) {
     const context = await browser.newContext({ ...profile, reducedMotion: name === 'compact' ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
+    await offlineQA(context);
     await context.route('**/api/aloisia/ambience', route => route.fulfill({ json: { phase: 'phase-feuch', night: true } }));
     const page = await context.newPage();
     const errors = [];
@@ -56,15 +120,32 @@ try {
     const terminal=page.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});
     await terminal.waitFor();
     await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();if(loaded.naturalWidth!==1024)throw Error('wrong source');});
-    await terminal.press('Enter');
+    await page.clock.runFor(1000);
+    await page.waitForTimeout(700);
+    await assertShopFraming(terminal);
+    if(name==='landscape'){
+      // Regression: the old overflow:hidden camera can be scrolled 22px/57px
+      // by browser focus/touch navigation, clipping Natasha off the screen.
+      await page.locator('.rv-viewport').evaluate(view=>{view.scrollLeft=22;view.scrollTop=57;});
+      await page.waitForTimeout(150);
+      await assertShopFraming(terminal);
+      // Simulate older Safari falling back from unsupported overflow:clip.
+      // The scroll-event fallback must also restore the camera without moving objects.
+      const fallback=await page.addStyleTag({content:'.rotas-visit[data-scene="shop-interior"] .rv-viewport{overflow:hidden!important}'});
+      await page.locator('.rv-viewport').evaluate(view=>{view.scrollLeft=22;view.scrollTop=57;});
+      await page.waitForTimeout(150);
+      await assertShopFraming(terminal);
+      await fallback.evaluate(style=>style.remove());
+    }
+    await tap(terminal);
     const games=page.getByRole('dialog',{name:'Borne de jeux Blacklace'});
     await games.waitFor();
-    assert.equal(await games.getByRole('link').count(),4);
-    for(const a of await games.getByRole('link').all()){assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.getAttribute('href')).startsWith('https://benoitlub.github.io/'));}
+    await assertGameLinks(games);
     await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
+    if(name==='desktop'){await terminal.press('Enter');await games.waitFor();await games.getByRole('button',{name:'Retour au décor'}).press('Enter');await games.waitFor({state:'hidden'});await assertReturnedFocus(terminal);}
     const video = page.getByLabel('Vidéo de Natasha');
     assert.equal(await video.evaluate(v => v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls), true);
-    assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"41%");
+    assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"36%");
     await page.waitForFunction(() => {
       const v = document.querySelector('.rv-shop-broadcast video');
       return v?.readyState >= 1 && v.videoWidth === 1280 && v.duration > 10;
@@ -74,7 +155,7 @@ try {
     assert.equal(await page.locator('.rv-shop-circuit').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
     assert.equal(await page.locator('.rv-shop-nodes').evaluate(el => getComputedStyle(el).animationName),
       name === 'compact' ? 'none' : 'rv-shop-current');
-    if (name === 'portrait') await page.screenshot({path:'artifacts/rotas-boutique-interieur.png'});
+    await page.screenshot({path:`artifacts/rotas-boutique-interieur-${name}.png`});
     await video.evaluate(element => element.pause());
     await page.locator('.rv-shop-signal[data-playing="false"]').waitFor();
     await tap(page.getByRole('button', { name: '← Rue des boutiques', exact: true }));
@@ -116,6 +197,50 @@ try {
     console.log(`PASS ${name}: bookshop, direct Amazon links, quiet mode, original shop, Pépin and return`);
     await context.close();
   }
+  // The actual island host puts its own controls above the frame. Verify touch and
+  // the camera's live response to rotation, not just the standalone map page.
+  {
+    const context=await browser.newContext({viewport:{width:393,height:851},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+    await offlineQA(context);
+    await context.route('**/api/aloisia/ambience',route=>route.fulfill({json:{phase:'phase-feuch',night:true}}));
+    const page=await context.newPage();
+    await page.goto(base+'island/?qa=1#'+encodeURIComponent('map?place=rotas&room=boutiques'));
+    await page.locator('#enter').tap();
+    const scene=page.frameLocator('#scene');
+    await scene.locator('.rotas-visit[data-scene="shop"]').waitFor();
+    await scene.locator('img.rv-scene').first().evaluate(img=>img.decode());
+    await scene.getByRole('button',{name:'Entrer dans la boutique',exact:true}).tap();
+    await scene.locator('.rotas-visit[data-scene="shop-interior"]').waitFor();
+    await scene.locator('img.rv-scene').first().evaluate(img=>img.decode());
+    const terminal=scene.getByRole('button',{name:'Ouvrir la borne de jeux',exact:true});
+    await terminal.waitFor();
+    await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();});
+    for (const [orientation,viewport] of [['portrait',{width:393,height:851}],['landscape',{width:851,height:393}]]) {
+      if(orientation==='landscape'){
+        // Playwright's browser window cannot resize while native fullscreen is active.
+        // Return to the regular browser window, rotate, and keep the same live scene.
+        await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen()});
+        await page.waitForTimeout(350);
+        await page.setViewportSize(viewport);
+      }
+      await assertShopFraming(terminal,viewport);
+      await page.screenshot({path:`artifacts/rotas-boutique-island-${orientation}.png`});
+      await terminal.tap();
+      const games=scene.getByRole('dialog',{name:'Borne de jeux Blacklace'});
+      await games.waitFor();await assertGameLinks(games);
+      await games.getByRole('button',{name:'Retour au décor'}).tap();await games.waitFor({state:'hidden'});
+      await assertReturnedFocus(terminal);
+      if(orientation==='portrait'){
+        await terminal.press('Enter');await games.waitFor();
+        await games.getByRole('button',{name:'Retour au décor'}).press('Enter');await games.waitFor({state:'hidden'});
+        await assertReturnedFocus(terminal);
+      }
+    }
+    await scene.getByRole('button',{name:'← Rue des boutiques',exact:true}).tap();
+    await scene.locator('.rotas-visit[data-scene="shop"]').waitFor();
+    await context.close();
+    console.log('PASS boutique: real island host, direct touch, portrait and landscape rotation');
+  }
   // Test the actual Pépin scene in the island shell (including the alternate portrait),
   // not a detached overlay. Both date boundaries and reduced-motion are covered.
   for (const [label, viewport, month, day, visible, reducedMotion] of [
@@ -125,6 +250,7 @@ try {
     ['Après Noël', {width:393,height:851},0,7,false,'no-preference'],
   ]) {
     const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion});
+    await offlineQA(context);
     await context.addInitScript(({month,day})=>{
       Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>day;
     },{month,day});
