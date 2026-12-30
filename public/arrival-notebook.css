@@ -1,0 +1,44 @@
+/* A small optional reading surface, not a blocking welcome modal. */
+[data-blacklace-notebook]{box-sizing:border-box;color:#fff4d8;font:13px/1.35 system-ui,sans-serif}
+.bl-notebook{box-sizing:border-box;max-width:100%;margin:0;background:#10252de8;border:1px solid #e8c98470;border-radius:10px;overflow:hidden;text-align:left;box-shadow:0 3px 14px #0003}
+.bl-notebook-summary{min-height:44px;display:flex;align-items:center;gap:7px;cursor:pointer;padding:7px 10px;list-style:none;color:#f8dfab;font-weight:650;font-size:12px;touch-action:manipulation}
+.bl-notebook-summary::-webkit-details-marker{display:none}
+.bl-notebook-summary:before{content:'▱';font-size:19px;color:#b9e8d8}
+.bl-notebook[open]>.bl-notebook-summary:after{content:'⌄';margin-left:auto}
+.bl-notebook:not([open])>.bl-notebook-summary:after{content:'›';margin-left:auto}
+.bl-notebook-summary:focus-visible{outline:2px solid #ffe4a0;outline-offset:-3px}
+.bl-notebook-body{padding:0 11px 8px;max-width:100%}
+.bl-notebook-title{font:700 15px/1.2 Georgia,serif;color:#fff0ce}
+.bl-notebook .bl-notebook-copy,.start .bl-notebook .bl-notebook-copy{font:13px/1.35 system-ui,sans-serif;color:#f5e7cc;margin:4px 0 7px;max-width:100%}
+.bl-notebook-nav{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.bl-notebook .bl-notebook-nav button,#porsa .bl-notebook .bl-notebook-nav button,.start .bl-notebook .bl-notebook-nav button{padding:4px 9px;min-height:40px;border:1px solid #e8c98465;border-radius:7px;background:#102c38;color:#ffe9bb;font:600 12px/1.2 system-ui;cursor:pointer;min-width:72px}
+.bl-notebook-nav button:disabled{opacity:.42;cursor:default}
+[data-blacklace-notebook=greeting]{margin:6px auto 8px}
+[data-blacklace-notebook=greeting] .bl-notebook{background:#10252dbd;box-shadow:none}
+#arrival-greeting .bl-arrival-humour{display:inline;font:12px/1.25 system-ui;margin:0;color:#e5cda0}
+#arrival-greeting>button{display:inline-flex;justify-content:center;min-height:44px;padding:8px 13px;font-size:13px;margin:6px 2px 0}
+#arrival-greeting>button:first-of-type{clear:both}
+[data-blacklace-notebook=port],[data-blacklace-notebook=porsa]{position:absolute;z-index:11;left:max(12px,env(safe-area-inset-left));width:max-content;max-width:min(310px,calc(100vw - 80px));pointer-events:auto;touch-action:manipulation}
+[data-blacklace-notebook=port]{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}
+[data-blacklace-notebook=porsa]{left:0;top:calc(100% + 6px);z-index:4}
+[data-blacklace-notebook=port] .bl-notebook,[data-blacklace-notebook=porsa] .bl-notebook{width:max-content;max-width:100%}
+[data-blacklace-notebook=port] .bl-notebook[open],[data-blacklace-notebook=porsa] .bl-notebook[open]{width:min(310px,calc(100vw - 80px))}
+#port:not([data-phase=dock]):not([data-phase=explore]) [data-blacklace-notebook=port],
+#port:has(#institute-portal:not([hidden])) [data-blacklace-notebook=port],
+#port:has(#mj-exterior:not([hidden])) [data-blacklace-notebook=port],
+#port:has(#port-presentation[open]) [data-blacklace-notebook=port],
+#porsa:not([data-place=quai]):not([data-place=rond]) [data-blacklace-notebook=porsa]{display:none}
+@media(max-height:470px){
+ #arrival-greeting h2{font-size:16px;margin:0}
+ #arrival-greeting .bl-notebook-summary{min-height:36px;padding:3px 8px}
+ #arrival-greeting .bl-notebook-copy{font-size:12px;line-height:1.25}
+ #arrival-greeting .bl-notebook-body{padding-bottom:4px}
+ #arrival-greeting .bl-notebook-nav button{min-height:34px}
+ #arrival-greeting .bl-arrival-humour{margin:2px 0 4px}
+ #arrival-greeting>button{min-height:40px;margin-top:3px}
+ [data-blacklace-notebook=port]{top:calc(max(8px,env(safe-area-inset-top)) + 48px)}
+ [data-blacklace-notebook=porsa] .bl-notebook[open]{width:min(280px,calc(100vw - 80px))}
+ [data-blacklace-notebook=porsa] .bl-notebook-summary{min-height:36px}
+ [data-blacklace-notebook=porsa] .bl-notebook-copy{font-size:12px}
+ [data-blacklace-notebook=porsa] .bl-notebook-nav button{min-height:34px}
+}

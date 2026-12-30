@@ -72,7 +72,10 @@ try {
     const frame = page.frameLocator('#scene');
     // Compare each visible greeting element separately, including the voluntary tour button.
     // Adjacent inline buttons otherwise collapse into one innerText line.
-    const greetingElements = frame.locator('#arrival-greeting > *');
+    const greetingElements = frame.locator('#arrival-greeting > :not([data-blacklace-notebook])');
+    const notebook=frame.locator('[data-blacklace-notebook=greeting]');
+    await notebook.locator('details[open]').waitFor();
+    assert.match(await notebook.innerText(),/Aloisia a façonné/);
     assert.deepEqual((await greetingElements.allInnerTexts()).map(line => line.trim()), greeting);
     for (const element of await greetingElements.all()) assert.equal(await element.isVisible(), true);
     assert.equal(await frame.getByRole('button', { name: 'Visite automatique de l’île', exact: true }).isVisible(), true);
