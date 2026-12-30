@@ -224,6 +224,7 @@ const BlacklaceMap = () => {
 
   function enterZone(id: string) {
     setSelectedActor(null);
+    if (id === "siestodrome") { window.location.assign(`${import.meta.env.BASE_URL}siestodrome/?from=map`); return; }
     if (id === "max") { setActive(null); setView("max"); return; }
     if (id === "rotas") {
       setActive(null);
@@ -298,6 +299,7 @@ const BlacklaceMap = () => {
             <select id="holomap-place" value="" onChange={event => { if (event.target.value) enterZone(event.target.value); }}>
               <option value="" disabled>Choisir un lieu</option>
               {HOTSPOTS.map(place => <option key={place.id} value={place.id}>{place.label}</option>)}
+              <option value="siestodrome">Siestodrome de Noa</option>
             </select>
           </div>
           <div className={`island3d-stage time-${time} weather-${weather}`} ref={stageRef}>
