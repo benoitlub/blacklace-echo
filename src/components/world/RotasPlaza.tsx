@@ -577,6 +577,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </aside>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
         {sceneId === "coast" && <><a className="rv-shop-route" href={`${import.meta.env.BASE_URL}petit-port-rotas/index.html?scene=sortie&phase=${night ? "night" : "day"}`}>Petit port ↗</a><a className="rv-shop-route" href={`${import.meta.env.BASE_URL}rotas-cote/`}>Longer les maisons blanches ↗</a></>}
+        {sceneId === "square" && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}route-haute/?phase=${night ? "night" : "day"}`}>Route haute · Basse-Cloche ↗</a>}
         {sceneId === "stairs" && hasInstituteWalk && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}route-institut/`}>Vers l’Institut du Feuch</a>}
         {sceneId === "square" && (!bookshopSignOnScreen || christmas) && <button className={`rv-shop-route rv-bookshop-route ${bookshopSignOnScreen ? "rv-bookshop-seasonal" : ""}`} type="button" aria-label="Librairie de Rotas" onClick={() => go("bookshop")}>Librairie</button>}
         {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
