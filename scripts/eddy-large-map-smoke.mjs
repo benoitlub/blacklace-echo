@@ -11,6 +11,15 @@ try {
     assert.equal(await page.locator(".eddy-rotas canvas").count(),1);
     await page.getByRole("button",{name:"Tourner en 3D"}).click();
     await page.getByRole("button",{name:"Vue en plan"}).click();
+    const rotasDot=page.locator(".eddy-rotas-dot").first();await rotasDot.waitFor();
+    const rotasBefore=await rotasDot.boundingBox();
+    await page.getByRole("button",{name:"Zoom avant Rotas"}).click();
+    assert.equal((await rotasDot.boundingBox()).width,rotasBefore.width,"3D dot size is stable");
+    await page.getByRole("button",{name:"Agrandir la carte"}).click();
+    const rotasMap=await page.locator(".eddy-rotas-map").boundingBox();
+    assert.ok(rotasMap.height>height*.48,"Rotas mapping surface uses the viewport");
+    await page.getByRole("button",{name:"Réinitialiser le zoom Rotas"}).click();
+    await page.getByRole("button",{name:"Quitter le plein écran"}).click();
     await page.getByRole("button",{name:"Rotas · modèle 3D"}).count();
     await page.getByRole("button",{name:"Île · vue générale"}).click();
     const svg=page.getByLabel("Plan interactif des lieux");
@@ -27,10 +36,26 @@ try {
     const box=await page.locator(".eddy-workspace").boundingBox();
     assert.ok(box.width>=width-2&&box.height>=height-2,"Large workspace fills viewport");
     assert.ok(await remaining.isVisible());
-    await page.getByRole("button",{name:"Zoom avant"}).click();
+    const dot=svg.locator(".eddy-point-dot").first();
+    const dotWidth=()=>dot.evaluate(el=>el.getBoundingClientRect().width);
+    await page.waitForTimeout(100);
+    const dotBefore=await dotWidth();
+    for(let i=0;i<7;i++){const plus=page.getByRole("button",{name:"Zoom avant",exact:true});if(await plus.isEnabled())await plus.click();}
     const zoomBox=await svg.getAttribute("viewBox");
-    assert.notEqual(zoomBox,"0 0 720 480");
+    assert.equal(Number(zoomBox.split(" ")[2]),60,"Zoom reaches 1200%");
+    assert.ok(Math.abs((await dotWidth())-dotBefore)<1,"SVG points do not inflate at high zoom");
     await page.getByRole("button",{name:"Réinitialiser le zoom"}).click();
+    if(width>=1000){const box=await svg.boundingBox();await page.mouse.move(box.x+box.width*.3,box.y+box.height*.4);await page.mouse.wheel(0,-153);await page.waitForFunction(()=>document.querySelector("svg[aria-label=\"Plan interactif des lieux\"]")?.getAttribute("viewBox")!=="0 0 720 480");await page.getByRole("button",{name:"Réinitialiser le zoom"}).click();}
+    await page.waitForFunction(()=>Boolean(localStorage.getItem("blacklace-eddy-plan-v1")));
+    const suggested=await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem("blacklace-eddy-plan-v1"));const edge=p.edges.find(e=>e.suggested);return edge&&{...edge,label:p.nodes.find(n=>n.id===edge.from)?.label};});
+    assert.ok(suggested?.label,"At least one suggested edge");
+    const selected=svg.getByRole("button",{name:suggested.label,exact:true}).first();await selected.focus();await selected.press("Enter");
+    await page.getByRole("button",{name:/^Raccords \(/}).click();
+    const panel=page.getByLabel("Raccords du lieu sélectionné");await panel.waitFor();
+    const dottedBefore=await svg.locator("polyline[stroke-dasharray]").count();
+    await panel.getByRole("button",{name:"Confirmer le raccord"}).first().click();
+    assert.equal(await svg.locator("polyline[stroke-dasharray]").count(),dottedBefore-1,"One dotted edge is confirmed from fullscreen");
+    await panel.getByRole("button",{name:"Fermer les raccords"}).click();
     await page.getByRole("button",{name:"Étapes",exact:true}).click();
     await page.getByRole("button",{name:/^Club des écureuils électriques/}).click();
     assert.equal(await page.locator(".eddy-inventory").isVisible(),false);
@@ -44,6 +69,7 @@ try {
     await page.reload();await page.getByRole("button",{name:"Île · vue générale"}).click();await svg.waitFor();
     assert.equal(await svg.locator("g[role=button]").count(),nodeCount+1,"Local placements are retained");
     assert.equal(Number((await remaining.innerText()).match(/^\d+/)[0]),initial-1);
+    assert.equal(await svg.locator("polyline[stroke-dasharray]").count(),dottedBefore-1,"Confirmed link survives reload");
     console.log("PASS Eddy large map / live inventory / placement / retained plan",width,height);
     await context.close();
   }
