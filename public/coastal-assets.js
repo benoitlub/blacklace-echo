@@ -1,5 +1,8 @@
 // Served files only. Add a path here after the corresponding image has been checked and imported.
 export const coastalAssets = {
+  "brumeux-library": {
+    "day": {"master":"master.webp","far":"far.webp","middle":"middle.webp","near":"near.webp"}
+  },
   "cave": {
     "day": {
       "far": "far.webp",
