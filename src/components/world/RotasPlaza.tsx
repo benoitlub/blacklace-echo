@@ -287,6 +287,21 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     return ()=>{controller.destroy();face.current=null};
   },[]);
   const root = useRef<HTMLElement>(null);
+  useEffect(()=>{
+    let alive=true,life: {select(id:string,phase:string):void;destroy():void}|undefined,observer:MutationObserver|undefined;
+    const url=new URL("environment-interactions.mjs",new URL(import.meta.env.BASE_URL,location.origin)).href;
+    void import(/* @vite-ignore */ url).then(module=>{
+      const host=root.current;if(!alive||!host)return;
+      life=module.mountEnvironmentInteractions(host,{
+        enabled:()=>!!host.querySelector(".rv-canvas .rv-scene[alt]:not([alt=''])")&&!host.querySelector(".rv-image-status,.rv-note,.bl-resident-encounters[data-interacting]"),
+        staticFrame:()=>module.imageFrame(host.querySelector(".rv-canvas .rv-scene[alt]:not([alt=''])"),host)
+      });
+      const sync=()=>life?.select("rotas-"+host.dataset.scene,host.dataset.lighting||"day");
+      observer=new MutationObserver(sync);observer.observe(host,{attributes:true,attributeFilter:["data-scene","data-lighting"]});sync();
+    }).catch(()=>{});
+    return()=>{alive=false;observer?.disconnect();life?.destroy()};
+  },[]);
+
   const back = useRef<HTMLAnchorElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ camera: Camera; x: number; y: number; distance: number } | null>(null);

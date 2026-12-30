@@ -5,7 +5,7 @@ import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
-export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoliage}) {
+export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoliage,projectLife}) {
  const controls=document.querySelector('#walk-controls')
  const pause=document.querySelector('#walk-pause')
  const link=document.querySelector('#film-walk')
@@ -65,6 +65,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   state.panY+=((track?0:y*125)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
   stage.dataset.cameraX=String(cam.cx)
+  if(projectLife){const w=surface.clientWidth,h=surface.clientHeight,source=surface.querySelector('#walk-vista');projectLife({project:(u,v)=>projectScenePoint(scene,cam,u,v,w,h),source,screen:true,filter:source?getComputedStyle(source).filter:'none'})}
   if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));
    const day=phase==='day',x=day&&w?project(...anchors.waterfall.uv)[0]/w:null;
    fallsSea(day?'waterfall':null,walkListener(scene.keys,state.f,state.f*.45),x,reduced.matches,.36+state.f*.23);
@@ -125,7 +126,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   stop();scene=null
   fallsSea(null,null,null,false,0);
   window.dispatchEvent(new CustomEvent('blacklace-rbs-projection'));
-  surface.classList.remove('visible');projectNight?.(null)
+  surface.classList.remove('visible');projectNight?.(null);projectLife?.(null)
   const index=stops.get(leg)
   if(index===undefined)delete stage.dataset.walkLeg
   else stage.dataset.walkLeg=leg
@@ -152,7 +153,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   }).catch(()=>{
    if(request!==token)return
    stop();scene=null;update();link.hidden=sideWalk
-   surface.classList.remove('visible');projectNight?.(null)
+   surface.classList.remove('visible');projectNight?.(null);projectLife?.(null)
   })
  }
  localStart.onclick=()=>{firstHold=false;const id=place;place=null;select(id,phase,leg)}
@@ -170,7 +171,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  shell?.addEventListener('close',afterControl,true)
  curtain?.addEventListener('click',afterControl)
  reduced.addEventListener('change',preference)
- return {select,holdLook(on){looking=on;if(!on)resume()},refreshLook(){if(scene&&looking&&!running)draw(performance.now(),.12)},destroy(){
+ return {select,refreshLife(){if(scene&&!running)draw(performance.now(),0)},holdLook(on){looking=on;if(!on)resume()},refreshLook(){if(scene&&looking&&!running)draw(performance.now(),.12)},destroy(){
   token++;stop();fallsSea(null,null,null,false,0)
   window.removeEventListener('keydown',key)
   window.removeEventListener('resize',refresh)
