@@ -1,9 +1,9 @@
-import {createHammockPanorama} from './hamac-panorama.mjs';
+import {createHammockPanorama} from './hamac-panorama.mjs?v=life-1';
 import {mountIslandReading} from '../island-reading.js';
 import {chroniclesBook} from '../island-reading-book.mjs';
 import {createCloudFront,watchIslandMotion} from '../island-ambience.js';
 import {profiles,effectContract} from './siestodrome-profile.js';
-import {createNoaEffects,waterTuning} from './siestodrome-living.js?v=v41-water';
+import {createNoaEffects,waterTuning} from './siestodrome-living.js?v=v42-panorama-life';
 const $=id=>document.getElementById(id);
 const scene=$('scene'),pic=$('photo'),overlay=$('living'),dock=$('dock'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const params=new URLSearchParams(location.search),qaReduced=params.get('qa')==='1'&&params.get('reduced')==='1',isReduced=()=>reduced.matches||qaReduced;
@@ -39,7 +39,7 @@ function draw(t){
  if(motion){clocks.cloud=front.advance(dt,.86).travel;clocks.sea+=dt*waterTuning.sea.clockRate;clocks.pool+=dt*.93;clocks.flight+=dt;clocks.wind+=dt;swayPhase+=dt*Math.PI*2/effectContract.cycleSeconds;}
  const active=motion&&resting&&sway;
  if(!motion||!resting)swayStrength=0;else {swayStrength+=(Number(active)-swayStrength)*(1-Math.exp(-dt*2.7));if(!active&&swayStrength<.001)swayStrength=0;}
- if(panoramaActive){panorama.drawFrame(t,clocks,motion,swayStrength*Math.sin(swayPhase)*1.1,swayStrength*Math.sin(swayPhase)*.7);if(motion)schedule();return;}
+ if(panoramaActive){panorama.drawFrame(t,clocks,motion,swayStrength*Math.sin(swayPhase)*1.1,swayStrength*Math.sin(swayPhase)*.7,swayPhase,swayStrength>.02&&motion);if(motion)schedule();return;}
  const scale=Math.max(w/iw,h/ih)*(resting?(w<h?1.10:1.14):1.045);
  const ampX=Math.min(22,Math.max(12,w*.033)),ampY=Math.min(7,Math.max(3,h*.01)),maxRoll=effectContract.maxSweepDegrees;
  const padX=resting?ampX+h*Math.sin(maxRoll*Math.PI/180)/2+7:7;
