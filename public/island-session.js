@@ -49,7 +49,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
       sync();
       return () => { if (holds.delete(token)) sync(); };
     },
-    music: { sample: () => playing() ? music.sample?.() : undefined, playbackSnapshot: () => ({...music.playbackSnapshot?.(),playing:playing()&&Boolean(music.playbackSnapshot?.().playing)}), setScene: (...args) => music.setScene(...args), setArtifact: profile => { activeProfile=profile;music.setArtifact(profile); }, setRefugeVision: (...args) => music.setRefugeVision?.(...args), setMushroomPitch: (...args) => music.setMushroomPitch?.(...args), start: startMusic, pause() {}, resume() {}, destroy() {} },
+    music: { sample: () => playing() ? music.sample?.() : undefined, playbackSnapshot: () => ({...music.playbackSnapshot?.(),playing:playing()&&Boolean(music.playbackSnapshot?.().playing)}), setScene: (...args) => music.setScene(...args), setArtifact: profile => { activeProfile=profile;music.setArtifact(profile); }, setRefugeVision: (...args) => music.setRefugeVision?.(...args), setMushroomPitch: (...args) => music.setMushroomPitch?.(...args), setFestivalSession: (...args) => music.setFestivalSession?.(...args), setFestivalApproach: (...args) => music.setFestivalApproach?.(...args), retryFestivalSession: () => music.retryFestivalSession?.(), start: startMusic, pause() {}, resume() {}, destroy() {} },
     nature: { soundscapeSnapshot: () => nature.soundscapeSnapshot?.(), setBayJourney: (...args) => nature.setBayJourney?.(...args), bayFootstep: (...args) => nature.bayFootstep?.(...args), sample: () => playing() ? nature.sample?.() : undefined, setScene: (...args) => nature.setScene(...args), setBirds: (...args) => nature.setBirds(...args), setPerspective: (...args) => nature.setPerspective(...args), setSpatialOcean: target => nature.setSpatialOcean?.(target), spatialOceanSnapshot: () => nature.spatialOceanSnapshot?.(), start: startNature, pause() {}, resume() {}, destroy() {} },
   };
   async function start() {
@@ -63,7 +63,7 @@ export function createIslandSession(music, nature, { storage = sessionStorage, h
     async toggle() { enabled = external || !enabled; external = false; storage.setItem('blacklace-audio', enabled ? 'on' : 'off'); await start(); },
     pauseForExternal() { external = true; sync(); },
     async resumeFromExternal() { external = false; await start(); },
-    leaveScene() { clearSceneBuses(); music.setRefugeVision?.(null); if(activeProfile!=='roll'){activeProfile=null;music.setArtifact(null);} if (holds.size) { holds.clear(); sync(); } },
+    leaveScene() { clearSceneBuses(); music.setFestivalSession?.(null); music.setRefugeVision?.(null); if(activeProfile!=='roll'){activeProfile=null;music.setArtifact(null);} if (holds.size) { holds.clear(); sync(); } },
     destroy() { subscribers.clear(); clearSceneBuses(); music.destroy(); nature.destroy(); },
   };
 }
@@ -77,4 +77,5 @@ export function resolveIslandScene(value, base) {
   if (!['port', 'porsa-rotas', 'map', 'rotas', 'feuch-rolls', 'feuch-institute', 'coastal-walk', 'max-liberty-sortie', 'cafe-birdy', 'siestodrome', 'route-institut', 'rotas-cote', 'petit-port-rotas', 'petit-port-rotas/index.html', 'rotas-cote/overlook.html', 'balade', 'grotte-splat', 'atlas', 'control', 'aloisia'].includes(path)) return null;
   return url;
 }
+
 
