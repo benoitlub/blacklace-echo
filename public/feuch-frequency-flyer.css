@@ -23,7 +23,7 @@
 .bl-frequency-time{font-weight:700;color:#f9e3ac}.bl-frequency-venue{font-weight:600;color:#b5eee1}
 .bl-frequency-next{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #d5bc8b;border-radius:8px;background:#173c42;color:#fff4d7;padding:8px 12px;text-decoration:none}
 .bl-frequency-next:focus-visible,.bl-frequency-close:focus-visible{outline:2px solid #fef1bc;outline-offset:2px}
-@media (orientation:portrait){#port .bl-frequency-paper{left:72px;top:78%}#port .bl-frequency-paper img{transform:rotate(-12deg) skewX(12deg) scaleY(.74)}.max-visit .bl-frequency-paper{left:49%;top:72%}#coast .bl-frequency-paper{left:22%;top:48%}}
+@media (orientation:portrait){#port .bl-frequency-paper{left:72%;top:78%}#port .bl-frequency-paper img{transform:rotate(-12deg) skewX(12deg) scaleY(.74)}.max-visit .bl-frequency-paper{left:49%;top:72%}#coast .bl-frequency-paper{left:22%;top:48%}}
 @media (orientation:landscape) and (max-height:520px){.bl-frequency-dialog{display:block;width:min(640px,calc(100vw - 114px));padding:8px 10px}.bl-frequency-dialog:not([open]){display:none}.bl-frequency-close{position:absolute;top:6px;right:6px}.bl-frequency-full-art{clear:none;float:left;width:39%;height:calc(100dvh - 67px);max-height:290px;margin-right:8px}.bl-frequency-info{min-height:230px;padding:8px 44px 2px 0;align-content:center}.bl-frequency-detail-art{height:110px}}
 @media(prefers-reduced-motion:reduce){.bl-frequency-paper img{transition:none}}
 /* The short screen still gets a readable paper, not a postage-stamp reproduction. */

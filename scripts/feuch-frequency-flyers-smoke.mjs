@@ -51,6 +51,11 @@ try {
   await host.locator('#walk-to-mj').tap();await host.locator('#mj-exterior-explore').tap();
   await host.locator('#port[data-phase=explore][data-night='+String(phase==='night')+']').waitFor();
   const shell=await page.evaluate(()=>window.flyerShellToken=crypto.randomUUID());
+  await checkTarget(flyer);
+  const paper=await flyer.boundingBox();
+  for(const marker of [host.locator('#mj-landmark'),host.locator('[data-place=roundabout]')]){
+   const b=await marker.boundingBox();assert.ok(b&&paper&&(b.x+b.width<=paper.x||paper.x+paper.width<=b.x||b.y+b.height<=paper.y||paper.y+paper.height<=b.y),'flyer never covers a real port destination');
+  }
   await openReader('port','/porsa-rotas/#quai');await host.locator('#porsa').waitFor();
   assert.equal(await page.evaluate(()=>window.flyerShellToken),shell);
   await host.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
