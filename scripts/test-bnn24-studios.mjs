@@ -49,6 +49,8 @@ try{
   assert.equal(await page.locator('#title').innerText(),'BNN24 · seuil');
   assert.equal(await page.locator('#exit').isVisible(),true);
   assert.equal(await page.locator('#exit').getAttribute('href'),'../island/');
+  assert.equal(await page.locator('#newsletter').isVisible(),true);
+  assert.equal(await page.locator('#newsletter').getAttribute('href'),'../newsletter/?from=bnn24');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
   assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('#scene').offsetWidth/document.querySelector('#scene').offsetHeight-1024/576)<.02));
   assert.equal(await page.locator('.bn-neon').evaluate(el=>getComputedStyle(el).display),'none');
