@@ -16,9 +16,11 @@ async function assertShopFraming(terminal, expectedViewport) {
     const view=document.querySelector('.rv-viewport');
     return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button,scroll:[view.scrollLeft,view.scrollTop]};
   });
-  const framed = ({t,screen,w,h,hit,scroll}) => {
+  const framed = ({t,art,screen,w,h,hit,scroll}) => {
     const inside = r => r.x>=-1&&r.y>=-1&&r.x+r.w<=w+1&&r.y+r.h<=h+1;
-    return inside(t)&&inside(screen)&&hit&&scroll.every(n=>n===0);
+    const clear=t.x+t.w<=screen.x||screen.x+screen.w<=t.x||t.y+t.h<=screen.y||screen.y+screen.h<=t.y;
+    return inside(t)&&t.w>=44&&t.h>=44&&inside(screen)&&hit&&scroll.every(n=>n===0)
+      && Math.abs(art.w/art.h-941/1672)<.002 && (w>h||inside(art)) && clear;
   };
   let layout=await read();
   if(expectedViewport){
@@ -36,9 +38,18 @@ async function assertShopFraming(terminal, expectedViewport) {
   const inside = r => r.x >= -1 && r.y >= -1 && r.x+r.w <= w+1 && r.y+r.h <= h+1;
   assert.ok(inside(t) && t.w>=44 && t.h>=44 && inside(screen) && hit, JSON.stringify(layout));
   assert.ok(Math.abs(art.w/art.h-941/1672)<.002, 'master artwork must not be stretched');
-  if(w<=h)assert.ok(inside(art), 'portrait should show the whole master rather than cut both sides');
+  if(w<=h)assert.ok(inside(art), 'portrait should show the whole master rather than cut both sides: '+JSON.stringify(layout));
   assert.ok(t.x+t.w<=screen.x || screen.x+screen.w<=t.x || t.y+t.h<=screen.y || screen.y+screen.h<=t.y, 'terminal must not hide Natasha’s display');
   return layout;
+}
+async function assertReturnedFocus(terminal){
+  const read=()=>terminal.evaluate(button=>({expanded:button.getAttribute('aria-expanded'),focused:document.activeElement===button}));
+  const deadline=Date.now()+2000;
+  let state=await read();
+  while((state.expanded!=='false'||!state.focused)&&Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,80));state=await read();
+  }
+  assert.deepEqual(state,{expanded:'false',focused:true});
 }
 async function assertGameLinks(dialog){
   const links=await dialog.getByRole('link').all();
@@ -131,7 +142,7 @@ try {
     await games.waitFor();
     await assertGameLinks(games);
     await games.getByRole('button',{name:'Retour au décor'}).click();await games.waitFor({state:'hidden'});
-    if(name==='desktop'){await terminal.press('Enter');await games.waitFor();await games.getByRole('button',{name:'Retour au décor'}).press('Enter');await games.waitFor({state:'hidden'});assert.equal(await terminal.getAttribute('aria-expanded'),'false');}
+    if(name==='desktop'){await terminal.press('Enter');await games.waitFor();await games.getByRole('button',{name:'Retour au décor'}).press('Enter');await games.waitFor({state:'hidden'});await assertReturnedFocus(terminal);}
     const video = page.getByLabel('Vidéo de Natasha');
     assert.equal(await video.evaluate(v => v.autoplay&&v.muted&&v.loop&&v.playsInline&&!v.controls), true);
     assert.equal(await terminal.evaluate(el=>el.parentElement.style.getPropertyValue("--terminal-height")),"36%");
@@ -218,6 +229,12 @@ try {
       const games=scene.getByRole('dialog',{name:'Borne de jeux Blacklace'});
       await games.waitFor();await assertGameLinks(games);
       await games.getByRole('button',{name:'Retour au décor'}).tap();await games.waitFor({state:'hidden'});
+      await assertReturnedFocus(terminal);
+      if(orientation==='portrait'){
+        await terminal.press('Enter');await games.waitFor();
+        await games.getByRole('button',{name:'Retour au décor'}).press('Enter');await games.waitFor({state:'hidden'});
+        await assertReturnedFocus(terminal);
+      }
     }
     await scene.getByRole('button',{name:'← Rue des boutiques',exact:true}).tap();
     await scene.locator('.rotas-visit[data-scene="shop"]').waitFor();
