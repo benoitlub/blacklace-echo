@@ -1,0 +1,40 @@
+name: Feuch Frequency daily session
+on:
+  pull_request:
+    paths:
+      - 'public/feuch-frequency-*'
+      - 'public/coastal-walk/feuch-frequency-stage.js'
+      - 'public/coastal-walk/index.html'
+      - 'public/island-audio.js'
+      - 'public/assets/audio/feuch-frequency/**'
+      - 'public/assets/events/feuch-frequency/**'
+      - 'scripts/feuch-frequency*'
+      - '.github/workflows/feuch-frequency.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/feuch-frequency.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Real coastal route, mobile and landscape
+        run: |
+          set -euo pipefail
+          site=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE/public" "$site/blacklace-echo"
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory "$site" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 10); do
+            curl -fsS http://127.0.0.1:8080/blacklace-echo/coastal-walk/ >/dev/null && break
+            sleep 1
+          done
+          node scripts/feuch-frequency-smoke.mjs

@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "artist": "Overdream",
+  "title": "Ultramarine",
+  "release": "Soundprints (Sun Station Records, 2011)",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "sourceUrl": "https://archive.org/details/SSTAR12",
+  "durationSeconds": 454.086531,
+  "totalBytes": 11395340,
+  "sha256": "ab890f2023265e46ccb19709b068e443f288862d2a3ce1960bb81516a1efc4d4",
+  "parts": [
+    {
+      "file": "part-00.bin",
+      "bytes": 524288,
+      "sha256": "a1e7bca41b9d7a5983bbacb1f53403d872a8a87e06385c983cde75866d14ec2f"
+    },
+    {
+      "file": "part-01.bin",
+      "bytes": 524288,
+      "sha256": "f7ad526b61a1acb98789c1480d8968ebfea799789fca8fa0859dcc3a41dac8c0"
+    },
+    {
+      "file": "part-02.bin",
+      "bytes": 524288,
+      "sha256": "8270744ae10c826b1264766e85d992c0917efbff9e040d0752b769893ae5e42b"
+    },
+    {
+      "file": "part-03.bin",
+      "bytes": 524288,
+      "sha256": "2b763497e0c98baeb8c443363e2ef083ce78dd7d4b8bbd3728ed1cf64fa18c64"
+    },
+    {
+      "file": "part-04.bin",
+      "bytes": 524288,
+      "sha256": "5c5c9bff8842f51612fce9fc4bab8014ae34525b22e90522b8b209e66e3b53b4"
+    },
+    {
+      "file": "part-05.bin",
+      "bytes": 524288,
+      "sha256": "fce9132bb8d0b580a965a5a88da49a1b73d810f7182104217a57ee98aab1f52a"
+    },
+    {
+      "file": "part-06.bin",
+      "bytes": 524288,
+      "sha256": "195c2cbc5e67034e2c7bab0116abb816aba3509c52ba09ef327b538661eeaf5a"
+    },
+    {
+      "file": "part-07.bin",
+      "bytes": 524288,
+      "sha256": "72e3182eeaf353e43f2d1096c57222132a31a551954518facf3198434bb36d07"
+    },
+    {
+      "file": "part-08.bin",
+      "bytes": 524288,
+      "sha256": "b2512967a95451e8e43e1b0ca391a48d88b33194966f8000f12e4781c62a675e"
+    },
+    {
+      "file": "part-09.bin",
+      "bytes": 524288,
+      "sha256": "7bcab0748a4f110549e3dcfbe8cc80e5019ccf4f35d633ea4a571251e80e46b4"
+    },
+    {
+      "file": "part-10.bin",
+      "bytes": 524288,
+      "sha256": "d082b7940454fc76574f649b4271ec06e7d7b9930dd5ffeea0b8f2d396bd5218"
+    },
+    {
+      "file": "part-11.bin",
+      "bytes": 524288,
+      "sha256": "59370ee25152e8a0ee6141e3ce618d0fb9c3a504070a77632e06ac6b4ba0350d"
+    },
+    {
+      "file": "part-12.bin",
+      "bytes": 524288,
+      "sha256": "c41e3f5bd5db83786cc18bba3fbd57bfb9a1b7b10fd8deef3169e9c30266f4be"
+    },
+    {
+      "file": "part-13.bin",
+      "bytes": 524288,
+      "sha256": "e8757746aa56d01f09c9823048b82ca57f7493cbb56d5b43a11a72abceca8610"
+    },
+    {
+      "file": "part-14.bin",
+      "bytes": 524288,
+      "sha256": "2bc59b32e760e6386dbff6d6f6161b4da6873d40689ca7b91ad558a70f10fed7"
+    },
+    {
+      "file": "part-15.bin",
+      "bytes": 524288,
+      "sha256": "c7c7f7738a6efa44ab59887455375c55df87a2b88bf0c157183e9724403f64b3"
+    },
+    {
+      "file": "part-16.bin",
+      "bytes": 524288,
+      "sha256": "b3d1160351db8dec327dad48cd1c3b9b90ab0b34dbadd5eccb28ce842ed849b7"
+    },
+    {
+      "file": "part-17.bin",
+      "bytes": 524288,
+      "sha256": "373668a5634a7505cd3ca06e5d565b02698c5b99b1852d5c85a754dbfd8d8d28"
+    },
+    {
+      "file": "part-18.bin",
+      "bytes": 524288,
+      "sha256": "ef91d0155da129076723ddc5ecf13b24918ed81a7ffdc881544d3ca04e5e1fdc"
+    },
+    {
+      "file": "part-19.bin",
+      "bytes": 524288,
+      "sha256": "983b2cb6c91ba4982a2121375fd27ed8ff3389e7f27fa1eeaa8f8748fd38b596"
+    },
+    {
+      "file": "part-20.bin",
+      "bytes": 524288,
+      "sha256": "f7cec4c8d0d549615d776583d959d6850f53ca6fc34bc9eeb62e95c56515ce61"
+    },
+    {
+      "file": "part-21.bin",
+      "bytes": 385292,
+      "sha256": "933ac833e213d3c8e976a3bf96d54c8e04d2e658f5705b5fa87dd2dd4e268321"
+    }
+  ]
+}
