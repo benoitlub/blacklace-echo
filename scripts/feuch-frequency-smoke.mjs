@@ -17,10 +17,16 @@ try {
       if(u.pathname.includes('/assets/audio/feuch-frequency/'))requests.push(u.pathname);
       return route.continue();
     });
-    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(url,{waitUntil:'domcontentloaded'});
+    const outer=await context.newPage();outer.on('pageerror',e=>errors.push(e.message));
+    let page=outer;
+    if(viewport.width===390){
+      await outer.goto('http://127.0.0.1:8080/blacklace-echo/island/#coastal-walk%2F%23celestial-plateau',{waitUntil:'domcontentloaded'});
+      await outer.locator('#enter').click();
+      await outer.waitForFunction(()=>document.querySelector('#scene')?.contentDocument?.querySelector('#feuch-frequency-panel'));
+      page=outer.frames().find(f=>f.url().includes('/coastal-walk/'));assert.ok(page);
+    }else await outer.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('#feuch-frequency-panel:not([hidden])').waitFor();
-    await page.locator('#feuch-frequency-panel button').click();
+    if(viewport.width!==390)await page.locator('#feuch-frequency-panel button').click();
     await page.waitForFunction(()=>document.querySelector('#feuch-frequency-panel button')?.textContent==='Son actif',{},{timeout:90000});
     await page.waitForFunction(()=>!document.querySelector('#feuch-frequency-rig').hidden,{},{timeout:60000});
     assert.equal(requests.filter(x=>x.endsWith('.bin')).length,22);
@@ -33,6 +39,7 @@ try {
     assert.match(await page.locator('#feuch-frequency-panel').textContent(),/Overdream — Ultramarine/);
     // Daily stop ends the staging and prevents ongoing festival audio.
     await page.evaluate(()=>window.__ffTime=Date.parse('2026-12-30T17:01:00Z'));
+    if(viewport.width===390){await outer.evaluate(()=>window.__ffTime=Date.parse('2026-12-30T17:01:00Z'));await outer.waitForFunction(()=>window.blacklaceSharedAudio.music.playbackSnapshot().desired!=='feuch-frequency-ultramarine')}
     await page.waitForFunction(()=>document.querySelector('#feuch-frequency-rig').hidden&&document.querySelector('#feuch-frequency-panel button').hidden);
     await page.evaluate(()=>location.hash='#furnace');
     await page.waitForFunction(()=>document.querySelector('#feuch-frequency-panel').hidden);

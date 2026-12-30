@@ -4,3 +4,5 @@ La régie image reprend le nouveau candidat de jour Met' apprécié par Benoît 
 ## Enregistrement
 Overdream (Maxim « Makus » et Olga « Dana Do » Kurushyns), « Ultramarine », EP Soundprints, Sun Station Records, 2011. Publication du label : https://archive.org/details/SSTAR12 ; https://sunstation.ru/releases/sstar12-overdream-soundprints-ep/ ; licence CC BY 3.0 https://creativecommons.org/licenses/by/3.0/.
 MP3 exact fourni par Benoît et explicitement choisi pour la session publique le 30 décembre, SHA256 ab890f2023265e46ccb19709b068e443f288862d2a3ce1960bb81516a1efc4d4, 11 395 340 octets, 454,087 s. Fragments binairement identiques réunis et vérifiés avant décodage (aucune conversion ou édition musicale), boucle pendant le créneau. Crédits accessibles dans la scène. Pas de source audio externe appelée.
+
+Correction d'audit CI : installation reproductible réparée en ajoutant au verrou npm les deux dépendances de développement Lovable déjà déclarées, sans modifier aucune autre résolution ; npm ci local réussi. Vérification du mécanisme dans le shell de visite partagé et en accès autonome, sans simuler l'arrivée de nouveaux visiteurs.

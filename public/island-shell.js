@@ -4,7 +4,7 @@ import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=feuchroll-roots-blobs-1';
 import { createIslandAudio } from './island-audio.js?v=feuch-frequency-1';
 import { createIslandNature } from './island-nature.js?v=rotas-walk-sound-1';
-import { createIslandSession, resolveIslandScene } from './island-session.js?v=feuchroll-roots-blobs-1';
+import { createIslandSession, resolveIslandScene } from './island-session.js?v=feuch-frequency-1';
 
 import { count } from './anonymous-traffic.js?v=sessions-24h-1';
 import { installFaceParallax } from './face-parallax.js';

@@ -37,6 +37,7 @@ export function mountFeuchFrequency({world,stage,music,calm=()=>false,now=Date.n
   listen.onclick=()=>startListening();
   // Only install after the real world is available. Preserve normal paths and existing event overlays.
   world.append(rig);stage.append(panel);
+  const style=document.createElement('style');style.textContent='#world[data-feuch-frequency=active]::after{opacity:0!important}';document.head.append(style);
   const far=world.querySelector('img[data-layer="far"]');
   let active=null,hasDay=false,imageReady=false,imageStarted=false,raf=0,stopped=false,smooth={bass:0,mid:0,treble:0};
   function sync(){
@@ -49,10 +50,11 @@ export function mountFeuchFrequency({world,stage,music,calm=()=>false,now=Date.n
     hasDay=Boolean(far&&!far.hidden&&far.getAttribute('src')?.includes('/celestial-plateau/day/'));
     panel.hidden=!here;
     rig.hidden=!(active&&arrived&&hasDay&&imageReady);
-    listen.hidden=!active;credit.hidden=!active;
+    credit.hidden=!active;
+    if(rig.hidden)delete world.dataset.feuchFrequency;else world.dataset.feuchFrequency='active';
     const playing=music.playbackSnapshot?.().track===FESTIVAL_TRACK&&music.playbackSnapshot?.().playing;
-    listen.textContent=playing?'Son actif':'Écouter';listen.disabled=Boolean(playing);
-    status.textContent=active?'Session en cours · jusqu’à 18h00':'Tous les jours · 17h30–18h00 (Paris)';
+    listen.textContent=playing?'Son actif':'Écouter';listen.disabled=Boolean(playing);listen.hidden=!active||Boolean(playing);
+    status.textContent=active?(playing?'En musique · jusqu’à 18h00':'Session en cours · jusqu’à 18h00'):'Tous les jours · 17h30–18h00 (Paris)';
     if(!here){credit.open=false;}
     // Existing source receives gain adjustment only during an active session.
     const bar=document.querySelector('#walk-progress');
@@ -84,5 +86,5 @@ export function mountFeuchFrequency({world,stage,music,calm=()=>false,now=Date.n
     particles.forEach((p,i)=>{p.setAttribute('opacity',off?0:.10+.55*treble);p.setAttribute('cx',432+(i*47)%390+7*Math.sin(t*.7+i));});
   }
   const timer=setInterval(sync,500);reduced.addEventListener('change',sync);sync();tick();
-  return {destroy(){if(stopped)return;stopped=true;clearInterval(timer);cancelAnimationFrame(raf);obs.disconnect();resize.disconnect();reduced.removeEventListener('change',sync);music.setFestivalSession?.(null);rig.remove();panel.remove();}};
+  return {destroy(){if(stopped)return;stopped=true;clearInterval(timer);cancelAnimationFrame(raf);obs.disconnect();resize.disconnect();reduced.removeEventListener('change',sync);music.setFestivalSession?.(null);delete world.dataset.feuchFrequency;style.remove();rig.remove();panel.remove();}};
 }

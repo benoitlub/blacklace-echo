@@ -38,6 +38,7 @@ export function createIslandAudio(){
    quietScene=['max','cafe-birdy','petit-port'].includes(id);
    sceneTrack=id==="rotas"&&seasonalRotas()?"rotas-noel":(tracks[id]?.[night?1:0]||null);selectTrack();},
   setFestivalSession(event){const next=sceneId==='celestial-plateau'&&event&&Number.isFinite(event.startMs)?event:null;if((next?.id||null)===(festivalSession?.id||null))return;festivalSession=next;selectTrack()},
+  retryFestivalSession(){if(desired===FESTIVAL_TRACK&&active?.name!==FESTIVAL_TRACK)void switchTrack()},
   setFestivalApproach(value){const next=Math.max(0,Math.min(1,Number(value)||0));if(Math.abs(next-festivalApproach)<.015)return;festivalApproach=next;if(active?.name===FESTIVAL_TRACK&&ctx)active.g.gain.setTargetAtTime(.12+.30*next,ctx.currentTime,.25)},
   setMushroomPitch(value){const next=Math.max(1,Math.min(1.15,Number(value)||1));if(next===mushroomPitch)return;mushroomPitch=next;if(active&&ctx){active.s.playbackRate.cancelScheduledValues(ctx.currentTime);active.s.playbackRate.setTargetAtTime(next,ctx.currentTime,.25)}},
   setRefugeVision(profile){refugeVision=sceneId==='refuge'?profile:null;refugeEffect?.select(refugeVision)},

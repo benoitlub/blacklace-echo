@@ -26,3 +26,15 @@ test('exact authorized MP3 byte assembly and hash',async()=>{
   assert.equal(createHash('sha256').update(Buffer.from(b)).digest('hex'),'ab890f2023265e46ccb19709b068e443f288862d2a3ce1960bb81516a1efc4d4');
 });
 test('reject modified audio part',async()=>{await assert.rejects(fetchFestivalRecording({fetcher:url=>fixture(url,true),digest:webcrypto.subtle}),/altéré/)});
+test('shared island host forwards festival commands without resuming muted audio',async()=>{
+  const {createIslandSession}=await import('../public/island-session.js');
+  const sent=[];
+  const storage={getItem:()=> 'off',setItem(){}};
+  const music={setFestivalSession:v=>sent.push(['session',v]),setFestivalApproach:v=>sent.push(['approach',v]),retryFestivalSession:()=>sent.push(['retry']),setRefugeVision(){},setArtifact(){},pause(){},resume(){},destroy(){}};
+  const nature={pause(){},resume(){},destroy(){}};
+  const host=createIslandSession(music,nature,{storage,hidden:()=>false});
+  const event={id:'daily',startMs:0};
+  host.shared.music.setFestivalSession(event);host.shared.music.setFestivalApproach(.35);host.shared.music.retryFestivalSession();host.leaveScene();
+  assert.deepEqual(sent,[['session',event],['approach',.35],['retry'],['session',null]]);
+  assert.equal(host.shared.playing,false);
+});
