@@ -331,7 +331,13 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     setDepthReady(false);
     resetLook();
     pointers.current.clear(); gesture.current = null; setDragging(false);
-    requestAnimationFrame(() => viewport.current?.focus());
+    requestAnimationFrame(() => {
+      const view = viewport.current;
+      if (id === "shop-interior" && view) {
+        view.scrollLeft = view.scrollTop = 0;
+        view.focus({ preventScroll: true });
+      } else view?.focus();
+    });
   }
   function openNotebook() {
     setSelected({id:"field-notebook",label:"Carnet de Rotas",x:50,y:50,description:"Tes relevés et indices, conservés sur cet appareil."});
@@ -413,6 +419,13 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       <CocktailFlow id="rotas-cocktail-flow" normal={perception === "normal"} vision={effect?.vision}/>
       <div ref={viewport} className="rv-viewport" tabIndex={0} aria-label="Décor de Rotas. Flèches pour déplacer la vue, plus et moins pour zoomer, touche Origine pour recentrer."
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
+        onScroll={event => {
+          // Panning is controlled by our camera, not native scrolling. On older
+          // browsers a focused door/control can scroll an overflow:hidden scene.
+          if (sceneId === "shop-interior" && (event.currentTarget.scrollLeft || event.currentTarget.scrollTop)) {
+            event.currentTarget.scrollLeft = event.currentTarget.scrollTop = 0;
+          }
+        }}
         onPointerLeave={() => { if (!pointers.current.size && !face.current?.active) resetLook(); }}
         onKeyDown={event => {
           if (event.target !== event.currentTarget) return;

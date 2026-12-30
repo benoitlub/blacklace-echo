@@ -8,14 +8,31 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 mkdirSync('artifacts', { recursive: true });
 // A Playwright keyboard press alone can activate an offscreen terminal. Check the
 // rendered silhouette and the actual hit target before any touch/click.
-async function assertShopFraming(terminal) {
-  const layout = await terminal.evaluate(button => {
+async function assertShopFraming(terminal, expectedViewport) {
+  const read = () => terminal.evaluate(button => {
     const rect = element => { const r=element.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}; };
     const t=rect(button), art=rect(document.querySelector('img.rv-scene')), screen=rect(document.querySelector('.rv-shop-broadcast'));
     const hit=document.elementFromPoint(t.x+t.w/2,t.y+t.h/2);
-    return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button};
+    const view=document.querySelector('.rv-viewport');
+    return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button,scroll:[view.scrollLeft,view.scrollTop]};
   });
-  const {t,art,screen,w,h,hit}=layout;
+  const framed = ({t,screen,w,h,hit,scroll}) => {
+    const inside = r => r.x>=-1&&r.y>=-1&&r.x+r.w<=w+1&&r.y+r.h<=h+1;
+    return inside(t)&&inside(screen)&&hit&&scroll.every(n=>n===0);
+  };
+  let layout=await read();
+  if(expectedViewport){
+    // Native fullscreen exit plus iframe ResizeObserver/camera transitions can
+    // settle asynchronously on CI runners; await the actual new frame, not a
+    // timer pretending the old portrait canvas has already rotated.
+    const deadline=Date.now()+6000;
+    while((layout.w!==expectedViewport.width||layout.h!==expectedViewport.height||!framed(layout))&&Date.now()<deadline){
+      await new Promise(resolve=>setTimeout(resolve,150));layout=await read();
+    }
+    assert.deepEqual([layout.w,layout.h],[expectedViewport.width,expectedViewport.height]);
+  }
+  const {t,art,screen,w,h,hit,scroll}=layout;
+  assert.deepEqual(scroll,[0,0],'native scroll must not offset the scene camera');
   const inside = r => r.x >= -1 && r.y >= -1 && r.x+r.w <= w+1 && r.y+r.h <= h+1;
   assert.ok(inside(t) && t.w>=44 && t.h>=44 && inside(screen) && hit, JSON.stringify(layout));
   assert.ok(Math.abs(art.w/art.h-941/1672)<.002, 'master artwork must not be stretched');
@@ -95,6 +112,20 @@ try {
     await page.clock.runFor(1000);
     await page.waitForTimeout(700);
     await assertShopFraming(terminal);
+    if(name==='landscape'){
+      // Regression: the old overflow:hidden camera can be scrolled 22px/57px
+      // by browser focus/touch navigation, clipping Natasha off the screen.
+      await page.locator('.rv-viewport').evaluate(view=>{view.scrollLeft=22;view.scrollTop=57;});
+      await page.waitForTimeout(150);
+      await assertShopFraming(terminal);
+      // Simulate older Safari falling back from unsupported overflow:clip.
+      // The scroll-event fallback must also restore the camera without moving objects.
+      const fallback=await page.addStyleTag({content:'.rotas-visit[data-scene="shop-interior"] .rv-viewport{overflow:hidden!important}'});
+      await page.locator('.rv-viewport').evaluate(view=>{view.scrollLeft=22;view.scrollTop=57;});
+      await page.waitForTimeout(150);
+      await assertShopFraming(terminal);
+      await fallback.evaluate(style=>style.remove());
+    }
     await tap(terminal);
     const games=page.getByRole('dialog',{name:'Borne de jeux Blacklace'});
     await games.waitFor();
@@ -181,8 +212,7 @@ try {
         await page.waitForTimeout(350);
         await page.setViewportSize(viewport);
       }
-      await page.waitForTimeout(1000);
-      await assertShopFraming(terminal);
+      await assertShopFraming(terminal,viewport);
       await page.screenshot({path:`artifacts/rotas-boutique-island-${orientation}.png`});
       await terminal.tap();
       const games=scene.getByRole('dialog',{name:'Borne de jeux Blacklace'});
@@ -203,6 +233,7 @@ try {
     ['Après Noël', {width:393,height:851},0,7,false,'no-preference'],
   ]) {
     const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion});
+    await offlineQA(context);
     await context.addInitScript(({month,day})=>{
       Date.prototype.getMonth=()=>month;Date.prototype.getDate=()=>day;
     },{month,day});
