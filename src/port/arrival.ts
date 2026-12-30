@@ -237,3 +237,6 @@ window.addEventListener('pageshow', event => {
   if (event.persisted && endpoint) { clearInterval(poll); poll = window.setInterval(refreshResidents, 15000); resumeResidents(); }
 });
 syncBooth();
+
+// Optional scenic invitation after landing, not a blocking quest; no resident fetch.
+void import(/* @vite-ignore */ new URL('arrival-guide.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href).then(({mountPortDiscovery}) => mountPortDiscovery(root,{presence:()=>presence,onWalkToBooth:walkToMj,onExplore:explorePort,onRoundabout:()=>document.querySelector<HTMLButtonElement>('.landmark[data-place="roundabout"]')?.click()}));

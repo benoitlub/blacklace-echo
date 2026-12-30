@@ -15,7 +15,7 @@ export const SECTORS = Object.freeze({
   grotto: [smoke('grotte-splat-smoke')],
   residents: [smoke('aloisia-local-smoke'),smoke('dialogue-dock-smoke'),smoke('dialogue-bubbles-smoke'),smoke('resident-encounters-smoke')],
   max: [smoke('max-sherlock-clips-smoke'),smoke('max-beach-radio-smoke'),smoke('nikolas-screen-smoke')],
-  port: [smoke('port-options-smoke'),{...smoke('port-presentation-smoke'),env:{PORT_TOUR_QUICK:'1'}}]
+  port: [smoke('port-options-smoke'),smoke('arrival-guide-smoke'),{...smoke('port-presentation-smoke'),env:{PORT_TOUR_QUICK:'1'}}]
 });
 export const ALL = Object.freeze(Object.keys(SECTORS));
 // Full sweeps also exercise the new Rotas bubble module, beyond the legacy inventory.

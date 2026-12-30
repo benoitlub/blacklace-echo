@@ -159,3 +159,6 @@ async function refreshClock(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else void refreshClock()});
 void render();void refreshClock();setInterval(refreshClock,30000);
+
+// Optional local scenic invitation; no navigation unless the visitor taps it.
+void import('../arrival-guide.mjs').then(({mountCrossroadsDiscovery})=>mountCrossroadsDiscovery(stage));

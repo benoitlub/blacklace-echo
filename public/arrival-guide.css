@@ -1,0 +1,17 @@
+/* Optional scenic hint: small articulated subject and contact shadow, no glow overlay. */
+.arrival-guide-animal{position:absolute;z-index:7;left:48%;top:77%;width:clamp(72px,10vw,112px);translate:-50% -50%;pointer-events:none;}
+.arrival-guide-animal[hidden]{display:none!important}
+#port .arrival-guide-follow,#porsa .arrival-guide-follow{display:block;width:100%;height:auto;min-height:44px;background:transparent;border:0;padding:0;box-shadow:none;border-radius:20px;pointer-events:auto;cursor:pointer}
+.arrival-guide-follow img{display:block;width:84%;height:auto;margin:auto;animation:guide-trot 5s ease-in-out 1 both;filter:drop-shadow(0 1px 2px #221b1744);pointer-events:none}
+#port[data-night=true] .arrival-guide-follow img,#porsa[data-phase=night] .arrival-guide-follow img{filter:brightness(.7) saturate(.72) drop-shadow(0 0 2px #94eadc85)}
+#port .arrival-guide-skip,#porsa .arrival-guide-skip{position:absolute;top:-25px;right:-17px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff4d8;text-shadow:0 1px 4px #071824,0 1px 5px #071824;font:18px/1 system-ui;cursor:pointer;pointer-events:auto;opacity:.72}
+#port .arrival-guide-skip:hover,#port .arrival-guide-skip:focus-visible,#porsa .arrival-guide-skip:hover,#porsa .arrival-guide-skip:focus-visible{opacity:1}
+.arrival-guide-animal[data-guide-phase=explore]{left:48%;top:70%;}
+#porsa .arrival-guide-animal{left:59%;top:76%;width:clamp(66px,8vw,95px)}
+@media(max-aspect-ratio:4/5){#porsa .arrival-guide-animal{left:42%;top:75%}.arrival-guide-animal{top:72%;width:88px}.arrival-guide-animal[data-guide-phase=explore]{top:66%}}
+@keyframes guide-trot{0%,28%{transform:translate(-10%,12%) scale(1.05)}39%{transform:translate(-6%,-5%) scale(1.02)}48%{transform:translate(-2%,6%) scale(1)}62%{transform:translate(5%,-13%) scale(.96)}74%{transform:translate(10%,-4%) scale(.93)}100%{transform:translate(10%,-4%) scale(.93)}}
+@media(prefers-reduced-motion:reduce){.arrival-guide-follow img{animation:none!important}.arrival-guide-animal{transform:none}}
+#port .arrival-guide-board{box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid #bc9a67;border-radius:14px;background:#172e31;color:#fff0d4;padding:14px 16px;font:14px/1.35 system-ui;box-shadow:0 12px 40px #0007}
+.arrival-guide-board::backdrop{background:#07182455}
+.arrival-guide-board h2{margin:0 0 6px;font:700 19px Georgia;color:#ffe0a2}.arrival-guide-board p{margin:7px 0}.arrival-guide-status{color:#c4d6ce;font-size:.81rem}.arrival-guide-board ul{list-style:none;padding:0;margin:8px 0}.arrival-guide-board li{padding:5px 0;border-bottom:1px solid #bc9a6733}.arrival-guide-board li span{display:block;font-size:.84rem}.arrival-guide-event{color:#d5c89b;font-size:.8rem}.arrival-guide-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}.arrival-guide-actions button{min-height:44px;background:#173c40;color:#fff4d5;border:1px solid #ffe2a088;border-radius:8px;padding:6px 10px;cursor:pointer}
+@media(max-height:460px){#port .arrival-guide-board{width:min(640px,calc(100% - 24px))}.arrival-guide-board ul{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}
