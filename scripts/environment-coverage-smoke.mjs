@@ -21,6 +21,13 @@ try{
    await p.waitForFunction(()=>document.querySelector('.bl-environment-interactions')?.dataset.motionSample==='true',null,{timeout:5000});
    assert.equal(await layer.getAttribute('data-reaction'),profile.id);
    console.log('PASS actual artwork',phase,id,profile.id);
+   for(const fauna of profilesFor(id,phase).filter(i=>i.kind==='bird')){
+    await p.waitForTimeout(1450);
+    const animal=p.locator('[data-environment-id="'+fauna.id+'"]');await animal.waitFor();
+    await animal.press('Enter');await animal.waitFor({state:'hidden',timeout:5000});
+    assert.equal(await layer.getAttribute('data-reaction'),fauna.id);
+    console.log('PASS actual fauna',phase,id,fauna.id);
+   }
   }
   assert.deepEqual(errors,[]);await c.close();
  }

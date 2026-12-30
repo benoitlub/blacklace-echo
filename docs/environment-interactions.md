@@ -50,3 +50,23 @@ sans seconde couche superposée. Ce sont les prochains points d’intégration
 Les deux scripts CI contrôlent le vrai parcours `/island/` en portrait et
 paysage (toucher, clavier, pan, retour, quête, pixels réellement échantillonnés),
 et les dix vues côtières dans leurs vrais décors jour/nuit en station immobile.
+
+## Cas de vérification encore à distinguer
+La première CI du prototype a observé un timeout sur le véritable raccourci
+vers le rond-point immédiatement après un drag CDP sur une plante. Le
+commentaire historique du moteur Porsa documente déjà la perte de clic
+synthétique après capture au toucher, mais cela ne prouve pas ce waypoint
+précis. Aucun code de navigation n'est modifié ici. Le test de trajet vérifie
+séparément un vrai tap de destination après une réaction, le déplacement de la
+caméra et l'absence de nouvelle réaction sur un drag, et l'accès clavier.
+Une comparaison supplémentaire exécute aussi **le geste drag puis tap exact**
+sur le fichier Porsa original b526259 et le nouveau fichier, dans la même
+version Chromium. Elle conserve les événements concrets et signale un échec
+si un défaut du nouveau code n'est pas rencontré sur l'original avec la même
+signature. La première paire locale sur ce même harness est concluante : le fichier
+original a été servi une fois et, comme le nouveau, a reçu pointerdown puis
+pointerup sur le raccourci sans événement click, hash #quai inchangé après
+12 secondes. Le signal est donc un défaut de clic synthétique existant dans ce
+navigateur, pas un effet d'interception du module. La CI avec le Chromium exact
+doit encore confirmer sa propre observation. L'aperçu et le module restent en
+brouillon; aucune correction de ce moteur de navigation n'est prétendue.

@@ -17,7 +17,7 @@ export const environmentProfiles=Object.freeze({
  'rotas-market':both([plant('market-flowers','Effleurer les fleurs de la rue du marché',.215,.562,.055,.033)]),
  'rotas-tea':both([plant('tea-flowers','Effleurer les fleurs de la terrasse',.755,.550,.055,.029)]),
  'rotas-coast':both([plant('coastal-vine','Faire bouger la plante grimpante',.215,.505,.050,.037)]),
- coast:{day:[plant('coast-fern','Effleurer les fougères près du sentier',.56,.59,.040,.060,'middle'),bird('coast-bird','Faire s’envoler l’oiseau du rocher',.697,.680,.019,'gull','middle')],night:[plant('coast-fern','Effleurer les fougères près du sentier',.56,.59,.040,.060,'middle')]},
+ coast:{day:[plant('coast-fern','Effleurer les fougères près du sentier',.56,.59,.040,.060,'middle'),bird('coast-bird','Faire s’envoler l’oiseau du rocher',.775,.583,.019,'gull','far')],night:[plant('coast-fern','Effleurer les fougères près du sentier',.56,.59,.040,.060,'middle')]},
  'coast-forest':{day:[plant('orchid','Faire frémir les orchidées de la lisière',.64,.58,.038,.052,'middle')],night:[plant('orchid','Faire frémir les orchidées de la lisière',.64,.58,.038,.052,'middle'),moth('orchid-moth','Faire s’envoler le papillon de nuit',.61,.53,.013)]},
  sator:both([plant('sator-frond','Effleurer les petites feuilles au pied de la pierre',.67,.59,.028,.042,'middle')]),
  forest:{day:[plant('bridge-fern','Faire bouger les fougères du pont',.215,.58,.029,.045,'middle'),bird('bridge-bird','Faire s’envoler l’oiseau du garde-corps',.612,.704,.018,'canopy','far')],night:[plant('bridge-fern','Faire bouger les fougères du pont',.215,.58,.029,.045,'middle')]},

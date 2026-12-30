@@ -51,7 +51,12 @@ try{
   // versus object-cover (night/reduced) sample their own visible pixels.
   await hook('quay-vine').waitFor();
   await p.screenshot({path:`artifacts/environment-${name}-quay-vine-before.png`});await touch('quay-vine','plant');
+  // Prove ordinary touch navigation immediately after a real plant reaction,
+  // separately from the CDP drag. Chromium can suppress the synthetic click
+  // immediately following a captured drag (already documented in crossroads).
+  await f.locator('[data-target=rond]').tap();await f.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
   if(reducedMotion!=='reduce'){
+   await f.locator('#porsa-back').tap();await f.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
    const [x,y]=await point('quay-vine'),count=await layer.getAttribute('data-reaction-count'),previous=Number(await f.locator('#porsa').getAttribute('data-look-x'));
    const cdp=await c.newCDPSession(p);
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
@@ -59,8 +64,12 @@ try{
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    assert.ok(Math.abs(Number(await f.locator('#porsa').getAttribute('data-look-x'))-previous)>10,'drag starting on plant still moves the real camera');
    assert.equal(await layer.getAttribute('data-reaction-count'),count,'drag is not another activation');
+   // The genuine keyboard controls remain available after the same gesture.
+   await f.getByRole('button',{name:'Suivre le quai',exact:true}).press('Enter');
+   await f.locator('#porsa[data-place=quai][data-walk=walking]').waitFor();
+   await f.getByRole('button',{name:'Rejoindre le rond-point maintenant',exact:true}).press('Enter');
+   await f.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
   }
-  await f.locator('[data-target=rond]').tap();await f.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();
   const rondPlant=name==='portrait'?'arch-flowers':'vase-flowers';await hook(rondPlant).waitFor();await touch(rondPlant,'plant');
   const count=await layer.getAttribute('data-reaction-count');
   await f.locator('[data-eye-marker=rond]:not([hidden])').tap();await eye.getByRole('button',{name:'Approcher la pièce'}).tap();await eye.getByRole('button',{name:'Fermer',exact:true}).tap();
