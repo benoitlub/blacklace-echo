@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../island-reading.css?v=1">
 <link rel="stylesheet" href="terrace-reading.css?v=2">
 <script type="module" src="cafe.js?v=studio-spatial-1"></script>
-<link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head>
+<link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"><link rel="stylesheet" href="../feuch-frequency-flyer.css?v=1"></head>
 <body data-bl-ui-page="birdy">
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
 <symbol id="sun" viewBox="0 0 40 40"><path d="M3 25q4-3 9 0t9 0 9 0 9 0M5 30q4-3 9 0t9 0 9 0M9 35q4-3 9 0t9 0M9 21a11 11 0 0 1 22 0M5 20h-3M7 14l-4-1M10 10 7 7M14 7 13 3M20 6V2M26 7l1-4M30 10l3-3M33 14l4-1M35 20h3"/></symbol>
@@ -63,7 +63,7 @@
   <div class="bottom"><div class="group"><a class="pill" href="#balade"><svg><use href="#path"/></svg>Redescendre</a><button class="pill" id="creature-open" type="button">Creature-Sync</button><a class="gold" href="#terrasse">Parler à Birdy</a></div></div>
  </section>
  <section id="sentier" aria-label="Le sentier côtier">
-  <div class="frame"><div class="plate" id="coast"><a href="#raccord" id="step" title="Monter les marches" aria-label="Monter les marches"><span class="signal"></span></a></div></div>
+  <div class="frame"><div class="plate" id="coast"><a href="#raccord" id="step" title="Monter les marches" aria-label="Monter les marches"><span class="signal"></span></a><button type="button" class="bl-frequency-paper" data-frequency-static="birdy" aria-label="Lire le flyer Feuch Frequency" title="Feuch Frequency · Tous les jours" hidden><img src="../assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button></div></div>
   <div class="bottom"><div><p class="eyebrow">Le sentier côtier</p><h2>Café <i>Birdy</i></h2></div><div class="group"><a class="pill" href="#lisiere"><svg><use href="#path"/></svg>Continuer vers la forêt</a><a class="gold" id="fork-steps" href="#raccord"><svg><use href="#coffee"/></svg>Monter les marches</a></div></div>
  </section>
  <section id="lisiere" aria-label="Vers la lisière de la forêt" hidden>
@@ -119,4 +119,4 @@
  <div id="content"></div>
  <footer id="tabs"></footer>
 </dialog>
-<script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
+<script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="../feuch-frequency-flyers.mjs?v=1"></script></body></html>

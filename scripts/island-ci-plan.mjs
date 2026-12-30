@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const smoke = file => ({args:[`scripts/${file}.mjs`]});
 const unit = file => ({args:['--test',`scripts/${file}.mjs`]});
 export const SECTORS = Object.freeze({
-  journey: [smoke('island-immersion-smoke')],
+  journey: [smoke('island-immersion-smoke'),smoke('feuch-frequency-flyers-smoke')],
   interiors: [smoke('semantic-interior-smoke'),smoke('rotas-interiors-smoke'),smoke('immersion-camera-interiors-smoke')],
   rotas: [smoke('rotas-night-smoke'),smoke('rotas-boutique-smoke'),smoke('rotas-3d-smoke')],
   coast: [smoke('feuchroll-audio-smoke'),smoke('coastal-bag-smoke'),smoke('coastal-detours-smoke'),smoke('birdy-raccord-smoke'),smoke('route-institut-smoke')],

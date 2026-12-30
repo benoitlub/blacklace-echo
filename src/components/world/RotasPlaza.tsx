@@ -43,6 +43,7 @@ const SCENES: Record<SceneId, Scene> = {
     { id: "tea-residents", label: "Rencontrer les habitants", x: 44, y: 51, description: "Voir les habitants présents à Rotas." },
     { id: "tea-copper", label: "Examiner la théière de cuivre", x: 36.7, y: 62.6, inDecor: "instrument", description: "Le cuivre reflète les lanternes. Mais il y a un reflet de trop." },
     { id: "tea-flyer", label: "Soulever le coin du papier", x: 27.3, y: 70.7, inDecor: "paper", description: "Sous la soucoupe, Pépin a laissé sa carte : « Feuch Rolls, après Pro.Hibited. Si vous arrivez à la mer, c’est que vous avez dépassé la boutique. »" },
+    { id: "tea-frequency-flyer", label: "Lire le flyer Feuch Frequency", x: 41.1, y: 76.2, inDecor: "paper", description: "Tous les jours · 17h30–18h00 (heure de Paris) · Plateau Céleste. Depuis le salon : retour aux terrasses, puis le passage de la côte vers le sentier de Birdy. Suivre la forêt, la cascade du Reboot, la mangrove et la descente volcanique." },
     { id: "tea-exit", label: "Retour aux terrasses", x: 54, y: 50, destination: "tea", description: "Retrouver les auvents fleuris." },
   ] },
   "eye-interior": { title: "Maison de l’Œil", subtitle: "Hall circulaire, mosaïques et archives sous le grand dôme", ratio: 1672 / 941, stops: [
@@ -461,7 +462,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             </a>
           )}
           {scene.stops.filter(stop => stop.inDecor && !imageLoading && !imageError && (stop.id !== "eye-artifact" || !journalClue)).map(stop => (
-            <button type="button" className={`rv-decor-find rv-decor-find--${stop.inDecor}`} key={stop.id}
+            <button type="button" className={`rv-decor-find rv-decor-find--${stop.inDecor}${stop.id === "tea-frequency-flyer" ? " rv-decor-find--frequency" : ""}`} key={stop.id}
               style={{ left: `${stop.x}%`, top: `${stop.y}%` }}
               aria-label={stop.label} onClick={() => observe(stop)}><i aria-hidden="true" /></button>
           ))}
@@ -484,7 +485,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </header>
       {(imageLoading || imageError) && <p className="rv-image-status" role="status">{imageError ? "Le décor n’a pas pu être chargé. Les étapes restent accessibles dans « Chemins »." : "Ouverture du passage…"}</p>}
       <div className="rv-camera" style={{display:"none"}} aria-label="Commandes de la vue"><button type="button" aria-label="Zoom avant" disabled={camera.zoom >= 2.5} onClick={() => zoom(.25)}>+</button><output aria-label="Niveau de zoom">{Math.round(camera.zoom * 100)} %</output><button type="button" aria-label="Zoom arrière" disabled={camera.zoom <= 1} onClick={() => zoom(-.25)}>−</button><button type="button" aria-label="Recentrer la vue" onClick={reset}>⌖</button></div>
-      {selected && <aside className="rv-note" data-find={["stalls","fountain","eye-artifact","tea-copper","tea-flyer","eye-flyer","field-notebook"].includes(selected.id)?selected.id:undefined} aria-label={selected.id === "tea-residents" ? "Habitants de Rotas" : "Détail du lieu"}>
+      {selected && <aside className="rv-note" data-find={["stalls","fountain","eye-artifact","tea-copper","tea-flyer","tea-frequency-flyer","eye-flyer","field-notebook"].includes(selected.id)?selected.id:undefined} aria-label={selected.id === "tea-residents" ? "Habitants de Rotas" : "Détail du lieu"}>
         <button className="rv-note-close" type="button" aria-label="Fermer le détail" onClick={()=>setSelected(null)}>×</button>
         {selected.id === "field-notebook" ? <>
           <span className="rv-eyebrow">CARNET DE TERRAIN · ROTAS</span><h2>Mes trouvailles</h2><p>{collectedFinds} {collectedFinds===1?"trace conservée":"traces conservées"} sur cet appareil.</p>
@@ -508,7 +509,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         </> : <><span className="rv-eyebrow">{selected.inDecor ? "TROUVAILLE · ROTAS" : "CARNET DE TERRAIN · ROTAS"}</span><h2>{selected.label}</h2><p>{selected.description}</p>{selected.id === "christmas-parcels" && <div className="rv-festive-parcels">
           <div className="rv-interaction">{CHRISTMAS_PARCELS.map((parcel,i)=><button key={parcel.title} type="button" aria-pressed={giftIndex===i} onClick={()=>setGiftIndex(i)}>{parcel.title}</button>)}</div>
           {giftIndex!==null&&<div role="status" className="rv-festive-letter"><strong>De : {CHRISTMAS_PARCELS[giftIndex].from}</strong><p>{CHRISTMAS_PARCELS[giftIndex].note}</p></div>}
-        </div>}{selected.id === "tea-flyer" && <><RotasFindVisual kind="flyer"/><a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a></>}{selected.id === "eye-flyer" && <><RotasFindVisual kind="archive"/><a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a></>}{selected.id === "eye-instrument" && <EyeAstrolabe revealed={eyeGaze} onReveal={revealEye} />}{selected.id === "tea-copper" && <div className="rv-find-detail">
+        </div>}{selected.id === "tea-flyer" && <><RotasFindVisual kind="flyer"/><a className="rv-shop-route" href={PEPIN_SHOP}>Trouver la boutique de Pépin →</a></>}{selected.id === "tea-frequency-flyer" && <><img className="bl-frequency-detail-art" src={`${import.meta.env.BASE_URL}assets/events/feuch-frequency-flyer.svg`} alt=""/><button type="button" onClick={() => go("tea")}>Revenir aux terrasses ↗</button></>}{selected.id === "eye-flyer" && <><RotasFindVisual kind="archive"/><a className="rv-shop-route" href={appLinks.feebeletteReboot} target="_blank" rel="noopener noreferrer">Découvrir les séances Fée Belette RBS ↗</a></>}{selected.id === "eye-instrument" && <EyeAstrolabe revealed={eyeGaze} onReveal={revealEye} />}{selected.id === "tea-copper" && <div className="rv-find-detail">
           <button type="button" className="rv-find-object" aria-label="Tourner la théière" onClick={()=>setRelicAngle(a=>(a+1)%4)}><RotasFindVisual kind="copper" angle={relicAngle} revealed={relicAngle===2}/></button>
           <p role="status" className="rv-find-caption">{relicAngle===2?"Dans le cuivre, une voile traverse une baie qu’on ne voit depuis aucune fenêtre.":"Effleure la théière : le reflet glisse sur le cuivre."}</p>
           <span className="rv-find-gesture">↻ Toucher pour tourner · {relicAngle+1}/4</span>

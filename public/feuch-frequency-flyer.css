@@ -1,0 +1,38 @@
+/* An ordinary small printed card with a generous touch target, no motion/audio. */
+.bl-frequency-paper{position:absolute;z-index:8;display:grid;place-items:center;min-width:44px;min-height:44px;width:52px;height:60px;padding:0;border:0;border-radius:4px;background:none;color:#f8e6bf;transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation;pointer-events:auto}
+.bl-frequency-paper[hidden],.bl-frequency-paper:disabled{display:none!important}
+.bl-frequency-paper:focus-visible{outline:2px solid #e8cc8d;outline-offset:1px;background:#10252770}
+.bl-frequency-paper img{pointer-events:none;width:29px;height:42px;object-fit:contain;display:block;transform:rotate(var(--flyer-tilt,-9deg));filter:drop-shadow(2px 3px 2px #100f10c7);transition:filter .15s ease}
+.bl-frequency-paper:hover img,.bl-frequency-paper:focus-visible img{filter:drop-shadow(1px 3px 5px #ffe4ab9c) brightness(1.13)}
+#port .bl-frequency-paper{left:clamp(68px,10.5%,160px);top:85%;--flyer-tilt:-6deg;z-index:8}
+#port:not([data-phase="explore"]) .bl-frequency-paper,#port:has(#institute-portal:not([hidden])) .bl-frequency-paper{display:none!important}
+#port[data-night="true"] .bl-frequency-paper img,html[data-birdy-phase="night"] .bl-frequency-paper img,.max-visit:has(.max-world[data-aloisia-night="true"]) .bl-frequency-paper img{filter:brightness(.85) saturate(.9) drop-shadow(2px 3px 3px #000b)}
+#coast .bl-frequency-paper{left:28%;top:48%;--flyer-tilt:-7deg;z-index:2}
+.max-visit .bl-frequency-paper{left:54%;top:78%;--flyer-tilt:9deg;z-index:10}
+.max-visit.max-panel-open .bl-frequency-paper,.max-visit:has(.max-clip-stage) .bl-frequency-paper,.max-visit:has(.bl-resident-encounters[data-interacting]) .bl-frequency-paper{display:none!important}
+.rotas-visit .rv-decor-find--frequency i{width:24px;height:35px;background:url('./assets/events/feuch-frequency-flyer.svg') center/contain no-repeat;transform:translate(-50%,-50%) rotate(-12deg) skewX(7deg);box-shadow:1px 2px 3px #100e12ad}
+.rotas-visit--night .rv-decor-find--frequency i{filter:brightness(.83) saturate(.92)}
+.bl-frequency-detail-art{display:block;width:100%;height:clamp(132px,29dvh,230px);object-fit:contain;margin:6px auto;filter:drop-shadow(0 3px 6px #0008)}
+.bl-frequency-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:12px;width:min(450px,calc(100vw - 36px));max-width:100%;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid #e5c27e;border-radius:14px;background:#101b28;color:#f8e7c5;box-shadow:0 12px 45px #05031cce;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;scrollbar-width:thin}
+.bl-frequency-dialog::backdrop{background:#07141bc9}
+.bl-frequency-close{position:sticky;top:0;float:right;z-index:2;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;border:1px solid #dbb977;border-radius:50%;background:#213448;color:#ffe9bb;font:26px/1 system-ui;cursor:pointer}
+.bl-frequency-full-art{display:block;width:100%;height:min(44dvh,340px);object-fit:contain;clear:both;filter:drop-shadow(0 6px 6px #0008)}
+.bl-frequency-info{display:grid;gap:7px;text-align:center;padding:8px 4px 2px;font:13px/1.35 system-ui;color:#e8d6b4}
+.bl-frequency-info strong{font:700 21px/1.2 Georgia;color:#b5eee1}
+.bl-frequency-info p{margin:0;line-height:1.45}
+.bl-frequency-time{font-weight:700;color:#f9e3ac}.bl-frequency-venue{font-weight:600;color:#b5eee1}
+.bl-frequency-next{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #d5bc8b;border-radius:8px;background:#173c42;color:#fff4d7;padding:8px 12px;text-decoration:none}
+.bl-frequency-next:focus-visible,.bl-frequency-close:focus-visible{outline:2px solid #fef1bc;outline-offset:2px}
+@media (orientation:portrait){#port .bl-frequency-paper{left:72px;top:78%}#port .bl-frequency-paper img{transform:rotate(-12deg) skewX(12deg) scaleY(.74)}.max-visit .bl-frequency-paper{left:49%;top:72%}#coast .bl-frequency-paper{left:22%;top:48%}}
+@media (orientation:landscape) and (max-height:520px){.bl-frequency-dialog{display:block;width:min(640px,calc(100vw - 114px));padding:8px 10px}.bl-frequency-dialog:not([open]){display:none}.bl-frequency-close{position:absolute;top:6px;right:6px}.bl-frequency-full-art{clear:none;float:left;width:39%;height:calc(100dvh - 67px);max-height:290px;margin-right:8px}.bl-frequency-info{min-height:230px;padding:8px 44px 2px 0;align-content:center}.bl-frequency-detail-art{height:110px}}
+@media(prefers-reduced-motion:reduce){.bl-frequency-paper img{transition:none}}
+/* The short screen still gets a readable paper, not a postage-stamp reproduction. */
+@media (orientation:landscape) and (max-height:520px){
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"]{left:max(64px,env(safe-area-inset-left));width:min(640px,calc(100% - 128px));max-height:calc(100dvh - 46px);display:grid;grid-template-columns:minmax(132px,34%) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:4px 12px;align-items:start;padding:12px}
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"] .rv-note-close{position:absolute;top:8px;right:8px;margin:0}
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"] .rv-eyebrow{grid-area:1/2}
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"] h2{grid-area:2/2;padding-right:42px}
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"]>p{grid-area:3/2}
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"] .bl-frequency-detail-art{grid-area:1/1/span 4/2;height:min(230px,calc(100dvh - 75px));margin:0}
+ .rotas-visit .rv-note[data-find="tea-frequency-flyer"]>button:not(.rv-note-close){grid-area:4/2;justify-self:start}
+}

@@ -183,7 +183,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 </style>
 <link rel="stylesheet" href="../src/port/docking.css">
 <link rel="stylesheet" href="../src/port/presentation.css">
-<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><link rel="stylesheet" href="/assets/ui/blacklace-immersive-ui.css?v=1"></head>
+<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><link rel="stylesheet" href="/assets/ui/blacklace-immersive-ui.css?v=1"><link rel="stylesheet" href="/feuch-frequency-flyer.css?v=1">
+</head>
 <body data-bl-ui-page="port" class="bl-inline-layout bl-inline-static-page">
 <main class="bl-inline-scene" id="port" data-phase="quay" data-night="false">
   <div class="landscape base day" role="img" aria-label="Quai de Porsa Rotas, vue diurne du village et de la Fournaise de Feuch"></div>
@@ -198,6 +199,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 
   <button id="mj-landmark" class="landmark" data-place="marie-jeanne" type="button"><strong>Guérite de Marie-Jeanne</strong></button>
   </nav>
+  <button type="button" class="bl-frequency-paper" data-frequency-static="port" aria-label="Lire le flyer Feuch Frequency" title="Feuch Frequency · Tous les jours" hidden><img src="/assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button>
   <section id="institute-portal" hidden aria-label="Lieu immersif" style="position:absolute;inset:0;z-index:80;background:#07131f">
     <iframe id="institute-frame" title="Lieu immersif" loading="lazy" allow="fullscreen; camera" style="width:100%;height:100%;border:0;display:block"></iframe>
     <button id="institute-return" aria-label="Retour au port" title="Retour au port" type="button" class="pill" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;background:#07131fb0;color:#ffeccc;border:1px solid #ffeccc66;padding:10px 16px">←</button>
@@ -394,5 +396,5 @@ function startPortEncounters(){
 // Vite can evaluate this module before the deferred public feed config.
 if(document.readyState==='complete')startPortEncounters();
 else window.addEventListener('DOMContentLoaded',startPortEncounters,{once:true});
-</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script></body>
+</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script></body>
 </html>
