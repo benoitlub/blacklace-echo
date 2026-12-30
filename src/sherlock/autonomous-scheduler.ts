@@ -56,20 +56,21 @@ export async function schedulerProgress(db:D1Database,sessionId:string,now=Date.
 }
 
 export async function runAutonomousTick(options:{
- db:D1Database;sessionId:string;now?:number;fetcher:typeof fetch;execute:()=>Promise<Response>
+ db:D1Database;sessionId:string;now?:number;fetcher:typeof fetch;execute:(beginAppend:()=>Promise<void>)=>Promise<Response>
 }):Promise<TickResult>{
  const {db,sessionId,execute,now=Date.now(),fetcher}=options;
  const before=await latestProof(db,sessionId);
  if(now-before.recordedAt<MIN_GAP_MS)return {status:"recent",cycle:before.cycle};
  const day=new Date(now).toISOString().slice(0,10),token=crypto.randomUUID();
  // SQLite unique key and conditional UPSERT atomically serialize invocations. Claim
- // holds the day even if the worker crashes after calling the model.
+ // holds the day for ambiguous writes or provider-policy failures. A stale
+ // preflight can be reclaimed because the writer must subsequently fence itself.
  const claimed=await db.prepare(`INSERT INTO sherlock_autonomous_scheduler(session_id,last_attempt_ms,attempt_id,held_utc_day,stage)
  VALUES(?,?,?,?,'provider') ON CONFLICT(session_id) DO UPDATE SET last_attempt_ms=excluded.last_attempt_ms,attempt_id=excluded.attempt_id,held_utc_day=excluded.held_utc_day,stage='provider'
- WHERE sherlock_autonomous_scheduler.last_attempt_ms<=? AND (sherlock_autonomous_scheduler.held_utc_day IS NULL OR sherlock_autonomous_scheduler.held_utc_day<>?)
+ WHERE sherlock_autonomous_scheduler.last_attempt_ms<=? AND (sherlock_autonomous_scheduler.held_utc_day IS NULL OR sherlock_autonomous_scheduler.held_utc_day<>? OR sherlock_autonomous_scheduler.stage='preflight')
  RETURNING attempt_id`).bind(sessionId,now,token,day,now-MIN_GAP_MS,day).first<{attempt_id:string}>();
  if(claimed?.attempt_id!==token)return {status:"held",cycle:before.cycle};
- // A displaced invocation must never enter execute, even across a UTC day boundary.
+ // A displaced invocation must never enter append, even across a UTC day boundary.
  const mark=async(stage:string)=>{
    const owner=await db.prepare("UPDATE sherlock_autonomous_scheduler SET stage=? WHERE session_id=? AND attempt_id=? RETURNING attempt_id")
      .bind(stage,sessionId,token).first<{attempt_id:string}>();
@@ -93,18 +94,26 @@ export async function runAutonomousTick(options:{
    throw error;
  }
  if(justBefore.cycle!==before.cycle||now-justBefore.recordedAt<MIN_GAP_MS){await release("recent");return {status:"recent",cycle:justBefore.cycle};}
- await mark("cycle");
+ // Stay in the recoverable preflight phase while loading state and calling
+ // the decision model. Only the owner may cross the durable append fence.
+ let enteredAppend=false;
+ const beginAppend=async()=>{
+   if(enteredAppend)throw new Error("Cycle append already entered");
+   await mark("cycle");
+   enteredAppend=true;
+ };
  let response:Response;
- try { response=await execute(); }
+ try { response=await execute(beginAppend); }
  catch(error){
-   // A generic 503, timeout or lost cycle response is ambiguous. Never unlock it.
-   if(error instanceof TransientBeforeCommit){
+   // Typed preparation failures can release only before the append fence.
+   // Unknown failures after the fence remain ambiguous.
+   if(!enteredAppend&&error instanceof TransientBeforeCommit){
      const current=await latestProof(db,sessionId);
-     if(current.cycle===before.cycle&&current.operationId===before.operationId)await release("cycle");
+     if(current.cycle===before.cycle&&current.operationId===before.operationId)await release("preflight");
    }
    throw error;
  }
- if(!response.ok)throw new Error("Cycle response unsuccessful; held until tomorrow UTC");
+ if(!enteredAppend||!response.ok)throw new Error("Cycle response unsuccessful; held until tomorrow UTC");
  await mark('proof');
  const result=await response.json() as {state?:{cycle?:number};operationId?:string;source?:string};
  const after=await latestProof(db,sessionId);
