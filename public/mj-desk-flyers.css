@@ -1,0 +1,22 @@
+/* Exact 1672×941 artwork coordinate space used by the painted bell and actor.
+   Paper positions avoid the bell and stay in the shared crop for MJ present/absent. */
+#port #mj-desk-papers{position:absolute;pointer-events:none;z-index:5;width:max(100cqw,177.6833cqh);height:max(100cqh,56.2799cqw);left:var(--crop-x);top:var(--crop-y);translate:calc(-1 * var(--crop-x)) calc(-1 * var(--crop-y))}
+#port #mj-desk-papers .mj-desk-paper{position:absolute;top:71%;left:var(--paper-x);translate:-50% -50%;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:4px;background:none;color:#fff4d8;pointer-events:auto;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+#port #mj-desk-papers [hidden]{display:none!important}
+#port #mj-desk-papers [data-mj-desk=pepin]{--paper-x:57.5%;--paper-turn:-10deg}
+#port #mj-desk-papers [data-mj-desk=frequency]{--paper-x:62%;--paper-turn:9deg}
+#port #mj-desk-papers img{display:block;width:28px;height:40px;object-fit:contain;transform:rotate(var(--paper-turn)) skewX(8deg) scaleY(.65);filter:drop-shadow(1px 3px 1px #241910c0);pointer-events:none}
+#port #mj-desk-papers button:is(:hover,:focus-visible) img{filter:drop-shadow(1px 3px 2px #241910c0) brightness(1.15)}
+#port #mj-desk-papers button:focus-visible{outline:2px solid #ffe4a0;outline-offset:1px;background:#10252738}
+#port[data-night=true] #mj-desk-papers img{filter:brightness(.85) saturate(.9) drop-shadow(1px 3px 1px #241910c0)}
+.bl-frequency-credit{font-size:.77rem;color:#c5d6cd}
+/* The art is the actual shared interior; the paper is lit to match its current mode, no separate night master invented. */
+@media (orientation:landscape) and (max-height:520px){#port #mj-desk-papers .mj-desk-paper{top:70.3%}}
+@media (orientation:landscape){#port #mj-desk-papers [data-mj-desk=pepin]{--paper-x:55.5%}#port #mj-desk-papers [data-mj-desk=frequency]{--paper-x:64%}}
+
+/* Keep the optional card distinct from the island shell’s persistent buttons. */
+@media (orientation:portrait){
+ .bl-frequency-dialog.mj-desk-dialog{inset:58px 0 110px;margin:auto;max-height:calc(100dvh - 168px)}
+ .mj-desk-dialog .bl-frequency-full-art{height:min(34dvh,280px)}
+ #port #mj-scene:not([data-presence=here]) #mj-prompt{flex:1 0 100%;min-width:0}
+}
