@@ -97,7 +97,7 @@ export function createNoaEffects(base,overlay,profile){
  for(const key of ['frame','qaDelta','qaFlightPixels','clock','squirrel'])delete overlay.dataset[key];
  overlay.dataset.ready='true';overlay.dataset.masks=JSON.stringify(counts);
  const butterflies=profile.butterflies?createButterflies(profile.butterflies):null;
- const opening=profile.canopy||active.sky?cloudMask(w,h,source,profile,active.sky):null;
+ const opening=profile.clouds!==false&&(profile.canopy||active.sky)?cloudMask(w,h,source,profile,active.sky):null;
  const layout=profile.canopy?[0,1,.43,.85]:profile.flight?.x<300?
    [-.02,.68,.212,.38]:[.32,.64,(profile.horizon-56)/h,.246];
  const flight=canvas(w,h),fg=flight.getContext('2d',{willReadFrequently:true});
@@ -134,7 +134,7 @@ export function createNoaEffects(base,overlay,profile){
   const d=out.data;d.fill(0);
   overlay.dataset.sky=clocks.front?.sky??'alize';
   const cphase=((clocks.cloud/9)%1+1)%1,other=(cphase+.5)%1,cloudA=(cphase-.5)*18,cloudB=(other-.5)*18,blend=smooth(1-Math.abs(2*cphase-1));
-  for(const name of names){const layer=active[name], mask=masks[name]?.alpha;if(!layer||!mask||name==='net'&&!rocking)continue;
+  for(const name of names){const layer=active[name], mask=masks[name]?.alpha;if(!layer||!mask||name==='net'&&!rocking||name==='sky'&&profile.skyWarp===false)continue;
    const {indices,dist}=layer;
    for(let n=0;n<indices.length;n++){
     const i=indices[n],p=i*4,x=i%w,y=(i-x)/w,fade=smooth(dist[i]/(name==='sky'?24:17)),limit=Math.max(0,dist[i]-2)*.60;
