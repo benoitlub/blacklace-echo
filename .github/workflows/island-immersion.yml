@@ -114,7 +114,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_max == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -126,7 +126,10 @@ jobs:
         env:
           VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
       - run: npx playwright install --with-deps chromium
-      - name: Max Liberty isolated, untouched original test
+      # The browser install and build can consume seven minutes before the three
+      # viewport checks even begin. Give the actual assertions a bounded 12 min.
+      - name: Max Liberty isolated, all original visual checks
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           npm run preview -- --host 127.0.0.1 --port 8080 &

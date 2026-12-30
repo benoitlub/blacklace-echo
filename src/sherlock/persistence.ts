@@ -195,6 +195,29 @@ export async function ensureSessionCharacters(
     .bind(JSON.stringify(initial), sessionId)]);
 }
 
+/**
+ * Read the latest decision, latest journal cycle and that decision's ordered
+ * events as one indexed SQLite statement. They must come from the same
+ * snapshot: three separate RPCs can straddle another transaction. Only a
+ * single recent cycle enters the Worker, never the older archive.
+ */
+export async function readLatestCycleEvidence(db:D1Database,sessionId:string):Promise<{
+  decision:DecisionRow;latestCycle:number|null;events:WorldEvent[];
+}|null>{
+  const row=await db.prepare(`SELECT d.cycle,d.operation_id,d.source,d.actor_id,d.action_json,d.recorded_at,
+    (SELECT e.cycle FROM sherlock_events e WHERE e.session_id=d.session_id ORDER BY e.cycle DESC LIMIT 1) AS latest_cycle,
+    (SELECT json_group_array(json(ordered.event_json)) FROM (
+      SELECT e.event_json FROM sherlock_events e WHERE e.session_id=d.session_id AND e.cycle=d.cycle ORDER BY e.position ASC
+    ) AS ordered) AS events_json
+    FROM sherlock_cycle_decisions d WHERE d.session_id=? ORDER BY d.cycle DESC LIMIT 1`)
+    .bind(sessionId).first<DecisionRow&{latest_cycle:number|null;events_json:string}>();
+  if(!row)return null;
+  const {latest_cycle,events_json,...decision}=row;
+  const events=parseJSON<WorldEvent[]>(events_json);
+  if(!Array.isArray(events))throw new Error("Invalid cycle evidence");
+  return {decision,latestCycle:latest_cycle,events};
+}
+
 /** Verify only the newly committed indexed cycle, not the complete historical journal.
  * The world has already been replayed and validated in appendCycle; the exact
  * persisted batch is checked, including the decision's independent provenance.
@@ -203,16 +226,13 @@ export async function verifyCommittedCycle(db:D1Database, sessionId:string,
   expected:readonly WorldEvent[], commit:DecisionCommit):Promise<DecisionProvenance>{
   const cycle=expected[0]?.cycle;
   if(!cycle||!Number.isSafeInteger(cycle)||cycle<1)throw new Error("Invalid committed cycle");
-  const latest=await db.prepare("SELECT cycle FROM sherlock_events WHERE session_id=? ORDER BY cycle DESC LIMIT 1")
-    .bind(sessionId).first<{cycle:number}>();
-  if(latest?.cycle!==cycle)throw new Error("Persisted cycle verification failed");
-  const {results}=await db.prepare("SELECT event_json FROM sherlock_events WHERE session_id=? AND cycle=? ORDER BY position ASC")
-    .bind(sessionId,cycle).all<EventRow>();
-  if(results.length!==expected.length||results.some((r,i)=>JSON.stringify(parseJSON<WorldEvent>(r.event_json))!==JSON.stringify(expected[i])))
+  const evidence=await readLatestCycleEvidence(db,sessionId);
+  if(!evidence||evidence.latestCycle!==cycle)throw new Error("Persisted cycle verification failed");
+  if(evidence.decision.cycle!==cycle||evidence.events.length!==expected.length||
+     evidence.events.some((event,i)=>JSON.stringify(event)!==JSON.stringify(expected[i])))
     throw new Error("Persisted cycle verification failed");
-  const row=await db.prepare("SELECT cycle, operation_id, source, actor_id, action_json, recorded_at FROM sherlock_cycle_decisions WHERE session_id=? AND cycle=?")
-    .bind(sessionId,cycle).first<DecisionRow>();
-  if(!row||row.cycle!==cycle||row.source!==commit.source||row.operation_id!==commit.operationId||
+  const row=evidence.decision;
+  if(row.source!==commit.source||row.operation_id!==commit.operationId||
      row.actor_id!==commit.actorId||JSON.stringify(parseJSON<DecisionProvenance["action"]>(row.action_json))!==JSON.stringify(commit.action))
     throw new Error("Persisted provenance verification failed");
   return {cycle,operationId:row.operation_id,source:row.source,actorId:row.actor_id,action:parseJSON(row.action_json),recordedAt:row.recorded_at};

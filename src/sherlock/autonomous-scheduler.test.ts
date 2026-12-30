@@ -11,11 +11,12 @@ describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous sche
   const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
   for(const name of ["0001_world_log","0002_cycle_decisions","0009_autonomous_scheduler","0010_autonomous_stage"])sqlite.exec(readFileSync(resolve("src/sherlock/migrations",name+".sql"),"utf8"));
   sqlite.exec("INSERT INTO sherlock_sessions(id,initial_json) VALUES('world','{}')");
+  const reads:string[]=[];
   class Statement implements D1Statement{
    vals:unknown[]=[];constructor(readonly sql:string){}
    bind(...v:unknown[]){this.vals=v;return this;}
-   async first<T>(){return (sqlite.prepare(this.sql).get(...this.vals as never[])??null) as T|null;}
-   async all<T>(){return {results:sqlite.prepare(this.sql).all(...this.vals as never[]) as T[]};}
+   async first<T>(){reads.push(this.sql);return (sqlite.prepare(this.sql).get(...this.vals as never[])??null) as T|null;}
+   async all<T>(){reads.push(this.sql);return {results:sqlite.prepare(this.sql).all(...this.vals as never[]) as T[]};}
    async run(){return sqlite.prepare(this.sql).run(...this.vals as never[]);}
   }
   const db:D1Database={prepare(sql){return new Statement(sql)},async batch(){throw new Error("unexpected batch");}};
@@ -28,7 +29,7 @@ describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous sche
   let calls=0,health=0;
   const fetcher=(async()=>{health++;return Response.json({adapterId:"publisher",textProducerConfigured:true,textProvider:"google-gemini"});}) as typeof fetch;
   const execute=async()=>{calls++;append(96+calls,NOW+(calls-1)*60*60*1000);return Response.json({state:{cycle:96+calls},source:"octopus",operationId:"op"+(96+calls)});};
-  return {sqlite,db,append,fetcher,execute,counts:()=>({calls,health})};
+  return {sqlite,db,append,fetcher,execute,reads,counts:()=>({calls,health})};
  }
  it("preserves the current daily hold on migration",async()=>{
   const {DatabaseSync}=await import("node:sqlite");const db=new DatabaseSync(":memory:");
@@ -77,6 +78,22 @@ describe.skipIf(Number(process.versions.node.split(".")[0])<22)("autonomous sche
   const f=await fixture();f.append(96,NOW-3600000,false);
   let failed=false;try{await runAutonomousTick({db:f.db,sessionId:"world",now:NOW,fetcher:f.fetcher,execute:f.execute});}catch{failed=true;}
   expect(failed).toBe(true);expect(f.counts()).toEqual({calls:0,health:0});f.sqlite.close();
+ });
+ it("reads proof in one indexed snapshot, checks order and never accepts a mismatched journal",async()=>{
+  const f=await fixture();for(let i=1;i<=97;i++)f.append(i,NOW-(98-i)*3600000);
+  expect(await latestProof(f.db,"world")).toMatchObject({cycle:97,operationId:"op97"});
+  expect(f.reads).toHaveLength(1);
+  const plan=JSON.stringify(f.sqlite.prepare("EXPLAIN QUERY PLAN "+f.reads[0]).all("world"));
+  expect(plan).toContain("SEARCH d USING INDEX");
+  expect(plan).toContain("SEARCH e USING");
+  expect(plan).not.toContain("SCAN sherlock_events");
+  f.sqlite.prepare("INSERT INTO sherlock_events(session_id,cycle,position,event_id,event_json) VALUES('world',98,0,'98:0',?)")
+   .run(JSON.stringify({cycle:98,type:"cycle.started"}));
+  await expect(latestProof(f.db,"world")).rejects.toThrow("Latest event/decision mismatch");
+  f.sqlite.prepare("DELETE FROM sherlock_events WHERE session_id='world' AND cycle=98").run();
+  f.sqlite.prepare("UPDATE sherlock_events SET position=3 WHERE session_id='world' AND cycle=97 AND position=0").run();
+  await expect(latestProof(f.db,"world")).rejects.toThrow("Missing matching verified event");
+  expect(f.counts()).toEqual({calls:0,health:0});f.sqlite.close();
  });
  it("holds if response is successful but proof has not been persisted",async()=>{
   const f=await fixture();f.append(96,NOW-3600000);
