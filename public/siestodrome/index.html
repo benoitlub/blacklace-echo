@@ -10,6 +10,7 @@ body[data-contemplation="true"] .dock{display:none}body[data-contemplation="true
 .scene .scene-anchor:hover{background:#355d58}
 body[data-reading="true"] .dock,body[data-reading="true"] .top,body[data-reading="true"] #restore{visibility:hidden;pointer-events:none}
 body[data-reading="true"] .shade{opacity:.35}
+.exit-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1rem;border:1px solid var(--edge);border-radius:1.6rem;background:var(--glass);color:var(--ink);font:600 .9rem system-ui;text-decoration:none}.exit-link:focus-visible{outline:2px solid #fff3cc;outline-offset:3px}.exit-link:hover{background:#234247}
 </style><link rel="stylesheet" href="../island-reading.css?v=1"><link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head>
 <body data-bl-ui-page="siesto">
 <div class="scene" id="scene" tabindex="0" role="region" aria-label="Vue du Siestodrome. Glisser pour regarder dans cette vue." data-mode="approche"><canvas id="photo" role="img" aria-label="Approche locale du Siestodrome depuis le sentier de pierre"></canvas><canvas id="living" aria-hidden="true"></canvas><div class="shade"></div><button id="sceneAnchor" class="scene-anchor" hidden aria-label="Avancer sur le chemin">→</button></div>
@@ -17,9 +18,9 @@ body[data-reading="true"] .shade{opacity:.35}
 <main class="dock" id="dock" data-open="false">
   <p class="hint" id="hint">Glisse pour regarder autour de toi.</p>
   <div class="welcome" id="welcome" hidden><div class="portrait"><img src="noa-lunettes.png" alt="Noa Yo, cousin de Pépin, portant des lunettes rondes orange et turquoise"></div><div class="speech"><strong>NOA YO</strong><p id="quote" aria-live="polite"></p><div class="choices" id="choices"></div></div></div>
-  <div class="actions" id="approachActions"><button id="entrer">→ Avancer vers la terrasse</button></div><div class="actions main-actions" id="mainActions" hidden><button id="rencontre">Un mot de Noa Yo</button><button id="allonger">M’allonger dans le hamac</button><button id="retourApproche" class="secondary">← Revenir à l’approche</button></div>
+  <div class="actions" id="approachActions"><button id="entrer">→ Avancer vers la terrasse</button><a id="sortir" class="exit-link secondary" href="../map">← Retour à la HoloMap</a></div><div class="actions main-actions" id="mainActions" hidden><button id="rencontre">Un mot de Noa Yo</button><button id="allonger">M’allonger dans le hamac</button><button id="retourApproche" class="secondary">← Revenir à l’approche</button></div>
   <nav class="angles" id="angles" aria-label="Quatre regards distincts du hamac" hidden><button data-angle="front" aria-pressed="true">Mer</button><button data-angle="right" aria-pressed="false">Rochers</button><button data-angle="back" aria-pressed="false">Forêt</button><button data-angle="up" aria-pressed="false">Ciel</button></nav><div class="actions quiet" id="quiet" hidden><button id="balancement" aria-pressed="true">Bercement : actif</button><button id="hamac-lire">Lire</button><button id="contempler" class="secondary">Contempler</button><button id="relever">Me relever</button></div>
-  <span class="hint site-note" id="note">Approche locale · deux cadrages distincts, route extérieure à raccorder.</span>
+  <span class="hint site-note" id="note" hidden></span>
 </main><button id="restore" aria-label="Afficher les commandes du hamac" hidden>Commandes</button>
 <script type="module" src="siestodrome.js?v=reading-1"></script>
 <script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>

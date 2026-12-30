@@ -79,10 +79,30 @@ try{
    await page.locator('#balancement').click();assert.equal(await page.locator('#balancement').getAttribute('aria-pressed'),'false');
    await page.locator('#contempler').click();assert.equal(await page.locator('#restore').isVisible(),true);await page.locator('#restore').click();
    await page.locator('#relever').click();await wait('terrasse');await page.locator('#retourApproche').click();await wait('approche');await inViewport();
+   assert.equal(await page.locator('#sortir').getAttribute('href'),'../map');
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    console.log(width+'x'+height+': authentic approach, terrace, Noa dialogue, four distinct hammock views, return, only read-only island weather requested');
   }finally{await page.close();}
  }
+ // Exercise both public inbound paths and their explicit return links.
+ const access=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+ try {
+  await access.route('https://**/*',r=>r.abort());
+  await access.goto(origin+'/blacklace-echo/map');
+  await access.locator('#holomap-place').selectOption('siestodrome');
+  await access.waitForURL('**/siestodrome/?from=map');
+  await access.locator('#sortir').click();
+  await access.waitForURL('**/map');
+  await access.goto(origin+'/blacklace-echo/cafe-birdy/#sentier');
+  const link=access.locator('#noa-access');
+  await link.click();
+  await access.waitForURL('**/siestodrome/?from=birdy');
+  await access.locator('#entrer').click();
+  await access.locator('#retourApproche').click();
+  await access.locator('#sortir').click();
+  await access.waitForURL('**/cafe-birdy/#sentier');
+  assert.equal(await access.locator('#noa-access').isVisible(),true);
+ }finally{await access.close();}
  const reduced=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  try{
   await reduced.goto(entry+'?qa=1');

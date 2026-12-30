@@ -99,10 +99,14 @@ for(const b of $('angles').querySelectorAll('button'))b.addEventListener('click'
 function setMode(next){reading.close(false);setContemplation(false,false);mode=next;scene.dataset.mode=next;angle='front';lookX=0;lookY=0;swayPhase=0;closeTalk();$('mainActions').hidden=next!=='terrasse';$('approachActions').hidden=next!=='approche';$('quiet').hidden=next!=='hamac';$('angles').hidden=next!=='hamac';
  if(next==='hamac')setAngle('front');else{scene.dataset.angle=next;void loadView(next);}
  $('hint').textContent=next==='hamac'?'Glisse dans cette vue, ou change de regard.':'Glisse pour regarder autour de toi.';
- $('note').textContent=next==='hamac'?'Quatre regards distincts · le panorama continu reste à produire.':next==='approche'?'Approche locale · deux cadrages distincts, route extérieure à raccorder.':'Dialogue scénarisé · présence de Noa non synchronisée.';setVolume();schedule();
+ $('note').textContent=next==='hamac'?'Quatre regards distincts · le panorama continu reste à produire.':next==='approche'?'':'Dialogue scénarisé · présence de Noa non synchronisée.';$('note').hidden=next==='approche';setVolume();schedule();
 }
 function setContemplation(enabled,focus=true){document.body.dataset.contemplation=String(enabled);$('restore').hidden=!enabled; if(focus)(enabled?$('restore'):$('contempler')).focus();}
 $('contempler').onclick=()=>setContemplation(true);$('restore').onclick=()=>setContemplation(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.dataset.contemplation==='true')setContemplation(false)});
+// Explicit allowlisted origin, never an arbitrary redirect or inferred road.
+if(new URLSearchParams(location.search).get('from')==='birdy'){
+ $('sortir').href='../cafe-birdy/#sentier';$('sortir').textContent='← Retour au sentier de Birdy';
+}
 $('sceneAnchor').onclick=()=>setMode(mode==='approche'?'terrasse':'hamac');$('entrer').onclick=()=>setMode('terrasse');$('retourApproche').onclick=()=>setMode('approche');$('rencontre').onclick=openTalk;$('allonger').onclick=()=>setMode('hamac');$('relever').onclick=()=>setMode('terrasse');
 function updateSway(){$('balancement').setAttribute('aria-pressed',String(sway&&!isReduced()));$('balancement').disabled=isReduced();$('balancement').textContent=sway&&!isReduced()?'Bercement : actif':'Bercement : arrêté'}
 $('balancement').onclick=()=>{if(isReduced())return;sway=!sway;updateSway();schedule()};
