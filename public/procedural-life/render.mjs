@@ -22,7 +22,7 @@ function background(ctx,w,h,t){
  // Drifting plankton at distinct depths.
  for(const [x,y,z,s] of motes){const X=((x+t*(.002+z*.002))%1)*w,Y=((y+.013*Math.sin(t*.19+x*7)+1)%1)*h;ctx.fillStyle='rgba(170,222,210,'+(.06+z*.22)+')';ctx.beginPath();ctx.arc(X,Y,.35+s*1.6,0,7);ctx.fill()}
 }
-export function renderShoal(ctx,flock,w,h,t=flock.time,{backgroundEnabled=true,detail=true}={}){
+export function renderShoal(ctx,flock,w,h,t=flock.time,{backgroundEnabled=true,detail=true,palette}={}){
  if(backgroundEnabled)background(ctx,w,h,t);else ctx.clearRect(0,0,w,h);
  const p=flock.positions,v=flock.velocities;const order=Array.from({length:flock.count},(_,i)=>i).sort((a,b)=>p[a*3+2]-p[b*3+2]);
  for(const i of order){
@@ -38,7 +38,7 @@ export function renderShoal(ctx,flock,w,h,t=flock.time,{backgroundEnabled=true,d
    // The opaque body only draws outward-facing facets. Fins are two-sided.
    if(face.material==='body'&&nz*(39-z)-nx*x-ny*y<=0)continue;
    const shade=clamp(.25+.68*Math.max(0,nx*.28+ny*.84+nz*.43)+.12*Math.sin(phase*.42+z*.23+x*.13),.19,1);
-   const isFin=face.material!=='body',a=isFin?[91,162,150]:[179,218,191],b=[22,79,99];const amount=(.40+.60*fog)*shade;
+   const isFin=face.material!=='body',a=isFin?(palette?.fin??[91,162,150]):(palette?.body??[179,218,191]),b=palette?.shadow??[22,79,99];const amount=(.40+.60*fog)*shade;
    ctx.fillStyle='rgb('+a.map((c,j)=>Math.round(b[j]+(c-b[j])*amount)).join(',')+')';
    contour(ctx,pts);ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.32;ctx.stroke();
   }
