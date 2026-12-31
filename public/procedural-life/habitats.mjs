@@ -9,7 +9,7 @@ export const birdyShoal=Object.freeze({
   water:[[551,589],[1055,589],[1055,695],[1000,710],[940,715],[880,731],[816,742],[741,751],[655,739],[584,711],[551,675]]
 });
 export function createShallowShoal(source,profile=birdyShoal,makeCanvas=defaultCanvas){
- const {x,y,w,h,water,count,seed,opacity}=profile;
+ const {x,y,w,h,water,count,seed,opacity,scale=.83,mode,waterAlpha,palette,strictMask=false}=profile;
  const mask=makeCanvas(w,h),mg=mask.getContext('2d',{willReadFrequently:true});
  const layer=makeCanvas(w,h),g=layer.getContext('2d');
  mg.drawImage(source,x,y,w,h,0,0,w,h);
@@ -17,23 +17,25 @@ export function createShallowShoal(source,profile=birdyShoal,makeCanvas=defaultC
  mg.clearRect(0,0,w,h);mg.fillStyle='white';mg.beginPath();
  water.forEach(([px,py],i)=>i?mg.lineTo(px-x,py-y):mg.moveTo(px-x,py-y));mg.closePath();mg.fill();
  const matte=mg.getImageData(0,0,w,h);
+ const inside=(px,py)=>{let hit=false;for(let i=0,j=water.length-1;i<water.length;j=i++){const [xi,yi]=water[i],[xj,yj]=water[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)hit=!hit;}return hit;};
  for(let j=0;j<w*h;j++){
    const k=j*4,r=rgba[k],gr=rgba[k+1],b=rgba[k+2];
    const edge=Math.min(j%w,w-1-j%w,Math.floor(j/w),h-1-Math.floor(j/w));
    // Blue/green pixels only: tropical vegetation, petals and wood stay intact.
-   matte.data[k+3]*=smooth((Math.min(gr,b)-r-14)/42)*smooth(edge/13);
+   if(strictMask&&!inside(x+j%w+.5,y+Math.floor(j/w)+.5)){matte.data[k+3]=0;continue;}
+   matte.data[k+3]*=(waterAlpha?waterAlpha(r,gr,b):smooth((Math.min(gr,b)-r-14)/42))*smooth(edge/13);
  }
  mg.putImageData(matte,0,0);
- const flock=createFlock({count,seed});for(let i=0;i<count;i++)flock.scale[i]*=.83;
+ const flock=createFlock({count,seed});for(let i=0;i<count;i++)flock.scale[i]*=scale;
  let last=null;
  return {
    draw(target,t,{active=true,sea=1}={}){
      if(!active||!Number.isFinite(t)){last=null;return;}
      const dt=last===null?0:clamp(t-last,0,.12);last=t;
-     flock.setMode(sea>1.3?'current':'calm');
+     flock.setMode(mode??(sea>1.3?'current':'calm'));
      // Bounded substeps, even after a suspended tab or a frozen view.
      for(let remaining=dt;remaining>1e-6;){const step=Math.min(remaining,.025);flock.step(step);remaining-=step;}
-     renderShoal(g,flock,w,h,flock.time,{backgroundEnabled:false,detail:false});
+     renderShoal(g,flock,w,h,flock.time,{backgroundEnabled:false,detail:false,palette});
      g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);g.globalCompositeOperation='source-over';
      target.save();target.globalAlpha*=opacity;target.drawImage(layer,x,y);target.restore();
    },

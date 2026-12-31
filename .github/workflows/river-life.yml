@@ -1,0 +1,35 @@
+name: Reboot river life
+on:
+  pull_request:
+    paths:
+      - 'public/procedural-life/**'
+      - 'public/coastal-walk/river-life.js'
+      - 'public/coastal-walk/index.html'
+      - 'public/coastal-walk/marche.js'
+      - 'scripts/river-life-smoke.mjs'
+      - '.github/workflows/river-life.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/river-life-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: river-browser-views
+          path: artifacts/river-waterfall-*.png
+          if-no-files-found: ignore
