@@ -179,7 +179,7 @@ void main(){
  }
  gl_FragColor=vec4(rgb+vec3(foamy*mood),1.);
 }`
-function accelerated(canvas){
+function accelerated(canvas,externalWater){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power',depth:false})
  if(!gl)return null
  const program=gl.createProgram()
@@ -217,6 +217,7 @@ function accelerated(canvas){
    gl.uniform1f(loc.mood,calm?0:1)
    current=s
   }
+  if(externalWater&&s.id==='waterfall')gl.uniform1i(loc.locationId,externalWater()?-1:(s.waterMask??s.index));
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.uniform2f(loc.pixels,canvas.width,canvas.height)
   gl.uniform4f(loc.eye,c.x,c.y,c.z,c.roll)
@@ -388,11 +389,11 @@ function ambientLayer(canvas){
   }
  }
 }
-export function createPainter(surface=document.querySelector('#vista'),air=document.querySelector('#air')){
+export function createPainter(surface=document.querySelector('#vista'),air=document.querySelector('#air'),{externalWater}={}){
  let draw
  const atmosphere=ambientLayer(air)
  let gpu=false,ratio,zoom=1
- try{draw=accelerated(surface);gpu=!!draw}catch(e){console.warn(e)}
+ try{draw=accelerated(surface,externalWater);gpu=!!draw}catch(e){console.warn(e)}
  function fallback(){
   const blank=surface.cloneNode(false)
   surface.replaceWith(blank);surface=blank;gpu=false;draw=software(surface);size()
