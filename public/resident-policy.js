@@ -7,7 +7,8 @@ export function encounterContext(payload, date = new Date()) {
   const hour = Number.isFinite(world?.hour) && world.hour >= 0 && world.hour < 24 ? world.hour : date.getHours();
   const levels = Array.isArray(payload?.signals) ? payload.signals.map(s => Number.isFinite(s?.intensity) ? s.intensity : 0) : [];
   const feuch = Math.max(0, Math.min(3, Number.isFinite(world?.feuch) ? world.feuch : Math.max(0,...levels)));
-  return {hour,feuch};
+  const cycle=Number.isSafeInteger(world?.cycle)&&world.cycle>=1?world.cycle:undefined;
+  return cycle?{hour,feuch,cycle}:{hour,feuch};
 }
 
 export function resolveResident(resident, {hour,feuch}) {
