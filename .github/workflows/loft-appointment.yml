@@ -1,0 +1,34 @@
+name: Natasha scripted appointment
+on:
+  pull_request:
+    paths:
+      - 'public/loft-natasha/**'
+      - 'scripts/loft-appointment-smoke.mjs'
+      - '.github/workflows/loft-appointment.yml'
+permissions:
+  contents: read
+jobs:
+  browser-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: /test-feed
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the actual visitor route, scheduled opt-in and autonomous separation
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 > /tmp/appointment-vite.log 2>&1 &
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/loft-natasha/ >/dev/null && break; sleep 1; done
+          LOFT_APPOINTMENT_SHOTS=qa-output/loft-appointment node scripts/loft-appointment-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loft-appointment-preview
+          path: qa-output/loft-appointment/
+          if-no-files-found: ignore

@@ -1,5 +1,6 @@
 import {mountDialogueBubbles} from '../conversation-bubbles.mjs?v=shared-2';
 import {mountNatashaLoft} from '../natasha-loft-live.js?v=letter-1';
+import {mountLoftAppointment} from './loft-appointment.mjs';
 import {drawLoftLetters} from './loft-letter.js?v=letter-1';
 import {mountLoftLetterInspector} from './loft-letter-inspector.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
@@ -96,6 +97,10 @@ function startLiving(original=getFrame('interieur',interiorPhase),phase=interior
  }catch{living?.clear();living=undefined;delete livingSurface.dataset.ready;lookControl();}
 }
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,motion:0,phase:0,intro:0};
+const appointment=mountLoftAppointment({root:$('#loft-rendezvous'),figure:$('#appointment-figure'),presence:$('[data-loft-presence]'),
+ canEnter:()=>stage==='interieur'&&ready&&!motion,
+ onStart:()=>{state.panX=0;state.panY=0;drawLiving();lookControl();}
+});
 // The lights are drawn directly into a temporary copy of each original photograph.
  // This keeps their anchors on the bougainvillea, timber and window even when
  // the immersive painter pans or zooms. No decorations are added to the masters.
@@ -304,7 +309,7 @@ function sync(force=false){
   if(next!=='retour-quai')pendingReturn=false;
   stop();stopPhaseWatch();stopLiving();stage=next;ready=false;scene=undefined;look.hidden=true;look.setAttribute('aria-pressed','false');look.textContent='Regarder la baie ↗';
   $('#loft-christmas')?.remove();
-  document.body.dataset.loftStage=stage;document.body.dataset.loftHeading=step.heading;document.body.dataset.loftFrame='false';letterInspector.project();
+  document.body.dataset.loftStage=stage;appointment.stageChanged(stage);document.body.dataset.loftHeading=step.heading;document.body.dataset.loftFrame='false';letterInspector.project();
   back.href=targetLink(step.previous);back.textContent=step.back;
   const requestedPhase=localPhase();delete document.body.dataset.loftMaster;
   decor.src=getFrame(step.image,requestedPhase).src;decor.classList.remove('arrive');void decor.offsetWidth;decor.classList.add('arrive');
@@ -319,7 +324,7 @@ function sync(force=false){
       if(current!==serial)return;
       scene={...step,id:stage,image,phase,index:23,stableGeometry:true};
       Object.assign(state,{f:0,panX:0,panY:0,phase:0,motion:0});
-      ready=true;revealPhase(id,phase,image);watchPhase();
+      ready=true;revealPhase(id,phase,image);watchPhase();appointment.refresh();
       // The clock may have crossed a boundary while the photograph was decoding.
       if(localPhase()!==requestedPhase)void checkScenePhase();
       if(id==='retour-quai'&&pendingReturn)void start(id,step.next,true);
@@ -330,13 +335,13 @@ function sync(force=false){
     const present=(status,pose)=>{
       figure.hidden=status!=='here'&&status!=='busy';
       if(!figure.hidden)figure.src='assets/'+portraits[pose];
-      updateFreeTalk(status);
+      updateFreeTalk(status);appointment.refresh();
     };
     live=mountNatashaLoft(root,{endpoint,onPose:present,onLetters:showLetters});
   }
 }
 document.body.addEventListener('pointerdown',e=>{
-  if(!scene||reduced.matches||!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,select,form,[role="dialog"],#conversation'))return;
+  if(!scene||reduced.matches||!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,select,form,[role="dialog"],#conversation,#loft-rendezvous'))return;
   if(stage==='interieur')e.preventDefault();
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:state.panX,panY:state.panY};
   document.body.setPointerCapture?.(e.pointerId);stopFrame();
@@ -362,6 +367,6 @@ reduced.addEventListener('change',()=>{
 });
 addEventListener('resize',()=>{if(document.body.dataset.loftFrame==='true')requestAnimationFrame(()=>render());});
 addEventListener('hashchange',()=>sync());
-addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopPhaseWatch();stopLiving();live?.destroy();letterInspector.destroy();bubbles.destroy();dialogue?.destroy();dialogue=null;}});
+addEventListener('pagehide',event=>{stopFrame();cancelAnimationFrame(livingRaf);livingRaf=0;if(!event.persisted){stopPhaseWatch();stopLiving();live?.destroy();appointment.destroy();letterInspector.destroy();bubbles.destroy();dialogue?.destroy();dialogue=null;}});
 addEventListener('pageshow',()=>{schedule();resumeLiving();void checkScenePhase();});
 sync();

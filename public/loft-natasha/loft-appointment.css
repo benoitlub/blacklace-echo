@@ -1,0 +1,35 @@
+/* The appointment reuses the loft's exact native source plane and crop. */
+body[data-loft-stage="interieur"]:not([data-loft-walking="true"]) .scene #appointment-figure{
+ object-fit:cover;object-position:var(--loft-look-x,45%) var(--loft-look-y,50%);
+}
+body[data-loft-rendezvous-open] :is(#figure,#conversation){display:none!important}
+body[data-loft-walking="true"] :is(#loft-rendezvous,#appointment-figure){display:none!important}
+#loft-rendezvous:not([hidden]){
+ position:relative;z-index:3;max-width:min(100%,29rem);margin:.35rem auto;
+ border:1px solid #d5bb8370;border-radius:.75rem;
+ background:#10292de8;padding:.5rem .65rem;color:#fff4d8;
+ font:14px/1.35 system-ui;user-select:text;touch-action:pan-y;
+}
+#loft-rendezvous [data-appointment-time]{display:block;color:#e8cfa3;font-size:.78rem}
+#loft-rendezvous p{margin:.25rem 0}
+#loft-rendezvous strong{font:700 .95rem Georgia,serif}
+#loft-rendezvous h2{margin:0;font:700 1rem Georgia,serif}
+#loft-rendezvous [data-appointment-scene]{max-height:min(34dvh,230px);overflow:auto;overscroll-behavior:contain}
+#loft-rendezvous .appointment-actions{display:flex;flex-wrap:wrap;gap:.3rem}
+#loft-rendezvous button{padding:.35rem .65rem;min-height:44px;font-size:.85rem}
+#loft-rendezvous [data-appointment-signal]{font-size:.74rem;line-height:1.2;color:#eed4a7}
+#loft-rendezvous [data-appointment-close]{background:#263b39}
+@media (orientation:landscape) and (max-height:520px){
+ #loft-rendezvous:not([hidden]){margin:.15rem auto;padding:.25rem .4rem;max-width:min(66vw,29rem)}
+ #loft-rendezvous p{margin:.1rem 0}
+ #loft-rendezvous [data-appointment-scene]{max-height:39dvh}
+}
+/* Reserve both shell control rails. On a wide viewport the exchange sits next
+   to the desk, not in front of Natasha. On a phone it stays below her face. */
+@media (orientation:portrait){
+ #loft-rendezvous:not([hidden]){max-width:min(29rem,calc(100vw - 112px));margin-bottom:calc(52px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #loft-rendezvous:not([hidden]){position:fixed;right:max(62px,calc(env(safe-area-inset-right) + 52px));bottom:max(10px,env(safe-area-inset-bottom));margin:0;width:min(42vw,23rem);max-width:calc(100vw - 110px)}
+ #loft-rendezvous [data-appointment-scene]{max-height:min(56dvh,210px)}
+}
