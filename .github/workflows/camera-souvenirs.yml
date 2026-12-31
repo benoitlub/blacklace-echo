@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
       - run: |
           npm run preview -- --host 127.0.0.1 --port 8080 &
           trap 'kill $! 2>/dev/null || true' EXIT
