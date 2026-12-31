@@ -1,0 +1,40 @@
+name: Reboot continuous water
+on:
+  pull_request:
+    paths:
+      - 'public/coastal-walk/**'
+      - 'public/procedural-life/water-ripple.mjs'
+      - 'public/procedural-life/reboot-water.mjs'
+      - 'public/siestodrome/siestodrome-living.js'
+      - 'public/balade/paysage.js'
+      - 'scripts/reboot-water*'
+      - '.github/workflows/reboot-water.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: git cat-file -e eac7f4c7911a0d62f0e4354bcf1e4695f3a76714^{commit} || git fetch --depth 1 origin eac7f4c7911a0d62f0e4354bcf1e4695f3a76714
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/reboot-water-kernel.test.mjs scripts/life-test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/reboot-water-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reboot-water-views
+          path: artifacts/reboot-*.png
+          if-no-files-found: ignore

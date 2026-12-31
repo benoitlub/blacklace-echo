@@ -5,7 +5,7 @@ import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
 
 // The trail keeps its own navigation, ambient sound, encounters and collectibles.
 // The film only supplies the moving background. Never skip an unfilmed stop.
-export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoliage,projectRiver}) {
+export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoliage,projectRiver,projectWater,hasWater}) {
  const controls=document.querySelector('#walk-controls')
  const pause=document.querySelector('#walk-pause')
  const link=document.querySelector('#film-walk')
@@ -65,7 +65,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   state.panY+=((track?0:y*125)-state.panY)*k
   const cam=paint(scene,state,now/1000,dt)
   stage.dataset.cameraX=String(cam.cx)
-  if(projectRiver){const w=surface.clientWidth,h=surface.clientHeight;projectRiver(scene.id,phase,(u,v)=>projectScenePoint(scene,cam,u,v,w,h))}
+  if(projectRiver||projectWater){const w=surface.clientWidth,h=surface.clientHeight;const point=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);projectRiver?.(scene.id,phase,point);projectWater?.(scene.id,phase,point)}
   if(scene.id==='waterfall'){const w=surface.clientWidth,h=surface.clientHeight;const project=(u,v)=>projectScenePoint(scene,cam,u,v,w,h);window.dispatchEvent(new CustomEvent('blacklace-rbs-projection',{detail:{project,width:w,height:h}}));
    const day=phase==='day',x=day&&w?project(...anchors.waterfall.uv)[0]/w:null;
    fallsSea(day?'waterfall':null,walkListener(scene.keys,state.f,state.f*.45),x,reduced.matches,.36+state.f*.23);
@@ -142,7 +142,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
   const variant=key=>coastalAssets[key]?.[light]?.master?light:'day'
   getScene(index,variant(leg==='lantern-return'?'lantern-path':leg)).then(loaded=>{
    if(request!==token)return
-   paint??=createPainter(document.querySelector('#walk-vista'),document.querySelector('#walk-air'))
+   paint??=createPainter(document.querySelector('#walk-vista'),document.querySelector('#walk-air'),{externalWater:hasWater})
    scene=loaded
    surface.classList.toggle('dusk',light==='night'&&variant(id)==='day')
    draw(performance.now(),0)
