@@ -1,4 +1,4 @@
-import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=walking-feel-2'
+import { paths, sidePaths, getScene, createPainter, clamp, projectScenePoint } from '../balade/paysage.js?v=camera-souvenirs-1'
 import { startSound, step, fallsSea } from '../balade/son.js?v=studio-spatial-1'
 import { anchors,walkListener } from '../spatial-audio.js?v=studio-spatial-1'
 import { coastalAssets } from '../coastal-assets.js?v=terrasses-moscovium-1'
@@ -171,7 +171,7 @@ export function mountWalk({world,stage,scenes,face,host,projectNight,projectFoli
  shell?.addEventListener('close',afterControl,true)
  curtain?.addEventListener('click',afterControl)
  reduced.addEventListener('change',preference)
- return {select,holdLook(on){looking=on;if(!on)resume()},refreshLook(){if(scene&&looking&&!running)draw(performance.now(),.12)},destroy(){
+ return {select,canSnapshot:()=>Boolean(scene&&paint?.canSnapshot?.()),snapshot:()=>scene&&paint?.snapshot?.(),holdLook(on){looking=on;if(!on)resume()},refreshLook(){if(scene&&looking&&!running)draw(performance.now(),.12)},destroy(){
   token++;stop();fallsSea(null,null,null,false,0)
   window.removeEventListener('keydown',key)
   window.removeEventListener('resize',refresh)

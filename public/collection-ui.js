@@ -1,3 +1,4 @@
+import { mountCameraAlbum } from './island-camera-album.mjs';
 import { PROFILES, profileFor } from './collection-session.js?v=pepin-roll-2';
 
 export function mountCollectionUI(doc, session) {
@@ -11,6 +12,7 @@ export function mountCollectionUI(doc, session) {
   doc.head.append(style);
   const button = doc.createElement('button'); button.id = 'island-bag'; button.type = 'button'; button.setAttribute('aria-haspopup','dialog');
   const calm = doc.createElement('button'); calm.id = 'island-calm'; calm.type = 'button'; calm.textContent = '↺'; calm.setAttribute('aria-label','Retour au calme'); calm.title='Retour au calme'; calm.hidden = true;
+  const cameraAlbum = mountCameraAlbum(doc);
   const dialog = doc.createElement('dialog'); dialog.id = 'bag-dialog'; dialog.setAttribute('aria-labelledby','bag-title');
   const toast = doc.createElement('p'); toast.setAttribute('role','status'); toast.hidden=true;
   Object.assign(toast.style,{position:'fixed',zIndex:'16',bottom:'76px',left:'12px',maxWidth:'calc(100% - 80px)',padding:'10px',background:'#10282bee',color:'#ffe9b7',borderRadius:'12px',pointerEvents:'none'});
@@ -20,7 +22,7 @@ export function mountCollectionUI(doc, session) {
   function status() {
     const bag=session.bag(), state=session.snapshot();
     const available=Object.values(bag).filter(item=>item.consumedAt == null);
-    const count=available.length, mushrooms=available.filter(item=>item.kind==='mushroom').length;
+    const count=available.length + Number(cameraAlbum.isBorrowed()), mushrooms=available.filter(item=>item.kind==='mushroom').length;
     button.textContent='♧ '+count; button.setAttribute('aria-label','Sac · '+count); button.title='Sac du voyageur';
     const queue=dialog.querySelector('#bag-stock');
     if(queue)queue.textContent=`${mushrooms} à manger · ${count-mushrooms} réutilisable${count-mushrooms===1?'':'s'}`;
@@ -51,13 +53,26 @@ export function mountCollectionUI(doc, session) {
       use.onclick=()=>{const result=session.use(key);if(result.ok){dialog.close();calm.focus();toast.textContent=result.message+(item.kind==='mushroom'?'':' L’objet reste dans le sac.');toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500)}else live.textContent=result.message;status()};
       row.append(use); dialog.append(row);
     }
-    if(!available) dialog.append(make('p','Ton sac est vide. Les champignons et les prismes se découvrent le long des sentiers.'));
+    const camera=make('article');
+    camera.append(make('strong','Appareil photo'),make('p',cameraAlbum.isBorrowed()?'Emprunt gratuit · paysage virtuel seulement.':'À emprunter gratuitement au comptoir de la guérite de Marie-Jeanne.'));
+    if(cameraAlbum.isBorrowed()){
+      const album=make('button','Appareil photo · ouvrir l’album');
+      album.type='button';album.onclick=()=>{dialog.close();cameraAlbum.open(button)};
+      camera.append(album);
+      if(cameraAlbum.isSupported()){
+        const aim=make('button','Viser le décor');
+        aim.type='button';aim.onclick=()=>{dialog.close();cameraAlbum.aim(button)};
+        camera.append(aim);
+      }
+    }
+    dialog.append(camera);
+    if(!available && !cameraAlbum.isBorrowed()) dialog.append(make('p','Ton sac est vide. Les champignons et les prismes se découvrent le long des sentiers.'));
     if(eaten) dialog.append(make('p',eaten+' champignon'+(eaten>1?'s mangés':' mangé')+' · découverte conservée dans le carnet.'));
     status();
   }
   button.onclick=()=>{render();dialog.showModal()};
   calm.onclick=()=>{session.stop();status();button.focus()};
-  dialog.addEventListener('close',()=>button.focus());
+  dialog.addEventListener('close',()=>{if(!doc.querySelector('#camera-album[open],#camera-aim:not([hidden])'))button.focus()});
   const timer=setInterval(status,250); status();
-  return { destroy(){clearInterval(timer);clearTimeout(toastTimer);toast.remove();button.remove();calm.remove();dialog.remove();style.remove()} };
+  return { destroy(){clearInterval(timer);clearTimeout(toastTimer);cameraAlbum.destroy();toast.remove();button.remove();calm.remove();dialog.remove();style.remove()} };
 }

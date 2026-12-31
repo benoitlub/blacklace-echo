@@ -64,7 +64,7 @@
 <span aria-hidden="true"><i id="walk-progress"></i></span>
 </div><a id="film-walk" hidden href="../balade/"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2q0-1.6 1.5-.8L14 7.1q1.5.9 0 1.8L4.5 14.8Q3 15.6 3 14Z"/></svg>Balade ciné</a><button type="button" id="local-walk-start" hidden>Marcher ici</button><header><a href="../port/">Port</a><button id="face" aria-pressed="false">◎ Visage</button><button id="light" aria-label="Cycle lumineux">Auto</button><button id="center">Recentrer</button><button id="calm" aria-pressed="false">Effets doux</button></header><div id="notice" role="status">Décor en préparation. Le parcours reste accessible.</div><footer><a id="prev">← Retour</a><span id="count"></span><a id="next">Continuer →</a><nav id="steps" aria-label="Étapes"></nav></footer></main><script type="module">
 import {createCollectionSession} from '../collection-session.js?v=feuchroll-roots-blobs-1';
-import {mountCollectionUI} from '../collection-ui.js?v=poche-cotiere-1';
+import {mountCollectionUI} from '../collection-ui.js?v=camera-souvenirs-1';
 import {mountLiquidScenery} from '../liquid-scenery.js?v=feuchroll-roots-blobs-1';
 import {createIslandNature} from '../island-nature.js';
 import {createIslandAudio} from '../island-audio.js?v=feuch-frequency-1';
@@ -91,7 +91,7 @@ const forestWayfinding=createForestWayfinding(stage,world);
 const lantern=createLanternParallax(world,stage);
 const forestThreshold=createForestThreshold(world,stage);
 const semanticInterior=createSemanticInterior(world,stage);
-import {mountWalk} from './marche.js?v=walking-feel-2';
+import {mountWalk} from './marche.js?v=camera-souvenirs-1';
 import {mountTerraceFoliage} from './terrace-foliage.js?v=2';
 import {mountTerraceMushrooms} from './terrace-mushrooms.js?v=1';
 import {mountNightDiscoveries} from '../night-discoveries.js?v=1';
@@ -111,6 +111,7 @@ const mushrooms=mountTerraceMushrooms(world,stage,foliageVision.imagePoint);
 import {mountRiverLife} from './river-life.js';
 import {mountRebootWater} from './reboot-water.js';
 import {coastalNightGain} from './night-softness.mjs';
+import {cameraReady,photographWorld} from './photo-compositor.mjs';
 const riverLife=mountRiverLife(world,stage,{isCalm:()=>stage.classList.contains('no-night-flicker')});
 const rebootWater=mountRebootWater(world,stage,{isCalm:()=>stage.classList.contains('no-night-flicker')});
 const walk=mountWalk({world,stage,scenes,face,host:embedded?window.parent:null,projectNight:nightFinds.project,projectFoliage:foliageVision.project,projectRiver:riverLife.project,projectWater:rebootWater.project,hasWater:rebootWater.hasWater});
@@ -145,7 +146,7 @@ function endLook(e){
 stage.addEventListener('pointerup',endLook);
 stage.addEventListener('pointercancel',endLook);
 stage.addEventListener('lostpointercapture',endLook);
-window.addEventListener('keydown',e=>{if(brumeuxReading.isOpen||e.target.closest?.('#observatory-console,#bag-dialog,#brumeux-reading,.bl-reader'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){location.href=document.querySelector(e.key==='ArrowRight'?'#next':'#prev').href;}if(e.key==='Escape'){calm=true;stopArtifact();}});
+window.addEventListener('keydown',e=>{if(brumeuxReading.isOpen||e.target.closest?.('#observatory-console,#bag-dialog,#camera-album,#camera-aim,#brumeux-reading,.bl-reader'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){location.href=document.querySelector(e.key==='ArrowRight'?'#next':'#prev').href;}if(e.key==='Escape'){calm=true;stopArtifact();}});
 stage.addEventListener('pointermove',e=>{
  if(looking?.id===e.pointerId){move(clampLook(looking.startX+(e.clientX-looking.x)*2.1/stage.clientWidth),clampLook(looking.startY+(e.clientY-looking.y)*2.1/stage.clientHeight));walk.refreshLook();return;}
  if(e.pointerType==='mouse'&&!face.active&&e.target.closest?.('#world'))move(2*e.clientX/stage.clientWidth-1,2*e.clientY/stage.clientHeight-1);
@@ -203,7 +204,12 @@ function audioTick(){audioFrame=requestAnimationFrame(audioTick);if(document.hid
 const feuchFrequency=mountFeuchFrequency({world,stage,music,calm:()=>calm,startListening:()=>{try{if(window.parent!==window&&window.parent.blacklaceSharedAudio){const b=window.parent.document.querySelector('#sound');if(b&&b.getAttribute('aria-pressed')!=='true')b.click();else music.retryFestivalSession?.();return;}}catch{}try{sessionStorage.setItem('blacklace-audio','on')}catch{}if(audioReady){music.resume();music.retryFestivalSession?.()}else startAudio();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){music.pause();nature.pause()}else{music.resume();nature.resume()}});
 const ambienceTimer=setInterval(syncAmbience,30000);syncAmbience();
+window.blacklaceCameraCapture={isSupported:()=>cameraReady(world,walk),capture:()=>photographWorld(world,{
+ walk,phase:lastPhase,ambience:world.dataset.aloisiaIntervention||'phase-signal',
+ // Use the island display's actual fallback hour; no raw request or identifiers.
+ worldTime:remoteNight===null?String(new Date().getHours()).padStart(2,'0')+'h (heure locale)':null
+})};
 const effectTimer=setInterval(()=>{if(document.hidden)return;const off=calm||reduced.matches;forestThreshold.setMotion(resolveIslandMotion(remoteAmbience,undefined,world.dataset.scene),off);semanticInterior.setMotion(off);const activePhase=resolveIslandAmbience(remoteAmbience,undefined,world.dataset.scene).phase;target=profiles[activePhase];living.setIntervention(off?'phase-signal':activePhase);nature.setIntervention?.(world.dataset.scene,off?'phase-signal':activePhase);const state=collection.snapshot();const leavesOnly=foliageVision.state(state,off);activeProfiles=new Set(state.profiles);artifact=state.profiles.length>1?'hybrid':state.profiles[0]||null;artifactUntil=Date.now()+state.remaining;if(!sharedCollection){music.setArtifact?.(state.rollMusic?'roll':artifact==='hybrid'?'sator':artifact);music.setMushroomPitch?.(state.mushroomPitch||1);}const goal=artifact?({feuch:[1,0,.25],belette:[0,1,.25],sator:[.2,.2,1],hybrid:activeProfiles.has('feuch')&&activeProfiles.has('belette')?[.95,.95,.3]:activeProfiles.has('feuch')?[.95,.2,.95]:[.2,.95,.95],roll:[0,0,0]})[artifact]:target;current=current.map((v,i)=>off||leavesOnly?0:v+(goal[i]-v)*.045);const gain=coastalNightGain(world.dataset.scene,lastIslandLight);const visual=current.map(v=>v*gain);names.forEach((name,i)=>perception.setInfluence(name,visual[i]));living.setInfluence(visual);flora.setInfluence(visual);const clue=secrets[world.dataset.scene];secret.hidden=off||!artifact||!clue||!(clue[0]===artifact||(artifact==='hybrid'&&activeProfiles.has(clue[0])));secret.hidden=secret.hidden||!resonanceOpen(world.dataset.scene);const [f,b,a]=artifact||remoteAmbience?.scope!=='local'?visual:[0,0,0];world.style.setProperty('--sat',String(1+f*.23+b*.09+a*.12));world.style.setProperty('--hue',(f*5+b*12+a*22)+'deg');world.style.setProperty('--near-sat',String(1+f*.48+b*.18+a*.25));world.style.setProperty('--near-hue',(f*9+b*18+a*35)+'deg');world.style.setProperty('--air',String(Math.min(.65,f*.35+b*.4+a*.65)));},250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAmbience()});window.addEventListener('pagehide',e=>{if(e.persisted)return;stopped=true;feuchFrequency.destroy();walk.destroy();riverLife.destroy();rebootWater.destroy();nightFinds.destroy();lantern.destroy();forestThreshold.destroy();semanticInterior.destroy();foliageVision.destroy();mushrooms.destroy();slobodane.destroy();standaloneBag?.destroy();standaloneLiquid?.destroy();request?.abort();clearInterval(ambienceTimer);clearInterval(effectTimer);clearInterval(lightTimer);clearInterval(frequencyLightTimer);cancelAnimationFrame(audioFrame);music.destroy();nature.destroy();perception.destroy();living.destroy();flora.destroy()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAmbience()});window.addEventListener('pagehide',e=>{if(e.persisted)return;stopped=true;delete window.blacklaceCameraCapture;feuchFrequency.destroy();walk.destroy();riverLife.destroy();rebootWater.destroy();nightFinds.destroy();lantern.destroy();forestThreshold.destroy();semanticInterior.destroy();foliageVision.destroy();mushrooms.destroy();slobodane.destroy();standaloneBag?.destroy();standaloneLiquid?.destroy();request?.abort();clearInterval(ambienceTimer);clearInterval(effectTimer);clearInterval(lightTimer);clearInterval(frequencyLightTimer);cancelAnimationFrame(audioFrame);music.destroy();nature.destroy();perception.destroy();living.destroy();flora.destroy()});
 </script><section data-live-dialogue-box hidden aria-live="polite"><h2 data-live-speaker></h2><p data-live-dialogue></p></section><div data-world-presence="coast" hidden></div><script src="../world-feed-config.js" defer></script><script src="../world-presence.js" defer></script><script type="module">import {mountResidentEncounters} from '../resident-encounters.js?v=overlay-3';const root=document.querySelector('#stage');if(root){const encounters=mountResidentEncounters(root,{place:()=>({sator:'sator',waterfall:'reboot',furnace:'fournaise',observatory:'observatoire'}[location.hash.slice(1)]||''),url:window.BLACKLACE_SHERLOCK_PUBLIC_FEED_URL,base:new URL('../',location.href),inlineHost:document.body});window.addEventListener('pagehide',e=>{if(!e.persisted)encounters.destroy()});}</script><script type="module" src="../observatory.js?v=carte-1"></script><script type="module" src="./night-parallax.js?v=forest-volcano-walk-1"></script><script type="module" src="./plateau-event.js?v=1"></script><script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
 
