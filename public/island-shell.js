@@ -1,6 +1,6 @@
 import { mountPresence } from './island-presence.js?v=pilot-2';
 import { createCollectionSession } from './collection-session.js?v=feuchroll-roots-blobs-1';
-import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
+import { mountCollectionUI } from './collection-ui.js?v=camera-souvenirs-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=feuchroll-roots-blobs-1';
 import { createIslandAudio } from './island-audio.js?v=feuch-frequency-1';
 import { createIslandNature } from './island-nature.js?v=rotas-walk-sound-1';

@@ -55,6 +55,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .brand{display:flex;gap:9px;align-items:center;text-decoration:none}.brand strong{font:700 clamp(.86rem,1.55vw,1.15rem) Georgia,serif;letter-spacing:.06em}.brand small{display:block;opacity:.7;font-size:.7rem}.eye{font-size:1.55rem;color:#ffd98b}
 .pill{border:1px solid #dfc39268;background:#08151f9e;color:#fff0d6;min-height:40px;border-radius:12px;padding:7px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pill:hover{background:#b18a4645}
+/* A small optional note at the counter, in the view rather than a new footer
+   row which would crop the existing desk papers on short landscape screens. */
+#port #mj-view #mj-camera-loan{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));bottom:12px;min-height:44px;max-width:min(248px,calc(100% - 24px));padding:6px 12px;color:#fff4d8;background:#10282bdc;border:1px solid #d9c39b99;border-radius:10px;font:600 clamp(12px,1.8vw,15px)/1.2 system-ui;box-shadow:0 2px 6px #0005;text-align:center;white-space:normal}
+#port #mj-view #mj-camera-loan:disabled{opacity:.82}
+#port #mj-view #mj-camera-loan:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
 #fullscreen-toggle{position:absolute;z-index:10;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0;border-radius:50%}
 #port:fullscreen{height:100%;min-height:100%;width:100%;background:#07131f}
 #port:fullscreen .landscape{inset:-4%}
@@ -350,6 +355,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
         <button type="button" class="mj-desk-paper" data-mj-desk="pepin" aria-label="Lire la carte de Pépin" hidden><img src="/assets/events/pepin-desk-flyer.svg" alt="" draggable="false"></button>
         <button type="button" class="mj-desk-paper" data-mj-desk="frequency" aria-label="Lire le flyer du Plateau Céleste" hidden><img src="/assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button>
       </div>
+      <button id="mj-camera-loan" class="pill" type="button">Emprunter l’appareil photo · gratuit</button>
     </div>
     <footer id="mj-dock">
       <p id="mj-prompt" aria-live="polite">Sherlock ne confirme pas sa présence.</p>
@@ -402,5 +408,5 @@ function startPortEncounters(){
 // Vite can evaluate this module before the deferred public feed config.
 if(document.readyState==='complete')startPortEncounters();
 else window.addEventListener('DOMContentLoaded',startPortEncounters,{once:true});
-</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script><script type="module" src="/arrival-notebook.mjs?v=1"></script><script type="module" src="/mj-desk-flyers.mjs?v=1"></script></body>
+</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script><script type="module" src="/arrival-notebook.mjs?v=1"></script><script type="module" src="/mj-desk-flyers.mjs?v=1"></script><script type="module" src="/island-camera-album.mjs?v=album-1"></script></body>
 </html>

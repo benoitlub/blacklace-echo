@@ -392,10 +392,10 @@ function ambientLayer(canvas){
 export function createPainter(surface=document.querySelector('#vista'),air=document.querySelector('#air'),{externalWater}={}){
  let draw
  const atmosphere=ambientLayer(air)
- let gpu=false,ratio,zoom=1
+ let gpu=false,ratio,zoom=1,lastRaster=null
  try{draw=accelerated(surface,externalWater);gpu=!!draw}catch(e){console.warn(e)}
  function fallback(){
-  const blank=surface.cloneNode(false)
+  lastRaster=null;const blank=surface.cloneNode(false)
   surface.replaceWith(blank);surface=blank;gpu=false;draw=software(surface);size()
  }
  function size(){
@@ -419,10 +419,19 @@ export function createPainter(surface=document.querySelector('#vista'),air=docum
   }
   elapsed+=dt
   const cam=camera(scene,state,ratio,time)
-  draw(scene,cam,calm?0:time)
+  const renderedTime=calm?0:time;draw(scene,cam,renderedTime);lastRaster={scene,cam,time:renderedTime,width:surface.width,height:surface.height}
   atmosphere(scene,cam,time,gpu)
   return cam
  }
+ // WebGL buffers are discarded after the browser presents a frame. On a
+ // voluntary shutter only, synchronously repaint the last *same* projection
+ // and shader time (no new path step or particle tick), then copy it.
+ render.canSnapshot=()=>Boolean(lastRaster&&lastRaster.width===surface.width&&lastRaster.height===surface.height);
+ render.snapshot=()=>{
+  if(!render.canSnapshot())return null;
+  if(gpu)draw(lastRaster.scene,lastRaster.cam,lastRaster.time);
+  return {node:surface,data:surface.toDataURL('image/png')};
+ };
  render.resize=size
  return render
 }
