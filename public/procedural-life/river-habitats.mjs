@@ -32,7 +32,7 @@ export function createRiverShoals(source,scene,phase,makeCanvas){
 }
 // Map a transparent native pixel texture through the VERY SAME camera/depth
 // as the background. Subdivide only occupied water patches, not the landscape.
-function triangle(g,source,a,b,c,A,B,C){
+function triangle(g,source,a,b,c,A,B,C,crop){
  const det=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);
  if(!Number.isFinite(det)||Math.abs(det)<.01)return;
  const ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1];
@@ -40,9 +40,11 @@ function triangle(g,source,a,b,c,A,B,C){
  const m=(sx*vy-tx*uy)/det,n=(sy*vy-ty*uy)/det,o=(tx*ux-sx*vx)/det,p=(ty*ux-sy*vx)/det;
  if(![m,n,o,p,...A].every(Number.isFinite))return;
  g.save();g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...C);g.closePath();g.clip();
- g.transform(m,n,o,p,A[0]-m*a[0]-o*a[1],A[1]-n*a[0]-p*a[1]);g.drawImage(source,0,0);g.restore();
+ g.transform(m,n,o,p,A[0]-m*a[0]-o*a[1],A[1]-n*a[0]-p*a[1]);
+ if(crop){const x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))-2),y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))-2),w=Math.min(source.width,Math.ceil(Math.max(a[0],b[0],c[0]))+2)-x,h=Math.min(source.height,Math.ceil(Math.max(a[1],b[1],c[1]))+2)-y;if(w>0&&h>0)g.drawImage(source,x,y,w,h,x,y,w,h);}
+ else g.drawImage(source,0,0);g.restore();
 }
-export function projectRiverTexture(ctx,source,profiles,project){
+export function projectRiverTexture(ctx,source,profiles,project,{crop=false}={}){
  for(const {x,y,w,h} of profiles){
   const nx=Math.ceil(w/55),ny=Math.ceil(h/51);
   const pts=Array.from({length:ny+1},(_,j)=>Array.from({length:nx+1},(_,i)=>{
@@ -50,7 +52,7 @@ export function projectRiverTexture(ctx,source,profiles,project){
   }));
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
    const [a,A]=pts[j][i],[b,B]=pts[j][i+1],[c,C]=pts[j+1][i],[d,D]=pts[j+1][i+1];
-   triangle(ctx,source,a,b,c,A,B,C);triangle(ctx,source,b,d,c,B,D,C);
+   triangle(ctx,source,a,b,c,A,B,C,crop);triangle(ctx,source,b,d,c,B,D,C,crop);
   }
  }
 }

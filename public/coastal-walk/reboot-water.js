@@ -29,11 +29,11 @@ export function mountRebootWater(world,stage,{isCalm=()=>false}={}){
   const moving=surface.classList.contains('visible')&&projection;
   native.hidden=!!moving||world.querySelector('[data-layer=far]').hidden;walking.hidden=!moving;
   if(moving){const w=surface.clientWidth,h=surface.clientHeight;if(!w||!h)return;if(walking.width!==w||walking.height!==h){walking.width=w;walking.height=h;}
-   wg.clearRect(0,0,w,h);projectRiverTexture(wg,native,water.patches,projection);}
+   wg.clearRect(0,0,w,h);projectRiverTexture(wg,native,water.patches,projection,{crop:true});}
   native.dataset.clock=clock.toFixed(3);walking.dataset.clock=native.dataset.clock;
   // Benchmarked on the same renderer; degrade frame frequency rather than
   // changing geometry, color, or skipping to an unrelated animation.
-  const spent=performance.now()-start;if(spent>45)interval=Math.min(110,Math.max(66,spent*1.8));else interval=Math.max(66,interval*.98);
+  const spent=performance.now()-start;native.dataset.renderMs=spent.toFixed(1);if(spent>45)interval=Math.min(110,Math.max(66,spent*1.8));else interval=Math.max(66,interval*.98);
  }
  return {select,hasWater(){return !!water},project(id,light,point){if(id===scene&&light===phase)projection=point;},destroy(){++revision;cancelAnimationFrame(raf);water=null;native.remove();walking.remove()}};
 }

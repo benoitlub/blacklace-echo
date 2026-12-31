@@ -41,10 +41,8 @@ async function open({width,height,night,old=false}){
  return {c,p,f,scene,frame,fish,pixels,paints,errors,served};
 }
 async function screenshot(p,path){
- // Actual page capture; no synthetic changes to the visitor UI.
- const session=await p.context().newCDPSession(p);
- const {data}=await session.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
- await session.detach();await (await import('node:fs/promises')).writeFile(path,Buffer.from(data,'base64'));
+ // Actual page capture at the declared viewport; never a cropped desktop surface.
+ await p.screenshot({path,timeout:120000});
 }
 async function detours(run,suffix){
  const values={};
@@ -88,6 +86,7 @@ try{
  // Verify the exact current masks on both real masters and each water section.
  const proof=await portrait.frame().evaluate(async()=>{
   const {createRebootWater,rebootWaterAlpha}=await import('../procedural-life/reboot-water.mjs');
+  const {projectRiverTexture}=await import('../procedural-life/river-habitats.mjs');
   const results=[];
   function inside(poly,x,y){let v=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)v=!v;}return v}
   for(const light of ['day','night']){
@@ -98,10 +97,13 @@ try{
    for(let i=0;i<1536*870;i++){const k=i*4;if(second[k+3]<=16)continue;const x=i%1536,y=Math.floor(i/1536),patch=water.patches.find(p=>p.polygons.some(poly=>inside(poly,x+.5,y+.5))&&rebootWaterAlpha(p,light,rgb[k],rgb[k+1],rgb[k+2])>0);
     if(!patch){escaped++;continue;}if(Math.abs(first[k]-second[k])+Math.abs(first[k+1]-second[k+1])+Math.abs(first[k+2]-second[k+2])>3)counts[patch.id]++;
    }
-   results.push({light,escaped,changed:counts,maskCounts:water.counts});
+   const cv=()=>Object.assign(document.createElement('canvas'),{width:768,height:435});const one=cv(),two=cv();const project=(u,v)=>[u*768,v*435];
+   projectRiverTexture(one.getContext('2d'),water.layer,water.patches,project);projectRiverTexture(two.getContext('2d'),water.layer,water.patches,project,{crop:true});
+   const aa=one.getContext('2d').getImageData(0,0,768,435).data,bb=two.getContext('2d').getImageData(0,0,768,435).data;let maxDelta=0,totalDelta=0;for(let i=0;i<aa.length;i++){const d=Math.abs(aa[i]-bb[i]);maxDelta=Math.max(maxDelta,d);totalDelta+=d;}
+   results.push({light,escaped,changed:counts,maskCounts:water.counts,cropDelta:totalDelta/aa.length,maxDelta});
   }return results;
  });
- for(const q of proof){assert.equal(q.escaped,0);for(const n of Object.values(q.changed))assert.ok(n>50,JSON.stringify(q));console.log('PASS art registered flow and basin',q)}
+ for(const q of proof){assert.equal(q.escaped,0);assert.ok(q.cropDelta<.25,'bounded mean texture crop error: '+JSON.stringify(q));for(const n of Object.values(q.changed))assert.ok(n>50,JSON.stringify(q));console.log('PASS art registered flow and basin',q)}
  await screenshot(portrait.p,'artifacts/reboot-water-day-portrait.png');
  await portrait.p.emulateMedia({reducedMotion:'reduce'});await portrait.f.locator('#reboot-water-still[hidden]').waitFor({state:'attached'});await portrait.f.locator('#reboot-water-walk[hidden]').waitFor({state:'attached'});const paused=await portrait.f.locator('#reboot-water-still').getAttribute('data-clock');await portrait.p.waitForTimeout(600);assert.equal(await portrait.f.locator('#reboot-water-still').getAttribute('data-clock'),paused);
  await portrait.p.emulateMedia({reducedMotion:'no-preference'});await portrait.f.locator('#reboot-water-still:not([hidden])').waitFor();
