@@ -1,0 +1,41 @@
+name: Blacklace resident signal
+on:
+  pull_request:
+    paths:
+      - 'src/blacklace/resident-signal*'
+      - 'src/pages/Map.tsx'
+      - 'src/components/world/RotasPlaza.tsx'
+      - 'src/components/world/ResidentSignalPanel.tsx'
+      - 'src/styles/rotas-visit.css'
+      - 'public/resident-policy.js'
+      - 'public/arrival-guide.mjs'
+      - 'scripts/resident-signal-smoke.mjs'
+      - '.github/workflows/resident-signal.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/blacklace/resident-signal.test.ts src/test/resident-policy.test.ts src/blacklace/sherlock-feed.test.ts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/resident-signal-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resident-signal-preview
+          path: artifacts/resident-signal-*.png
+          if-no-files-found: ignore

@@ -442,3 +442,24 @@ body:has(.rotas-visit) > :is(#island-bag,#island-calm) { z-index:1001; }
  .rv-find-art{height:85px}
 }
 @media(prefers-reduced-motion:reduce){.rv-find-object .rv-find-art{transition:none}}
+
+/* A voluntary, non-spatial directory, never a character marker on the art. */
+.rotas-visit .rv-signal-button{position:absolute;z-index:7;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 53px);min-height:44px;min-width:44px;padding:4px 11px;background:#10282b9c;color:#fff1cc;border:1px solid #dfc18c66;border-radius:22px;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 2px 6px #0003}
+.rotas-visit:has(.rv-note) .rv-signal-button{visibility:hidden}
+.rotas-visit .rv-signal-button:focus-visible{outline:2px solid #ffe6ad;outline-offset:3px}
+.rv-resident-signal{font:13px/1.38 system-ui,sans-serif;color:#f6ead2}
+.rv-signal-time{color:#e5c688;font-size:12px;font-weight:650;margin:5px 0}
+.rv-signal-groups{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.rv-signal-groups li{display:grid;grid-template-columns:1fr auto;gap:3px;padding:5px 8px;border-left:2px solid #dfc18c77;background:#061b1e44;border-radius:4px}
+.rv-signal-groups li span,.rv-signal-groups li small{font-size:11px;color:#d9d4c1}
+.rv-signal-groups li small{grid-column:1/-1}
+.rv-signal-select{display:block;color:#e5c688;font-size:12px}
+.rv-signal-select select{display:block;width:100%;margin:4px 0;min-height:44px;padding:4px 8px;color:#fff1cc;background:#173c3d;border:1px solid #d5b77a88;border-radius:8px;font:14px system-ui}
+.rv-signal-location{font-size:12px;margin:6px 0}
+.rv-resident-signal h3{margin:8px 0 4px;font:700 16px Georgia,serif}
+.rv-resident-signal blockquote{margin:5px 0;padding:5px 9px;border-left:2px solid #e4c47f;background:#071e2255}
+.rv-resident-signal blockquote p{margin:0;font:13px/1.42 system-ui,sans-serif}
+.rv-resident-signal blockquote footer{font:11px/1.2 system-ui,sans-serif;color:#dfc58e;margin-top:3px}
+.rv-signal-note{font-size:11px!important;color:#c4c6b7}
+.rotas-visit .rv-note[data-find="resident-discovery"]{max-height:min(65dvh,520px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px)}
+@media(max-height:500px) and (min-width:640px){.rotas-visit .rv-note[data-find="resident-discovery"]{width:min(690px,calc(100% - 110px));max-height:calc(100dvh - 76px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 46px);padding:10px 12px}.rv-signal-content{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:12px}.rv-signal-list{display:flex;flex-direction:column}.rv-signal-select{order:-1}.rv-signal-groups{margin-top:5px}.rv-signal-detail{min-width:0}.rv-signal-detail h3{margin-top:3px}.rv-signal-groups li{grid-template-columns:1fr}.rv-signal-groups li small{grid-column:auto}}

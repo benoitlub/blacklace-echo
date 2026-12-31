@@ -10,7 +10,7 @@ export function discoveryEnabled(win=window){
 const css=new URL('./arrival-guide.css',import.meta.url).href;
 const animal=new URL('./port/electric-squirrel.svg',import.meta.url).href;
 export const PORT_IDEAS=[
- {title:'Rotas',detail:'En face au rond-point : le salon de thé et les boutiques de Rotas.'},
+ {title:'Rotas',detail:'En face au rond-point : le salon de thé, les boutiques et le dernier signal des habitants de Rotas.'},
  {title:'Institut du Feuch',detail:'À gauche au rond-point : le hall de l’Institut et ses bornes de curiosités.'},
  {title:'Max Liberty et le littoral',detail:'À droite, par la plage : le bar de Max, puis sa sortie vers le sentier.'},
 ];

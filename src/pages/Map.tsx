@@ -9,6 +9,7 @@ import "@/styles/holomap-glass.css";
 import { ISLAND_LOCATIONS, ISLAND_LOCATION_BY_ID, islandRoute, type RoutePoint } from "@/blacklace/island-geography";
 import { parsePublicFeed, parsePublicSignals, confirmedResidentScenes, type PublicWorldEntry } from "@/blacklace/sherlock-feed";
 import type { PlaceId } from "@/sherlock/world-core";
+import {residentSignal,type ResidentSignal} from "@/blacklace/resident-signal";
 
 const HOTSPOTS = ISLAND_LOCATIONS;
 // Project geographic anchors into the visible island footprint, not the full sky/stage.
@@ -52,6 +53,7 @@ const BlacklaceMap = () => {
   const [sherlockStatus, setSherlockStatus] = useState<"off" | "connecting" | "live" | "unavailable">("off");
   const [presences, setPresences] = useState<Record<string, SherlockPresence>>({});
   const [residentScenes, setResidentScenes] = useState<ReturnType<typeof confirmedResidentScenes>>({});
+  const [discoverySignal,setDiscoverySignal]=useState<ResidentSignal|null|undefined>();
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const seenSherlockEvents = useRef(new Set<string>());
   const actorTimers = useRef(new Map<string, Set<number>>());
@@ -124,6 +126,7 @@ const BlacklaceMap = () => {
         if (!active) return;
         setWorldSignals(parsePublicSignals(payload));
         setResidentScenes(confirmedResidentScenes(payload));
+        const signal=residentSignal(payload);setDiscoverySignal(previous=>signal??(previous===undefined?undefined:null));
         for (const entry of entries) {
           const key = `${entry.cycle}:${entry.id}`;
           if (seenSherlockEvents.current.has(key)) continue;
@@ -179,7 +182,7 @@ const BlacklaceMap = () => {
         }
         setSherlockStatus("live");
       } catch {
-        if (active && !controller.signal.aborted) { setSherlockStatus("unavailable");setResidentScenes({}); }
+        if (active && !controller.signal.aborted) { setSherlockStatus("unavailable");setResidentScenes({});setDiscoverySignal(previous=>previous===undefined?undefined:null); }
       } finally {
         refreshing = false;
       }
@@ -485,6 +488,7 @@ const BlacklaceMap = () => {
         <RotasPlaza
           entering={view === "zooming-rotas"}
           onBack={backToMap}
+          discoverySignal={discoverySignal}
           residents={Object.values(presences).filter(presence => presence.place === "rotas").map(presence => ({
             actor: presence.actor,
             name: ACTOR_NAMES[presence.actor] ?? presence.actor.toUpperCase(),
