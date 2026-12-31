@@ -3,6 +3,17 @@
 export const CAMERA_KEY = 'blacklace.camera.loan.v1';
 export const CAMERA_LIMIT = Object.freeze({ count: 20, bytes: 24 * 1024 * 1024, each: 2 * 1024 * 1024 });
 export const CAMERA_RETURN = 'https://benoitlub.github.io/blacklace-echo/island/#coastal-walk%2F%23waterfall';
+export const CAMERA_PORT = 'https://benoitlub.github.io/blacklace-echo/island/#port%2F';
+// Plain text only; both links are fixed existing shell routes. No photo id,
+// time, account, query string, private caption or recipient is included.
+export const CAMERA_INVITATION = [
+  'Tu sais où j’ai pris cette photo ? À la cascade du Reboot, sur Blacklace Island !',
+  CAMERA_RETURN,
+  '',
+  'Tu veux prendre tes propres photos ? Pars du port, avance jusqu’au quai puis rejoins la guérite de Marie-Jeanne. Emprunte gratuitement un appareil, même si elle est absente.',
+  CAMERA_PORT,
+  'Une fois l’appareil dans ton sac, rouvre le premier lien pour revenir à la cascade.'
+].join('\n');
 const DB = 'blacklace-camera-v1', STORE = 'photos';
 export function hasCamera(storage) {
   try { return storage.getItem(CAMERA_KEY) === 'borrowed'; } catch { return false; }
@@ -114,6 +125,7 @@ export function mountCameraAlbum(doc,{capture=()=>captureProvider(doc)?.capture(
   #camera-album::backdrop{background:#03101199}#camera-album h2{margin:0;font:24px Georgia}#camera-album button,#camera-album a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 12px;border:1px solid #d9c39b77;border-radius:10px;background:#264b48;color:#fff4d8;font:inherit;box-sizing:border-box;cursor:pointer;text-decoration:none}
   #camera-album button:disabled{opacity:.55;cursor:default}#camera-album header,#camera-album .camera-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#camera-album header{width:auto;height:auto;clip-path:none;overflow:visible;white-space:normal;position:sticky;top:-16px;background:#10282b;padding:8px 0;z-index:2;justify-content:space-between}
   #camera-album article{border-top:1px solid #d9c39b55;padding:12px 0}#camera-album img{display:block;width:100%;max-height:215px;object-fit:contain;background:#061719;border-radius:8px}#camera-album p{margin:6px 0 10px}#camera-album [role=status]{min-height:1.3em}#camera-album a{color:#ffe9b7}#camera-album .camera-caption{background:#071d20;border-left:2px solid #c8ad66;padding:6px 9px;overflow-wrap:anywhere}
+  #camera-album .camera-invitation{box-sizing:border-box;width:100%;margin-top:8px;min-height:110px;max-height:180px;padding:8px;border:1px solid #d9c39b77;border-radius:8px;background:#071d20;color:#fff4d8;font:inherit;resize:vertical;overflow:auto;touch-action:pan-y}#camera-album .camera-invitation[hidden]{display:none}
   @media(orientation:landscape) and (max-height:500px){#camera-album{width:min(670px,calc(100vw - 100px));padding:10px}#camera-album article{display:grid;grid-template-columns: minmax(100px,35%) 1fr;gap:12px}#camera-album img{max-height:140px}}
   `;doc.head.append(style);
   const el=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n};
@@ -147,10 +159,25 @@ export function mountCameraAlbum(doc,{capture=()=>captureProvider(doc)?.capture(
         const details=el('div'), label=el('strong',p.title),meta=el('p',metaLabel(p));
         const actions=el('div');actions.className='camera-actions';
         const exportButton=button('Exporter la carte',async()=>{exportButton.disabled=true;try{download(doc,await memoryCard(doc,p),'blacklace-reboot-'+p.id+'.jpg');status.textContent='Carte préparée sur cet appareil.'}catch{status.textContent='La carte n’a pas pu être exportée.'}finally{exportButton.disabled=false}});
+        const invitationText=el('textarea');invitationText.className='camera-invitation';invitationText.readOnly=true;invitationText.rows=5;invitationText.hidden=true;invitationText.value=CAMERA_INVITATION;invitationText.setAttribute('aria-label','Invitation à copier manuellement');
+        const invitationStatus=el('p');invitationStatus.setAttribute('role','status');invitationStatus.hidden=true;
+        const invitation=button('Copier l’invitation',async()=>{
+          invitationStatus.hidden=false;
+          try {
+            // Clipboard is invoked only by the explicit button gesture. Never
+            // call Web Share, a messaging service, analytics or a network API.
+            if(typeof win.navigator.clipboard?.writeText!=='function')throw Error('Clipboard unavailable');
+            await win.navigator.clipboard.writeText(CAMERA_INVITATION);
+            invitationText.hidden=true;invitationStatus.textContent='Invitation copiée. Tu peux la coller avec ta carte souvenir.';
+          } catch {
+            invitationText.hidden=false;invitationStatus.textContent='Copie automatique indisponible. Le texte est sélectionné : copie-le manuellement.';
+            invitationText.focus();invitationText.select();invitationText.scrollTop=0;
+          }
+        });
         const draft=button(p.bnnDraft?'Retirer le brouillon BNN24':'Préparer un brouillon BNN24',async()=>{try{await setBNNDraft(win,p.id,!p.bnnDraft);status.textContent=p.bnnDraft?'Brouillon retiré.':'Brouillon BNN24 local préparé. Rien n’a été transmis.';await refresh()}catch{status.textContent='Brouillon non enregistré.'}});
         const remove=button('Supprimer',()=>{remove.textContent='Confirmer la suppression';remove.onclick=async()=>{try{await deletePhoto(win,p.id);status.textContent='Photo supprimée.';await refresh()}catch{status.textContent='Suppression impossible.'}}});
         const link=el('a','Revenir à la cascade');link.href=CAMERA_RETURN;link.target='_blank';link.rel='noopener noreferrer';
-        actions.append(exportButton,draft,remove,link);details.append(label,meta);if(p.bnnDraft){details.append(el('p','BNN24 : brouillon local, non envoyé.'));const caption=el('p',p.bnnCaption||'Carte souvenir de la Cascade du Reboot, Blacklace Island.');caption.className='camera-caption';details.append(caption)}details.append(actions);row.append(img,details);list.append(row);
+        actions.append(exportButton,invitation,draft,remove,link);details.append(label,meta);if(p.bnnDraft){details.append(el('p','BNN24 : brouillon local, non envoyé.'));const caption=el('p',p.bnnCaption||'Carte souvenir de la Cascade du Reboot, Blacklace Island.');caption.className='camera-caption';details.append(caption)}details.append(actions,invitationStatus,invitationText);row.append(img,details);list.append(row);
       }
     }catch{if(token===generation&&dialog.open)status.textContent='Le stockage local de l’album est actuellement indisponible.'}
   }

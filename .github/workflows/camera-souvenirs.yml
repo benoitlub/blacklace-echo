@@ -8,6 +8,7 @@ on:
       - 'public/coastal-walk/**'
       - 'public/balade/paysage.js'
       - 'scripts/camera-album-smoke.mjs'
+      - 'scripts/camera-invitation-smoke.mjs'
       - 'scripts/photo-compositor-smoke.mjs'
       - '.github/workflows/camera-souvenirs.yml'
 permissions:
@@ -32,6 +33,7 @@ jobs:
           for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
           node scripts/photo-compositor-smoke.mjs
           node scripts/camera-album-smoke.mjs
+          node scripts/camera-invitation-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
