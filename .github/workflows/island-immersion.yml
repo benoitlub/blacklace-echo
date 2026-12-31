@@ -50,6 +50,7 @@ jobs:
       - run: npm install
       - run: npm test
       - run: node --test scripts/visitor-counts-client.test.mjs
+      - run: node --test scripts/spatial-light.test.mjs scripts/rotas-spatial-light.test.mjs
       - run: node --test scripts/coastal-detours.test.mjs scripts/route-institut.test.mjs
       - run: node --experimental-global-webcrypto --test src/metaverse/rotas-delivery.node-test.mjs
       - run: node scripts/receive-rotas.mjs --check
@@ -182,3 +183,4 @@ jobs:
           require_result core "$CORE_EXPECTED" "$CORE_RESULT"
           require_result sectors "$SECTORS_EXPECTED" "$SECTORS_RESULT"
           require_result max-isolated "$MAX_EXPECTED" "$MAX_RESULT"
+

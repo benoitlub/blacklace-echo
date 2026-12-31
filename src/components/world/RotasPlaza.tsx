@@ -250,6 +250,19 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     }).catch(console.warn);
     return () => { alive = false; encounters?.destroy(); };
   }, []);
+  const shadowCanvas = useRef<HTMLCanvasElement>(null);
+  const shadowMotion = useRef<{ night: boolean; sky?: string; wind?: number; cloud?: number }>({ night });
+  useEffect(() => {
+    if (sceneId !== "square" || imageLoading || imageError || !shadowCanvas.current) return;
+    let alive = true;
+    const canvas = shadowCanvas.current;
+    let controller: { destroy(): void } | undefined;
+    const url = new URL("rotas-spatial-light.mjs", new URL(import.meta.env.BASE_URL, location.origin)).href;
+    void import(/* @vite-ignore */ url).then(module => {
+      if (alive) controller = module.mountRotasShadow(canvas, { getMotion: () => shadowMotion.current });
+    }).catch(() => { /* Keep the original art if canvas/module is unavailable. */ });
+    return () => { alive = false; controller?.destroy(); };
+  }, [sceneId, imageLoading, imageError]);
   const ambience = useRef<{ destroy(): void; setSoundScene(id: string): void }>();
   const soundScene = sceneId === "eye-interior" || sceneId === "tea-interior" ? sceneId : "rotas";
   const currentSoundScene = useRef(soundScene);
@@ -257,7 +270,11 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   useEffect(() => {
     let alive = true;
     const element = viewport.current;
-    const syncLight = (event: Event) => setNight((event as CustomEvent<{ night: boolean }>).detail.night);
+    const syncLight = (event: Event) => {
+      const motion = (event as CustomEvent<typeof shadowMotion.current>).detail;
+      shadowMotion.current = motion;
+      setNight(motion.night);
+    };
     element?.addEventListener("blacklace:ambience", syncLight);
     const url = import.meta.env.BASE_URL + "aloisia-stage.js";
     void import(/* @vite-ignore */ url).then(module => {
@@ -465,6 +482,8 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
               className="rv-scene rv-depth-plate" hidden={!perspective} onLoad={() => setDepthReady(true)} onError={() => setDepthReady(false)} />
             {perspective && <img src={`${import.meta.env.BASE_URL}assets/rotas/square.webp`} alt="" draggable={false} className="rv-scene rv-near" />}
           </>}
+          {sceneId === "square" && !imageLoading && !imageError &&
+            <canvas ref={shadowCanvas} className="rv-cloud-shadow" aria-hidden="true" />}
           {!imageError && !imageLoading && (sceneId === "square" || sceneId === "market" || sceneId === "coast") &&
             <img className="rv-scene bl-rotas-life" src={`${import.meta.env.BASE_URL}assets/living-layers/rotas-${sceneId}.svg`}
               data-perception={perception} alt="" aria-hidden="true" draggable={false}/>}
@@ -603,4 +622,5 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     </section>
   );
 }
+
 

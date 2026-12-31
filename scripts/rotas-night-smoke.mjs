@@ -44,6 +44,17 @@ try {
     assert.equal(await page.locator('img.rv-scene').first().getAttribute('src'), originalSources.get('square'));
     await page.clock.runFor(1600);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.rv-lantern-detail')).opacity === '0');
+    const shadow = page.locator('.rv-cloud-shadow');
+    await shadow.waitFor({state:'attached'});
+    await page.waitForFunction(() => document.querySelector('.rv-cloud-shadow')?.dataset.cloudShadow === (matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'on'));
+    assert.equal(await shadow.evaluate(c => getComputedStyle(c).pointerEvents), 'none');
+    if (motion !== 'reduce') {
+      const sample = () => shadow.evaluate(c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((_,i)=>i%4===3));
+      const first = await sample();
+      await page.clock.runFor(2500);
+      assert.notDeepEqual(await sample(), first, 'cloud shadows move without pointer input');
+    }
+
     await page.screenshot({ path: `artifacts/rotas-square-day-${name}.png` });
     // A lost service or an unknown phase falls back to the current local hour.
     payload = { phase: 'unknown', night: true };
@@ -69,3 +80,4 @@ try {
 } finally { await browser.close(); }
 
 await import('./rotas-coastal-link-smoke.mjs');
+
