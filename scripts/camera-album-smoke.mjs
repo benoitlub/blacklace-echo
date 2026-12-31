@@ -13,7 +13,13 @@ try{for(const [width,height,night] of [[393,851,false],[851,393,true]]){
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(base+'island/?qa=1');const f=p.frameLocator('#scene');
  await f.locator('#arrival-intro').tap();await f.locator('#enter-without-camera').tap();await f.locator('#port[data-phase=dock]').waitFor();await f.locator('#walk-to-mj').tap();await f.locator('#port[data-phase=exterior]').waitFor();if(night)await f.locator('#port[data-night-art-ready=true]').waitFor();await f.locator('#mj-door').tap();await f.locator('#mj-scene[data-presence=away]').waitFor();
- const loan=f.getByRole('button',{name:'Emprunter l’appareil photo · gratuit'});await loan.waitFor();await p.screenshot({path:'artifacts/camera-loan-ready-'+width+'.png'});await loan.tap();assert.ok(await f.getByRole('button',{name:'Appareil dans ton sac'}).isDisabled());
+ const loan=f.getByRole('button',{name:'Emprunter l’appareil photo · gratuit'});
+ const [loanBox,viewBox]=await Promise.all([loan.boundingBox(),f.locator('#mj-view').boundingBox()]);
+ const inBounds=(a,v)=>a.x>=v.x&&a.y>=v.y&&a.x+a.width<=v.x+v.width+.5&&a.y+a.height<=v.y+v.height+.5;
+ const disjoint=(a,b)=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y;
+ assert.ok(loanBox&&viewBox&&inBounds(loanBox,viewBox)&&loanBox.height>=44,'loan note remains inside the actual art');
+ for(const selector of ['[data-mj-desk=pepin]','[data-mj-desk=frequency]','#ring-mj']){const other=f.locator(selector);if(await other.isVisible())assert.ok(disjoint(loanBox,await other.boundingBox()),'loan does not cover '+selector)}
+ await loan.waitFor();await p.screenshot({path:'artifacts/camera-loan-ready-'+width+'.png'});await loan.tap();assert.ok(await f.getByRole('button',{name:'Appareil dans ton sac'}).isDisabled());
  await p.getByRole('button',{name:'Sac · 1',exact:true}).waitFor();await p.screenshot({path:'artifacts/camera-loan-'+width+'.png'});
  const bag=p.locator('#island-bag');await bag.tap();const open=p.getByRole('button',{name:'Appareil photo · ouvrir l’album'});await open.tap();
  const album=p.locator('#camera-album');await album.waitFor();assert.ok(await album.getByRole('button',{name:'Photo disponible à la cascade du Reboot'}).isDisabled());await album.getByRole('button',{name:'Fermer'}).tap();
