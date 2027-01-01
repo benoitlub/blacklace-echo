@@ -22,6 +22,7 @@ import "@/styles/rotas-visit.css";
 import { ROTAS_LIGHTS, lanternMask, type RotasSceneId } from "@/data/rotasLighting";
 import { installFaceParallax } from "../../port/face-parallax.js";
 import TeaDepth from "./TeaDepth";
+import VioletteService from "./VioletteService";
 
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
@@ -240,6 +241,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const showEye=(id?:string)=>{const module=eyeModule.current;if(!module||!root.current)return;module.openEyeJournal(root.current,{clue:id?module.CLUES.find((c:{id:string})=>c.id===id):null,source:document.activeElement});};
   const collectedFinds = Number(foundMosaic)+Number(journalClue)+Number(marketInspected)+Number(eyeGaze)+Number(eyeComplete);
   const [servedTea, setServedTea] = useState(false);
+  const [violetteReady,setVioletteReady]=useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const paths = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -350,7 +352,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
-    setSceneId(id); setServedTea(false); setSelected(null);
+    setSceneId(id); setServedTea(false); setVioletteReady(false); setSelected(null);
     setCamera(initialView(id)); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
@@ -466,6 +468,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { if (ownNightArt) setMissingNightArt(sceneId); else { setImageError(true); setImageLoading(false); } }} />
           {teaPerspective&&<TeaDepth art={sceneArt}/> }
+           {teaPerspective&&<VioletteService served={servedTea} night={night} onReady={setVioletteReady}/> }
           {!imageLoading && !imageError && <RotasNewYearBanners scene={sceneId} night={night}/>}
           {sceneId === "square" && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
@@ -584,6 +587,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         {sceneId === "square" && !shopSignOnScreen && <button className="rv-shop-route" type="button" aria-label="Rue des boutiques" onClick={() => go("shop")}>Boutiques →</button>}
         {sceneId === "shop" && !shopDoorOnScreen && <button className="rv-shop-route" type="button" aria-label="Entrer dans la boutique" onClick={() => go("shop-interior")}>Entrer →</button>}
         {(sceneId === "tea" || sceneId === "shop") && <button className="rv-shop-route rv-return-place" type="button" aria-label="Retour à la place" onClick={() => go("square")}>← Place</button>}
+        {teaCaption && violetteReady && !servedTea && width > size.width * 1.25 && <button className="rv-shop-route" type="button" onClick={()=>setCamera(camera.x>.7?initialView(sceneId):{zoom:1,x:.88,y:.5})}>{camera.x>.7?"À table":"Voir Violette"}</button>}
         {sceneId === "shop-interior" && <button className="rv-shop-route" type="button" aria-label="← Rue des boutiques" onClick={() => go("shop")}>← Rue</button>}
         {(foundMosaic || marketInspected || journalClue || eyeGaze) && <span className="rv-journal" role="status">Carnet · {foundMosaic ? "1 motif relevé" : "0 motif relevé"} · {marketInspected ? "1 croquis" : "0 croquis"}{journalClue && " · 1 indice de la Maison de l’Œil"}{eyeGaze && " · Secret des trois regards"}</span>}
         <details className="rv-paths" ref={paths}>
@@ -597,7 +601,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </div>
       {hasConversation&&<SceneDialogue place="rotas" residents={visibleResidents} context={dialogueContext}/>}
       {teaCaption&&<p className="rv-tea-dialogue bl-inline-conversation bl-inline-tea" role="status">
-        <span>La serveuse</span>
+        <span>{violetteReady?"Violette · scène locale":"La serveuse"}</span>
         {!servedTea
           ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
           : "« Les marbrures remontent déjà, et tu n’as rien dit. Au fait, Pépin a laissé un papier sous la soucoupe de gauche. »"}
@@ -605,4 +609,5 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     </section>
   );
 }
+
 
