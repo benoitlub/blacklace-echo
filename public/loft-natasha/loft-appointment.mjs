@@ -6,9 +6,20 @@ export const NATASHA_APPOINTMENT=Object.freeze({
  starts:Date.parse('2026-12-31T17:15:00Z'),
  ends:Date.parse('2026-12-31T17:30:00Z')
 });
+// A second, single authorized appointment; the previous event remains historical.
+export const NATASHA_PORTRAIT_APPOINTMENT=Object.freeze({
+ date:'2 janvier 2027',timeLabel:'16h00–16h30 (heure de Paris)',
+ opens:Date.parse('2027-01-01T15:00:00Z'),
+ starts:Date.parse('2027-01-02T15:00:00Z'),
+ ends:Date.parse('2027-01-02T15:30:00Z'),kind:'portrait'
+});
+export const NATASHA_APPOINTMENTS=Object.freeze([NATASHA_APPOINTMENT,NATASHA_PORTRAIT_APPOINTMENT]);
+export function selectedAppointment(now=Date.now()){
+ return Number.isFinite(now)?NATASHA_APPOINTMENTS.find(event=>now>=event.opens&&now<event.ends)||null:null;
+}
 export function appointmentState(now=Date.now()){
- if(!Number.isFinite(now)||now<NATASHA_APPOINTMENT.opens||now>=NATASHA_APPOINTMENT.ends)return 'closed';
- return now<NATASHA_APPOINTMENT.starts?'announced':'open';
+ const event=selectedAppointment(now);
+ return !event?'closed':now<event.starts?'announced':'open';
 }
 const poses=Object.freeze({welcome:'03-Natasha-accueille.png',notes:'02-Natasha-lit-ses-notes.png',micro:'01-Natasha-au-micro.png'});
 // These lines belong ONLY to the prepared fictional encounter; not the public
@@ -25,8 +36,8 @@ export function mountLoftAppointment({root,figure,presence,canEnter=()=>true,onS
  const close=root.querySelector('[data-appointment-close]');
  const photoHint=root.querySelector('[data-appointment-photo]');
  const photos=()=>{if(photoHint)photoHint.hidden=!active||!figure.src.endsWith(poses.welcome);};
- let stage='approche',active=false,destroyed=false;
- time.textContent=NATASHA_APPOINTMENT.date+' · '+NATASHA_APPOINTMENT.timeLabel;
+ let stage='approche',active=false,destroyed=false,activeEvent=null;
+ const title=root.querySelector('strong'),carnival=root.querySelector('[data-appointment-topic=carnival]');
  function choose(topic){
   if(!active)return;
   const pose=topic==='studio'?'micro':topic==='carnival'?'notes':'welcome';
@@ -35,20 +46,23 @@ export function mountLoftAppointment({root,figure,presence,canEnter=()=>true,onS
  }
  function stop(restore=false){
   if(!active)return;
-  active=false;delete document.body.dataset.loftRendezvousOpen;
+  active=false;activeEvent=null;delete document.body.dataset.loftRendezvousOpen;
   figure.hidden=true;dialog.hidden=true;photos();
   if(restore&&!launch.hidden&&!launch.disabled)launch.focus({preventScroll:true});
  }
  function refresh(){
   if(destroyed)return;
-  const state=appointmentState();
+  const now=Date.now(),state=appointmentState(now),event=selectedAppointment(now);
+  const portrait=event?.kind==='portrait';
   root.dataset.appointmentState=state;
-  if(state!=='open'||stage!=='interieur')stop();
+  if(state!=='open'||stage!=='interieur'||activeEvent!==event)stop();
+  if(event){time.textContent=event.date+' · '+event.timeLabel;title.textContent=portrait?'Portrait souvenir au studio · fiction scénarisée':'Rencontre au studio · fiction scénarisée';}
+  carnival.hidden=portrait;
   root.hidden=state==='closed'||!['approche','seuil','interieur'].includes(stage);
   launch.hidden=state!=='open'||stage!=='interieur'||active;
   launch.disabled=!canEnter();
   notice.hidden=active;
-  notice.textContent=state==='announced'?'Rendez-vous fictionnel prévu au studio. Le loft reste librement visitable.':
+  notice.textContent=state==='announced'?(portrait?'Portrait souvenir scénarisé au studio. Appareil gratuit à la guérite de MJ. Le loft reste librement visitable.':'Rendez-vous fictionnel prévu au studio. Le loft reste librement visitable.'):
    stage==='interieur'?'Une rencontre scénarisée vous attend, si vous souhaitez y participer.':
    'Rendez-vous scénarisé ouvert. Approchez-vous du loft et entrez dans le studio.';
   photos();
@@ -57,8 +71,8 @@ export function mountLoftAppointment({root,figure,presence,canEnter=()=>true,onS
  function enter(){
   if(appointmentState()!=='open'||stage!=='interieur'||!canEnter()||active)return;
   onStart();
-  active=true;document.body.dataset.loftRendezvousOpen='true';dialog.hidden=false;
-  figure.hidden=false;choose('welcome');refresh();
+  active=true;activeEvent=selectedAppointment();document.body.dataset.loftRendezvousOpen='true';dialog.hidden=false;
+  figure.hidden=false;choose(activeEvent?.kind==='portrait'?'photo':'welcome');refresh();
   dialog.querySelector('h2').focus({preventScroll:true});
  }
  launch.addEventListener('click',enter);
