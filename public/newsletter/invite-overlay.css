@@ -5,7 +5,8 @@ html[data-gazette-invitations-hidden] [data-gazette-invite]{display:none!importa
 .bl-gazette-note:hover{background:#234d4b}
 #loft-gazette{position:fixed;left:max(.65rem,env(safe-area-inset-left));top:calc(max(.65rem,env(safe-area-inset-top)) + 55px);z-index:2;display:none}
 body[data-loft-stage="interieur"][data-loft-master]:not([data-loft-walking="true"]) #loft-gazette{display:inline-flex}
-.birdy-gazette{position:absolute;left:max(12px,env(safe-area-inset-left));top:76px;z-index:2}
+/* Keep the upper-left bay-look gesture clear of the invitation. */
+.birdy-gazette{position:absolute;left:max(12px,env(safe-area-inset-left));top:clamp(124px,16vh,154px);z-index:2}
 #pepin-gazette{position:absolute;left:12px;top:8px;z-index:2}
 .rv-gazette-note{position:absolute;left:max(12px,env(safe-area-inset-left));top:62px;z-index:2}
 .bl-gazette-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 26px);max-width:calc(100vw - 32px);width:326px;border:1px solid #bca56f;border-radius:14px;background:#10282b;color:#fff4d8;padding:0;box-shadow:0 12px 50px #0009;overflow:auto;overscroll-behavior:contain;font:14px/1.4 system-ui,sans-serif;z-index:9999}
@@ -20,4 +21,4 @@ body[data-loft-stage="interieur"][data-loft-master]:not([data-loft-walking="true
 .bl-gazette-dialog .bl-gazette-close{position:absolute;top:5px;right:5px;min-width:44px;background:transparent;color:#fff4d8;border:none;font-size:23px}
 .bl-gazette-dialog .bl-gazette-continue{width:100%;margin-top:5px;color:#173b38;background:#e8c994;border:1px solid #e8c994;border-radius:8px}
 .bl-gazette-dialog .bl-gazette-hide{width:100%;background:transparent;color:#b7d6cf;border:0;text-decoration:underline;font-size:12px;min-height:44px}
-@media(max-height:520px){.birdy-gazette{top:58px}.bl-gazette-dialog .bl-gazette-paper{padding:9px 13px}.bl-gazette-dialog h2{font-size:20px}}
+@media(orientation:landscape) and (max-height:520px){.birdy-gazette{top:58px}.bl-gazette-dialog .bl-gazette-paper{padding:9px 13px}.bl-gazette-dialog h2{font-size:20px}}
