@@ -55,7 +55,7 @@ function freezeNode(doc,node,provided,stats,root=false){
   const after=pseudo(doc,node,'::after');if(after)out.append(after);
  }else throw new Error('Cette couche du décor nécessite un adaptateur photo.');
  copyStyle(cs,out);
- if(root){out.style.position='relative';out.style.inset='auto';out.style.margin='0';out.style.transform='none';out.style.isolation='isolate';out.style.overflow='hidden'}
+ if(root){out.style.position='relative';out.style.inset='auto';out.style.margin='0';out.style.transform='none';out.style.isolation='isolate';out.style.zIndex='0';out.style.overflow='hidden'}
  return out;
 }
 export function cameraReady(world,walk){
@@ -66,14 +66,18 @@ export function cameraReady(world,walk){
 }
 export async function photographWorld(world,{walk,phase,ambience,worldTime}={}){
  if(!cameraReady(world,walk))throw new Error('Attends que la Cascade du Reboot soit visible.');
- const doc=world.ownerDocument,w=world.clientWidth,h=world.clientHeight;
- if(!w||!h)throw new Error('Le décor n’est pas visible.');
- const provided=new Map(),stats=[];
+ const provided=new Map();
  if(world.querySelector('#walk-surface.visible')){
   const raster=walk.snapshot();
   if(!raster?.node||!raster.data)throw new Error('La vue en mouvement n’est pas disponible.');
   provided.set(raster.node,raster.data);
  }
+ return {...await photographLayers(world,{provided,scene:'waterfall',title:'Cascade du Reboot',phase,ambience,worldTime}),returnUrl:'https://benoitlub.github.io/blacklace-echo/island/#coastal-walk%2F%23waterfall'};
+}
+// Shared raster pipeline: admission and canonical metadata belong to the scene and album.
+export async function photographLayers(world,{provided=new Map(),scene,title,phase,ambience,worldTime}={}){
+ const doc=world.ownerDocument,w=world.clientWidth,h=world.clientHeight,stats=[];
+ if(!w||!h)throw new Error('Le décor n’est pas visible.');
  // All reads/copies are synchronous in this block: no RAF can change a layer
  // between the individual captures. Bitmap decoding happens only afterwards.
  const frozen=freezeNode(doc,world,provided,stats,true);
@@ -94,7 +98,5 @@ export async function photographWorld(world,{walk,phase,ambience,worldTime}={}){
  if(max-min<20)throw new Error('Le navigateur n’a pas rendu cette photographie.');
  const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/jpeg',.92));
  if(!blob?.size)throw new Error('La photo n’a pas été créée.');
- return {blob,scene:'waterfall',title:'Cascade du Reboot',phase,ambience,worldTime,
-  returnUrl:'https://benoitlub.github.io/blacklace-echo/island/#coastal-walk%2F%23waterfall',
-  layers:stats};
+ return {blob,scene,title,phase,ambience,worldTime,layers:stats};
 }

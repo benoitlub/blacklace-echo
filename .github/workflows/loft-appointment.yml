@@ -4,6 +4,9 @@ on:
     paths:
       - 'public/loft-natasha/**'
       - 'scripts/loft-appointment-smoke.mjs'
+      - 'scripts/loft-photo-smoke.mjs'
+      - 'public/island-camera-album.mjs'
+      - 'public/coastal-walk/photo-compositor.mjs'
       - '.github/workflows/loft-appointment.yml'
 permissions:
   contents: read
@@ -26,6 +29,7 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 8080 > /tmp/appointment-vite.log 2>&1 &
           for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/blacklace-echo/loft-natasha/ >/dev/null && break; sleep 1; done
           LOFT_APPOINTMENT_SHOTS=qa-output/loft-appointment node scripts/loft-appointment-smoke.mjs
+          LOFT_PHOTO_SHOTS=qa-output/loft-photo-private node scripts/loft-photo-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
