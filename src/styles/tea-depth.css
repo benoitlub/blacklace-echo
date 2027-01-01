@@ -1,0 +1,9 @@
+/* Same native source plane and face-flat overscan as the master, untouched by the
+   parallax of its contents. All hit targets and existing reflection stay fixed. */
+.rotas-visit[data-scene="tea-interior"] .rv-tea-depth {pointer-events:none;position:absolute;inset:0;width:100%;height:100%;visibility:hidden;}
+.rotas-visit[data-scene="tea-interior"] .rv-tea-depth[data-tea-depth-ready="true"]{visibility:visible;}
+.rotas-visit[data-rotas-interior][data-scene="tea-interior"] .rv-canvas > canvas.rv-tea-depth {
+ filter:var(--rv-interior-light) var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0)) var(--rv-interior-cocktail);
+}
+/* tea-interior has no simulated lantern masks: an empty mask previously painted the whole master over the night depth. Its real night master already contains illumination. */
+.rotas-visit[data-scene="tea-interior"] .rv-lantern-detail{display:none!important;}
