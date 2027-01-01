@@ -8,7 +8,7 @@ try {
  for(const [width,height,reducedMotion] of [[393,851,'no-preference'],[851,393,'no-preference'],[393,851,'reduce']]){
   const cx=await b.newContext({viewport:{width,height},hasTouch:true,reducedMotion});
   // Isolate the default motion profile; no real visitor or presence event.
-  await cx.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
+  await cx.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','off');});
   await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal'}}));
   const p=await cx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base+'rotas-cote/');
@@ -75,7 +75,7 @@ try {
  // Same visitor shell as the island itself. Reach the optional stop through
  // the existing house-to-coast approach, and back without counting a visit.
  const cx=await b.newContext({viewport:{width:844,height:390},hasTouch:true,reducedMotion:'no-preference'});
- await cx.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
+ await cx.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','off');});
  await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal'}}));
  const p=await cx.newPage();await p.goto(base+'island/?qa=1#'+encodeURIComponent('rotas-cote/'));
  if(await p.locator('#enter').isVisible())await p.locator('#enter').tap();

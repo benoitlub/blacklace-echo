@@ -8,7 +8,7 @@ const route='map?place=rotas&room=cote';
 try{
  for(const [width,height,reducedMotion] of [[393,851,'no-preference'],[844,390,'no-preference'],[393,851,'reduce']]){
   const cx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion});
-  await cx.addInitScript(()=>sessionStorage.setItem('blacklace-audio','off'));
+  await cx.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','off');});
   await cx.route('**/api/aloisia/ambience',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal'}}));
   await cx.route('**/api/sherlock/public-feed',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
   const p=await cx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(30000);

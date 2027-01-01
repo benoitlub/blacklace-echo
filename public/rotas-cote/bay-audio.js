@@ -2,11 +2,11 @@ import {createIslandNature} from '../island-nature.js?v=rotas-walk-sound-1';
 
 // In the island the shell remains sole owner of mute, focus, and the audio
 // context. The direct link receives a simple user-gesture sound control.
-export function mountBaySound(scene,host){
+export function mountBaySound(scene,host,night=false){
   const audio=host?.blacklaceSharedAudio;
   const nature=audio?.nature??createIslandNature();
-  nature.setScene(scene,false); // These specific master photographs are daylight.
-  audio?.music.setScene('coast');
+  const setPhase=value=>{nature.setScene(scene,Boolean(value));audio?.music.setScene('coast',Boolean(value));};
+  setPhase(night);
   nature.setPerspective(0);
   if(!audio){
     let enabled=false,started=false;
@@ -26,5 +26,5 @@ export function mountBaySound(scene,host){
     window.addEventListener('pagehide',e=>{if(!e.persisted)nature.destroy();else nature.pause();});
     window.addEventListener('pageshow',()=>{if(started&&enabled&&!document.hidden)nature.resume();});
   }
-  return {setPerspective:x=>nature.setPerspective(x),setJourney:(f,x)=>nature.setBayJourney?.(scene,f,x),footstep:()=>nature.bayFootstep?.(scene),snapshot:()=>nature.soundscapeSnapshot?.()};
+  return {setPhase,setPerspective:x=>nature.setPerspective(x),setJourney:(f,x)=>nature.setBayJourney?.(scene,f,x),footstep:()=>nature.bayFootstep?.(scene),snapshot:()=>nature.soundscapeSnapshot?.()};
 }

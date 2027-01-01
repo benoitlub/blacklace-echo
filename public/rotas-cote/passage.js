@@ -1,3 +1,4 @@
+import {watchIslandMotion,resolveIslandMotion} from '../island-ambience.js';
 import {mountBaySound} from './bay-audio.js?v=maisons-walk-2';
 import {createPainter,clamp} from '../balade/paysage.js?v=raccord-lanternes-2';
 
@@ -5,12 +6,14 @@ const rotas='../map?place=rotas&room=cote', coast='../coastal-walk/#coast';
 const duration=14;
 const params=new URLSearchParams(location.search),returnTrip=params.get('sens')==='retour';
 const origin=returnTrip?(params.get('segment')==='maisons'?'overlook.html?sens=retour':coast):rotas;
-const route=returnTrip
+const routeBase=returnTrip
  ? {id:'rotas-retour',name:'Retour vers Rotas',keys:[[728,566],[775,530],[827,465],[868,421],[880,394]],z:2.45,index:5,stableGeometry:true,sea:.89,birds:.83,end:rotas}
  : {id:'rotas-maisons',name:'Les dernières maisons de Rotas',keys:[[766,572],[786,560],[837,512],[914,475],[968,416]],z:2.45,index:1,stableGeometry:true,waterMask:6,sea:.75,birds:.75,end:coast};
+let route=routeBase;
+const initialNight=resolveIslandMotion().night;
 const bay=new Image();
-bay.src='bay/master.webp';
-bay.decode().then(()=>{
+bay.src=initialNight?'bay/night/master.webp':'bay/master.webp';
+const offerBay=()=>{
   if(returnTrip){
     const optionalBay=document.querySelector('#vue-baie');
     optionalBay.hidden=false;
@@ -18,12 +21,14 @@ bay.decode().then(()=>{
     end.href='overlook.html';
     end.textContent='Découvrir la baie →';
   }
-}).catch(()=>{});
+};
+bay.decode().then(offerBay).catch(()=>{if(initialNight){bay.src='bay/master.webp';return bay.decode().then(offerBay).catch(()=>{});}});
 const image=document.querySelector('#paysage-fixe'), stage=document.querySelector('#promenade');
 const pause=document.querySelector('#pause'), end=document.querySelector('#sortie'), turn=document.querySelector('#demi-tour');
 stage.dataset.route=returnTrip?'retour':'aller';
 if(returnTrip) image.alt='Escalier côtier fleuri, lanternes et plage du village à l’horizon';
-if(image.getAttribute('src')!==route.id+'.webp')image.src=route.id+'.webp';
+const sourceFor=night=>routeBase.id+(night?'-night':'')+'.webp';
+if(image.getAttribute('src')!==sourceFor(initialNight))image.src=sourceFor(initialNight);
 document.querySelector('#titre').textContent=route.name;
 end.href=route.end;
 end.textContent=returnTrip?'Revenir à Rotas →':'Suivre le sentier →';
@@ -34,11 +39,12 @@ try{ if(parent!==window && parent.blacklaceImmersion)host=parent; }catch{}
 if(host) {
   document.documentElement.dataset.islandEmbedded='true';
 }
-const baySound=mountBaySound(returnTrip?'bay-return':'bay-houses',host);
+const baySound=mountBaySound(returnTrip?'bay-return':'bay-houses',host,initialNight);
 
 // These are the two authored views, not synthetic extra stops. The projected
 // trajectory is reversible inside each view; only its far threshold can
 // select the separately photographed counterview.
+let stopMotion=()=>{},generation=0,loadedPhase=null,pendingPhase=null;
 let render,cam,raf=0,last,stopped=false,endOfWalk=false,active=false,direction=1,intent=null,footfalls=0,panX=0,panY=0,faceX=0,faceY=0,drag=null,leaving=false;
 const position={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:0};
 const lookHint=document.querySelector('#look'),optionalBay=document.querySelector('#vue-baie');
@@ -174,16 +180,24 @@ document.addEventListener('visibilitychange',sync);
 window.addEventListener('resize',()=>{if(active&&(stopped||endOfWalk))draw(performance.now());});
 window.addEventListener('pagehide',e=>{
   cancelAnimationFrame(raf);raf=0;last=undefined;
-  if(!e.persisted)detach?.();
+  if(!e.persisted){detach?.();stopMotion();generation++;}
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)leaving=false;sync();});
-image.decode().then(()=>{
-  route.image=image;
-  try {
-    render=createPainter();active=true;
-    sync();
-  } catch {
-    // The full-size photograph and both directions remain available.
-    active=false;sync();
-  }
-}).catch(()=>{});
+// The existing Aloisia clock selects a real authored variant. Decode before swapping, never tint the day scene.
+async function applyPhase(motion){
+  const night=Boolean(motion.night),phase=night?'night':'day';
+  if(loadedPhase===phase){if(pendingPhase!==null){generation++;pendingPhase=null;}return;}
+  if(pendingPhase===phase)return;
+  const token=++generation;pendingPhase=phase;
+  const candidate=new Image();candidate.src=sourceFor(night);
+  try {await candidate.decode();if(candidate.naturalWidth!==1536||candidate.naturalHeight!==870)throw Error('unaligned route master');}
+  catch {if(token===generation){pendingPhase=null;stage.dataset.phaseFallback=phase;if(night&&loadedPhase===null){await applyPhase({night:false});stage.dataset.phaseFallback=phase;}}return;}
+  if(token!==generation||leaving)return;
+  pendingPhase=null;loadedPhase=phase;delete stage.dataset.phaseFallback;
+  // New scene identity refreshes the GPU texture / software raster. No reset of progress, pause or look.
+  route={...routeBase,image:candidate,night};image.src=sourceFor(night);stage.dataset.phase=phase;
+  baySound.setPhase(night);
+  try {render??=createPainter();active=true;sync();}
+  catch {active=false;sync();}
+}
+stopMotion=watchIslandMotion('coast',motion=>void applyPhase(motion));

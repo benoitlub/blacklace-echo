@@ -1,5 +1,5 @@
 import {mountBaySound} from './bay-audio.js';
-import {watchIslandMotion} from "../island-ambience.js";
+import {watchIslandMotion,resolveIslandMotion} from "../island-ambience.js";
 import {createBayWeather,inverseDepth} from '../bay-weather.js?v=bay-motion-3';
 const q=selector=>document.querySelector(selector);
 const root=q('#overlook'), view=q('#view'), master=q('#master'), still=q('#still');
@@ -16,11 +16,11 @@ try{ if(parent!==window && parent.blacklaceImmersion)host=parent; }catch{}
 if(host){
   document.documentElement.dataset.islandEmbedded='true';
 }
-const baySound=mountBaySound('bay-overlook',host);
+const baySound=mountBaySound('bay-overlook',host,resolveIslandMotion().night);
 const clamp=v=>Math.max(-1,Math.min(1,v));
 let depth=false,userPaused=false,x=0,y=0,pointer=null,detach,frame=0,last=0,time=0;
 const weather=createBayWeather(q('#bay-weather'));
-const stopMotion=watchIslandMotion('coast',motion=>weather.setMotion(motion));
+let stopMotion=()=>{},generation=0,loadedPhase=null,pending=null,wantedNight=resolveIslandMotion().night;
 function animate(now){
   if(!depth||reduced.matches||userPaused||document.hidden)return;
   if(!last||now-last>=50){if(last)time+=Math.min(.1,(now-last)/1000);weather.draw(time);last=now;}
@@ -77,26 +77,34 @@ view.addEventListener('keydown',e=>{
   if(!keys[e.key])return;
   e.preventDefault();x=clamp(x+keys[e.key][0]);y=clamp(y+keys[e.key][1]);draw();
 });
-reduced.addEventListener('change',sync);
+reduced.addEventListener('change',()=>{sync();if(!reduced.matches&&!depth)void open(wantedNight);});
 document.addEventListener('visibilitychange',()=>{draw();runWeather();});
 window.addEventListener('resize',fit);
-window.addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted){detach?.();stopMotion();}});
-async function open(){
-  await master.decode();
-  if(reduced.matches){
-    // Load depth only if the visitor turns motion on in browser settings.
-    await new Promise(resolve=>reduced.addEventListener('change',resolve,{once:true}));
-  }
+window.addEventListener('pagehide',e=>{cancelAnimationFrame(frame);if(!e.persisted){detach?.();stopMotion();generation++;}});
+async function open(night){
+  wantedNight=night;const phase=night?'night':'day',prefix=night?'bay/night/':'bay/';
+  if(loadedPhase===phase&&(depth||reduced.matches)){if(pending!==null){generation++;pending=null;}return;}
+  if(pending===phase)return;
+  const token=++generation;pending=phase;
+  const candidate=new Image();candidate.src=prefix+'master.webp';
+  try{await candidate.decode();}catch{if(token===generation){pending=null;root.dataset.phaseFallback=phase;if(night&&loadedPhase===null){await open(false);wantedNight=true;root.dataset.phaseFallback=phase;}}return;}
+  if(token!==generation)return;
+  // Hide old depth before replacing the master; the visible fallback is the new real night photograph.
+  depth=false;weather.invalidate();loadedPhase=phase;delete root.dataset.phaseFallback;
+  master.src=prefix+'master.webp';await master.decode();if(token!==generation)return;
+  root.dataset.phase=phase;baySound.setPhase(night);fit();sync();
+  if(reduced.matches){pending=null;return;}
   const layerNodes=[q('#back'),q('#middle'),q('#near'),new Image()];
   const paths=['back','middle','near','water-mask'];
-  await Promise.all(layerNodes.map((img,i)=>{img.src='bay/'+paths[i]+'.webp';return img.decode();}));
+  try{await Promise.all(layerNodes.map((img,i)=>{img.src=prefix+paths[i]+'.webp';return img.decode();}));}catch{if(token===generation)pending=null;return;}
+  if(token!==generation)return;pending=null;
   if(layerNodes.some(img=>img.naturalWidth!==master.naturalWidth||img.naturalHeight!==master.naturalHeight))return;
   depth=true;fit();sync();
-  void weather.source('bay/back.webp','overlook','bay/water-mask.webp').then(ok=>{if(ok&&!reduced.matches&&!userPaused)runWeather();});
-  detach=host?.blacklaceSharedFace?.subscribe((fx,fy)=>{
+  const setWeather=night?weather.source('bay/night/back.webp','overlookNight','bay/night/water-mask.webp'):weather.source('bay/back.webp','overlook','bay/water-mask.webp');
+  void setWeather.then(ok=>{if(token===generation&&ok&&!reduced.matches&&!userPaused)runWeather();});
+  detach??=host?.blacklaceSharedFace?.subscribe((fx,fy)=>{
     if(!host?.blacklaceSharedFace?.active||pointer!==null)return;
     x=clamp(fx);y=clamp(fy);draw();
   });
 }
-sync();void open().catch(()=>{});
-
+sync();stopMotion=watchIslandMotion('coast',motion=>{weather.setMotion(motion);void open(motion.night).catch(()=>{});});

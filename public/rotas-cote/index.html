@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../assets/ui/blacklace-immersive-ui.css?v=1"></head><body data-bl-ui-page="rotas-cote">
 <main id="promenade" data-route="aller" aria-label="Le chemin des dernières maisons" tabindex="0">
   <img id="paysage-fixe"  alt="Maisons blanches, bougainvilliers et petit chemin de pierre qui longe la mer" fetchpriority="high">
-  <script>document.getElementById("paysage-fixe").src=(new URLSearchParams(location.search).get("sens")==="retour"?"rotas-retour":"rotas-maisons")+".webp";</script>
+  <script>{const n=new Date().getHours()<7||new Date().getHours()>=19;document.getElementById("promenade").dataset.phase=n?"night":"day";document.getElementById("paysage-fixe").src=(new URLSearchParams(location.search).get("sens")==="retour"?"rotas-retour":"rotas-maisons")+(n?"-night":"")+".webp";}</script>
   <canvas id="vista" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas>
   <h1 id="titre">Les dernières maisons de Rotas</h1>
   <p id="look" aria-hidden="true" hidden>Glisser pour regarder tout en marchant</p>
@@ -17,6 +17,6 @@
     <a id="sortie" href="../coastal-walk/#coast">Suivre le sentier →</a>
   </nav>
 </main>
-<script type="module" src="passage.js?v=maisons-marche-2"></script>
+<script type="module" src="passage.js?v=maisons-nuit-1"></script>
 <script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
 

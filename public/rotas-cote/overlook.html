@@ -6,6 +6,7 @@
   <div id="view" aria-label="Vue depuis le belvédère">
     <div id="scene">
       <img id="master" src="bay/master.webp" alt="Depuis le muret au-delà des maisons blanches de Rotas, la baie s’ouvre entre deux promontoires." fetchpriority="high">
+      <script>{const h=new Date().getHours(),n=h<7||h>=19;document.getElementById("overlook").dataset.phase=n?"night":"day";if(n)document.getElementById("master").src="bay/night/master.webp";}</script>
       <div id="back-group" class="plane" aria-hidden="true"><img id="back" alt=""><canvas id="bay-weather" aria-hidden="true"></canvas></div>
       <img id="middle" class="plane" alt="" aria-hidden="true">
       <img id="near" class="plane" alt="" aria-hidden="true">
@@ -15,4 +16,4 @@
   <p id="look" aria-hidden="true" hidden>Glisser pour regarder la baie</p>
   <button id="still" type="button" aria-pressed="false" hidden>Pause</button>
   <nav aria-label="Directions"><a id="back-link" href="./?sens=retour&amp;segment=maisons">↶ Vers les maisons</a><a id="exit-link" href="../coastal-walk/#coast">Suivre le sentier →</a></nav>
-</main><script type="module" src="overlook.js?v=bay-motion-3"></script><script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
+</main><script type="module" src="overlook.js?v=bay-nuit-1"></script><script type="module" src="../assets/ui/blacklace-immersive-ui.js?v=1"></script></body></html>
