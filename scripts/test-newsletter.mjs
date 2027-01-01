@@ -69,7 +69,10 @@ try{
  assert.equal(calls.filter(x=>x.p==="/request").length,0,"unchecked consent must not submit");
  await p.locator('input[name=consent]').check();await p.locator('#signup button[type=submit]').click();
  await p.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("pas encore abonné"));
- assert.deepEqual(calls.find(x=>x.p==="/request").body,{email:"fixture@example.invalid",consent:true,consentVersion:"blacklace-gazette-consent-v1",source:"bnn24"});
+ assert.deepEqual(calls.find(x=>x.p==="/request").body,{email:"fixture@example.invalid",consent:true,consentVersion:"blacklace-gazette-consent-v1"});
+ // A place is sent only after optional separate consent.
+ await p.goto(url+"?from=birdy");await p.locator("#signup").waitFor();await p.locator("#email").fill("second-fixture@example.invalid");await p.locator("input[name=consent]").check();await p.locator("input[name=sourcePermission]").check();await p.locator('#signup button[type=submit]').click();await p.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("pas encore abonné"));
+ assert.deepEqual(calls.filter(x=>x.p==="/request").at(-1).body,{email:"second-fixture@example.invalid",consent:true,consentVersion:"blacklace-gazette-consent-v1",source:"birdy"});
  await p.goto(url+"#confirm="+token);await p.locator("#token-panel").waitFor();
  assert.equal(calls.filter(x=>x.p==="/confirm").length,0,"email scanner must not confirm automatically");
  assert.equal(new URL(p.url()).hash,"");

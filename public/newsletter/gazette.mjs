@@ -1,9 +1,11 @@
 import {gazetteConfig} from "./config.mjs";
+import {newsletterInvitations} from "./invitations.mjs";
 const $=id=>document.getElementById(id);
 const emailStatus=$("email-status"), form=$("signup"), tokenPanel=$("token-panel");
-const SOURCES=new Set(["bnn24","mj","quai","rotas","plateau","direct"]);
+const SOURCES=new Set([...Object.keys(newsletterInvitations),"direct"]);
 const rawSource=new URLSearchParams(location.search).get("from");
 const source=SOURCES.has(rawSource)?rawSource:"direct";
+$("source-choice").hidden=source==="direct";
 const consentVersion="blacklace-gazette-consent-v1";
 const status=(text)=>{emailStatus.textContent=text;};
 const endpoint=gazetteConfig.endpoint;
@@ -56,9 +58,9 @@ form.addEventListener("submit",async e=>{
  if(!form.reportValidity()||!form.elements.consent.checked)return;
  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
  try{
-  const r=await api("/request","POST",{email:form.elements.email.value,consent:true,consentVersion,source});
+  const r=await api("/request","POST",{email:form.elements.email.value,consent:true,consentVersion,...(source!=="direct"&&form.elements.sourcePermission.checked?{source}:{})});
   if(!r.ok||r.value.status!=="request-accepted")throw Error("unverified");
-  form.reset();form.hidden=true;accepting=false;status("Votre demande a été prise en compte. Si l’adresse est nouvelle, vous recevrez un lien de confirmation dès traitement. Vous n’êtes pas encore abonné.");
+  form.reset();form.hidden=true;accepting=false;status("Votre demande a été prise en compte. Si l’adresse est nouvelle, vous recevrez un lien de confirmation au prochain passage naturel du service (3 h ou davantage si indisponible). Le lien sera valable 48 h. Vous n’êtes pas encore abonné.");
  }catch{status("Nous n’avons pas pu vérifier la prise en compte. Ne présumez pas que vous êtes abonné.");}
  finally{submit.disabled=false;}
 });

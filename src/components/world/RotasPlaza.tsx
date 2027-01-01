@@ -152,6 +152,7 @@ const boundArtOffset = (offset: number, viewport: number, art: number) => art <=
 const cameraOffset = (viewport: number, art: number, center: number) => boundArtOffset(viewport / 2 - center * art, viewport, art);
 
 export default function RotasPlaza({ entering, onBack, residents = [] }: Props) {
+  useEffect(()=>{const url=import.meta.env.BASE_URL+"newsletter/invite-overlay.mjs";void import(/* @vite-ignore */ url).catch(()=>{});},[]);
   const [hasRotas3d, setHasRotas3d] = useState(false);
   useEffect(() => {
     const request = new AbortController();
@@ -577,6 +578,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           <button className="rv-find-action" type="button" disabled={marketInspected} onClick={()=>{setMarketInspected(true);saveRotasFind("market");}}>{marketInspected?"Croquis consigné ✓":"Dessiner les étals"}</button>
         </div>}</>}
       </aside>}
+      {["shop","shop-interior","tea-interior"].includes(sceneId) && <a className="bl-gazette-note rv-gazette-note" data-gazette-invite={sceneId === "tea-interior" ? "salon-the" : "boutiques"} aria-haspopup="dialog" aria-label="Ouvrir les options de la Gazette de Blacklace" href={`${import.meta.env.BASE_URL}newsletter/?from=${sceneId === "tea-interior" ? "salon-the" : "boutiques"}#subscribe`} target="_blank" rel="noopener noreferrer">Gazette</a>}
       <footer className="rv-footer" hidden={sceneId === "bookshop"}>
         {sceneId === "coast" && <><a className="rv-shop-route" href={`${import.meta.env.BASE_URL}petit-port-rotas/index.html?scene=sortie&phase=${night ? "night" : "day"}`}>Petit port ↗</a><a className="rv-shop-route" href={`${import.meta.env.BASE_URL}rotas-cote/`}>Longer les maisons blanches ↗</a></>}
         {sceneId === "stairs" && hasInstituteWalk && <a className="rv-shop-route" href={`${import.meta.env.BASE_URL}route-institut/`}>Vers l’Institut du Feuch</a>}

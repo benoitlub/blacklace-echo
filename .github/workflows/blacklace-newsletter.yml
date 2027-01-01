@@ -6,6 +6,11 @@ on:
       - 'public/bnn24-studios/index.html'
       - 'scripts/test-newsletter.mjs'
       - 'scripts/test-newsletter-integration.mjs'
+      - 'scripts/test-newsletter-invites.mjs'
+      - 'public/loft-natasha/index.html'
+      - 'public/cafe-birdy/index.html'
+      - 'public/feuch-rolls/index.html'
+      - 'src/components/world/RotasPlaza.tsx'
       - 'port/index.html'
       - '.github/workflows/blacklace-newsletter.yml'
 permissions:
@@ -13,7 +18,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +37,7 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
           node scripts/test-newsletter-integration.mjs
+          node scripts/test-newsletter-invites.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

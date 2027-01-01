@@ -30,7 +30,7 @@ try {
   if(night)await f.locator('#port[data-night-art-ready=true]').waitFor();
   await f.locator('#mj-door').tap();await f.locator('#mj-scene[data-presence=away]').waitFor();
   assert.ok(await f.locator('#mj-actor-plane').isHidden());
-  const invite=f.getByRole('link',{name:'Lire la Gazette de Blacklace (nouvel onglet)'});
+  const invite=f.getByRole('link',{name:'Ouvrir les options de la Gazette de Blacklace'});
   const disjoint=(a,b)=>a.x+a.width<=b.x+.5||b.x+b.width<=a.x+.5||a.y+a.height<=b.y+.5||b.y+b.height<=a.y+.5;
   const inBounds=(a,b)=>a.x>=b.x-.5&&a.y>=b.y-.5&&a.x+a.width<=b.x+b.width+.5&&a.y+a.height<=b.y+b.height+.5;
   async function geometry(){
@@ -41,7 +41,7 @@ try {
   }
   await geometry();
   await p.screenshot({path:'artifacts/gazette-mj-'+name+'-away.png'});
-  const opened=c.waitForEvent('page');await invite.tap();const gazette=await opened;gazette.on('pageerror',e=>errors.push(String(e)));
+  await invite.tap();const panel=f.locator('.bl-gazette-dialog[open]');await panel.waitFor();assert.match(await panel.innerText(),/courriel est encore fermée/);await p.screenshot({path:'artifacts/gazette-invite-'+name+'-mj-open.png'});const opened=c.waitForEvent('page');await panel.getByRole('link',{name:'Lire / suivre en RSS (nouvel onglet)'}).tap();const gazette=await opened;gazette.on('pageerror',e=>errors.push(String(e)));
   await gazette.locator('#edition-02').waitFor();
   assert.equal(new URL(gazette.url()).searchParams.get('from'),'mj');
   assert.match(await gazette.locator('#edition-02').innerText(),/17h30 à 18h00, heure de Paris/);

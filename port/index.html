@@ -358,7 +358,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
         <button type="button" class="mj-desk-paper" data-mj-desk="pepin" aria-label="Lire la carte de Pépin" hidden><img src="/assets/events/pepin-desk-flyer.svg" alt="" draggable="false"></button>
         <button type="button" class="mj-desk-paper" data-mj-desk="frequency" aria-label="Lire le flyer du Plateau Céleste" hidden><img src="/assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button>
       </div>
-      <a id="mj-newsletter" class="pill" href="../newsletter/?from=mj" target="_blank" rel="noopener noreferrer" aria-label="Lire la Gazette de Blacklace (nouvel onglet)">Gazette RSS ↗</a>
+      <a id="mj-newsletter" class="pill" data-gazette-invite="mj" aria-haspopup="dialog" href="../newsletter/?from=mj" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir les options de la Gazette de Blacklace">Gazette</a>
       <button id="mj-camera-loan" class="pill" type="button">Emprunter l’appareil photo · gratuit</button>
     </div>
     <footer id="mj-dock">
@@ -412,5 +412,5 @@ function startPortEncounters(){
 // Vite can evaluate this module before the deferred public feed config.
 if(document.readyState==='complete')startPortEncounters();
 else window.addEventListener('DOMContentLoaded',startPortEncounters,{once:true});
-</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script><script type="module" src="/arrival-notebook.mjs?v=1"></script><script type="module" src="/mj-desk-flyers.mjs?v=1"></script><script type="module" src="/island-camera-album.mjs?v=album-1"></script></body>
+</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script><script type="module" src="/arrival-notebook.mjs?v=1"></script><script type="module" src="/mj-desk-flyers.mjs?v=1"></script><script type="module" src="/island-camera-album.mjs?v=album-1"></script><script type="module" src="/newsletter/invite-overlay.mjs"></script></body>
 </html>

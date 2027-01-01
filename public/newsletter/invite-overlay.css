@@ -1,0 +1,24 @@
+html[data-gazette-invitations-hidden] [data-gazette-invite]{display:none!important}
+/* A short note, never a banner/modal on arrival. Existing scene controls retain their slots. */
+.bl-gazette-note{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:76px;padding:7px 11px;background:#10282be6;color:#fff4d8;border:1px solid #d9c39b99;border-radius:10px;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 6px #0005;touch-action:manipulation}
+.bl-gazette-note:focus-visible,.bl-gazette-dialog :is(button,a):focus-visible{outline:2px solid #ffe4a0;outline-offset:3px}
+.bl-gazette-note:hover{background:#234d4b}
+#loft-gazette{position:fixed;left:max(.65rem,env(safe-area-inset-left));top:calc(max(.65rem,env(safe-area-inset-top)) + 55px);z-index:2;display:none}
+body[data-loft-stage="interieur"][data-loft-master]:not([data-loft-walking="true"]) #loft-gazette{display:inline-flex}
+/* Keep the upper-left bay-look gesture clear of the invitation. */
+.birdy-gazette{position:absolute;left:max(12px,env(safe-area-inset-left));top:clamp(124px,16vh,154px);z-index:2}
+#pepin-gazette{position:absolute;left:12px;top:8px;z-index:2}
+.rv-gazette-note{position:absolute;left:max(12px,env(safe-area-inset-left));top:62px;z-index:2}
+.bl-gazette-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 26px);max-width:calc(100vw - 32px);width:326px;border:1px solid #bca56f;border-radius:14px;background:#10282b;color:#fff4d8;padding:0;box-shadow:0 12px 50px #0009;overflow:auto;overscroll-behavior:contain;font:14px/1.4 system-ui,sans-serif;z-index:9999}
+.bl-gazette-dialog:not([open]){display:none!important}
+.bl-gazette-dialog::backdrop{background:#07171d55}
+.bl-gazette-dialog .bl-gazette-paper{position:relative;padding:15px 16px 13px}
+.bl-gazette-dialog .bl-gazette-eyebrow{font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.11em;color:#e3c88a;margin:0 40px 8px 0}
+.bl-gazette-dialog h2{font:400 23px/1.15 Georgia,serif;color:#fff4d8;margin:0 34px 8px 0;padding:0}
+.bl-gazette-dialog p{font:13px/1.4 system-ui,sans-serif;margin:7px 0;color:#e4e6d8}
+.bl-gazette-dialog [data-gazette-mode]{font-size:12px;color:#b9d1c5}
+.bl-gazette-dialog :is(button,a){box-sizing:border-box;touch-action:manipulation;font:600 13px/1.2 system-ui,sans-serif;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;padding:8px 10px}
+.bl-gazette-dialog .bl-gazette-close{position:absolute;top:5px;right:5px;min-width:44px;background:transparent;color:#fff4d8;border:none;font-size:23px}
+.bl-gazette-dialog .bl-gazette-continue{width:100%;margin-top:5px;color:#173b38;background:#e8c994;border:1px solid #e8c994;border-radius:8px}
+.bl-gazette-dialog .bl-gazette-hide{width:100%;background:transparent;color:#b7d6cf;border:0;text-decoration:underline;font-size:12px;min-height:44px}
+@media(orientation:landscape) and (max-height:520px){.birdy-gazette{top:58px}.bl-gazette-dialog .bl-gazette-paper{padding:9px 13px}.bl-gazette-dialog h2{font-size:20px}}
