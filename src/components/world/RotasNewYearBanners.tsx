@@ -14,8 +14,8 @@ type Layout = { height: number; left: Point; right: Point; width: number; drop: 
 // keep the cloth away from the doors, paths, existing signage and lanterns.
 const LAYOUTS: Partial<Record<RotasSceneId, Layout>> = {
   square: { height:750, left:[445,148], right:[600,152], width:130, drop:20, depth:"eye-roof-cornice" },
-  market: { height:1777.778, left:[258,735], right:[852,745], width:260, drop:65, depth:"market-awning-supports" },
-  shop: { height:1777.778, left:[475,920], right:[960,935], width:265, drop:51, depth:"shop-street-masonry-pillars" },
+  market: { height:1777.778, left:[258,700], right:[852,710], width:260, drop:65, depth:"market-awning-supports" },
+  shop: { height:1777.778, left:[475,865], right:[960,880], width:265, drop:51, depth:"shop-street-masonry-pillars" },
 };
 
 export default function RotasNewYearBanners({scene,night}:{scene:RotasSceneId;night:boolean}) {
