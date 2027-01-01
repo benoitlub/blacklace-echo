@@ -8,6 +8,7 @@ import GameTerminal from "./GameTerminal";
 import RbsStation from "./RbsStation";
 import RotasBookshop from "./RotasBookshop";
 import EyeAstrolabe from "./EyeAstrolabe";
+import { TeaReflection } from "./TeaReflection";
 import { RotasFindVisual, readRotasFind, saveRotasFind } from "./RotasFindVisual";
 import SherlockCaption from "./SherlockCaption";
 import { useEffect, useRef, useState } from "react";
@@ -79,7 +80,7 @@ const SCENES: Record<SceneId, Scene> = {
   "shop-interior": { title: "Boutique Pro.Hibited", subtitle: "Une boutique de curiosités et de jeux, à Rotas", ratio: 941 / 1672, stops: [] },
 };
 // Coordinates of the open cup on the table in tea-interior.webp.
-const FEULINE_CUP = { x: "45.4%", y: "68.8%" };
+const FEULINE_CUP = { x: `${757.5 / 1672 * 100}%`, y: `${647.5 / 941 * 100}%` };
 const SCENE_IDS = Object.keys(SCENES) as SceneId[];
 const PATH_LABELS: Record<SceneId, string> = {
   square: "La place", bookshop: "Librairie", tea: "Terrasses du thé", "tea-interior": "Salon de thé",
@@ -485,18 +486,12 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
             <RotasChristmasTree onParcels={()=>{setGiftIndex(null);setSelected({id:"christmas-parcels",label:"Les cadeaux du sapin",x:64,y:75,description:"Trois paquets ont été déposés cette nuit. Ils portent tous un petit mot, mais aucun destinataire."});requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>(".rv-note-close")?.focus());}}/>
           </>}
           {sceneId === "square" && <div className="rv-water" style={{ left: "51%", top: "61%" }} aria-hidden="true"><i /><i /><i /></div>}
-          {sceneId === "tea-interior" && !imageLoading && !imageError && (
+          {sceneId === "tea-interior" && !imageLoading && !imageError && <>
+            {servedTea && <TeaReflection sceneArt={sceneArt} night={night}/>}
             <button type="button" className="rv-feuline-cup" style={{ left: FEULINE_CUP.x, top: FEULINE_CUP.y }}
               aria-label="Tasse : infusion de feuline marbré" aria-pressed={servedTea}
-              onClick={() => setServedTea(true)}>
-              {servedTea && <svg className="rv-feuline-brew" viewBox="0 0 42 48" aria-hidden="true">
-                <path className="rv-feuline-pour" d="M22 6c-4 9 2 15-2 26" fill="none" stroke="#ffce7e" strokeWidth="1.8" />
-                <ellipse cx="20" cy="33" rx="12" ry="3.1" fill="#61374d" />
-                <path className="rv-feuline-marble" d="M10 33c3-2 5 1 9 0s6-2 11 0m-15 1.1c4-.5 7 .9 11-.1" fill="none" stroke="#ffdb9c" strokeWidth="1.15" />
-                <path className="rv-feuline-steam" d="M17 29c4-5-3-7 1-13m6 13c4-6-2-8 3-13" fill="none" stroke="#fff3d4" strokeWidth=".8" strokeLinecap="round" />
-              </svg>}
-            </button>
-          )}
+              onClick={() => setServedTea(true)}/>
+          </>}
           {sceneId === "shop-interior" && !imageLoading && !imageError && <><RotasShopSignal /><GameTerminal /></>}
           {sceneId === "shop" && !imageLoading && !imageError && <RbsStation night={night}/>}
           {sceneId === "shop" && (
