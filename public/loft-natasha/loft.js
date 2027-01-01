@@ -1,6 +1,8 @@
 import {mountDialogueBubbles} from '../conversation-bubbles.mjs?v=shared-2';
 import {mountNatashaLoft} from '../natasha-loft-live.js?v=letter-1';
-import {mountLoftAppointment} from './loft-appointment.mjs';
+import {photographLayers} from '../coastal-walk/photo-compositor.mjs';
+import {hasCamera} from '../island-camera-album.mjs';
+import {mountLoftAppointment,appointmentState} from './loft-appointment.mjs';
 import {drawLoftLetters} from './loft-letter.js?v=letter-1';
 import {mountLoftLetterInspector} from './loft-letter-inspector.js';
 import {mountVisitorDialogue} from '../visitor-dialogue.js?v=inline-npc-1';
@@ -97,6 +99,20 @@ function startLiving(original=getFrame('interieur',interiorPhase),phase=interior
  }catch{living?.clear();living=undefined;delete livingSurface.dataset.ready;lookControl();}
 }
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,motion:0,phase:0,intro:0};
+// The photograph opportunity belongs to the already authored appointment, not
+// to the autonomous presence feed (whose snapshots have no freshness timestamp).
+const portraitFigure=$('#appointment-figure');
+const photoAvailable=()=>Boolean(hasCamera(localStorage)&&stage==='interieur'&&ready&&!motion&&!document.hidden&&
+ appointmentState()==='open'&&document.body.dataset.loftRendezvousOpen==='true'&&
+ !portraitFigure.hidden&&portraitFigure.complete&&portraitFigure.naturalWidth===1672&&
+ /\/03-Natasha-accueille\.png$/.test(portraitFigure.src)&&decor.complete&&decor.naturalWidth===1672&&
+ getComputedStyle(portraitFigure).display!=='none'&&getComputedStyle(portraitFigure).visibility!=='hidden');
+window.blacklaceCameraCapture={isSupported:photoAvailable,async capture(){
+ if(!photoAvailable())throw Error('La pose scénarisée n’est plus disponible.');
+ const result=await photographLayers($('.scene'),{scene:'natasha-loft-photo',title:'Natasha · portrait scénarisé',phase:interiorPhase});
+ if(!result.layers.includes('appointment-figure'))throw Error('Le portrait de Natasha n’est pas visible.');
+ return result;
+}};
 const appointment=mountLoftAppointment({root:$('#loft-rendezvous'),figure:$('#appointment-figure'),presence:$('[data-loft-presence]'),
  canEnter:()=>stage==='interieur'&&ready&&!motion,
  onStart:()=>{state.panX=0;state.panY=0;drawLiving();lookControl();}

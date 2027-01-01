@@ -1,0 +1,9 @@
+# Portrait souvenir de Natasha — étude, non publiée
+
+Le prêt gratuit de MJ, le sac, l'album IndexedDB, le compositeur DOM/canvas et l'export local sont réutilisés tels quels. L'extension d'album n'autorise qu'une nouvelle scène (`natasha-loft-photo`) avec son lien canonique fixe et sa légende « portrait scénarisé » sur l'export et dans le brouillon BNN24, lequel reste local.
+
+La seule occasion de prise de vue dans cette étude est une scène volontaire de l'ancien rendez-vous fictionnel du 31/12/2026, 18h15–18h30 (Paris), déjà programmé et désormais expiré. Aucun nouveau rendez-vous, dialogue autonome ou routine n'est créé. Le signal public Sherlock ne publie pas la date de la dernière progression réelle du cycle : sa disponibilité horaire ne constitue pas à elle seule une preuve de fraîcheur. Une occasion autonome exige une telle preuve, la scène précise et un actif validé. Le calendrier devra être validé avant toute nouvelle rencontre scénarisée.
+
+La pose accueil utilise le PNG RGBA `03-Natasha-accueille.png` de 1672×941, enregistré sur les mêmes coordonnées du loft que les véritables masters jour/nuit ; la pose micro et notes sont non photographiables. L'occasion disparaît sans appareil, pendant une transition, à la fermeture de scène, à son échéance et au retour. Aucune photo réelle de l'appareil, aucun transfert, aucune modification du flux Sherlock et aucune présence supplémentaire.
+
+`node scripts/loft-photo-smoke.mjs` parcours réel via le shell : MJ prêt, quai, deux vues d'approche, entrée, pose volontaire, sac, déclencheur, album, JPEG, brouillon local, échéance, retour. Fixtures de test réseau/horloge explicitement indépendants ; le cas nuit sélectionne le véritable master nuit même si le créneau de 2026 était en jour. Les aperçus de cette étude sont conservés localement et pas téléversés dans les artefacts CI. Les tests de la cascade et du rendez-vous antérieur restent dans leurs propres workflows.

@@ -23,18 +23,20 @@ export function mountLoftAppointment({root,figure,presence,canEnter=()=>true,onS
  const launch=root.querySelector('[data-appointment-enter]'),dialog=root.querySelector('[data-appointment-scene]');
  const line=root.querySelector('[data-appointment-line]'),signal=root.querySelector('[data-appointment-signal]');
  const close=root.querySelector('[data-appointment-close]');
+ const photoHint=root.querySelector('[data-appointment-photo]');
+ const photos=()=>{if(photoHint)photoHint.hidden=!active||!figure.src.endsWith(poses.welcome);};
  let stage='approche',active=false,destroyed=false;
  time.textContent=NATASHA_APPOINTMENT.date+' · '+NATASHA_APPOINTMENT.timeLabel;
  function choose(topic){
   if(!active)return;
   const pose=topic==='studio'?'micro':topic==='carnival'?'notes':'welcome';
   figure.src='assets/'+poses[pose];
-  line.textContent=scenes[topic]||scenes.welcome;
+  line.textContent=topic==='photo'?'Pose scénarisée : un portrait souvenir, si tu le souhaites.':scenes[topic]||scenes.welcome;photos();
  }
  function stop(restore=false){
   if(!active)return;
   active=false;delete document.body.dataset.loftRendezvousOpen;
-  figure.hidden=true;dialog.hidden=true;
+  figure.hidden=true;dialog.hidden=true;photos();
   if(restore&&!launch.hidden&&!launch.disabled)launch.focus({preventScroll:true});
  }
  function refresh(){
@@ -49,6 +51,7 @@ export function mountLoftAppointment({root,figure,presence,canEnter=()=>true,onS
   notice.textContent=state==='announced'?'Rendez-vous fictionnel prévu au studio. Le loft reste librement visitable.':
    stage==='interieur'?'Une rencontre scénarisée vous attend, si vous souhaitez y participer.':
    'Rendez-vous scénarisé ouvert. Approchez-vous du loft et entrez dans le studio.';
+  photos();
   if(active)signal.textContent='Signal autonome (distinct de cette scène) : '+(presence?.textContent?.trim()||'non confirmé.');
  }
  function enter(){
