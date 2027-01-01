@@ -14,7 +14,7 @@ async function assertShopFraming(terminal, expectedViewport) {
     const t=rect(button), art=rect(document.querySelector('img.rv-scene')), screen=rect(document.querySelector('.rv-shop-broadcast'));
     const hit=document.elementFromPoint(t.x+t.w/2,t.y+t.h/2);
     const view=document.querySelector('.rv-viewport');
-    return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button,scroll:[view.scrollLeft,view.scrollTop]};
+    return {t,art,screen,w:innerWidth,h:innerHeight,hit:hit?.closest('button')===button,scroll:[view.scrollLeft,view.scrollTop],extent:[view.scrollWidth,view.scrollHeight],client:[view.clientWidth,view.clientHeight]};
   });
   const framed = ({t,art,screen,w,h,hit,scroll}) => {
     const inside = r => r.x>=-1&&r.y>=-1&&r.x+r.w<=w+1&&r.y+r.h<=h+1;
@@ -122,8 +122,10 @@ try {
     await terminal.locator('svg image').evaluate(async image=>{const loaded=new Image();loaded.src=image.getAttribute('href');await loaded.decode();if(loaded.naturalWidth!==1024)throw Error('wrong source');});
     await page.clock.runFor(1000);
     await page.waitForTimeout(700);
-    await assertShopFraming(terminal);
-    if(name==='landscape'){
+    // Same exact framing predicate as after rotation: measured readiness, not
+    // a fixed delay that can sample the old camera on busy runners.
+    await assertShopFraming(terminal,profile.viewport);
+    if(['portrait','compact','landscape'].includes(name)){
       // Regression: the old overflow:hidden camera can be scrolled 22px/57px
       // by browser focus/touch navigation, clipping Natasha off the screen.
       await page.locator('.rv-viewport').evaluate(view=>{view.scrollLeft=22;view.scrollTop=57;});
@@ -134,7 +136,10 @@ try {
       const fallback=await page.addStyleTag({content:'.rotas-visit[data-scene="shop-interior"] .rv-viewport{overflow:hidden!important}'});
       await page.locator('.rv-viewport').evaluate(view=>{view.scrollLeft=22;view.scrollTop=57;});
       await page.waitForTimeout(150);
-      await assertShopFraming(terminal);
+      const clipped=await assertShopFraming(terminal);
+      // The corrected camera has no native scroll range at all, even if a
+      // browser delays the scroll event. Do not rely on the event reset.
+      assert.deepEqual(clipped.extent,clipped.client,'overflow:hidden fallback must have no scrollable extent');
       await fallback.evaluate(style=>style.remove());
     }
     await tap(terminal);

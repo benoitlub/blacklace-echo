@@ -162,6 +162,12 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
    fitted art; all live objects stay attached to the unwarped master canvas. */
 .rv-shop-room-backdrop{position:absolute;inset:-22px;pointer-events:none;background-position:center 60%;background-size:cover;filter:blur(9px) saturate(.85) brightness(.77);opacity:.95}
 .rotas-visit[data-scene="shop-interior"] .rv-viewport{background:#121c1d;overflow:hidden;overflow:clip}
+/* The shop viewport fills its browsing viewport (including the island iframe).
+   Its oversized visual layers must not create a native scroll range in engines
+   that fall back to overflow:hidden. Fixed positioning preserves the existing
+   zero origin, camera transform, master size and backdrop inset. */
+.rotas-visit[data-scene="shop-interior"] .rv-canvas,
+.rotas-visit[data-scene="shop-interior"] .rv-shop-room-backdrop{position:fixed}
 .rotas-visit[data-scene="shop-interior"] .rv-canvas{box-shadow:0 0 28px 8px #131c1c33}
 .rotas-visit[data-scene="shop-interior"] .rv-scene{scale:1}
 .rotas-visit.rotas-visit--night[data-scene="shop-interior"] .rv-scene{filter:none}
