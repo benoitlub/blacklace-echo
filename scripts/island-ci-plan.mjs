@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const smoke = file => ({args:[`scripts/${file}.mjs`]});
 const unit = file => ({args:['--test',`scripts/${file}.mjs`]});
 export const SECTORS = Object.freeze({
-  journey: [smoke('island-immersion-smoke')],
+  journey: [smoke('island-immersion-smoke'),smoke('feuch-frequency-flyers-smoke')],
   interiors: [smoke('semantic-interior-smoke'),smoke('rotas-interiors-smoke'),smoke('immersion-camera-interiors-smoke')],
   rotas: [smoke('rotas-night-smoke'),smoke('rotas-boutique-smoke'),smoke('rotas-3d-smoke')],
   coast: [smoke('feuchroll-audio-smoke'),smoke('coastal-bag-smoke'),smoke('coastal-detours-smoke'),smoke('birdy-raccord-smoke'),smoke('route-institut-smoke')],
@@ -15,7 +15,7 @@ export const SECTORS = Object.freeze({
   grotto: [smoke('grotte-splat-smoke')],
   residents: [smoke('aloisia-local-smoke'),smoke('dialogue-dock-smoke'),smoke('dialogue-bubbles-smoke'),smoke('resident-encounters-smoke')],
   max: [smoke('max-sherlock-clips-smoke'),smoke('max-beach-radio-smoke'),smoke('nikolas-screen-smoke')],
-  port: [smoke('port-options-smoke'),{...smoke('port-presentation-smoke'),env:{PORT_TOUR_QUICK:'1'}}]
+  port: [smoke('port-options-smoke'),smoke('arrival-guide-smoke'),{...smoke('port-presentation-smoke'),env:{PORT_TOUR_QUICK:'1'}}]
 });
 export const ALL = Object.freeze(Object.keys(SECTORS));
 // Full sweeps also exercise the new Rotas bubble module, beyond the legacy inventory.

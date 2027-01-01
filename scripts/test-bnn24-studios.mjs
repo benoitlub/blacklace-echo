@@ -34,7 +34,7 @@ const origin='http://127.0.0.1:'+server.address().port;
 const url=origin+prefix+entry+'?phase=day';
 let browser;
 try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
  await fs.mkdir('bnn24-ci-captures',{recursive:true});
  for(const [label,width,height,mobile] of [['portrait',390,844,true],['landscape',844,390,true],['desktop',1280,720,false]]){
   const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});

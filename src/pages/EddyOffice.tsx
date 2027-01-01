@@ -30,8 +30,11 @@ export default function EddyOffice() {
   const [expanded,setExpanded] = useState(false);
   const [inventoryOpen,setInventoryOpen] = useState(false);
   const [view,setView] = useState({zoom:1,cx:360,cy:240});
+  const [mapScale,setMapScale] = useState(1);
+  const [allLabels,setAllLabels] = useState(false);
+  const [linksOpen,setLinksOpen] = useState(false);
   const pan=useRef<{x:number;y:number;cx:number;cy:number;scale:number}|null>(null);
-  const zoomTo=(zoom:number)=>{const z=clamp(zoom,1,3);setView(v=>({zoom:z,cx:clamp(v.cx,360/z,720-360/z),cy:clamp(v.cy,240/z,480-240/z)}));};
+  const zoomTo=(zoom:number,point?:{x:number;y:number})=>setView(v=>{const z=clamp(zoom,1,12),ratio=v.zoom/z;return {zoom:z,cx:clamp(point?point.x+(v.cx-point.x)*ratio:v.cx,360/z,720-360/z),cy:clamp(point?point.y+(v.cy-point.y)*ratio:v.cy,240/z,480-240/z)};});
   const mapSection=useRef<HTMLElement>(null);
   useEffect(()=>{
     if(!expanded)return;
@@ -50,6 +53,14 @@ export default function EddyOffice() {
   const drag = useRef<string|null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  useEffect(()=>{
+    const el=svg.current;if(!el)return;
+    const resize=()=>{const r=el.getBoundingClientRect();if(r.width&&r.height)setMapScale(Math.min(r.width/720,r.height/480));};
+    const observer=new ResizeObserver(resize);observer.observe(el);resize();
+    const wheel=(e:WheelEvent)=>{e.preventDefault();const m=el.getScreenCTM();if(!m)return;const p=el.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(m.inverse());setView(v=>{const z=clamp(v.zoom*Math.exp(-Math.sign(e.deltaY)*0.28),1,12),ratio=v.zoom/z;return {zoom:z,cx:clamp(q.x+(v.cx-q.x)*ratio,360/z,720-360/z),cy:clamp(q.y+(v.cy-q.y)*ratio,240/z,480-240/z)};});};
+    el.addEventListener("wheel",wheel,{passive:false});return()=>{observer.disconnect();el.removeEventListener("wheel",wheel);};
+  },[scope]);
+  const markerScale=1/Math.max(.05,mapScale*view.zoom);
   const paths = useMemo(() => plan.edges.map(edge => {
     const a=plan.nodes.find(n=>n.id===edge.from), b=plan.nodes.find(n=>n.id===edge.to);
     return { ...edge, points: a && b ? routeBetween(a,b) : [] };
@@ -129,6 +140,8 @@ export default function EddyOffice() {
     catch { setNotice("Fichier de plan invalide."); }
   }
   const node=plan.nodes.find(n=>n.id===selected);
+  const related=plan.edges.filter(e=>e.from===selected||e.to===selected);
+  const confirmEdge=(edge:Plan["edges"][number])=>update({...plan,edges:plan.edges.map(e=>e===edge?{...e,suggested:false}:e)});
   return <main className={"eddy-office"+(expanded?" eddy-expanded":"")}>
     <header><div><small>BLACKLACE · BUREAU D’ARCHITECTURE</small><h1>La table d’Eddy fils</h1></div>
       <Link to="/map">Retour à HoloMap</Link></header>
@@ -153,35 +166,39 @@ export default function EddyOffice() {
         <button aria-pressed={mode==="connect"} onClick={()=>{setMode("connect");setPending(null);}}>Relier</button>
         <button aria-expanded={inventoryOpen} onClick={()=>{if(expanded)setInventoryOpen(v=>!v);else document.getElementById("eddy-inventory")?.scrollIntoView({block:"start"});}}>Étapes</button>
         <button aria-label="Zoom arrière" disabled={view.zoom<=1} onClick={()=>zoomTo(view.zoom/1.5)}>−</button>
-        <button aria-label="Zoom avant" disabled={view.zoom>=3} onClick={()=>zoomTo(view.zoom*1.5)}>+</button>
-        {view.zoom>1 && <button aria-label="Réinitialiser le zoom" onClick={()=>zoomTo(1)}>100 %</button>}
+        <button aria-label="Zoom avant" disabled={view.zoom>=12} onClick={()=>zoomTo(view.zoom*1.5)}>+</button>
+        <button aria-label="Réinitialiser le zoom" disabled={view.zoom===1} onClick={()=>zoomTo(1)}>{Math.round(view.zoom*100)} %</button>
+        <button aria-pressed={allLabels} onClick={()=>setAllLabels(v=>!v)}>Noms</button>
+        {expanded&&<button aria-expanded={linksOpen} disabled={!node} onClick={()=>setLinksOpen(v=>!v)}>Raccords ({related.filter(e=>e.suggested).length})</button>}
         <button aria-pressed={expanded} onClick={()=>{setExpanded(v=>!v);setInventoryOpen(false);}}>{expanded?"Quitter le plein écran":"Agrandir la carte"}</button>
       </div>
       <div className="eddy-grid">
       <section ref={mapSection} className="eddy-map-section"><h2 className="eddy-map-title">Plan de travail</h2><p className="eddy-map-title">Repères bleus et fils pointillés · étapes existantes préplacées à titre indicatif. Les positions et transitions restent à valider.</p>
         {placingLocation && <div className="eddy-placement" role="status">Placer : {placingLocation.label} <button onClick={()=>setPlacing(null)}>Annuler</button></div>}
         <svg ref={svg} viewBox={`${view.cx-360/view.zoom} ${view.cy-240/view.zoom} ${720/view.zoom} ${480/view.zoom}`} aria-label="Plan interactif des lieux" onPointerDown={e=>{
-          if(placingLocation){placeExisting(e);return;}
+          if(placingLocation&&e.button===0&&!e.shiftKey){placeExisting(e);return;}
           if(view.zoom>1){const scale=svg.current?.getScreenCTM()?.a;if(scale){pan.current={x:e.clientX,y:e.clientY,cx:view.cx,cy:view.cy,scale};svg.current?.setPointerCapture(e.pointerId);}}
         }} onPointerMove={e=>{
           if(pan.current){const p=pan.current;setView(v=>({...v,cx:clamp(p.cx-(e.clientX-p.x)/p.scale,360/v.zoom,720-360/v.zoom),cy:clamp(p.cy-(e.clientY-p.y)/p.scale,240/v.zoom,480-240/v.zoom)}));return;}
           if (!drag.current) return;
           const p=position(e); if(!onIsland(p.x,p.y)) return;
           update({...plan,nodes:plan.nodes.map(n=>n.id===drag.current?{...n,...p}:n)});
-        }} onPointerUp={()=>{drag.current=null;pan.current=null;}} onPointerCancel={()=>{drag.current=null;pan.current=null;}}>
+        }} onPointerUp={()=>{drag.current=null;pan.current=null;}} onPointerCancel={()=>{drag.current=null;pan.current=null;}} onContextMenu={e=>e.preventDefault()}>
           <defs><pattern id="eddy-grid" width="36" height="24" patternUnits="userSpaceOnUse"><path d="M36 0H0V24" fill="none" stroke="#35515b" strokeWidth="1"/></pattern></defs>
           <rect width="720" height="480" fill="#102b37"/><rect width="720" height="480" fill="url(#eddy-grid)"/>
           <ellipse cx="367" cy="230.4" rx="345.6" ry="192" fill="#254f48" stroke="#709f90"/>
           {Array.from({length:6},(_,i)=><ellipse key={i} cx="374" cy="106" rx={15+i*19} ry={10+i*12} fill="none" stroke="#8eb4a3" opacity=".35"/>)}
-          {paths.map(e=><polyline key={e.from+":"+e.to} points={e.points.map(p=>pair(flat(p))).join(" ")} fill="none" stroke={e.suggested?"#8bc9e5":"#eac77c"} strokeDasharray={e.suggested?"5 5":undefined} strokeWidth="2.5"/>)}
-          {plan.nodes.map(n=>{const p=flat(n);return <g key={n.id} role="button" tabIndex={0} aria-label={n.label} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(n.id);}}}
-            onPointerDown={e=>{if(placingLocation)return;e.stopPropagation();choose(n.id);if(mode==="move"){drag.current=n.id;svg.current?.setPointerCapture(e.pointerId);}}}
+          {paths.map(e=><polyline key={e.from+":"+e.to} points={e.points.map(p=>pair(flat(p))).join(" ")} fill="none" stroke={e.suggested?"#8bc9e5":"#eac77c"} strokeDasharray={e.suggested?"5 5":undefined} strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}
+          {plan.nodes.map(n=>{const p=flat(n);return <g key={n.id} role="button" tabIndex={0} aria-label={n.label} className={"eddy-point"+(selected===n.id||pending===n.id?" eddy-point-selected":"")+(allLabels?" eddy-show-name":"")} transform={`translate(${p.x} ${p.y}) scale(${markerScale})`} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(n.id);}}}
+            onPointerDown={e=>{if(placingLocation||e.button!==0||e.shiftKey)return;e.stopPropagation();choose(n.id);if(mode==="move"){drag.current=n.id;svg.current?.setPointerCapture(e.pointerId);}}}
             style={{cursor:mode==="move"?"grab":"pointer"}}>
-            <circle cx={p.x} cy={p.y} r="11" fill={selected===n.id||pending===n.id?"#ffd47d":n.suggested?"#8bc9e5":"#71d8c6"} stroke="#10232b" strokeWidth="3"/>
-            {available.some(v=>v.parent===n.id) && <text x={p.x-12} y={p.y+23} fontSize="12" fill="#ffdf91">+{available.filter(v=>v.parent===n.id).length}</text>}
-            <text x={p.x+14} y={p.y-9} fill="#fff1d2" fontSize="12" paintOrder="stroke" stroke="#10232b" strokeWidth="3">{n.label}</text>
+            <title>{n.label}</title><circle r="10" fill="transparent" className="eddy-point-hit"/>
+            <circle r={selected===n.id||pending===n.id?6:4.5} className="eddy-point-dot" fill={selected===n.id||pending===n.id?"#ffd47d":n.suggested?"#8bc9e5":"#71d8c6"} stroke="#10232b" strokeWidth="1.5" pointerEvents="none"/>
+            {available.some(v=>v.parent===n.id) && <text className="eddy-point-name" x="-7" y="17" fontSize="10" fill="#ffdf91">+{available.filter(v=>v.parent===n.id).length}</text>}
+            <text className="eddy-point-name" x="9" y="-7" fill="#fff1d2" fontSize="12" paintOrder="stroke" stroke="#10232b" strokeWidth="3">{n.label}</text>
           </g>})}
         </svg>
+        {expanded&&linksOpen&&node&&<section className="eddy-links-panel" aria-label="Raccords du lieu sélectionné"><div><strong>{node.label}</strong><button onClick={()=>setLinksOpen(false)} aria-label="Fermer les raccords">×</button></div>{related.length?related.map(e=><p key={e.from+":"+e.to}>{plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label} {e.suggested?<button onClick={()=>confirmEdge(e)}>Confirmer le raccord</button>:<small>Confirmé</small>}</p>):<p>Aucun raccord.</p>}</section>}
       </section>
       <section className="eddy-relief-section"><h2>Maquette du relief</h2>
         <EddyRelief plan={plan} paths={paths} selected={selected}/>
@@ -209,7 +226,7 @@ export default function EddyOffice() {
         <p>Position {(["x","y"] as const).map(axis=><label key={axis}> {axis.toUpperCase()} <input type="number" min="0" max="100" step="1" value={Math.round(node[axis])} onChange={e=>{const n={...node,[axis]:Number(e.target.value)}; if(onIsland(n.x,n.y))update({...plan,nodes:plan.nodes.map(v=>v.id===n.id?n:v)});}}/> </label>)}</p>
         {available.filter(v=>v.parent===node.id).map(v=><button key={v.id} onClick={()=>selectToPlace(v.id)}>Placer {v.label}</button>)}
         {!["port","rotas","max","ludmila","sator","institute","fournaise","reboot","observatoire"].includes(node.id) && <button onClick={()=>{update({...plan,nodes:plan.nodes.filter(v=>v.id!==node.id),edges:plan.edges.filter(e=>e.from!==node.id&&e.to!==node.id)});setSelected(null);}}>Retirer ce lieu du plan</button>}
-        <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><span key={e.from+":"+e.to}>{e.suggested && <button onClick={()=>update({...plan,edges:plan.edges.map(v=>v===e?{...v,suggested:false}:v)})}>Confirmer le raccord</button>} <button onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button></span>)}</div></>}
+        <div>{plan.edges.filter(e=>e.from===node.id||e.to===node.id).map(e=><span key={e.from+":"+e.to}>{e.suggested && <button onClick={()=>confirmEdge(e)}>Confirmer le raccord</button>} <button onClick={()=>update({...plan,edges:plan.edges.filter(v=>v!==e)})}>Retirer la liaison avec {plan.nodes.find(n=>n.id===(e.from===node.id?e.to:e.from))?.label}</button></span>)}</div></>}
     </aside>}
     <footer>Plan expérimental local · aucun changement automatique des parcours publics.</footer>
   </main>;

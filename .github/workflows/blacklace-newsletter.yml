@@ -5,6 +5,8 @@ on:
       - 'public/newsletter/**'
       - 'public/bnn24-studios/index.html'
       - 'scripts/test-newsletter.mjs'
+      - 'scripts/test-newsletter-integration.mjs'
+      - 'port/index.html'
       - '.github/workflows/blacklace-newsletter.yml'
 permissions:
   contents: read
@@ -21,3 +23,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Newsletter opt-in UI and RSS without real mail
         run: node scripts/test-newsletter.mjs
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+      - name: Integrated Gazette in the real island shell
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/test-newsletter-integration.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gazette-integrated
+          path: artifacts/gazette-*.png
+          if-no-files-found: ignore

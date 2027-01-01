@@ -1,6 +1,6 @@
 import { mountPresence } from './island-presence.js?v=pilot-2';
 import { createCollectionSession } from './collection-session.js?v=feuchroll-roots-blobs-1';
-import { mountCollectionUI } from './collection-ui.js?v=poche-cotiere-1';
+import { mountCollectionUI } from './collection-ui.js?v=camera-souvenirs-1';
 import { mountLiquidScenery } from './liquid-scenery.js?v=feuchroll-roots-blobs-1';
 import { createIslandAudio } from './island-audio.js?v=feuch-frequency-1';
 import { createIslandNature } from './island-nature.js?v=rotas-walk-sound-1';
@@ -23,7 +23,7 @@ const resume = document.querySelector('#resume-external');
 let entered = false;
 const faceButton=document.createElement('button');
 faceButton.hidden=true;
-let portPhaseObserver;
+let portPhaseObserver, musicPhaseObserver;
 faceButton.className='tool';faceButton.id='face-tool';faceButton.style.fontSize='18px';faceButton.setAttribute('aria-label','Activer ou désactiver le suivi du visage');document.body.append(faceButton);
 const listeners=new Set();let pose=[0,0];
 const face=installFaceParallax({button:faceButton,vendorBase:new URL('vendor/mediapipe/',base).href,onMove(x,y){pose=[x,y];for(const fn of listeners){try{fn(x,y)}catch{}}}});
@@ -69,7 +69,7 @@ function navigate(value, { push = true } = {}) {
   scenery?.destroy();
   scenery = null;
   session.leaveScene();
-  if(isCafe(url)||url.pathname.includes('/petit-port-rotas')||url.pathname.includes('/porsa-rotas')){const environment=isCafe(url)?'cafe-birdy':url.pathname.includes('/porsa-rotas')?'port':'petit-port';session.shared.nature.setScene(environment);session.shared.music.setScene(environment);}
+  if(isCafe(url)||url.pathname.includes('/petit-port-rotas')||url.pathname.includes('/porsa-rotas')){const environment=isCafe(url)?'cafe-birdy':url.pathname.includes('/porsa-rotas')?'port':'petit-port';session.shared.nature.setScene(environment);const hour=new Date().getHours(),phase=url.searchParams.get('phase');session.shared.music.setScene(environment,phase==='night'||(phase!=='day'&&(hour<7||hour>=19)));}
   musicProfile = '';
   frame.src = url.href;
   return true;
@@ -90,6 +90,7 @@ frame.addEventListener('load', () => {
   scenery = mountLiquidScenery(doc, collection, () => session.shared.music.sample());
   const atPort = url.pathname === new URL('port/', base).pathname;
   portPhaseObserver?.disconnect();
+  musicPhaseObserver?.disconnect();
   const atCafe=isCafe(url);
   const atNoa=url.pathname===new URL('siestodrome/',base).pathname;
   sound.hidden=atCafe;
@@ -113,7 +114,18 @@ frame.addEventListener('load', () => {
     // The film supplies its own seashore, wind and footfalls.
     const environment = walking ? 'balade' : cavePilot ? 'cave' : smallPort ? 'petit-port' : atCafe ? 'cafe-birdy' : 'port';
     session.shared.nature.setScene(environment);
-    session.shared.music.setScene(environment);
+    // The music follows the phase of the actual port/crossroads artwork.
+    const phaseRoot=port || (crossroads ? doc.querySelector('#porsa') : null);
+    const syncMusic = () => session.shared.music.setScene(environment, port ? port.dataset.night === 'true' : phaseRoot?.dataset.phase === 'night');
+    syncMusic();
+    if (phaseRoot) {
+      musicPhaseObserver=new MutationObserver(syncMusic);
+      musicPhaseObserver.observe(phaseRoot,{attributes:true,attributeFilter:[port?'data-night':'data-phase']});
+    }
+  } else if (url.pathname === new URL('feuch-institute/',base).pathname) {
+    session.shared.music.setScene('institute');
+  } else if (atNoa) {
+    session.shared.music.setScene('siestodrome');
   }
   document.querySelector('#enter').hidden = entered || atPort;
   const style = doc.createElement('style');
@@ -170,7 +182,7 @@ full.onclick = () => void toggleFullscreen();
 sound.onclick = () => void session.toggle().catch(() => report('Les ambiances n’ont pas pu démarrer. Réessayez.'));
 resume.onclick = () => void session.resumeFromExternal().catch(() => report('Les ambiances n’ont pas pu reprendre.'));
 document.addEventListener('visibilitychange', session.sync);
-window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();portPhaseObserver?.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
+window.addEventListener('pagehide', event => { if (!event.persisted) { faceObserver.disconnect();portPhaseObserver?.disconnect();musicPhaseObserver?.disconnect();face.destroy();listeners.clear();session.destroy(); scenery?.destroy(); collectionUI.destroy(); clearInterval(collectionTimer); } });
 fromAddress();
 document.documentElement.setAttribute('data-modern-ready', '');
 

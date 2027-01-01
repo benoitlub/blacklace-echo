@@ -1,3 +1,4 @@
+import {noaButterflyHabitats} from '../procedural-life/habitats.mjs';
 // Calibrage des masters originaux V3, coordonnées natives en pixels.
 // Chaque découpe reste une vue indépendante ; pas de panorama cousu.
 const frontSky=[
@@ -67,8 +68,8 @@ const approachPool=[
 ];
 export const profiles=Object.freeze({
  approche:p('approche.png',{sky:approachSky,sea:approachSea,pool:approachPool,horizon:218,flight:{x:650,y:170,rx:104,ry:27}}),
- terrasse:p('terrasse.png',{sky:terraceSky,sea:terraceSea,pool:terracePool,horizon:212,flight:{x:650,y:168,rx:104,ry:27}}),
- front:p('hamac.png',{sky:frontSky,sea:frontSea,pool:frontPool,net:frontNet,horizon:230,flight:{x:677,y:187,rx:112,ry:28}}),
+ terrasse:p('terrasse.png',{butterflies:noaButterflyHabitats.terrasse,sky:terraceSky,sea:terraceSea,pool:terracePool,horizon:212,flight:{x:650,y:168,rx:104,ry:27}}),
+ front:p('hamac.png',{butterflies:noaButterflyHabitats.front,sky:frontSky,sea:frontSea,pool:frontPool,net:frontNet,horizon:230,flight:{x:677,y:187,rx:112,ry:28}}),
  right:p('hamac-right.png',{sky:rightSky,sea:rightSea,net:rightNet,horizon:256,flight:{x:178,y:183,rx:115,ry:35}}),
  back:p('hamac-back.png',{net:backNet,sun:{x:518,y:188,r:96}}),
  up:p('hamac-up.png',{canopy:true,width:752,height:516,crop:[136,32,752,516],net:upNet,sun:{x:662,y:190,r:95}})

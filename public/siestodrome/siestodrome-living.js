@@ -1,4 +1,6 @@
+import {createButterflies} from '../procedural-life/habitats.mjs';
 import {paintClouds} from '../island-clouds.js';
+import {clearance,sampleMaskedPixel as sample,poolWaterTuning,ripplePoolPixel} from '../procedural-life/water-ripple.mjs';
 
 // The overhead opening is threaded with fine leaves. Only the blue daylight
 // behind them should receive clouds. Never advect these branch pixels.
@@ -26,9 +28,9 @@ const names=['sky','sea','pool','net'];
 // light source, masks and the bird flight clock untouched.
 export const waterTuning=Object.freeze({
  sea:Object.freeze({clockRate:.44,phaseRate:2.8,x1:.55,x2:.40,yBase:.65,yNear:1.35,crestBase:22,crestNear:10}),
- pool:Object.freeze({ax:.116,ay:.176,bx:.054,by:.158,dx1:1.02,dx2:.53,dy1:1.2,dy2:.50,light:25})
+ pool:poolWaterTuning
 });
-const seaTune=waterTuning.sea,poolTune=waterTuning.pool;
+const seaTune=waterTuning.sea;
 function makeMask(w,h,polys,source,name){
  const c=canvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='white';g.filter='blur(.8px)';
  for(const points of polys){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();}
@@ -44,26 +46,6 @@ function makeMask(w,h,polys,source,name){
  }
  g.putImageData(data,0,0);
  return {canvas:c,alpha:a};
-}
-function clearance(a,w,h){
- const dist=new Uint16Array(w*h);
- for(let i=0;i<dist.length;i++)dist[i]=a[i*4+3]>220?65535:0;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=y*w+x;dist[i]=Math.min(dist[i],x?dist[i-1]+1:0,y?dist[i-w]+1:0);
- }
- for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){
-  const i=y*w+x;dist[i]=Math.min(dist[i],x<w-1?dist[i+1]+1:0,y<h-1?dist[i+w]+1:0);
- }
- return dist;
-}
-function sample(source,w,h,x,y,u,v,limit,output,p,blend=1){
- const dist=Math.hypot(u,v);if(dist>limit){const f=limit/dist;u*=f;v*=f;}
- const sx=clamp(x-u,0,w-2),sy=clamp(y-v,0,h-2),ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy;
- const a=(iy*w+ix)*4,b=a+4,k=a+w*4,l=k+4;
- for(let j=0;j<3;j++){
-  const rgb=(source[a+j]*(1-fx)+source[b+j]*fx)*(1-fy)+(source[k+j]*(1-fx)+source[l+j]*fx)*fy;
-  output[p+j]=output[p+j]*(1-blend)+rgb*blend;
- }
 }
 function gull(g,x,y,scale,bank,wing,alpha){
  g.save();g.translate(x,y);g.rotate(bank);g.scale(scale,scale);g.globalAlpha=alpha;g.fillStyle='#213845';
@@ -95,7 +77,8 @@ export function createNoaEffects(base,overlay,profile){
  }
  for(const key of ['frame','qaDelta','qaFlightPixels','clock','squirrel'])delete overlay.dataset[key];
  overlay.dataset.ready='true';overlay.dataset.masks=JSON.stringify(counts);
- const opening=profile.canopy||active.sky?cloudMask(w,h,source,profile,active.sky):null;
+ const butterflies=profile.butterflies?createButterflies(profile.butterflies):null;
+ const opening=profile.clouds!==false&&(profile.canopy||active.sky)?cloudMask(w,h,source,profile,active.sky):null;
  const layout=profile.canopy?[0,1,.43,.85]:profile.flight?.x<300?
    [-.02,.68,.212,.38]:[.32,.64,(profile.horizon-56)/h,.246];
  const flight=canvas(w,h),fg=flight.getContext('2d',{willReadFrequently:true});
@@ -132,7 +115,7 @@ export function createNoaEffects(base,overlay,profile){
   const d=out.data;d.fill(0);
   overlay.dataset.sky=clocks.front?.sky??'alize';
   const cphase=((clocks.cloud/9)%1+1)%1,other=(cphase+.5)%1,cloudA=(cphase-.5)*18,cloudB=(other-.5)*18,blend=smooth(1-Math.abs(2*cphase-1));
-  for(const name of names){const layer=active[name], mask=masks[name]?.alpha;if(!layer||!mask||name==='net'&&!rocking)continue;
+  for(const name of names){const layer=active[name], mask=masks[name]?.alpha;if(!layer||!mask||name==='net'&&!rocking||name==='sky'&&profile.skyWarp===false)continue;
    const {indices,dist}=layer;
    for(let n=0;n<indices.length;n++){
     const i=indices[n],p=i*4,x=i%w,y=(i-x)/w,fade=smooth(dist[i]/(name==='sky'?24:17)),limit=Math.max(0,dist[i]-2)*.60;
@@ -150,10 +133,7 @@ export function createNoaEffects(base,overlay,profile){
      const lum=(d[p]+d[p+1]+d[p+2])/765,crest=(Math.max(0,Math.cos(band))**8)*(.44+.56*(.5+.5*Math.sin(x*.081+y*.21)))*(.23+.77*lum)*fade*(seaTune.crestBase+near*seaTune.crestNear);
      d[p]=Math.min(255,d[p]+crest*.56);d[p+1]=Math.min(255,d[p+1]+crest*.95);d[p+2]=Math.min(255,d[p+2]+crest);
     }else if(name==='pool'){
-     const a=x*poolTune.ax+y*poolTune.ay-clocks.pool*2.0+Math.sin(x*.031-y*.025)*.8,b=x*poolTune.bx-y*poolTune.by+clocks.pool*1.45;
-     sample(source,w,h,x,y,(Math.sin(a)*poolTune.dx1+Math.sin(b)*poolTune.dx2)*fade,(Math.cos(b)*poolTune.dy1+Math.sin(a)*poolTune.dy2)*fade,limit,d,p);
-     const light=(Math.max(0,Math.cos(a)*Math.cos(b))**5)*fade*(.2+.8*(d[p]+d[p+1]+d[p+2])/765)*poolTune.light;
-     d[p]=Math.min(255,d[p]+light*.67);d[p+1]=Math.min(255,d[p+1]+light);d[p+2]=Math.min(255,d[p+2]+light*.92);
+     ripplePoolPixel(source,w,h,x,y,clocks.pool,fade,limit,d,p);
     }else{
      // First-person rope/mesh remains aligned with the reclining viewer;
      // a tiny phase-delayed flex distinguishes it from the far camera swing.
@@ -168,7 +148,7 @@ export function createNoaEffects(base,overlay,profile){
    }
    previous=new Uint8ClampedArray(d);probeClock=clocks.wind;
   }
-  g.putImageData(out,0,0);drawClouds(clocks.cloud,clocks.front);drawFlights(clocks.flight);sun(clocks.wind);
+  g.putImageData(out,0,0);drawClouds(clocks.cloud,clocks.front);drawFlights(clocks.flight);sun(clocks.wind);butterflies?.draw(g,clocks.wind);
   overlay.dataset.frame='living';overlay.dataset.clock=[clocks.cloud,clocks.sea,clocks.pool,clocks.flight].map(v=>v.toFixed(2)).join(',');
   overlay.dataset.squirrel=String(Boolean(profile.flight&&((clocks.flight+2)%28)/28>.20&&((clocks.flight+2)%28)/28<.48));
  }

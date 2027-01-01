@@ -6,6 +6,7 @@ on:
       - 'port/**'
       - 'src/port/arrival.ts'
       - 'scripts/porsa-crossroads-smoke.mjs'
+      - 'scripts/porsa-light-autostart-smoke.mjs'
       - '.github/workflows/porsa-crossroads.yml'
 permissions:
   contents: read
@@ -31,6 +32,7 @@ jobs:
             sleep 1
           done
           node scripts/porsa-crossroads-smoke.mjs
+          node scripts/porsa-light-autostart-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

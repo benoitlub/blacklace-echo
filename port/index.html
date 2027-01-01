@@ -55,6 +55,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 .brand{display:flex;gap:9px;align-items:center;text-decoration:none}.brand strong{font:700 clamp(.86rem,1.55vw,1.15rem) Georgia,serif;letter-spacing:.06em}.brand small{display:block;opacity:.7;font-size:.7rem}.eye{font-size:1.55rem;color:#ffd98b}
 .pill{border:1px solid #dfc39268;background:#08151f9e;color:#fff0d6;min-height:40px;border-radius:12px;padding:7px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pill:hover{background:#b18a4645}
+/* A small optional note at the counter, in the view rather than a new footer
+   row which would crop the existing desk papers on short landscape screens. */
+#port #mj-view #mj-camera-loan{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));bottom:12px;min-height:44px;max-width:min(248px,calc(100% - 24px));padding:6px 12px;color:#fff4d8;background:#10282bdc;border:1px solid #d9c39b99;border-radius:10px;font:600 clamp(12px,1.8vw,15px)/1.2 system-ui;box-shadow:0 2px 6px #0005;text-align:center;white-space:normal}
+#port #mj-view #mj-camera-loan:disabled{opacity:.82}
+#port #mj-view #mj-camera-loan:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
+/* Reading invitation stays optional and separate from the loan, desk papers and navigation. */
+#port #mj-view #mj-newsletter{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:7px 12px;color:#fff4d8;background:#10282bdc;border:1px solid #d9c39b99;border-radius:10px;font:600 clamp(12px,1.8vw,15px)/1.2 system-ui;box-shadow:0 2px 6px #0005;text-decoration:none}
+#port #mj-view #mj-newsletter:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
 #fullscreen-toggle{position:absolute;z-index:10;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0;border-radius:50%}
 #port:fullscreen{height:100%;min-height:100%;width:100%;background:#07131f}
 #port:fullscreen .landscape{inset:-4%}
@@ -183,7 +191,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 </style>
 <link rel="stylesheet" href="../src/port/docking.css">
 <link rel="stylesheet" href="../src/port/presentation.css">
-<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><link rel="stylesheet" href="/assets/ui/blacklace-immersive-ui.css?v=1"></head>
+<link rel="stylesheet" href="../sherlock-caption.css?v=inline-npc-1"><link rel="stylesheet" href="/assets/ui/blacklace-immersive-ui.css?v=1"><link rel="stylesheet" href="/feuch-frequency-flyer.css?v=1"><link rel="stylesheet" href="/arrival-notebook.css?v=1"><link rel="stylesheet" href="/mj-desk-flyers.css?v=1">
+</head>
 <body data-bl-ui-page="port" class="bl-inline-layout bl-inline-static-page">
 <main class="bl-inline-scene" id="port" data-phase="quay" data-night="false">
   <div class="landscape base day" role="img" aria-label="Quai de Porsa Rotas, vue diurne du village et de la Fournaise de Feuch"></div>
@@ -198,6 +207,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 
   <button id="mj-landmark" class="landmark" data-place="marie-jeanne" type="button"><strong>Guérite de Marie-Jeanne</strong></button>
   </nav>
+  <button type="button" class="bl-frequency-paper" data-frequency-static="port" aria-label="Lire le flyer Feuch Frequency" title="Feuch Frequency · Tous les jours" hidden><img src="/assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button>
   <section id="institute-portal" hidden aria-label="Lieu immersif" style="position:absolute;inset:0;z-index:80;background:#07131f">
     <iframe id="institute-frame" title="Lieu immersif" loading="lazy" allow="fullscreen; camera" style="width:100%;height:100%;border:0;display:block"></iframe>
     <button id="institute-return" aria-label="Retour au port" title="Retour au port" type="button" class="pill" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;background:#07131fb0;color:#ffeccc;border:1px solid #ffeccc66;padding:10px 16px">←</button>
@@ -233,10 +243,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
   <section class="start glass" aria-label="Entrée sur l'île">
     <div id="arrival-greeting">
       <h2>BLACKLACE ISLAND</h2>
-      <p>Visitée depuis tous les coins de la galaxie.</p>
-      <p>Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.</p>
-      <p>Ploustroïdes : gratuit.</p>
-      <p>Gérard : gratuit sur présentation d'une pièce d'identité.</p>
+      <div data-blacklace-notebook="greeting"><p>Blacklace Island est un monde imaginaire conçu par Benoît Lubert avec ses Esprits Auxiliaires. Dans son histoire, Aloisia a façonné l’île et sa nature.</p></div>
+      <div class="bl-arrival-joke"><p class="bl-arrival-humour">Visitée depuis tous les coins de la galaxie.</p>
+      <p class="bl-arrival-humour">Tarifs préférentiels pour les Ploustroïdes et les personnes répondant au prénom Gérard.</p>
+      <p class="bl-arrival-humour">Ploustroïdes : gratuit.</p>
+      <p class="bl-arrival-humour">Gérard : gratuit sur présentation d'une pièce d'identité.</p></div>
       <button id="arrival-intro" type="button">Toucher l'écran pour débarquer.</button>
       <button id="port-presentation-open" type="button" data-port-presentation-open>Visite automatique de l’île</button>
     </div>
@@ -247,6 +258,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <button id="enter-without-camera" type="button">Continuer sans caméra</button>
     </div>
   </section>
+  <div data-blacklace-notebook="port"></div>
   <section id="dock-path" aria-label="Le quai de Porsa Rotas">
     <button id="walk-to-mj" class="pill" type="button">Marcher vers la guérite →</button>
   </section>
@@ -342,6 +354,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
       <div id="mj-actor-plane" hidden><img id="mj-at-desk" src="../public/assets/port/marie-jeanne-comptoir.png" width="1672" height="941" loading="lazy" alt="Marie-Jeanne derrière son comptoir">
         <button id="ring-mj" class="mj-bell-anchor" type="button" aria-label="Sonner à la guérite" title="Sonner à la guérite"></button>
       </div>
+      <div id="mj-desk-papers" aria-label="Flyers posés sur le comptoir">
+        <button type="button" class="mj-desk-paper" data-mj-desk="pepin" aria-label="Lire la carte de Pépin" hidden><img src="/assets/events/pepin-desk-flyer.svg" alt="" draggable="false"></button>
+        <button type="button" class="mj-desk-paper" data-mj-desk="frequency" aria-label="Lire le flyer du Plateau Céleste" hidden><img src="/assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button>
+      </div>
+      <a id="mj-newsletter" class="pill" href="../newsletter/?from=mj" target="_blank" rel="noopener noreferrer" aria-label="Lire la Gazette de Blacklace (nouvel onglet)">Gazette RSS ↗</a>
+      <button id="mj-camera-loan" class="pill" type="button">Emprunter l’appareil photo · gratuit</button>
     </div>
     <footer id="mj-dock">
       <p id="mj-prompt" aria-live="polite">Sherlock ne confirme pas sa présence.</p>
@@ -394,5 +412,5 @@ function startPortEncounters(){
 // Vite can evaluate this module before the deferred public feed config.
 if(document.readyState==='complete')startPortEncounters();
 else window.addEventListener('DOMContentLoaded',startPortEncounters,{once:true});
-</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script></body>
+</script><script type="module" src="/assets/ui/blacklace-immersive-ui.js?v=1"></script><script type="module" src="/feuch-frequency-flyers.mjs?v=1"></script><script type="module" src="/arrival-notebook.mjs?v=1"></script><script type="module" src="/mj-desk-flyers.mjs?v=1"></script><script type="module" src="/island-camera-album.mjs?v=album-1"></script></body>
 </html>

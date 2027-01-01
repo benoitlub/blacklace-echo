@@ -84,9 +84,16 @@ try {
    // Let every remaining real leg finish in actual time, no artificial scene jump.
    const observed=new Set([1,2]);
    await wait(async()=>{
-    if(!await dialog.isVisible())return true;
-    const label=await dialog.locator('#port-presentation-count').textContent();
-    observed.add(Number(label.split('/')[0]));return false;
+    // The final leg closes the native dialog asynchronously. A separate
+    // role-locator visibility/read pair races that close and waits for a dialog
+    // that has correctly disappeared. Sample both values in one browser tick
+    // from the still-mounted port; only record a step while the tour is open.
+    const snapshot=await port.evaluate(el=>{
+     const view=el.querySelector('#port-presentation');
+     return {open:view.open,label:view.querySelector('#port-presentation-count').textContent};
+    });
+    if(!snapshot.open)return true;
+    observed.add(Number(snapshot.label.split('/')[0]));return false;
    },300000,'Retour naturel du sentier au quai');
    assert.deepEqual([...observed].sort((a,b)=>a-b),Array.from({length:18},(_,i)=>i+1),'Le parcours entier passe par les raccords');
   }else{

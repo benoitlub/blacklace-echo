@@ -1,0 +1,42 @@
+name: Blacklace Camera Souvenirs
+on:
+  pull_request:
+    paths:
+      - 'public/island-camera-album.mjs'
+      - 'public/collection-ui.js'
+      - 'port/index.html'
+      - 'public/coastal-walk/**'
+      - 'public/balade/paysage.js'
+      - 'scripts/camera-album-smoke.mjs'
+      - 'scripts/photo-compositor-smoke.mjs'
+      - '.github/workflows/camera-souvenirs.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8080/blacklace-echo/ >/dev/null && break; sleep 1; done
+          node scripts/photo-compositor-smoke.mjs
+          node scripts/camera-album-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: camera-souvenirs
+          path: |
+            artifacts/photo-*
+            artifacts/camera-*
+          if-no-files-found: ignore

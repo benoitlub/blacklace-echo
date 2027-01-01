@@ -5,7 +5,7 @@ import { createSession, ensureSessionCharacters, loadSession, loadInitial } from
 import type { D1Database } from "./persistence";
 import { initialWorld, worldSignals } from "./world-core";
 import type { CharacterState, PlaceId } from "./world-core";
-import { commitOctopusCycle } from "./octopus-cycle";
+import { commitOctopusCycle, type CommittedCycle } from "./octopus-cycle";
 import { createOctopusHttpExecutor } from "./octopus-http";
 import { loadDialogues, appendDialogue, newestPendingEncounter, loadRecentDialogues } from "./dialogue-persistence";
 import {selectMeaningfulDialogues,type MeaningfulMemory} from "./meaningful-memory";
@@ -56,7 +56,7 @@ const BLACKLACE_CAST: readonly CharacterState[] = [
 ];
 
 /** Dedicated Worker entrypoint; no public mutation without configured token. */
-async function handleRequest(request: Request, env: SherlockBindings, fromScheduler=false): Promise<Response> {
+async function handleRequest(request: Request, env: SherlockBindings, fromScheduler=false,onCommitted?:(cycle:CommittedCycle)=>void,beginAppend?:()=>Promise<void>): Promise<Response> {
     const url = new URL(request.url);
     if (isVisitorCount(url.pathname)) {
       return collectVisitorCount(request, env.SHERLOCK_DB, env.VISITOR_COUNTS_ENABLED === "true", env.VISITOR_COUNTS_LIMIT);
@@ -316,6 +316,7 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
       // Reject any late legacy GitHub tick against the public session after cutover.
       if(env.SHERLOCK_AUTONOMOUS_CRON_ENABLED==="true"&&sessionId===env.SHERLOCK_PUBLIC_SESSION_ID&&!fromScheduler)return json({error:"Public world uses the autonomous scheduler"},409);
       if (!env.OCTOPUS) return json({ error: "Octopus service binding unavailable" }, 503);
+      let appendStarted=false;
       try {
         const executor = createOctopusHttpExecutor({
           endpoint: "https://octopus.internal/mission",
@@ -324,49 +325,67 @@ async function handleRequest(request: Request, env: SherlockBindings, fromSchedu
         await ensureSessionCharacters(db, sessionId, castWithIntake(BLACKLACE_CAST));
         // Select the resident from the same authoritative session used for the
         // actual decision. Do not separately replay the entire world to choose.
-        const result = await commitOctopusCycle(db, sessionId, undefined, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true");
-        // A genuine cycle in the public island is the sole automatic trigger.
-        // An unavailable ambience service must never turn a committed cycle into a retry.
-        let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";
-        if (sessionId === env.SHERLOCK_PUBLIC_SESSION_ID) {
-          try {
-            const intervention = await refreshIntervention(db, result.state, env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch);
-            aloisiaStatus = intervention ? "saved" : "unchanged";
-          } catch { aloisiaStatus = "unavailable"; }
+        const result = await commitOctopusCycle(db, sessionId, undefined, executor, env.SHERLOCK_NARRATIVE_ENABLED==="true", env.SHERLOCK_COMIC_INCIDENTS_ENABLED==="true",async()=>{if(beginAppend)await beginAppend();appendStarted=true;});
+        if(fromScheduler){
+          onCommitted?.(result);
+          return json(result);
         }
-        // A completed world cycle is never rolled back because dialogue generation failed.
-        // Generate at most one canonical dialogue per verified encounter; D1 primary key
-        // also prevents duplicate commits under concurrent requests.
-        let dialogueStatus: "none" | "saved" | "unavailable" = "none";
-        try {
-          const pending=await newestPendingEncounter(db,sessionId,result.state.cycle);
-          // When there is no eligible new dialogue, never load/replay the entire journal again.
-          if(pending){
-            const updated=await loadSession(db,sessionId);
-            const encounter=encounterMemories([pending])[0];
-            if(updated&&encounter&&encounter.participants.every(actor=>updated.state.characters[actor]?.place===encounter.place&&updated.state.characters[actor]?.occupation!=="rest")){
-              const generate = createOctopusDialogueExecutor({
-                endpoint: "https://octopus.internal/mission",
-                fetcher: env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch,
-              });
-              const history=encounterMemories(updated.events);
-              let remembered:MeaningfulMemory[]=[];
-              try{remembered=selectMeaningfulDialogues(await loadRecentDialogues(db,sessionId,encounter.cycle),history,encounter.participants,encounter.cycle);}catch{/* No fabricated or unverified memory. */}
-              const generated = await generate(encounter, history, remembered);
-              await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
-              dialogueStatus = "saved";
-            }
-          }
-        } catch { dialogueStatus = "unavailable"; }
-        return json({ ...result, dialogueStatus, aloisiaStatus });
+        return json({...result,...await enrichCommittedCycle(db,sessionId,result,env,env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch)});
       } catch (error) {
-        if(fromScheduler && error instanceof TransientBeforeCommit) throw error;
+        if(fromScheduler){
+          // Even a malformed or rejected model decision cannot have appended a
+          // cycle here. The scheduler still requires the identical D1 proof.
+          if(!appendStarted){
+            console.warn("SHERLOCK autonomous failure: before append");
+            throw new TransientBeforeCommit("Cycle preparation failed before append");
+          }
+          // Never classify an error at/after append as safe to retry.
+          console.warn("SHERLOCK autonomous failure: append or verification (ambiguous)");
+        }
         const message = errorMessage(error);
         const status = message === "Session not found" ? 404 : /Stale cycle|UNIQUE constraint/i.test(message) ? 409 : 502;
         return json({ error: message, committed: "unknown", instruction: "Read the session before retrying." }, status);
       }
     }
     return json({ error: "Method not allowed" }, 405);
+}
+
+/** Optional ambience/dialogue work cannot gate authoritative scheduler proof. */
+async function enrichCommittedCycle(db:D1Database,sessionId:string,result:CommittedCycle,env:SherlockBindings,fetcher:typeof fetch){
+  // A genuine cycle in the public island is the sole automatic trigger.
+  // An unavailable ambience service must never turn a committed cycle into a retry.
+  let aloisiaStatus: "not-public" | "saved" | "unchanged" | "unavailable" = "not-public";
+  if (sessionId === env.SHERLOCK_PUBLIC_SESSION_ID) {
+    try {
+      const intervention = await refreshIntervention(db, result.state, fetcher);
+      aloisiaStatus = intervention ? "saved" : "unchanged";
+    } catch { aloisiaStatus = "unavailable"; }
+  }
+  // A completed world cycle is never rolled back because dialogue generation failed.
+  // Generate at most one canonical dialogue per verified encounter; D1 primary key
+  // also prevents duplicate commits under concurrent requests.
+  let dialogueStatus: "none" | "saved" | "unavailable" = "none";
+  try {
+    const pending=await newestPendingEncounter(db,sessionId,result.state.cycle);
+    // When there is no eligible new dialogue, never load/replay the entire journal again.
+    if(pending){
+      const updated=await loadSession(db,sessionId);
+      const encounter=encounterMemories([pending])[0];
+      if(updated&&encounter&&encounter.participants.every(actor=>updated.state.characters[actor]?.place===encounter.place&&updated.state.characters[actor]?.occupation!=="rest")){
+        const generate = createOctopusDialogueExecutor({
+          endpoint: "https://octopus.internal/mission",
+          fetcher: fetcher,
+        });
+        const history=encounterMemories(updated.events);
+        let remembered:MeaningfulMemory[]=[];
+        try{remembered=selectMeaningfulDialogues(await loadRecentDialogues(db,sessionId,encounter.cycle),history,encounter.participants,encounter.cycle);}catch{/* No fabricated or unverified memory. */}
+        const generated = await generate(encounter, history, remembered);
+        await appendDialogue(db, sessionId, updated.events, generated.proposal, generated);
+        dialogueStatus = "saved";
+      }
+    }
+  } catch { dialogueStatus = "unavailable"; }
+  return { dialogueStatus, aloisiaStatus };
 }
 
 export default {
@@ -380,11 +399,17 @@ export default {
     if(event.cron!=="37 * * * *"||env.SHERLOCK_AUTONOMOUS_CRON_ENABLED!=="true")return;
     if(!env.SHERLOCK_DB||!env.SHERLOCK_API_TOKEN||!env.OCTOPUS||!env.PUBLISHER_HEALTH||!env.SHERLOCK_PUBLIC_SESSION_ID||!validId(env.SHERLOCK_PUBLIC_SESSION_ID))throw new Error("Autonomous scheduler not configured");
     const sessionId=env.SHERLOCK_PUBLIC_SESSION_ID;
+    let committed:CommittedCycle|undefined;
     const result=await runAutonomousTick({
       db:env.SHERLOCK_DB,sessionId,
       fetcher:env.PUBLISHER_HEALTH.fetch.bind(env.PUBLISHER_HEALTH) as typeof fetch,
-      execute:()=>handleRequest(new Request("https://sherlock.internal/api/sherlock/sessions/"+sessionId+"/cycles",{method:"POST",headers:{authorization:"Bearer "+env.SHERLOCK_API_TOKEN}}),env,true)
+      execute:beginAppend=>handleRequest(new Request("https://sherlock.internal/api/sherlock/sessions/"+sessionId+"/cycles",{method:"POST",headers:{authorization:"Bearer "+env.SHERLOCK_API_TOKEN}}),env,true,cycle=>{committed=cycle;},beginAppend)
     });
     console.log("SHERLOCK autonomous",result.status,result.cycle);
+    // Only after the durable proof and release; a Qwen/ambience or dialogue
+    // timeout/crash here can no longer keep the world lease locked.
+    if(result.status==="advanced"&&committed){
+      await enrichCommittedCycle(env.SHERLOCK_DB,sessionId,committed,env,env.OCTOPUS.fetch.bind(env.OCTOPUS) as typeof fetch);
+    }
   },
 };

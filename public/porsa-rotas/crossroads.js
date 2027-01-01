@@ -1,6 +1,7 @@
 import {createPainter,clamp,ease,projectScenePoint} from '../balade/paysage.js?v=porsa-depth-3';
 import {startSound,step,environment} from '../balade/son.js?v=studio-spatial-1';
 import {loadPorsaScene,PORSA_BRANCHES} from './route.js?v=automatic-walk-1';
+import {mountEyeScene} from '../rotas-eye.mjs';
 import {resolveIslandAmbience} from '../island-ambience.js';
 const $=id=>document.getElementById(id);
 const stage=$('porsa'),art=$('porsa-art'),choices=$('porsa-choices'),title=$('porsa-title'),back=$('porsa-back'),status=$('porsa-status'),pause=$('porsa-pause'),cancel=$('porsa-cancel');
@@ -18,7 +19,8 @@ const destinations={
   places:[{id:'max',label:'Longer le sable vers Max Liberty',dir:'↑',x:52,y:53,nx:50,ny:54,href:'../map?place=max&from=porsa-rotas'}]}
 };
 const params=new URLSearchParams(location.search);
-let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0,markerOrigin=null,holdAuto=false;
+const eye=mountEyeScene(stage,{place:'rond'});
+let ambience,night,scene,id,revision=0,paint,pointer,raf=0,last=0,walk=null,playing=false,panX=0,panY=0,steps=0,markerOrigin=null,holdAuto=false,pendingAuto=false;
 const state={f:0,panX:0,panY:0,yaw:0,pitch:0,phase:0,motion:0,intro:1};
 let host,sharedNature;try{if(parent!==window){host=parent.blacklaceImmersion;sharedNature=parent.blacklaceSharedAudio?.nature}}catch{}
 function setNature(){sharedNature?.setScene?.(id==='plage'?'porsa-plage':id==='rond'?'porsa-rond':'porsa-quai',night==='night')}
@@ -33,8 +35,8 @@ function draw(now=performance.now(),dt=0){
  state.panX=panX;state.panY=panY;
  try{
   if(!paint&&!reduced.matches){stage.dataset.painter='true';paint=createPainter($('vista'),$('air'));}
-  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';if(!walk)syncWaypoints(cam);}
-  else stage.dataset.painter='false';
+  if(paint&&!reduced.matches){const cam=paint(scene,state,now/1000,dt);stage.dataset.cameraX=String(cam.cx);stage.dataset.painter='true';if(!walk){syncWaypoints(cam);if(id==='rond')eye.position(...projectScenePoint(scene,cam,.49,.61,stage.clientWidth,stage.clientHeight));}}
+  else {stage.dataset.painter='false';if(id==='rond'){const w=stage.clientWidth,h=stage.clientHeight,scale=Math.max(w/1536,h/864);eye.position(w/2-.01*1536*scale,h/2+.11*864*scale);}}
  }catch{stage.dataset.painter='false';paint=null;}
  stage.dataset.progress=state.f.toFixed(3);
  stage.dataset.lookX=panX.toFixed(2);
@@ -115,8 +117,13 @@ function setChoices(view){
   button.append(direction,document.createTextNode(target.label));button.addEventListener('click',()=>choose(target));choices.append(button);
  }
 }
-async function render(){
- const token=++revision;const previous=id;const next=current();const wasBack=previous==='rond'&&next==='quai';const shouldAuto=!holdAuto&&!wasBack;
+async function render({automatic}={}){
+ const token=++revision;const previous=id;const next=current();const wasBack=previous==='rond'&&next==='quai';
+ const comingFromMax=params.get('from')==='max'||params.get('from')==='max-liberty';
+ // Keep the intended unambiguous departure across a replacement artwork
+ // requested before its first decode. A real user stop/return stays idle.
+ const shouldAuto=automatic??(!holdAuto&&!wasBack&&(next==='quai'||(next==='plage'&&!comingFromMax&&previous==='rond')));
+ pendingAuto=shouldAuto;
  holdAuto=false;stop();walk=null;id=next;const view=destinations[id];night=phase();stage.dataset.place=id;stage.dataset.phase=night;stage.dataset.walk='loading';
  choices.hidden=true;pause.hidden=cancel.hidden=true;title.textContent=view.title;status.textContent='Le décor se charge…';
  back.textContent=id==='quai'?'← Retour au port':id==='rond'?'← Retour au quai':'← Retour au rond-point';
@@ -126,9 +133,9 @@ async function render(){
   Object.assign(state,{f:0,phase:0,motion:0,intro:1});setChoices(view);choices.hidden=false;status.textContent=view.caption;stage.dataset.walk='idle';draw();
   // A single, unambiguous path starts immediately. Crossroads retain their
   // deliberate choice; a return to the port or a cancelled walk must not loop.
-  const comingFromMax=params.get('from')==='max'||params.get('from')==='max-liberty';
-  if(shouldAuto&&!reduced.matches&&!document.hidden&&((id==='quai')||(id==='plage'&&!comingFromMax&&previous==='rond')))choose(view.places[0]);
- }catch{if(token===revision){stage.dataset.walk='error';stage.dataset.painter='false';status.textContent='Ce décor n’a pas pu être chargé. Le retour reste disponible.'}}
+  pendingAuto=false;
+  if(shouldAuto&&!reduced.matches&&!document.hidden)choose(view.places[0]);
+ }catch{if(token===revision){pendingAuto=false;stage.dataset.walk='error';stage.dataset.painter='false';status.textContent='Ce décor n’a pas pu être chargé. Le retour reste disponible.'}}
 }
 stage.addEventListener('pointerdown',e=>{
  if(reduced.matches||!scene||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a'))return;
@@ -155,7 +162,16 @@ let checking=false;
 async function refreshClock(){
  if(checking||document.hidden||params.has('phase'))return;checking=true;
  try{const response=await fetch('https://blacklace-sherlock.benoitlubert.workers.dev/api/aloisia/ambience',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)});if(response.ok)ambience=await response.json()}catch{}finally{checking=false}
- if(phase()!==night&&!walk){holdAuto=true;void render()}
+ if(phase()!==night&&!walk){
+  // If the local fallback and Aloisia disagree during the first load, only
+  // replace the master, not the visitor's pending departure. Once idle, a
+  // lighting refresh must never restart walking; paused walks retain 'walk'.
+  const automatic=stage.dataset.walk==='loading'&&pendingAuto;
+  void render({automatic});
+ }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else void refreshClock()});
 void render();void refreshClock();setInterval(refreshClock,30000);
+
+// Optional local scenic invitation; no navigation unless the visitor taps it.
+void import('../arrival-guide.mjs').then(({mountCrossroadsDiscovery})=>mountCrossroadsDiscovery(stage));

@@ -12,6 +12,7 @@ on:
       - 'public/island-audio.js'
       - 'public/island-nature.js'
       - 'scripts/spatial-audio*'
+      - 'scripts/island-music-programme*'
       - '.github/workflows/spatial-audio.yml'
   workflow_dispatch:
 permissions:
@@ -27,7 +28,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm install
-      - run: node --test scripts/spatial-audio.test.mjs scripts/petit-port-footsteps.test.mjs
+      - run: node --test scripts/spatial-audio.test.mjs scripts/petit-port-footsteps.test.mjs scripts/island-music-programme.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: Tester sur les pages réelles et le bus de l'île
         run: |
@@ -41,3 +42,4 @@ jobs:
             sleep 1
           done
           node scripts/spatial-audio-smoke.mjs
+          node scripts/island-music-programme-smoke.mjs

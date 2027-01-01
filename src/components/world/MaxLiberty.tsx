@@ -3,6 +3,7 @@ import { reviewedLayers } from "./max-liberty/reviewed-layers";
 import { maxLibertyFront } from "./max-liberty/front-scene";
 import SherlockCaption from "./SherlockCaption";
 import { useEventAnnouncement, posterUrl, EventPosterDialog } from "./EventPoster";
+import FrequencyFlyer from "./FrequencyFlyer";
 import BeachRadio from "./max-liberty/BeachRadio";
 import ChristmasGarland from "./max-liberty/ChristmasGarland";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
@@ -215,6 +216,7 @@ export default function MaxLiberty({ onBack }: Props) {
     {scene === "bar" && !tablet && <a className="max-nikolas-marker" href="https://open.spotify.com/playlist/2zNtREkDcJEpTsWNHvkmfG" target="_blank" rel="noopener noreferrer" aria-label="Mix enregistré de Nikolas — écouter la playlist Blacklace sur Spotify">♫ Mix de Nikolas ↗</a>}
     {scene==="bar"&&!tablet&&!shownClip&&announcement&&<button type="button" className="bl-event-max-toggle" style={{left:sw?Math.max(68,Math.min(sw-68,(sw-1672*scale)/2+1672*scale*.59)):"59%",top:sh?Math.min(sh-50,(sh-941*scale)/2+941*scale*.425):"43%"}} onClick={()=>setPosterOpen(true)} aria-label={"Voir l’affiche : "+announcement.title} title={announcement.title}>✦ {announcement.title}</button>}
     {scene==="bar"&&!tablet&&!shownClip&&announcement&&posterOpen&&<EventPosterDialog announcement={announcement} onClose={()=>setPosterOpen(false)}/>}
+    {scene==="bar"&&!tablet&&!shownClip&&<FrequencyFlyer/>}
     <div className="max-counter-stage" style={tabletStyle}>
       <button className="max-tablet-hotspot" data-tablet-scene={scene} aria-expanded={tablet} onClick={() => { setTablet(value => !value); setDialogueLine(1); }}>
         <span aria-hidden="true">▤</span> {tablet ? "Fermer ✕" : "Cocktails"}

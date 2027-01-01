@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="./gazette.css"><title>La Gazette de Blacklace · BNN24</title></head>
 <body><main id="gazette">
 <header class="top"><a href="../island/" class="back">↩ L’île</a><a href="../bnn24-studios/" class="back">BNN24 ↗</a></header>
-<p class="eyebrow">Blacklace Island · BNN24 · Édition 01</p>
+<p class="eyebrow">Blacklace Island · BNN24 · Édition 02</p>
 <h1>La Gazette<br><em>de Blacklace</em></h1>
 <p class="lead">Les pépites de l’île, les prochaines festivités et les fréquences à ne pas manquer.</p>
 <div class="byline"><span>Natasha · regards sur l’île</span><span>Nikolas · fréquence musicale</span></div>
@@ -14,6 +14,7 @@
 <section class="subscribe" aria-labelledby="sub-title">
 <p class="eyebrow">Restez dans le courant</p><h2 id="sub-title">Un peu de Blacklace dans votre quotidien.</h2><p>Notre gazette rassemble les découvertes et les rendez-vous. La lecture reste libre, sans compte ni obligation.</p>
 <div class="subscription-actions"><a class="button" rel="alternate" href="./feed.xml" id="rss">S’abonner au flux RSS</a><button type="button" id="copy-rss">Copier l’adresse RSS</button></div>
+<input id="rss-fallback" aria-label="Adresse RSS à copier manuellement" type="url" readonly hidden>
 <p class="small">Ajoutez le flux à votre lecteur RSS : cet abonnement ne nous communique ni nom ni adresse.</p>
 <p id="email-status" role="status" aria-live="polite">L’inscription par courriel n’est pas encore ouverte. Aucun e-mail n’est recueilli ni envoyé.</p>
 <form id="signup" hidden novalidate>
@@ -25,15 +26,22 @@
 <div id="token-panel" hidden><h3 id="token-title"></h3><p id="token-explanation"></p><button id="token-action" class="button" type="button"></button></div>
 <details class="privacy"><summary>Vos données, vos choix</summary><p>Le flux RSS ne collecte pas de données. Le futur abonnement par courriel enregistrera uniquement l’adresse, la preuve et la date du consentement, le statut de confirmation et les traces minimales de livraison. L’adresse sera supprimée si vous vous désinscrivez ; un lien de désinscription accompagnera chaque message. Aucune liste ni adresse ne sera publiée. Responsable : Benoît Lubert, projet Blacklace Island ; contact de gestion prévu : <a href="mailto:gerardpoulpefiction@gmail.com">gerardpoulpefiction@gmail.com</a>.</p></details>
 </section>
-<article class="edition" aria-labelledby="edition-title">
-<p class="eyebrow">30 décembre 2026 · Édition du réveillon</p>
-<h2 id="edition-title">Quand l’île prend des couleurs</h2>
-<p id="edition-time" class="small">Programme annoncé, heures de Paris.</p>
-<section><h3>Natasha · Faire une pause, les yeux sur la baie</h3><p>Si vous aviez envie de laisser tomber vos chaussures le temps de quelques pages, deux haltes de lecture vous attendent. Prenez place chez Birdy, puis revenez lire dans le hamac de Noa. Le marque-page permet de reprendre votre lecture sur le même appareil. Que demander de plus ? Un horizon.</p><div class="cards"><a href="../cafe-birdy/#baie">La terrasse de Birdy <span>→</span></a><a href="../siestodrome/">Le Siestodrome <span>→</span></a></div></section>
-<section><h3>Nikolas · La fréquence du jour</h3><p><strong>Feuch Frequency · tous les jours de 17h30 à 18h00.</strong> Le rituel musical du Plateau Céleste. Le rendez-vous figure au programme ; aucun set, artiste, public présent ou morceau inédit n’est annoncé sans vérification.</p><div class="cards"><a href="../coastal-walk/#celestial-plateau">Vers le Plateau Céleste <span>→</span></a></div></section>
-<section><h3>Le programme du 31 décembre</h3><ul class="program"><li><time datetime="2026-12-31T20:30:00+01:00">20h30</time><div><strong>Carnaval de Rotas</strong><small>Rotas · costumes et lanternes</small></div></li><li><time datetime="2026-12-31T22:00:00+01:00">22h00</time><div><strong>Naissance du Feuch</strong><small>Les feux du 31 · plage de Max Liberty</small></div></li><li><time datetime="2026-12-31T23:59:00+01:00">23h59</time><div><strong>Passage en 2027</strong><small>Les feux du 31 · plage de Max Liberty</small></div></li></ul></section>
-<p class="small">L’agenda est celui confirmé pour l’île ; une programmation annoncée ne prouve pas qu’un événement a eu lieu. Le rendez-vous du 31 reste archivé après sa date, sans être présenté comme futur.</p>
+<article class="edition" id="edition-02" aria-labelledby="edition-02-title">
+<p class="eyebrow">1er janvier 2027 · Édition 02</p>
+<h2 id="edition-02-title">Un souvenir du Reboot</h2>
+<section><h3>Natasha · Emportez un bout d’île</h3><p>Un appareil photo est disponible gratuitement au comptoir de la guérite de Marie-Jeanne, même lorsqu’elle est absente. À la cascade du Reboot, visez le décor et gardez un cliché de la lumière et des effets qui s’y affichent. L’album conserve jusqu’à 20 photos sur votre appareil ; vous pouvez exporter une carte souvenir. L’appareil est virtuel, il n’utilise pas votre caméra physique. Le brouillon BNN24 reste local, rien n'est envoyé.</p><div class="cards"><a href="../island/#port%2F">Emprunter l’appareil au port <span>→</span></a><a href="../island/#coastal-walk%2F%23waterfall">Découvrir la cascade du Reboot <span>→</span></a></div></section>
+<section><h3>Nikolas · On garde la fréquence</h3><p><strong>Feuch Frequency · tous les jours de 17h30 à 18h00, heure de Paris.</strong> Le rendez-vous du Plateau Céleste figure au programme. Aucun artiste, public, set ou présence de PNJ n’est affirmé sans vérification.</p><div class="cards"><a href="../coastal-walk/#celestial-plateau">Vers le Plateau Céleste <span>→</span></a></div></section>
+<p class="small">Les festivités annoncées pour le 31 décembre 2026 sont désormais des rendez-vous passés. Leur programme est conservé ci-dessous à titre d’archive, sans prétendre qu’il a été réalisé.</p>
 </article>
-<section class="relay"><h2>Faites passer la Gazette.</h2><p>À découvrir aux studios BNN24. Marie-Jeanne et les panneaux des points de passage pourront indiquer la Gazette sans imposer l’abonnement, où qu’elle se trouve réellement. Une version email sera diffusée par Gérard aux lecteurs confirmés, et seulement après raccordement et validation.</p><p class="small">Un espace communautaire Discord pourrait compléter le programme, notamment les salons agenda-blacklace et feuch-frequency. Il n’existe pas encore de lien officiel.</p></section>
-<footer><span>Blacklace Island · Édition expérimentale 01</span><a href="../bnn24-studios/">Retour BNN24</a></footer>
+<article class="edition" id="edition-01" aria-labelledby="edition-title">
+<p class="eyebrow">30 décembre 2026 · Édition 01 · Archive du réveillon</p>
+<h2 id="edition-title">Quand l’île prend des couleurs</h2>
+<p id="edition-time" class="small">Édition archivée · programme annoncé pour le 31/12/2026, pas des rendez-vous à venir. Heures de Paris.</p>
+<section><h3>Natasha · Faire une pause, les yeux sur la baie</h3><p>Si vous aviez envie de laisser tomber vos chaussures le temps de quelques pages, deux haltes de lecture vous attendent. Prenez place chez Birdy, puis revenez lire dans le hamac de Noa. Le marque-page permet de reprendre votre lecture sur le même appareil. Que demander de plus ? Un horizon.</p><div class="cards"><a href="../cafe-birdy/#baie">La terrasse de Birdy <span>→</span></a><a href="../siestodrome/">Le Siestodrome <span>→</span></a></div></section>
+<section><h3>Nikolas · La fréquence du jour</h3><p><strong>Feuch Frequency · tous les jours de 17h30 à 18h00, heure de Paris.</strong> Le rituel musical du Plateau Céleste. Le rendez-vous figure au programme ; aucun set, artiste, public présent ou morceau inédit n’est annoncé sans vérification.</p><div class="cards"><a href="../coastal-walk/#celestial-plateau">Vers le Plateau Céleste <span>→</span></a></div></section>
+<section><h3>Archive · Le programme annoncé du 31 décembre 2026</h3><ul class="program"><li><time datetime="2026-12-31T20:30:00+01:00">20h30</time><div><strong>Carnaval de Rotas</strong><small>Rotas · costumes et lanternes</small></div></li><li><time datetime="2026-12-31T22:00:00+01:00">22h00</time><div><strong>Naissance du Feuch</strong><small>Les feux du 31 · plage de Max Liberty</small></div></li><li><time datetime="2026-12-31T23:59:00+01:00">23h59</time><div><strong>Passage en 2027</strong><small>Les feux du 31 · plage de Max Liberty</small></div></li></ul></section>
+<p class="small">L’agenda est celui confirmé pour l’île ; une programmation annoncée ne prouve pas qu’un événement a eu lieu. Les trois rendez-vous annoncés du 31 ne sont plus à venir ; ce texte n’établit pas qu’ils ont eu lieu.</p>
+</article>
+<section class="relay"><h2>Faites passer la Gazette.</h2><p>À découvrir aux studios BNN24. Une invitation discrète est aussi disponible au comptoir de la guérite de Marie-Jeanne, sans imposer l’abonnement et indépendamment de sa présence. Les autres points de passage pourront l’indiquer plus tard. Une version email sera diffusée par Gérard aux lecteurs confirmés, et seulement après raccordement et validation.</p><p class="small">Un espace communautaire Discord pourrait compléter le programme, notamment les salons agenda-blacklace et feuch-frequency. Il n’existe pas encore de lien officiel.</p></section>
+<footer><span>Blacklace Island · Édition expérimentale 02</span><a href="../bnn24-studios/">Retour BNN24</a></footer>
 </main><script type="module" src="./gazette.mjs"></script></body></html>

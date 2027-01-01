@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {webcrypto,createHash} from 'node:crypto';
-import {activeFeuchFrequency} from '../public/feuch-frequency-calendar.mjs';
+import {activeFeuchFrequency,feuchFrequencyStageLight} from '../public/feuch-frequency-calendar.mjs';
 import {fetchFestivalRecording} from '../public/feuch-frequency-audio.mjs';
 const date=s=>Date.parse(s);
 test('Paris daily session: launch, exact start/end and summer time',()=>{
@@ -17,6 +17,20 @@ test('Paris daily session: launch, exact start/end and summer time',()=>{
   assert.equal(activeFeuchFrequency(date('2027-07-14T15:30:00Z')).startMs,date('2027-07-14T15:30:00Z'));
   assert.equal(activeFeuchFrequency(date('2027-07-14T16:00:00Z')),null);
   assert.equal(activeFeuchFrequency(NaN),null);
+});
+test('scenography is nocturnal only on the active Plateau, not an island clock change',()=>{
+ for(const iso of ['2026-12-30T16:30:00Z','2026-12-30T16:57:00Z','2027-07-14T15:30:00Z']){
+  assert.equal(feuchFrequencyStageLight('celestial-plateau','day',date(iso)),'night');
+  assert.equal(feuchFrequencyStageLight('celestial-plateau','night',date(iso)),'night');
+  for(const scene of ['coast','observatory','volcanic-descent','furnace']){
+   assert.equal(feuchFrequencyStageLight(scene,'day',date(iso)),'day');
+   assert.equal(feuchFrequencyStageLight(scene,'night',date(iso)),'night');
+  }
+ }
+ for(const iso of ['2026-12-30T16:29:59.999Z','2026-12-30T17:00:00Z']){
+  assert.equal(feuchFrequencyStageLight('celestial-plateau','day',date(iso)),'day');
+  assert.equal(feuchFrequencyStageLight('celestial-plateau','night',date(iso)),'night');
+ }
 });
 const dir=new URL('../public/assets/audio/feuch-frequency/',import.meta.url);
 const fixture=async (url,mutate=false)=>{const path=url.pathname.split('/').pop();const bytes=await readFile(new URL(path,dir));if(mutate&&path==='part-03.bin')bytes[0]^=1;return new Response(bytes)};
