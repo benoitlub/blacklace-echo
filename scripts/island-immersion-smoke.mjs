@@ -19,6 +19,7 @@ try {
       }
     }, name.startsWith('mobile') ? 23 : 12);
     await context.route('**/api/sherlock/public-feed',route=>route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}}));
+    await context.route('**/*',route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')return route.abort();if(url.pathname==='/test-feed')return route.fulfill({json:{entries:[],residents:[],world:{hour:12,feuch:0}}});if(url.origin!==new URL(origin).origin && !url.pathname.endsWith('/api/sherlock/public-feed'))return route.abort();return route.fallback();});
     const page = await context.newPage();
     const errors = [], missing = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -106,21 +107,29 @@ try {
     const parlour = host.locator('.rotas-visit[data-scene="tea-interior"]');
     const cup = parlour.getByRole('button', { name: 'Tasse : infusion de feuline marbré' });
     const offer = parlour.getByRole('status').filter({ hasText: 'Une infusion de feuline marbré' });
+    const violetLocator=parlour.getByRole('button',{name:'Violet · au comptoir →'});
+    await parlour.locator('.rv-violet-dialogue').waitFor();
+    if(await violetLocator.isVisible())await violetLocator.press('Enter');
     await offer.waitFor();
     assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'no service without a tap');
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 0, 'no marbling until served');
+    await parlour.locator('.rv-viewport').press('Home');
     if (name.startsWith('mobile')) await cup.tap(); else await cup.press('Enter');
     assert.equal(await cup.getAttribute('aria-pressed'), 'true');
-    await parlour.getByRole('status').filter({ hasText: 'les marbrures remontent' }).waitFor();
+    if(await violetLocator.isVisible())await violetLocator.press('Enter');
+    await parlour.getByRole('status').filter({ hasText: /les marbrures remontent/i }).waitFor();
     assert.equal(await parlour.locator('.rv-feuline-brew').count(), 1);
     await page.screenshot({ path: `artifacts/feuline-${name}.png` });
     await parlour.evaluate(el => { el.dataset.quiet = 'true'; });
+    await parlour.locator('.rv-viewport').press('Home');
     const door = parlour.getByRole('button', { name: 'Retour aux terrasses' });
     if (name.startsWith('mobile')) await door.tap(); else await door.click();
     await host.locator('.rotas-visit[data-scene="tea"]').waitFor();
     assert.equal(await page.evaluate(() => window.shellToken), token);
     assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'tea round trip keeps the same running audio contexts');
     await host.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).click();
+    await parlour.locator('.rv-violet-dialogue').waitFor();
+    if(await violetLocator.isVisible())await violetLocator.press('Enter');
     await offer.waitFor();
     assert.equal(await cup.getAttribute('aria-pressed'), 'false', 'new visit resets service');
     // Follow the existing route into the two reviewed staging masters.

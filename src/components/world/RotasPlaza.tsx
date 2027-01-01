@@ -22,6 +22,7 @@ import "@/styles/rotas-visit.css";
 import { ROTAS_LIGHTS, lanternMask, type RotasSceneId } from "@/data/rotasLighting";
 import { installFaceParallax } from "../../port/face-parallax.js";
 import TeaDepth from "./TeaDepth";
+import { VioletDialogue, VioletSilhouette } from "./TeaService";
 
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
@@ -240,6 +241,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const showEye=(id?:string)=>{const module=eyeModule.current;if(!module||!root.current)return;module.openEyeJournal(root.current,{clue:id?module.CLUES.find((c:{id:string})=>c.id===id):null,source:document.activeElement});};
   const collectedFinds = Number(foundMosaic)+Number(journalClue)+Number(marketInspected)+Number(eyeGaze)+Number(eyeComplete);
   const [servedTea, setServedTea] = useState(false);
+  const [violetReady,setVioletReady]=useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const paths = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -350,7 +352,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       else address.searchParams.delete("room");
       history.replaceState(history.state, "", address);
     }
-    setSceneId(id); setServedTea(false); setSelected(null);
+    setSceneId(id); setServedTea(false); setVioletReady(false); setSelected(null);
     setCamera(initialView(id)); setImageError(false); setImageLoading(true);
     setDepthReady(false);
     resetLook();
@@ -465,7 +467,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { if (ownNightArt) setMissingNightArt(sceneId); else { setImageError(true); setImageLoading(false); } }} />
-          {teaPerspective&&<TeaDepth art={sceneArt}/> }
+          {teaPerspective&&<><TeaDepth art={sceneArt}/><VioletSilhouette served={servedTea} night={night} onReady={setVioletReady}/></>}
           {!imageLoading && !imageError && <RotasNewYearBanners scene={sceneId} night={night}/>}
           {sceneId === "square" && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
@@ -596,12 +598,10 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
       </footer>
       </div>
       {hasConversation&&<SceneDialogue place="rotas" residents={visibleResidents} context={dialogueContext}/>}
-      {teaCaption&&<p className="rv-tea-dialogue bl-inline-conversation bl-inline-tea" role="status">
-        <span>La serveuse</span>
-        {!servedTea
-          ? "« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »"
-          : "« Les marbrures remontent déjà, et tu n’as rien dit. Au fait, Pépin a laissé un papier sous la soucoupe de gauche. »"}
-      </p>}
+      {teaCaption&&<VioletDialogue container={root.current} geometry={{width:size.width,height:size.height,artWidth:width,artHeight:height,offsetX,offsetY}} served={servedTea} ready={violetReady}
+        onCounter={()=>{resetLook();setCamera({zoom:1,x:.88,y:.5});}}
+        onTable={()=>{resetLook();setCamera({zoom:1,x:.455,y:.5});requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>('.rv-feuline-cup')?.focus({preventScroll:true}));}}
+        onServe={()=>setServedTea(true)}/>}
     </section>
   );
 }
