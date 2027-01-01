@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le virage du Boot · Blacklace Island</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#162824;color:#fff4d8;font:1rem system-ui}main{height:100vh;height:100dvh;position:relative;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}header,nav{position:absolute;left:0;right:0;padding:1rem max(1.3rem,env(safe-area-inset-left));pointer-events:none}header{top:0;background:linear-gradient(#101e24aa,transparent)}small{letter-spacing:.15em;text-transform:uppercase}h1{font:normal clamp(1.7rem,5vw,3rem) Georgia;margin:.25rem 0}nav{bottom:0;padding-bottom:max(1rem,env(safe-area-inset-bottom));background:linear-gradient(transparent,#112124 38%);text-align:center}nav>*{pointer-events:auto}label{display:block;font-size:.9rem}input{width:min(78vw,26rem);height:44px;accent-color:#edc477;display:block;margin:auto}a{display:inline-block;padding:.65rem .9rem;color:inherit;text-underline-offset:.25em}a:focus-visible,input:focus-visible{outline:2px solid gold}
+
+#perch{position:absolute;pointer-events:none;width:clamp(54px,10vw,106px);aspect-ratio:1;transform:translate(-50%,-76%);color:#284738}
+#perch[data-night]{color:#284045}
+.twig{position:absolute;left:48%;top:76%;width:65vw;height:34px;overflow:visible;transform-origin:100% 100%}
+#bird{position:absolute;inset:0;border:0;background:transparent;padding:0;pointer-events:auto;cursor:pointer;color:inherit;touch-action:manipulation}
+#bird:focus-visible{outline:2px solid #ffe4a0;border-radius:50%}
+#bird svg{display:block;width:100%;height:100%;overflow:visible}
+#perch.flying #bird{pointer-events:none;animation:takeoff 3.6s linear both}
+.flying .twig{animation:recoil 760ms ease-out}
+.flying .wing{transform-origin:50px 48px;animation:flap 160ms ease-in-out 220ms 8 alternate}
+@keyframes takeoff{
+  0%,100%{transform:none;opacity:1}
+  5%{transform:translateY(4%) scale(1.05,.95)}
+  9%{transform:translate(-8%,-32%) rotate(-9deg)}
+  30%{transform:translate(-65vw,-36vh) rotate(-12deg);opacity:1}
+  31%,81%{transform:translate(-65vw,-36vh);opacity:0}
+  82%{transform:translate(24vw,-25vh);opacity:0}
+  86%{opacity:1}
+  98%{transform:translate(2%,-5%)}
+}
+@keyframes recoil{0%,29%{transform:none}46%{transform:rotate(.65deg)}66%{transform:rotate(-.25deg)}100%{transform:none}}
+@keyframes flap{to{transform:rotate(38deg) scaleY(.55)}}
+@media(prefers-reduced-motion:reduce){#perch.flying #bird{animation:quiet 2s both}.flying .twig,.flying .wing{animation:none}@keyframes quiet{0%,100%{opacity:1}10%,90%{opacity:0}}}
+</style></head>
+<body><main><canvas aria-label="Le virage domine la mangrove. Entre les troncs apparaît le toit du Boot de la Fée Belette."></canvas>
+<div id="perch">
+<svg class="twig" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 0Q82 16 151 13L168 6 157 14Q230 22 300 17V32Q220 29 148 18Q54 13 0 2Z"/></svg>
+<button id="bird" type="button" aria-label="Faire s’envoler l’oiseau du Boot"><svg viewBox="0 0 100 100" aria-hidden="true">
+<path d="M49 63l-3 11-6 2m18-14-2 12 6 3" fill="none" stroke="#67472f" stroke-width="2.6"/>
+<path fill="currentColor" d="M89 36L74 57Q59 77 39 65Q25 60 25 47Q19 37 26 29Q39 19 47 35Q60 47 89 36Z"/>
+<path fill="#dca16d" d="M27 44Q35 40 41 45L54 64Q33 69 27 52Z"/>
+<path class="wing" fill="#598285" d="M41 43Q57 37 79 42Q63 59 44 58Q50 52 41 43Z"/>
+<path fill="#ddae71" d="M25 35L10 40 26 41Z"/><circle cx="31" cy="34" r="2.5" fill="#fff4d8"/><circle cx="30.6" cy="34" r="1.3"/>
+</svg></button></div>
+<header><small>Route haute de Marty</small><h1>Le virage du Boot</h1></header>
+<output id="timing" hidden style="position:absolute;top:6rem;left:1.3rem;background:#112124;padding:.4rem"></output>
+<nav aria-label="Traversée"><label for="walk">Avancer sur la corniche</label><input id="walk" type="range" min="0" max="100" value="0">
+<a href="../map?place=rotas">Rotas</a><a href="../basse-cloche/">Basse-Cloche</a></nav></main>
+<script type="module" src="./virage.js"></script></body></html>
