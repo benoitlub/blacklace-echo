@@ -12,3 +12,10 @@
 .rotas-visit>.rv-violet-locator{padding:0!important;overflow:hidden;background:transparent!important;border:0!important;box-shadow:none!important;}
 .rotas-visit>.rv-violet-locator button{height:44px;font:600 12px/1.2 system-ui,sans-serif;color:#ffe9b7;}
 .rotas-visit:has(.rv-note)>.rv-violet-dialogue,.rotas-visit:has(.rv-paths[open])>.rv-violet-dialogue,.rotas-visit:has(.bl-resident-encounters[data-interacting])>.rv-violet-dialogue{display:none!important;}
+
+/* Only when no full-size layout is collision-free: keep the speaker and the
+   44px action visible; the complete dialogue scrolls by touch or keyboard. */
+.rotas-visit>.rv-violet-compact{height:var(--violet-panel-height);overflow:hidden;gap:3px;padding:5px 8px!important;}
+.rotas-visit>.rv-violet-compact .bl-inline-speaker,.rotas-visit>.rv-violet-compact button{flex:0 0 auto;}
+.rotas-visit>.rv-violet-compact .bl-inline-line{flex:1 1 0;min-height:0;overflow:auto;pointer-events:auto;overscroll-behavior:contain;}
+.rotas-visit>.rv-violet-compact .bl-inline-line:focus-visible{outline:2px solid #fff3bf;outline-offset:-2px;}

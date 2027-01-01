@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import '@/styles/tea-service.css';
 
@@ -48,15 +48,24 @@ export function violetDialogueLayout(g:Geometry,served=false){
  const faceCenter={x:face.x+face.w/2,y:face.y+face.h/2};
  const visible=overlap(face,{x:52,y:44,w:Math.max(0,vw-104),h:Math.max(0,vh-112)})>=face.w*face.h*.5;
  const panelW=Math.min(vw>vh?Math.max(190,Math.round(vw*.30)):292,292,Math.max(132,vw-112));const panelH=Math.min(vh<500?160:185,Math.max(54,vh-132));
- const left=56,right=Math.max(left,vw-56-panelW),top=56,bottom=Math.max(top,vh-76-panelH);
+ const left=56,right=Math.max(left,vw-56-panelW),top=56;
  const points=g.protectedRects??[target(x(757.5),y(647.5),72,64),target(x(36.7/100*W),y(.626*H)),target(x(.273*W),y(.707*H)),target(x(.411*W),y(.762*H)),target(clamp(x(.54*W),54,vw-54),clamp(y(.50*H),82,vh-95),110,90),target(clamp(x(.44*W),54,vw-54),clamp(y(.51*H),82,vh-95),86,60)];
- const candidates=[
-  [faceCenter.x-panelW/2,face.y+face.h+16], [faceCenter.x-panelW/2,vh-76-panelH], [face.x-panelW-14,face.y], [face.x+face.w+14,face.y], [faceCenter.x-panelW/2,face.y-panelH-14], [right,bottom], [left,bottom], [right,top],[left,top], [right,face.y+face.h+16], [right,face.y-panelH-14], [face.x-panelW-14,bottom],
- ];
  if(!visible){return {mode:'locator' as const,x:Math.max(8,vw-56-Math.min(188,vw-112)),y:Math.min(Math.max(100,Math.round(vh*.15)),Math.max(62,vh-126)),w:Math.min(188,Math.max(100,vw-112)),h:44,face};}
- const boxes=candidates.map(([a,b])=>({x:clamp(a,left,right),y:clamp(b,top,bottom),w:panelW,h:panelH}));
  const score=(r:Rect)=>overlap(r,face)*1e5+points.reduce((s,p)=>s+overlap(r,p)*100,0)+Math.hypot(r.x+r.w/2-faceCenter.x,r.y+r.h/2-faceCenter.y);
- const best=boxes.sort((a,b)=>score(a)-score(b))[0];
+ const findBox=(h:number)=>{
+  const low=Math.max(top,vh-76-h);
+  const candidates=[
+   [faceCenter.x-panelW/2,face.y+face.h+16], [faceCenter.x-panelW/2,low], [face.x-panelW-14,face.y], [face.x+face.w+14,face.y], [faceCenter.x-panelW/2,face.y-h-14], [right,low], [left,low], [right,top],[left,top], [right,face.y+face.h+16], [right,face.y-h-14], [face.x-panelW-14,low],
+  ];
+  return candidates.map(([a,b])=>({x:clamp(a,left,right),y:clamp(b,top,low),w:panelW,h})).sort((a,b)=>score(a)-score(b))[0];
+ };
+ const clear=(box:Rect)=>overlap(box,face)===0&&points.every(p=>overlap(box,p)===0);
+ const standard=findBox(panelH);
+ // In a short landscape (e.g. 800×360), a full 160px panel may not
+ // fit below the visible face. Keep the existing action available and
+ // scroll only the text, rather than a locator which cannot advance.
+ const compactBox=vw>vh&&vh>=244&&vh<=400?findBox(112):null;
+ const best=clear(standard)?standard:compactBox&&clear(compactBox)?compactBox:standard;
  // In unusually cramped zoom/orientation, preserve every control and the face
  // by offering the compact locator instead of covering them with a panel.
  if(overlap(best,face)>0||points.some(p=>overlap(best,p)>0)){
@@ -69,7 +78,7 @@ export function violetDialogueLayout(g:Geometry,served=false){
 const LINES={welcome:'« Une infusion de feuline marbré ? Les rayures remontent quand on ment. C’est pour ça que le maire prend toujours un café. »',served:'« Les marbrures remontent déjà, et tu n’as rien dit. Au fait, Pépin a laissé un papier sous la soucoupe de gauche. »'};
 export function VioletDialogue({container,geometry,served,ready,onCounter,onTable,onServe}:{container:HTMLElement|null;geometry:Geometry;served:boolean;ready:boolean;onCounter:()=>void;onTable:()=>void;onServe:()=>void}){
  const [measured,setMeasured]=useState<Geometry|null>(null);
- useEffect(()=>{
+ useLayoutEffect(()=>{
    if(!container||!ready)return;
    const read=()=>{
      const image=container.querySelector('img.rv-scene:not([alt=""])');
@@ -84,11 +93,15 @@ export function VioletDialogue({container,geometry,served,ready,onCounter,onTabl
  },[container,ready,geometry.width,geometry.height,geometry.artWidth,geometry.artHeight,geometry.offsetX,geometry.offsetY,served]);
  const placement=violetDialogueLayout(measured??geometry,served);const action=useRef<HTMLButtonElement>(null),focusOnReveal=useRef(false);
  useEffect(()=>{if(placement.mode==='dialogue'&&focusOnReveal.current){focusOnReveal.current=false;action.current?.focus({preventScroll:true});}},[placement.mode]);
- if(!ready)return null;
+ if(!ready||!measured)return null;
+ const compact=placement.mode==='dialogue'&&placement.h<=112;
  const style={left:placement.x,top:placement.y,width:placement.w,'--violet-panel-height':`${placement.h}px`} as CSSProperties;
- return <aside aria-label="Violet · service scénarisé" className={`rv-tea-dialogue bl-inline-conversation rv-violet-dialogue rv-violet-${placement.mode}`} data-violet-dialogue={placement.mode} style={style}>
+ return <aside aria-label="Violet · service scénarisé" className={`rv-tea-dialogue bl-inline-conversation rv-violet-dialogue rv-violet-${placement.mode}${compact?' rv-violet-compact':''}`} data-violet-dialogue={placement.mode} style={style}>
    {placement.mode==='locator'?<button type="button" className="rv-violet-locator" onClick={()=>{focusOnReveal.current=true;onCounter()}}>Violet · au comptoir →</button>:<>
-     <span className="bl-inline-speaker">Violet · scène écrite</span><p className="bl-inline-line" role="status">{served?LINES.served:LINES.welcome}</p>
+     <span className="bl-inline-speaker">Violet · scène écrite</span><p className="bl-inline-line" role="status" tabIndex={compact?0:undefined} onKeyDown={compact?event=>{
+       const line=event.currentTarget,delta=event.key==='ArrowDown'?20:event.key==='ArrowUp'?-20:event.key==='PageDown'?line.clientHeight:event.key==='PageUp'?-line.clientHeight:0;
+       if(delta||event.key==='Home'||event.key==='End'){event.preventDefault();event.stopPropagation();line.scrollTop=event.key==='Home'?0:event.key==='End'?line.scrollHeight:line.scrollTop+delta;}
+     }:undefined}>{served?LINES.served:LINES.welcome}</p>
      <button ref={action} type="button" onClick={served?onTable:onServe}>{served?'Voir la tasse':'Une infusion, s’il te plaît'}</button>
    </>}
  </aside>;
