@@ -1,0 +1,26 @@
+name: Sherlock private audit contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/sherlock-sub-rosa-audit.py'
+      - 'scripts/test_sherlock_sub_rosa_audit.py'
+      - 'scripts/sub-rosa-visit-report.py'
+      - 'scripts/test_sub_rosa_visit_report.py'
+      - '.github/workflows/sherlock-private-audit-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/sherlock-sub-rosa-audit.py'
+      - 'scripts/test_sherlock_sub_rosa_audit.py'
+      - 'scripts/sub-rosa-visit-report.py'
+      - 'scripts/test_sub_rosa_visit_report.py'
+      - '.github/workflows/sherlock-private-audit-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_sub_rosa_visit_report.py
+      - run: python3 scripts/test_sherlock_sub_rosa_audit.py
