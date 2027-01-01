@@ -20,7 +20,13 @@ async function profile(name,viewport,night){
  });
  const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));
  const f=p.frameLocator('#scene');
- const enter=async(route,ready)=>{await p.goto(base+'island/?qa=1#'+encodeURIComponent(route),{waitUntil:'domcontentloaded'});await p.waitForTimeout(600);if(await p.locator('#enter').isVisible()){try{await p.locator('#enter').tap({timeout:1500})}catch(e){if(!await f.locator(ready).isVisible())throw e;}}await f.locator(ready).waitFor();};
+ // Each independent venue starts at its existing public entry URL, with the
+ // same browser/storage but a fresh shell document. Within each visit all
+ // routes/returns remain real touch and keyboard actions. The prior hash-only
+ // race after a child return was reproduced on unchanged main: the parent URL
+ // can point to Rotas while the iframe remains in the loft. This does not
+ // model a fresh link visit. Wait for the child load and then tap actual entry.
+ const enter=async(route,ready)=>{await p.goto('about:blank');await p.goto(base+'island/?qa=1#'+encodeURIComponent(route),{waitUntil:'domcontentloaded'});await f.locator(ready).waitFor();await p.locator('#enter').waitFor({state:'visible'});await p.locator('#enter').tap();await p.locator('html[data-visitor-entered]').waitFor();await f.locator(ready).waitFor();};
  async function check(selector,source,label,openTab=false){
   const a=f.locator(selector);await a.waitFor();
   const panel=f.locator('.bl-gazette-dialog');assert.equal(await f.locator('.bl-gazette-dialog[open]').count(),0,'no panel before explicit invitation click');await f.locator('link[href*=invite-overlay]').waitFor({state:'attached'});
