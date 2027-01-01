@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benoitlub/sub-rosa
-          ref: c9b711280a51ca6b31e537f0ea837ce40fddbf11
+          ref: a63254c491fb98dcc5020c92441b61954f24884d
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -98,10 +98,10 @@ jobs:
           done
           test "$(curl --max-time 12 -sS -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' "$base/atelier/drafts/smoke")" = 401
           echo "Personal creative memory: anonymous access rejected (401)."
-          for path in /social /social/status /social/members /social/rooms /social/rooms/smoke/messages; do
+          for path in /social /social/status /social/members /social/rooms /social/rooms/smoke/messages /social/offer /social/gallery; do
             test "$(curl --max-time 12 -sS -o /dev/null -w '%{http_code}' "$base$path")" = 401
           done
-          for path in /social/status /social/rooms/smoke /social/rooms/smoke/messages /social/rooms/smoke/decision; do
+          for path in /social/status /social/rooms/smoke /social/rooms/smoke/messages /social/rooms/smoke/decision /social/offer; do
             test "$(curl --max-time 12 -sS -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' "$base$path")" = 401
           done
           echo "Social routes reject anonymous access (401)."
