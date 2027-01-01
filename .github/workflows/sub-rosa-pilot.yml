@@ -82,6 +82,7 @@ jobs:
       - run: python3 scripts/test_sub_rosa_invitation.py
       - run: python scripts/test_sub_rosa_atelier.py
       - run: python scripts/test_sub_rosa_social.py
+      - run: python scripts/test_sub_rosa_visit_report.py
       - run: python scripts/test_sub_rosa_sculpture.py
       - name: Test pinned Poulpe motion instrument
         run: |
