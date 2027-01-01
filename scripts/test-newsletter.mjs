@@ -12,9 +12,9 @@ const server=createServer(async(req,res)=>{
  if(!url.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  let file=url.pathname.slice(prefix.length);
  if(file.endsWith("/"))file+="index.html";
- if(!/^newsletter\/(index\.html|gazette\.css|gazette\.mjs|config\.mjs|feed\.xml|invitations\.mjs)$/.test(file)){res.writeHead(404);res.end();return;}
+ if(!/^newsletter\/(index\.html|gazette\.css|gazette\.mjs|config\.mjs|feed\.xml|invitations\.mjs|images\/(?:reboot|plateau|birdy)\.jpg)$/.test(file)){res.writeHead(404);res.end();return;}
  const body=await fs.readFile(path.join(root,file));
- const mime={".mjs":"text/javascript",".css":"text/css",".html":"text/html; charset=utf-8",".xml":"application/rss+xml; charset=utf-8"}[path.extname(file)];
+ const mime={".mjs":"text/javascript",".css":"text/css",".html":"text/html; charset=utf-8",".xml":"application/rss+xml; charset=utf-8",".jpg":"image/jpeg"}[path.extname(file)];
  res.writeHead(200,{"Content-Type":mime,"Cache-Control":"no-store"});res.end(body);
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
