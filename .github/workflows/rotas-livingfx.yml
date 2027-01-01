@@ -1,0 +1,42 @@
+name: Rotas LivingFX private pilot
+on:
+  pull_request:
+    paths: ['public/livingfx-water.mjs', 'public/rotas-water-profile.mjs', 'public/aloisia-stage.js', 'src/components/world/RotasPlaza.tsx', 'scripts/rotas-water*', '.github/workflows/rotas-livingfx.yml']
+permissions:
+  contents: read
+concurrency:
+  group: rotas-livingfx-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node --test scripts/rotas-water.node-check.mjs
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri python3-pil
+      - run: WATER_CAPTURE_DIR=artifacts /usr/bin/python3 scripts/rotas-water-gpu.py
+      - run: npm install
+      - run: npm run build
+        env:
+          VITE_SHERLOCK_PUBLIC_FEED_URL: https://blacklace-sherlock.benoitlubert.workers.dev/api/sherlock/public-feed
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the original Rotas promenade
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 --port 8080 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/blacklace-echo/map >/dev/null && break; sleep 1; done
+          node scripts/rotas-water-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rotas-livingfx-private-proof
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
