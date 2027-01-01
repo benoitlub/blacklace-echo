@@ -91,10 +91,12 @@ def main():
         if scheduled:raise ValueError("manual only")
         print(verify_tools(actor,get,inv.request));return
     if sys.argv[1]=="eligible":
-        print("true" if eligible(actor,get(),inv.request,scheduled) else "false");return
+        allowed=eligible(actor,get(),inv.request,scheduled)
+        if not allowed:print(json.dumps({"actor":actor,"outcome":"studio-not-authorized"}),file=sys.stderr)
+        print("true" if allowed else "false");return
     if sys.argv[1]!="visit":raise ValueError("mode")
     outcome=run(actor,get,inv.request,lambda p:choice(sys.argv[2],p),sys.argv[2],env["GITHUB_RUN_ID"],scheduled)
-    print(json.dumps({"outcome":"no-deposit" if outcome in ("pass","closed","paused","atelier-not-open") else "receipt-confirmed"}))
+    print(json.dumps({"actor":actor,"outcome":"no-deposit" if outcome in ("pass","closed","paused","atelier-not-open") else "receipt-confirmed","reason":outcome}))
 if __name__=="__main__":
     try:main()
     except Exception as exc:
