@@ -128,7 +128,6 @@ try {
     assert.equal(await page.evaluate(() => window.shellToken), token);
     assert.ok(await page.evaluate(() => window.audioContexts.length === 2 && window.audioContexts.every(c => c.state === 'running')), 'tea round trip keeps the same running audio contexts');
     await host.getByRole('button', { name: 'Entrer dans le salon de thé', exact: true }).click();
-    const violetLocator=parlour.getByRole('button',{name:'Violet · au comptoir →'});
     await parlour.locator('.rv-violet-dialogue').waitFor();
     if(await violetLocator.isVisible())await violetLocator.press('Enter');
     await offer.waitFor();
