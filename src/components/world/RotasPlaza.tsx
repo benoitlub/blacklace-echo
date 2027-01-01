@@ -237,6 +237,28 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const collectedFinds = Number(foundMosaic)+Number(journalClue)+Number(marketInspected)+Number(eyeGaze)+Number(eyeComplete);
   const [servedTea, setServedTea] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  // Private optical pilot: the ordinary panorama and its navigation remain the default.
+  const [waterPreview] = useState(() => new URLSearchParams(location.search).get("livingfx") === "1");
+  const waterArt = useRef<HTMLImageElement>(null);
+  const waterCanvas = useRef<HTMLCanvasElement>(null);
+  const waterMotion = useRef<Record<string, unknown>>({});
+  const waterController = useRef<{ setMotion(detail: Record<string, unknown>): void; destroy(): void }>();
+  const waterEnabled = waterPreview && (sceneId === "square" || sceneId === "coast") && !imageLoading && !imageError;
+  useEffect(() => {
+    if (!waterEnabled) return;
+    const image = waterArt.current, canvas = waterCanvas.current;
+    if (!image || !canvas) return;
+    let alive = true;
+    const base = new URL(import.meta.env.BASE_URL, location.origin);
+    const load = (file: string) => import(/* @vite-ignore */ new URL(file, base).href);
+    void Promise.all([load("livingfx-water.mjs"), load("rotas-water-profile.mjs")]).then(([engine, profiles]) => {
+      if (!alive || !image.isConnected || !canvas.isConnected) return;
+      const layer = engine.createWaterLayer(canvas, { image, profile: profiles.ROTAS_WATER[sceneId],
+        motion: profiles.rotasWaterMotion(waterMotion.current), onStatus: (status: string) => { canvas.dataset.waterStatus = status; } });
+      if (layer) waterController.current = { setMotion(detail) { layer.setMotion(profiles.rotasWaterMotion(detail)); }, destroy: () => layer.destroy() };
+    }).catch(() => { if (alive) canvas.dataset.waterStatus = "unavailable"; });
+    return () => { alive = false; waterController.current?.destroy(); waterController.current = undefined; };
+  }, [waterEnabled, sceneId, sceneArt]);
   const paths = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     let alive = true;
@@ -257,7 +279,10 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   useEffect(() => {
     let alive = true;
     const element = viewport.current;
-    const syncLight = (event: Event) => setNight((event as CustomEvent<{ night: boolean }>).detail.night);
+    const syncLight = (event: Event) => {
+      const detail = (event as CustomEvent<{ night: boolean } & Record<string, unknown>>).detail;
+      setNight(detail.night); waterMotion.current = detail; waterController.current?.setMotion(detail);
+    };
     element?.addEventListener("blacklace:ambience", syncLight);
     const url = import.meta.env.BASE_URL + "aloisia-stage.js";
     void import(/* @vite-ignore */ url).then(module => {
@@ -458,8 +483,9 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
         {sceneId === "shop-interior" && <div className="rv-shop-room-backdrop" aria-hidden="true" style={{ backgroundImage: `url("${sceneArt}")` }} />}
         {size.width > 1 && size.height > 1 && <div className={`rv-canvas ${perspective ? "rv-canvas--perspective" : "rv-canvas--face-flat"}`}
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
-          <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
+          <img ref={waterArt} key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { if (ownNightArt) setMissingNightArt(sceneId); else { setImageError(true); setImageLoading(false); } }} />
+           {waterEnabled && <canvas key={`livingfx-${sceneArt}`} ref={waterCanvas} className="rv-scene rv-livingfx-water" aria-hidden="true" style={{ pointerEvents: "none" }} />}
           {sceneId === "square" && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
               className="rv-scene rv-depth-plate" hidden={!perspective} onLoad={() => setDepthReady(true)} onError={() => setDepthReady(false)} />
