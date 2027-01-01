@@ -21,6 +21,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import "@/styles/rotas-visit.css";
 import { ROTAS_LIGHTS, lanternMask, type RotasSceneId } from "@/data/rotasLighting";
 import { installFaceParallax } from "../../port/face-parallax.js";
+import TeaDepth from "./TeaDepth";
 
 type RotasResident = { actor: string; name: string; color: string; activity?: string; intention?: string; lastEvent?: string };
 type Props = { entering: boolean; onBack: () => void; residents?: RotasResident[] };
@@ -306,6 +307,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
   const shopSignOnScreen = xOnScreen(78) >= 55 && xOnScreen(78) <= size.width - 55;
   const bookshopSignOnScreen = xOnScreen(65) >= 55 && xOnScreen(65) <= size.width - 55;
   const perspective = sceneId === "square" && depth && depthReady && !imageError;
+  const teaPerspective=sceneId==="tea-interior"&&!imageError&&!imageLoading;
 
   useEffect(() => {
     const target = viewport.current;
@@ -397,7 +399,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
     event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); startGesture();
   }
   function pointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!face.current?.active && perspective && pointers.current.size < 2 && !(event.target as HTMLElement).closest("button")) {
+    if (!face.current?.active && (perspective||teaPerspective) && !matchMedia("(prefers-reduced-motion: reduce)").matches && pointers.current.size < 2 && !(event.target as HTMLElement).closest("button")) {
       const rect = event.currentTarget.getBoundingClientRect();
       const x = clamp(2 * (event.clientX - rect.left) / rect.width - 1, -1, 1);
       const y = clamp(2 * (event.clientY - rect.top) / rect.height - 1, -1, 1);
@@ -463,6 +465,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { if (ownNightArt) setMissingNightArt(sceneId); else { setImageError(true); setImageLoading(false); } }} />
+          {teaPerspective&&<TeaDepth art={sceneArt}/> }
           {!imageLoading && !imageError && <RotasNewYearBanners scene={sceneId} night={night}/>}
           {sceneId === "square" && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
