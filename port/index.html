@@ -60,6 +60,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
 #port #mj-view #mj-camera-loan{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));bottom:12px;min-height:44px;max-width:min(248px,calc(100% - 24px));padding:6px 12px;color:#fff4d8;background:#10282bdc;border:1px solid #d9c39b99;border-radius:10px;font:600 clamp(12px,1.8vw,15px)/1.2 system-ui;box-shadow:0 2px 6px #0005;text-align:center;white-space:normal}
 #port #mj-view #mj-camera-loan:disabled{opacity:.82}
 #port #mj-view #mj-camera-loan:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
+/* Reading invitation stays optional and separate from the loan, desk papers and navigation. */
+#port #mj-view #mj-newsletter{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:7px 12px;color:#fff4d8;background:#10282bdc;border:1px solid #d9c39b99;border-radius:10px;font:600 clamp(12px,1.8vw,15px)/1.2 system-ui;box-shadow:0 2px 6px #0005;text-decoration:none}
+#port #mj-view #mj-newsletter:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
 #fullscreen-toggle{position:absolute;z-index:10;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0;border-radius:50%}
 #port:fullscreen{height:100%;min-height:100%;width:100%;background:#07131f}
 #port:fullscreen .landscape{inset:-4%}
@@ -355,6 +358,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
         <button type="button" class="mj-desk-paper" data-mj-desk="pepin" aria-label="Lire la carte de Pépin" hidden><img src="/assets/events/pepin-desk-flyer.svg" alt="" draggable="false"></button>
         <button type="button" class="mj-desk-paper" data-mj-desk="frequency" aria-label="Lire le flyer du Plateau Céleste" hidden><img src="/assets/events/feuch-frequency-flyer.svg" alt="" draggable="false"></button>
       </div>
+      <a id="mj-newsletter" class="pill" href="../newsletter/?from=mj" target="_blank" rel="noopener noreferrer" aria-label="Lire la Gazette de Blacklace (nouvel onglet)">Gazette RSS ↗</a>
       <button id="mj-camera-loan" class="pill" type="button">Emprunter l’appareil photo · gratuit</button>
     </div>
     <footer id="mj-dock">
