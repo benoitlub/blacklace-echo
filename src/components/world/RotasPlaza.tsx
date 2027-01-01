@@ -3,6 +3,7 @@ import { appLinks } from "@/blacklace/data";
 import SceneDialogue, {type SceneResident} from "./SceneDialogue";
 import RotasShopSignal from "./RotasShopSignal";
 import RotasCarnival from "./RotasCarnival";
+import RotasNewYearBanners from "./RotasNewYearBanners";
 import GameTerminal from "./GameTerminal";
 import RbsStation from "./RbsStation";
 import RotasBookshop from "./RotasBookshop";
@@ -460,6 +461,7 @@ export default function RotasPlaza({ entering, onBack, residents = [] }: Props) 
           style={{ width, height, "--rv-camera-x": `${offsetX}px`, "--rv-camera-y": `${offsetY}px` } as CSSProperties}>
           <img key={sceneArt} src={sceneArt} alt={scene.subtitle} className="rv-scene" draggable={false}
             onLoad={() => setImageLoading(false)} onError={() => { if (ownNightArt) setMissingNightArt(sceneId); else { setImageError(true); setImageLoading(false); } }} />
+          {!imageLoading && !imageError && <RotasNewYearBanners scene={sceneId} night={night}/>}
           {sceneId === "square" && <>
             <img src={`${import.meta.env.BASE_URL}assets/rotas/square-depth.webp`} alt="" draggable={false}
               className="rv-scene rv-depth-plate" hidden={!perspective} onLoad={() => setDepthReady(true)} onError={() => setDepthReady(false)} />
