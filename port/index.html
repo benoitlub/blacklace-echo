@@ -368,11 +368,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #c0e9ff;outline-offset:3p
         </div>
       </section>
       <nav class="mj-actions" aria-label="Sortir de la guérite">
+        <button id="mj-programme-open" class="pill" type="button" aria-haspopup="dialog">Programme de l’île</button>
         <button id="leave-kiosk" class="pill" type="button">← Sortir de la guérite</button>
         <button id="mj-explore" class="pill" type="button">Explorer le port</button>
       </nav>
     </footer>
   </section>
+  <dialog id="mj-programme" aria-labelledby="mj-programme-title">
+    <header><h2 id="mj-programme-title">Le panneau des fêtes</h2><button class="pill" type="button" data-mj-programme-close aria-label="Fermer le programme">×</button></header>
+    <p class="mj-programme-credit">Information de la guérite · consultable même en l’absence de Marie-Jeanne</p>
+    <div data-mj-programme-content></div>
+    <footer><button class="pill" type="button" data-mj-programme-directions>Commencer le chemin vers le rond-point ↗</button></footer>
+  </dialog>
   <dialog id="port-presentation" aria-label="Présentation de Blacklace Island">
     <header><span>Blacklace Island · Balade guidée</span><button id="port-presentation-close" type="button">Retour au port</button></header>
     <figure id="port-presentation-world" tabindex="0" aria-label="Chemin à parcourir. Glisse pour regarder autour de toi.">

@@ -1,5 +1,11 @@
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
+import {welcomeProgramme} from '../src/port/welcome-programme.mjs';
+import {getAnnouncement} from '../public/blacklace-events.mjs';
+assert.deepEqual(welcomeProgramme(Date.parse('2026-12-29T21:00:00Z'),getAnnouncement).official.map(slot=>slot.time),['20h30','22h00','23h59']);
+assert.deepEqual(welcomeProgramme(Date.parse('2027-01-01T00:01:00Z'),getAnnouncement).official,[]);
+assert.equal(welcomeProgramme(Date.now()).officialAvailable,false);
+
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -135,6 +141,10 @@ try {
     await hit(page.locator('#sound'));
     await scene.locator('#next').tap();
     assert.match(await scene.locator('#dialogue').innerText(), /trompé de bateau/);
+    await scene.locator('#next').tap();
+    await scene.locator('#next').tap();
+    assert.match(await scene.locator('#dialogue').innerText(),/Feuch Frequency/);
+    assert.equal(await scene.locator('#next').innerText(),'Merci, Marie-Jeanne');
     await scene.locator('#close-mj').tap();
     await scene.locator('#leave-kiosk').tap();
     await outside.waitFor();
@@ -156,6 +166,18 @@ try {
     assert.equal(await actor.isHidden(),true);
     assert.equal(await bell.isHidden(),true);
     assert.equal(await booth.locator('#welcome').isHidden(),true);
+    await scene.locator('#mj-programme-open').tap();
+    const programme=scene.getByRole('dialog',{name:'Le panneau des fêtes'});
+    await programme.waitFor();
+    assert.match(await programme.innerText(),/Feuch Frequency/);
+    assert.match(await programme.innerText(),/dates à confirmer/);
+    assert.match(await programme.innerText(),/rond-point.*Max Liberty.*cascade.*Plateau Céleste/);
+    assert.equal(await actor.isHidden(),true,'information without a fabricated resident');
+    const card=await programme.boundingBox();
+    assert.ok(card && card.x>=0 && card.y>=0 && card.x+card.width<=viewport.width+1 && card.y+card.height<=viewport.height+1,'board fits mobile viewport');
+    await programme.getByRole('button',{name:'Fermer le programme'}).tap();
+    assert.equal(await programme.isHidden(),true);
+    assert.equal(await scene.locator('#port').getAttribute('data-phase'),'kiosk');
     feed={entries:[],residents:[resident]};
     await booth.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await bell.waitFor();
@@ -175,8 +197,11 @@ try {
     await scene.locator('#mj-scene[data-presence="unknown"]').waitFor();
     assert.equal(await actor.isHidden(),true);
     assert.equal(await bell.isHidden(),true);
-    await scene.locator('#mj-explore').tap();
-    await scene.locator('[data-place="roundabout"]').tap();
+    await scene.locator('#mj-programme-open').tap();
+    await programme.waitFor();
+    assert.match(await programme.innerText(),/Feuch Frequency/);
+    assert.equal(await actor.isHidden(),true,'board works while feed is offline');
+    await programme.locator('[data-mj-programme-directions]').tap();
     await scene.locator('#porsa[data-place=quai][data-walk=idle]').waitFor();
     await scene.locator('[data-target=rond]').tap();
     await scene.locator('#porsa[data-place=rond][data-walk=idle]').waitFor();

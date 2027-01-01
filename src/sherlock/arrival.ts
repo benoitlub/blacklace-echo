@@ -18,6 +18,7 @@ export const MARIE_JEANNE_WELCOME = [
   "Ah ! Enfin quelqu’un ! Bienvenue sur Blacklace Island. Ne vous inquiétez pas pour le volcan… Il fait ça depuis des années.",
   "Moi, c’est Marie Jeanne. Si vous cherchez quelque chose de normal, vous vous êtes probablement trompé de bateau.",
   "Vous pouvez commencer par Rotas, prendre un verre chez Max Liberty ou monter jusqu’au Feuch Institute. Et si vous croisez quelqu’un qui parle à une pierre… laissez-le finir.",
+  "Et gardez un œil sur le panneau des fêtes ! Feuch Frequency se prépare au Plateau Céleste. Pour l’instant, même le volcan attend le programme définitif.",
 ] as const;
 
 /** Presentation contract for the title-crossing sequence; no real-time NPC state is implied. */

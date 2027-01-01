@@ -4,6 +4,7 @@ import { installNavigation } from './navigation.js';
 import { installDocking } from './docking';
 import { MARIE_JEANNE_WELCOME } from '../sherlock/arrival';
 import { mountPortPresentation } from './presentation';
+import { mountWelcomeProgramme } from './welcome-programme.mjs';
 import { boothPresence, BOOTH_MESSAGES, type BoothPresence } from './booth-presence';
 
 const root = document.querySelector<HTMLElement>('#port')!;
@@ -25,6 +26,14 @@ let presenceTimer = 0;
 const boothArt = get('mj-art') as HTMLImageElement;
 const bell = get('ring-mj');
 const prompt = get('mj-prompt');
+const programme = mountWelcomeProgramme({
+  dialog: get('mj-programme'), button: get('mj-programme-open'),
+  loadAnnouncement: () => import(/* @vite-ignore */ new URL('blacklace-events.mjs',new URL(import.meta.env.BASE_URL,location.origin)).href),
+  onDirections: () => {
+    explorePort();
+    document.querySelector<HTMLButtonElement>('.landmark[data-place="roundabout"]')!.click();
+  },
+});
 function syncBooth() {
   const here = presence === 'here';
   booth.dataset.presence = presence;
@@ -54,6 +63,7 @@ async function refreshEntranceBoard() {
   } catch { /* leave the neutral dash, never invent a count */ }
 }
 function setPhase(next: string) {
+  if (next !== 'kiosk' && next !== 'welcome') programme.close();
   phase = next;
   root.dataset.phase = next;
   landmarks.inert = next !== 'explore';
@@ -84,7 +94,7 @@ function setPhase(next: string) {
 }
 function updateLine() {
   get('dialogue').textContent = MARIE_JEANNE_WELCOME[line];
-  get('next').textContent = line === 2 ? 'Merci, Marie-Jeanne' : 'Continuer →';
+  get('next').textContent = line === MARIE_JEANNE_WELCOME.length - 1 ? 'Merci, Marie-Jeanne' : 'Continuer →';
 }
 const docking = installDocking({ root, reduced, setPhase, status });
 get('arrival-intro').onclick = () => {

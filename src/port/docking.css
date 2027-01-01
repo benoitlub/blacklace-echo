@@ -160,3 +160,18 @@
 #port .mj-visitor-caption{font-size:10px;font-weight:600}
 #port .mj-visitor-value{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 #port .mj-visitor-period{font-size:6px;opacity:.8}
+
+/* A compact, optional information board. No extra permanent HUD or fake host. */
+#mj-programme {box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:1px solid #bc9a67;border-radius:16px;background:#172e31;color:#fff0d4;font:15px/1.45 system-ui;box-shadow:0 12px 50px #0009}
+#mj-programme::backdrop {background:#061316a8}
+#mj-programme header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#mj-programme h2 {margin:0;font:700 22px Georgia;color:#ffe0a2}
+#mj-programme h3 {margin:10px 0 5px;font-size:1rem;color:#ffe0a2}
+#mj-programme p {margin:8px 0}
+#mj-programme ul {padding-left:20px;margin:6px 0 14px}
+#mj-programme .mj-programme-credit {font-size:.8rem;color:#c4d6ce}
+#mj-programme .mj-programme-next {border-top:1px solid #bc9a6755;padding-top:8px}
+#mj-programme .mj-programme-next strong {font-size:.82rem;color:#a6e4dd}
+#mj-programme .pill {min-height:44px;padding:7px 12px}
+#mj-programme footer {margin-top:12px}
+#mj-programme :focus-visible {outline:2px solid #ffdfa3;outline-offset:3px}
