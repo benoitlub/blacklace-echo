@@ -13,7 +13,7 @@ try {
   await c.addInitScript(hour=>{Date.prototype.getHours=()=>hour;try{localStorage.setItem('blacklace-audio','off');sessionStorage.setItem('blacklace-audio','off')}catch{/* A noopener popup begins with an opaque about:blank document. */}if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>Promise.reject(Error('Camera forbidden in Gazette QA'));},night?23:12);
   await c.route('**/*',r=>{
    const request=r.request(),u=new URL(request.url());
-   if(u.pathname.includes('/api/blacklace-newsletter')){gazetteRequests.push({method:request.method(),url:u.href});return r.abort();}
+   if(u.pathname.includes('/api/blacklace-newsletter')){gazetteRequests.push({method:request.method(),url:u.href});if(request.method()==='GET'&&u.pathname.endsWith('/status'))return r.fulfill({status:503,json:{status:'closed'},headers:{'access-control-allow-origin':'*'}});return r.abort();}
    if(request.method()!=='GET'){mutations.push({method:request.method(),url:u.href});return r.abort();}
    if(u.origin===home.origin)return r.continue();
    if(u.pathname.endsWith('/api/sherlock/public-feed'))return r.fulfill({json:feed,headers:{'access-control-allow-origin':'*'}});
@@ -41,12 +41,12 @@ try {
   }
   await geometry();
   await p.screenshot({path:'artifacts/gazette-mj-'+name+'-away.png'});
-  await invite.tap();const panel=f.locator('.bl-gazette-dialog[open]');await panel.waitFor();assert.match(await panel.innerText(),/courriel est encore fermée/);await p.screenshot({path:'artifacts/gazette-invite-'+name+'-mj-open.png'});const opened=c.waitForEvent('page');await panel.getByRole('link',{name:'Lire / suivre en RSS (nouvel onglet)'}).tap();const gazette=await opened;gazette.on('pageerror',e=>errors.push(String(e)));
+  await invite.tap();const panel=f.locator('.bl-gazette-dialog[open]');await panel.waitFor();assert.match(await panel.innerText(),/après vérification de sa disponibilité/);await p.screenshot({path:'artifacts/gazette-invite-'+name+'-mj-open.png'});const opened=c.waitForEvent('page');await panel.getByRole('link',{name:'Lire ou demander un abonnement (nouvel onglet)'}).tap();const gazette=await opened;gazette.on('pageerror',e=>errors.push(String(e)));
   await gazette.locator('#edition-02').waitFor();
   assert.equal(new URL(gazette.url()).searchParams.get('from'),'mj');
   assert.match(await gazette.locator('#edition-02').innerText(),/17h30 à 18h00, heure de Paris/);
   assert.match(await gazette.locator('#edition-01').innerText(),/Édition archivée/);
-  assert.ok(await gazette.locator('#signup').isHidden());
+  await gazette.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("momentanément indisponible"));assert.ok(await gazette.locator('#signup').isHidden());
   assert.equal(await gazette.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
   await gazette.screenshot({path:'artifacts/gazette-jan01-'+name+'.png',fullPage:true});
   await gazette.locator('#edition-02').screenshot({path:'artifacts/gazette-edition02-'+name+'.png'});
@@ -69,7 +69,7 @@ try {
   await p.locator('#newsletter').tap();
   await p.waitForURL(/newsletter\/\?from=bnn24$/);
   await p.locator('#edition-02').waitFor();
-  assert.ok(await p.locator('#signup').isHidden());assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+  await p.waitForFunction(()=>document.querySelector('#email-status').textContent.includes('momentanément indisponible'));assert.ok(await p.locator('#signup').isHidden());assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
   await p.locator('header a[href="../bnn24-studios/"]').tap();
   await p.locator('#newsletter').waitFor();
   await p.locator('#newsletter').tap();await p.locator('#edition-02').waitFor();
@@ -81,8 +81,8 @@ try {
    await p.locator('#edition-02').getByRole('link',{name:/Vers le Plateau Céleste/}).tap();
    await p.locator('#world[data-scene=celestial-plateau] > img[data-layer=far]:not([hidden])').waitFor();
   }
-  assert.deepEqual(gazetteRequests,[]);assert.ok(mutations.every(r=>r.method==='POST'&&new URL(r.url).pathname==='/api/sherlock/visitor-count'),JSON.stringify(mutations));
+  assert.equal(gazetteRequests.length,3);assert.ok(gazetteRequests.every(r=>r.method==='GET'&&new URL(r.url).pathname.endsWith('/status')),JSON.stringify(gazetteRequests));assert.ok(mutations.every(r=>r.method==='POST'&&new URL(r.url).pathname==='/api/sherlock/visitor-count'),JSON.stringify(mutations));
   assert.deepEqual(errors,[]);await c.close();
-  console.log('PASS',name,'MJ absent/present fixtures and geometry, real popup, preserved parent/exit, BNN24 actual visit/link/return, RSS XML, edition archive and real onward link; zero Gazette network or production mutations');
+  console.log('PASS',name,'MJ absent/present fixtures and geometry, real popup, preserved parent/exit, BNN24 actual visit/link/return, RSS XML, edition archive and real onward link; only mock GET status; zero production mutations');
  }
 }finally{await browser.close()}

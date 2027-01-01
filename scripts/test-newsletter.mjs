@@ -4,6 +4,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {chromium} from "@playwright/test";
+import {gazetteConfig} from "../public/newsletter/config.mjs";
+assert.equal(gazetteConfig.emailEnabled,true);assert.equal(gazetteConfig.tokenActionsEnabled,true);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../public");
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,"http://127.0.0.1"),prefix="/blacklace-echo/";
@@ -26,6 +28,8 @@ try{
  for(const [w,h] of [[390,844],[844,390],[1280,720]]){
   const c=await browser.newContext({viewport:{width:w,height:h},isMobile:w===390,hasTouch:w===390});
   const external=[],errors=[];await c.route("**/*",route=>{if(new URL(route.request().url()).origin!==origin){external.push(route.request().url());return route.abort();}return route.continue();});
+  // Exercise the disabled client flags explicitly, preserving the previous zero-request test.
+  await c.route("**/newsletter/config.mjs",route=>route.fulfill({contentType:"text/javascript",body:"export const gazetteConfig="+JSON.stringify({...gazetteConfig,emailEnabled:false,tokenActionsEnabled:false})}));
   const p=await c.newPage();p.on("pageerror",e=>errors.push(String(e)));
   await p.goto(url+"?from=mj");
   assert.equal(await p.locator("#signup").isVisible(),false);
@@ -49,19 +53,25 @@ try{
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await c.close();
  }
- // Enable a controlled, fake API solely to exercise browser consent and explicit token actions.
- const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ // Exercise the real enabled config on both orientations. Exact API requests are intercepted in-browser; nothing reaches production.
+ for(const [w,h] of [[390,844],[844,390]]){
+ const c=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true});
  const calls=[],errors=[],external=[];
- let unavailable=false, malformed=false, emailEnabled=true, tokenActionsEnabled=true;
+ let unavailable=false, malformed=false, wrongConsent=false, emailEnabled=true, tokenActionsEnabled=true;
  await c.route("**/*",async route=>{
-  const u=new URL(route.request().url());if(u.origin!==origin){external.push(u.href);return route.abort();}
-  if(u.pathname.endsWith("/config.mjs"))return route.fulfill({contentType:"text/javascript",body: "export const gazetteConfig="+JSON.stringify({emailEnabled,tokenActionsEnabled,endpoint:origin+"/mock"})});
-  if(u.pathname.startsWith("/mock/")){
-   const p=u.pathname.slice(5);calls.push({p,method:route.request().method(),body:route.request().postDataJSON()});
-   if(p==="/status")return route.fulfill({json:unavailable?{status:"closed"}:{status:"accepting",consentVersion:"blacklace-gazette-consent-v1"}});
-   if(malformed)return route.fulfill({status:503,json:{status:"failed"}});
-   return route.fulfill({json:{status:({"/request":"request-accepted","/confirm":"confirmed","/unsubscribe":"unsubscribed"})[p]}});
-  }return route.continue();
+  const u=new URL(route.request().url()),api=new URL(gazetteConfig.endpoint);
+  if(u.origin===api.origin&&u.pathname.startsWith(api.pathname+"/")){
+   const request=route.request(),p=u.pathname.slice(api.pathname.length),headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"content-type"};
+   if(request.method()==="OPTIONS")return route.fulfill({status:204,headers});
+   calls.push({p,method:request.method(),body:request.postDataJSON()});
+   if(p==="/status"){assert.equal(request.method(),"GET");return route.fulfill({headers,status:unavailable?503:200,json:unavailable?{status:"closed"}:{status:"accepting",consentVersion:wrongConsent?"wrong-version":"blacklace-gazette-consent-v1"}});}
+   assert.equal(request.method(),"POST");assert.ok(["/request","/confirm","/unsubscribe"].includes(p),p);
+   if(malformed)return route.fulfill({headers,status:503,json:{status:"failed"}});
+   return route.fulfill({headers,status:p==="/request"?202:200,json:{status:({"/request":"request-accepted","/confirm":"confirmed","/unsubscribe":"unsubscribed"})[p]}});
+  }
+  if(u.origin!==origin){external.push(u.href);return route.abort();}
+  if(u.pathname.endsWith("/config.mjs")&&(!emailEnabled||!tokenActionsEnabled))return route.fulfill({contentType:"text/javascript",body:"export const gazetteConfig="+JSON.stringify({...gazetteConfig,emailEnabled,tokenActionsEnabled})});
+  return route.continue();
  });
  const p=await c.newPage();p.on("pageerror",e=>errors.push(String(e)));
  await p.goto(url+"?from=bnn24");await p.locator("#signup").waitFor();
@@ -99,9 +109,11 @@ try{
  tokenActionsEnabled=true;unavailable=true;
  await p.goto(url+"?disabled=1");await p.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("momentanément indisponible"));
  assert.equal(await p.locator("#signup").isVisible(),false);
- unavailable=false;malformed=true;await p.goto(url+"?failed=1");await p.locator("#signup").waitFor();await p.locator("#email").fill("fixture@example.invalid");await p.locator("input[name=consent]").check();await p.locator('#signup button[type=submit]').click();
+ unavailable=false;wrongConsent=true;await p.goto(url+"?wrong-consent=1");await p.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("momentanément indisponible"));assert.equal(await p.locator("#signup").isVisible(),false);
+ wrongConsent=false;malformed=true;await p.goto(url+"?failed=1");await p.locator("#signup").waitFor();await p.locator("#email").fill("fixture@example.invalid");await p.locator("input[name=consent]").check();await p.locator('#signup button[type=submit]').click();
  await p.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("pas pu vérifier"));
  assert.equal(await p.locator("#signup").isVisible(),true);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
  await c.close();
+ }
  console.log("PASS Gazette: portrait, paysage, desktop / RSS XML / BNN24 et quai / opt-in et confirmation explicite / désinscription / échec fail-closed / aucune requête externe");
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
