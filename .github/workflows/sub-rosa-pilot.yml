@@ -36,6 +36,7 @@ on:
   schedule:
     - cron: '43 16 * * 4'
     - cron: '47 17 * * *'
+    - cron: '31 18 * * 0'
   workflow_dispatch:
     inputs:
       studio_visit:
@@ -81,6 +82,7 @@ jobs:
       - run: python3 scripts/test_sub_rosa_invitation.py
       - run: python scripts/test_sub_rosa_atelier.py
       - run: python scripts/test_sub_rosa_social.py
+      - run: python scripts/test_sub_rosa_visit_report.py
       - run: python scripts/test_sub_rosa_sculpture.py
       - name: Test pinned Poulpe motion instrument
         run: |
@@ -131,6 +133,7 @@ jobs:
           REQUESTED: ${{ inputs.invitation_only }}
           ATELIER_REQUESTED: ${{ inputs.atelier_visit }}
           SOCIAL_REQUESTED: ${{ inputs.social_visit }}
+          WEEKLY_OFFER: ${{ github.event.schedule == '31 18 * * 0' }}
           WEEKLY_STUDIO: ${{ github.event.schedule == '43 16 * * 4' }}
           STUDIO_REQUESTED: ${{ inputs.studio_visit }}
           MOTION_REQUESTED: ${{ inputs.motion_visit }}
@@ -139,7 +142,11 @@ jobs:
           set -euo pipefail
           mode=creative
           run_model=true
-          if [[ "$WEEKLY_STUDIO" == true || "$STUDIO_REQUESTED" == true || ( "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == *"[studio-personal-v2]"* ) ]]; then
+          if [[ "$WEEKLY_OFFER" == true ]]; then
+            mode=offer
+            run_model="$(python scripts/sub-rosa-social.py offer-eligible)"
+            [[ "$run_model" == true || "$run_model" == false ]]
+          elif [[ "$WEEKLY_STUDIO" == true || "$STUDIO_REQUESTED" == true || ( "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == *"[studio-personal-v2]"* ) ]]; then
             mode=studio
             if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then python scripts/sub-rosa-studio.py verify-tools; fi
             run_model="$(python scripts/sub-rosa-studio.py eligible)"
@@ -235,6 +242,8 @@ jobs:
             python scripts/sub-rosa-motion.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == sculpture ]]; then
             python scripts/sub-rosa-sculpture.py visit "$RUNNER_TEMP/models/qwen.gguf"
+          elif [[ "$MODE" == offer ]]; then
+            python scripts/sub-rosa-social.py offer "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == social ]]; then
             python scripts/sub-rosa-social.py visit "$RUNNER_TEMP/models/qwen.gguf"
           elif [[ "$MODE" == atelier ]]; then
