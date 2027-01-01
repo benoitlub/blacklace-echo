@@ -101,22 +101,23 @@ body.rotas-visiting .bl-build-marker,body.rotas-visiting .bl-build-footer{displa
 /* The ceramic in the master is the control; only the liquid is composited. */
 .rotas-visit .rv-feuline-cup{position:absolute;z-index:3;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:50%;touch-action:manipulation}
 .rotas-visit .rv-feuline-cup:focus-visible,.rotas-visit .rv-tea-door:focus-visible{outline:2px solid #ffe4a3;outline-offset:1px}
-.rotas-visit .rv-feuline-cup:hover{filter:drop-shadow(0 1px 5px #ffe4a3)}
-.rv-feuline-brew{position:absolute;left:50%;bottom:50%;transform:translate(-50%,31%);width:clamp(23px,3.8vh,42px);height:auto;overflow:visible;pointer-events:none}
-.rv-feuline-pour,.rv-feuline-steam{opacity:0}
+.rotas-visit .rv-feuline-cup:hover{background:transparent}
+/* Same full-image coordinate plane and face-flat scale as the master, not the button's 44px box. */
+.rv-feuline-surface{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:2}
+.rotas-visit[data-rotas-interior] .rv-canvas > .rv-feuline-surface{filter:var(--rv-interior-light) var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0)) var(--rv-interior-cocktail)}
+.rv-feuline-steam{opacity:0}
 .rotas-visit .rv-tea-door:not(:hover):not(:focus-visible)>*{opacity:0}
 .rotas-visit .rv-tea-door{width:clamp(58px,9vw,140px);height:clamp(72px,17vh,150px)}
 .rv-tea-dialogue{position:absolute;z-index:3;left:50%;bottom:max(83px,15%);translate:-50% 0;width:min(88%,510px);margin:0;text-align:center;pointer-events:none;color:#fff4db;font:clamp(14px,2.1vw,19px)/1.35 Georgia,serif;text-shadow:0 1px 3px #20160a,0 1px 8px #20160a,0 0 12px #20160a}
 .rv-tea-dialogue span{display:block;color:#ffdd9b;font:bold .66em/1.5 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .rotas-visit:has(.rv-note) :is(.rv-tea-dialogue,.rv-feuline-cup),.rotas-visit:has(.bl-resident-encounters[data-interacting]) :is(.rv-tea-dialogue,.rv-feuline-cup){visibility:hidden}
 @media (prefers-reduced-motion:no-preference){
-  .rv-feuline-pour{animation:rv-feuline-pour .62s ease-out}
-  .rv-feuline-marble{stroke-dasharray:30;animation:rv-feuline-marble 1.4s ease-out}
+  .rv-feuline-marble{animation:rv-feuline-marble 3.8s ease-in-out infinite alternate}
   .rv-feuline-steam{animation:rv-feuline-steam 2.8s .45s ease-out 2}
 }
-@keyframes rv-feuline-pour{15%,65%{opacity:.9}100%{opacity:0}}
-@keyframes rv-feuline-marble{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
-@keyframes rv-feuline-steam{25%{opacity:.7}100%{transform:translateY(-8px);opacity:0}}
+@keyframes rv-feuline-marble{from{transform:translate(0,-.28px);opacity:.48}to{transform:translate(.7px,.24px);opacity:.7}}
+@keyframes rv-feuline-steam{25%{opacity:.22}100%{transform:translateY(-5px);opacity:0}}
+.rotas-visit:has(.rv-note) .rv-feuline-surface,.rotas-visit:has(.bl-resident-encounters[data-interacting]) .rv-feuline-surface{visibility:hidden}
 /* A doorway remains part of the décor when transient navigation labels fade. */
 .rotas-visit[data-quiet=true] .rv-hotspot.rv-tea-door{pointer-events:auto}
 

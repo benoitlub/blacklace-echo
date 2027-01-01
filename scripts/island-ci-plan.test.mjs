@@ -27,11 +27,13 @@ test('known sectors union; independent Max and splat flags',()=>{
  const g=planPaths(['tools/grotte-splat/package.json']);
  assert.deepEqual(set(g),['grotto','journey']);assert.equal(g.runSplat,true);assert.equal(g.runMax,true);
  assert.deepEqual(set(planPaths(['scripts/rotas-night-smoke.mjs'])),['rotas']);
+ assert.deepEqual(set(planPaths(['scripts/rotas-tea-reflection-smoke.mjs'])),['interiors']);
+ assert.deepEqual(set(planPaths(['src/components/world/TeaReflection.tsx'])),['coast','interiors','journey','rotas']);
  assert.deepEqual(set(planPaths(['public/assets/rotas/night.jpg'])),['coast','interiors','journey','rotas']);
 });
-test('all 22 legacy scripts plus bubble and Feuchroll tests preserved exactly once, separate Max check',()=>{
+test('legacy scripts and subsequent interior/audio coverage preserved exactly once, separate Max check',()=>{
  const original=[
- 'semantic-interior-smoke','rotas-interiors-smoke','aloisia-local-smoke','coastal-bag-smoke','coastal-detours-smoke',
+ 'semantic-interior-smoke','rotas-interiors-smoke','rotas-tea-reflection-smoke','aloisia-local-smoke','coastal-bag-smoke','coastal-detours-smoke',
  'panorama360.test','panorama360-smoke','grotte-splat-smoke','dialogue-dock-smoke','max-sherlock-clips-smoke',
  'max-beach-radio-smoke','island-immersion-smoke','feuch-frequency-flyers-smoke','port-options-smoke','arrival-guide-smoke','port-presentation-smoke',
  'birdy-raccord-smoke','route-institut-smoke','nikolas-screen-smoke','rotas-night-smoke','rotas-boutique-smoke',
