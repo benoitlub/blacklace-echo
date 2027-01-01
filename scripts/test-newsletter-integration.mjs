@@ -48,6 +48,15 @@ try {
   assert.match(await gazette.locator('#edition-01').innerText(),/Édition archivée/);
   await gazette.waitForFunction(()=>document.querySelector("#email-status").textContent.includes("momentanément indisponible"));assert.ok(await gazette.locator('#signup').isHidden());
   assert.equal(await gazette.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+  // Actual three editorial plates, decoded from the built site's static assets.
+  const plates=await gazette.locator('.edition-visual img').evaluateAll(async imgs=>{
+   const result=[];
+   for(const img of imgs){img.scrollIntoView({block:'center'});await img.decode();const r=img.getBoundingClientRect();const url=new URL(img.currentSrc,location.href);result.push({file:url.pathname.split('/').pop(),sameOrigin:url.origin===location.origin,search:url.search,w:img.naturalWidth,h:img.naturalHeight,alt:img.alt,referrer:img.referrerPolicy,inside:r.x>=-1&&r.right<=innerWidth+1,ratio:Math.abs(r.width/r.height-img.naturalWidth/img.naturalHeight)<.015,caption:img.closest('figure')?.querySelector('figcaption')?.textContent});}
+   return result;
+  });
+  assert.deepEqual(plates.map(p=>[p.file,p.w,p.h]),[['reboot.jpg',900,510],['plateau.jpg',900,507],['birdy.jpg',900,600]]);
+  assert.ok(plates.every(p=>p.sameOrigin&&!p.search&&p.alt.length>18&&p.referrer==='no-referrer'&&p.inside&&p.ratio&&p.caption?.length>12),JSON.stringify(plates));
+  assert.match(plates[1].caption,/décor nocturne.*sans représentation d’une séance réelle/);
   await gazette.screenshot({path:'artifacts/gazette-jan01-'+name+'.png',fullPage:true});
   await gazette.locator('#edition-02').screenshot({path:'artifacts/gazette-edition02-'+name+'.png'});
   await gazette.locator('#edition-01').screenshot({path:'artifacts/gazette-archive01-'+name+'.png'});
@@ -83,6 +92,6 @@ try {
   }
   assert.equal(gazetteRequests.length,3);assert.ok(gazetteRequests.every(r=>r.method==='GET'&&new URL(r.url).pathname.endsWith('/status')),JSON.stringify(gazetteRequests));assert.ok(mutations.every(r=>r.method==='POST'&&new URL(r.url).pathname==='/api/sherlock/visitor-count'),JSON.stringify(mutations));
   assert.deepEqual(errors,[]);await c.close();
-  console.log('PASS',name,'MJ absent/present fixtures and geometry, real popup, preserved parent/exit, BNN24 actual visit/link/return, RSS XML, edition archive and real onward link; only mock GET status; zero production mutations');
+  console.log('PASS',name,'MJ absent/present fixtures and geometry, real popup, preserved parent/exit, BNN24 actual visit/link/return, RSS XML, three exact illustrated plates and real onward link; only mock GET status; zero production mutations');
  }
 }finally{await browser.close()}
