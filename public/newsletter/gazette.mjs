@@ -51,7 +51,7 @@ if(hasAction&&(!action||!token||!(/^[a-f0-9]{64}$/).test(token))){
   if(r.ok&&r.value.status==="accepting"&&r.value.consentVersion===consentVersion){accepting=true;form.hidden=false;status("Inscription ouverte : vous devrez ensuite confirmer votre adresse.");}
   else status("Inscription par courriel momentanément indisponible. Aucune adresse n’a été recueillie.");
  }catch{status("Inscription par courriel momentanément indisponible. Aucune adresse n’a été recueillie.");}
-}
+}else{status("L’inscription par courriel n’est pas encore ouverte. Aucun e-mail n’est recueilli ni envoyé.");}
 form.addEventListener("submit",async e=>{
  e.preventDefault();
  if(form.hidden||!signupEnabled||!accepting)return;
@@ -60,7 +60,7 @@ form.addEventListener("submit",async e=>{
  try{
   const r=await api("/request","POST",{email:form.elements.email.value,consent:true,consentVersion,...(source!=="direct"&&form.elements.sourcePermission.checked?{source}:{})});
   if(!r.ok||r.value.status!=="request-accepted")throw Error("unverified");
-  form.reset();form.hidden=true;accepting=false;status("Votre demande a été prise en compte. Si l’adresse est nouvelle, vous recevrez un lien de confirmation au prochain passage naturel du service (3 h ou davantage si indisponible). Le lien sera valable 48 h. Vous n’êtes pas encore abonné.");
+  form.reset();form.hidden=true;accepting=false;status("Votre demande a été prise en compte. Si l’adresse est nouvelle, vous recevrez un lien de confirmation au prochain passage naturel du service (environ 3 h, ou davantage en cas d’indisponibilité ou de quota). Le lien sera valable 48 h. Vous n’êtes pas encore abonné.");
  }catch{status("Nous n’avons pas pu vérifier la prise en compte. Ne présumez pas que vous êtes abonné.");}
  finally{submit.disabled=false;}
 });

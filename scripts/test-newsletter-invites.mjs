@@ -9,7 +9,7 @@ async function profile(name,viewport,night){
  const mutations=[],gazetteRequests=[];const errors=[];
  await c.addInitScript(hour=>{Date.prototype.getHours=()=>hour;try{localStorage.setItem('blacklace-audio','off');sessionStorage.setItem('blacklace-audio','off')}catch{};},night?23:12);
  await c.route('**/*',r=>{
-  const q=r.request(),u=new URL(q.url());if(u.pathname.includes('/api/blacklace-newsletter')){gazetteRequests.push([q.method(),u.pathname]);return r.abort()}
+  const q=r.request(),u=new URL(q.url());if(u.pathname.includes('/api/blacklace-newsletter')){gazetteRequests.push([q.method(),u.pathname]);if(q.method()==='GET'&&u.pathname.endsWith('/status'))return r.fulfill({status:503,json:{status:'closed'},headers:{'access-control-allow-origin':'*'}});return r.abort()}
   if(q.method()!=='GET'){mutations.push([q.method(),u.pathname]);return r.abort()}
   if(/\.(mp3|wav|ogg)$/i.test(u.pathname))return r.abort();
   if(u.origin===home.origin)return r.continue();
@@ -20,7 +20,13 @@ async function profile(name,viewport,night){
  });
  const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));
  const f=p.frameLocator('#scene');
- const enter=async(route,ready)=>{await p.goto(base+'island/?qa=1#'+encodeURIComponent(route),{waitUntil:'domcontentloaded'});await p.waitForTimeout(600);if(await p.locator('#enter').isVisible()){try{await p.locator('#enter').tap({timeout:1500})}catch(e){if(!await f.locator(ready).isVisible())throw e;}}await f.locator(ready).waitFor();};
+ // Each independent venue starts at its existing public entry URL, with the
+ // same browser/storage but a fresh shell document. Within each visit all
+ // routes/returns remain real touch and keyboard actions. The prior hash-only
+ // race after a child return was reproduced on unchanged main: the parent URL
+ // can point to Rotas while the iframe remains in the loft. This does not
+ // model a fresh link visit. Wait for the child load and then tap actual entry.
+ const enter=async(route,ready)=>{await p.goto('about:blank');await p.goto(base+'island/?qa=1#'+encodeURIComponent(route),{waitUntil:'domcontentloaded'});await f.locator(ready).waitFor();await p.locator('#enter').waitFor({state:'visible'});await p.locator('#enter').tap();await p.locator('html[data-visitor-entered]').waitFor();await f.locator(ready).waitFor();};
  async function check(selector,source,label,openTab=false){
   const a=f.locator(selector);await a.waitFor();
   const panel=f.locator('.bl-gazette-dialog');assert.equal(await f.locator('.bl-gazette-dialog[open]').count(),0,'no panel before explicit invitation click');await f.locator('link[href*=invite-overlay]').waitFor({state:'attached'});
@@ -28,11 +34,11 @@ async function profile(name,viewport,night){
   const hit=await a.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))});assert.ok(hit,'real anchor hit '+label);
   for(const s of ['#island-bag','#full','#face-tool','#sound']){const other=p.locator(s);if(await other.isVisible()){const r=await other.boundingBox();assert.ok(b.x+b.width<=r.x||r.x+r.width<=b.x||b.y+b.height<=r.y||r.y+r.height<=b.y,'shell overlap '+label+' '+s)}}
   await p.screenshot({path:`artifacts/gazette-invite-${name}-${label}-rest.png`});
-  await a.tap();await panel.waitFor();assert.equal(await panel.getAttribute('open'),'');assert.match(await panel.innerText(),/courriel est encore fermée/);assert.equal(await panel.locator('input,form').count(),0);
-  const link=panel.getByRole('link',{name:'Lire / suivre en RSS (nouvel onglet)'});const url=new URL(await link.getAttribute('href'));assert.equal(url.searchParams.get('from'),source);assert.equal(url.hash,'#subscribe');assert.equal(url.origin,home.origin);
+  await a.tap();await panel.waitFor();assert.equal(await panel.getAttribute('open'),'');assert.match(await panel.innerText(),/après vérification de sa disponibilité/);assert.equal(await panel.locator('input,form').count(),0);
+  const link=panel.getByRole('link',{name:'Lire ou demander un abonnement (nouvel onglet)'});const url=new URL(await link.getAttribute('href'));assert.equal(url.searchParams.get('from'),source);assert.equal(url.hash,'#subscribe');assert.equal(url.origin,home.origin);
   const r=await panel.boundingBox();assert.ok(r.x>=0&&r.y>=0&&r.x+r.width<=viewport.width+1&&r.y+r.height<=viewport.height+1,JSON.stringify({name,label,r}));
   await p.screenshot({path:`artifacts/gazette-invite-${name}-${label}-open.png`});
-  if(openTab){const opened=c.waitForEvent('page');await link.tap();const tab=await opened;await tab.locator('#subscribe').waitFor();assert.equal(new URL(tab.url()).searchParams.get('from'),source);assert.ok(await tab.locator('#signup').isHidden());await tab.close();}else await panel.getByRole('button',{name:'Fermer la Gazette'}).tap();
+  if(openTab){const opened=c.waitForEvent('page');await link.tap();const tab=await opened;await tab.locator('#subscribe').waitFor();assert.equal(new URL(tab.url()).searchParams.get('from'),source);await tab.waitForFunction(()=>document.querySelector('#email-status').textContent.includes('momentanément indisponible'));assert.ok(await tab.locator('#signup').isHidden());await tab.close();}else await panel.getByRole('button',{name:'Fermer la Gazette'}).tap();
   await panel.waitFor({state:'hidden'});assert.equal(await a.evaluate(el=>document.activeElement===el),true,'focus restored '+label);
   // Closing retains actual scene state, no navigation.
   assert.ok(await a.isVisible());console.log('PASS',name,label,source);
@@ -61,7 +67,7 @@ async function profile(name,viewport,night){
  await f.locator('#comptoir a[href="#terrasse"]').tap();
  const birdySeat=f.locator('#terrasse:not([hidden]) [data-gazette-invite],#soiree:not([hidden]) [data-gazette-invite]');await birdySeat.waitFor();await birdySeat.tap();await f.locator('.bl-gazette-dialog[open]').waitFor();await p.screenshot({path:`artifacts/gazette-invite-${name}-birdy-table-open.png`});await f.locator('.bl-gazette-hide').tap();assert.ok(await birdySeat.isHidden());
  await enter('map?place=rotas&room=boutiques','.rotas-visit[data-scene="shop"]');assert.ok(await f.locator('.rv-gazette-note').isHidden());
- assert.deepEqual(gazetteRequests,[]);assert.ok(mutations.every(([method,path])=>method==='POST'&&path==='/api/sherlock/visitor-count'),JSON.stringify(mutations));
+ assert.deepEqual(gazetteRequests,[['GET','/api/blacklace-newsletter/status']]);assert.ok(mutations.every(([method,path])=>method==='POST'&&path==='/api/sherlock/visitor-count'),JSON.stringify(mutations));
  assert.deepEqual(errors,[]);await c.close();
 }
-try{await profile('portrait',{width:393,height:851},false);await profile('landscape',{width:851,height:393},true);console.log('PASS all invitation routes, source, closed DOI, focus, voluntary global hide, original routes, no Gazette requests');}finally{await browser.close()}
+try{await profile('portrait',{width:393,height:851},false);await profile('landscape',{width:851,height:393},true);console.log('PASS all invitation routes, source, closed DOI, focus, voluntary global hide, original routes, only isolated GET status; no production requests');}finally{await browser.close()}
