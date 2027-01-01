@@ -23,6 +23,12 @@ export const bayProfiles=Object.freeze({
     // margin is wider than the vertical feather; no mountain pixels enter.
     sky:[p(.442,0,.998,0,.998,.337,.937,.334,.916,.301,.882,.307,.845,.319,.815,.286,.786,.247,.749,.207,.696,.202,.656,.175,.609,.17,.56,.177,.515,.196,.474,.19,.442,.17)],
     externalWater:true
+  },
+  overlookNight:{
+    clouds:[.42,.55,.09,.19],
+    // Two sky apertures intentionally exclude the fixed moon and palm, and stay above the night ridge.
+    sky:[p(.442,0,.852,0,.852,.267,.82,.246,.78,.207,.75,.176,.69,.172,.64,.154,.59,.157,.54,.174,.50,.176,.46,.159,.442,.15),p(.95,0,.995,0,.995,.335,.952,.335,.95,.25)],
+    externalWater:true,night:true
   }
 });
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -147,7 +153,7 @@ export function createBayWeather(canvas){
     };
     crop(dx,1);
     if(elapsed>blendStart){const a=(elapsed-blendStart)/(duration-blendStart);crop(other,a*a*(3-2*a));}
-    paintClouds(b,seconds,profile.clouds,false,front.state);
+    paintClouds(b,seconds,profile.clouds,!!profile.night,front.state);
     b.globalCompositeOperation='destination-in';b.drawImage(masks.sky,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,0,0);
     canvas.dataset.cloudTravel=dx.toFixed(2);
   }
@@ -183,7 +189,7 @@ export function createBayWeather(canvas){
         const seed=k*37+j*3,exist=rand(seed);if(exist<.34)continue;
         let x=(j/20+.028*(rand(seed+1)-.5))*w;
         const span=(.018+rand(seed+2)*.057)*w*(.55+near*.65),yy=y+near*(x/w-.42)*h*.043+Math.sin(x/w*14+k*.73)*h*.006*near;
-        const flicker=.65+.35*Math.sin(t*.8+seed*3.1),alpha=reveal*flicker*(.10+near*.17)*(.5+.5*exist)*motion.light;
+        const flicker=.65+.35*Math.sin(t*.8+seed*3.1),alpha=reveal*flicker*(.10+near*.17)*(.5+.5*exist)*motion.light*(profile.night?.46:1);
         const grad=b.createLinearGradient(x-span*.5,yy,x+span*.5,yy);grad.addColorStop(0,'rgba(226,255,255,0)');grad.addColorStop(.24,`rgba(205,243,250,${alpha*.55})`);grad.addColorStop(.56,`rgba(246,255,251,${alpha})`);grad.addColorStop(1,'rgba(226,255,255,0)');
         b.strokeStyle=grad;b.lineWidth=.65+near*.9;b.beginPath();b.moveTo(x-span*.5,yy-2*near);b.quadraticCurveTo(x,yy+.7,x+span*.5,yy+2.6*near);b.stroke();
       }
@@ -192,7 +198,7 @@ export function createBayWeather(canvas){
     for(const v of points){
       const near=Math.max(0,v.y/h-horizon),a=phase(v.y),glint=Math.max(0,Math.sin(t*v.speed+v.phase))**3*(.35+.65*Math.max(0,Math.cos(a))**2);
       if(glint<.03)continue;
-      const cx=v.x+fx*.5+Math.cos(a)*w*.002*near/.38,cy=v.y+Math.sin(a)*h*.009*near/.38,rw=v.size*(.8+near*2.7),opacity=glint*(.22+v.lum*.46)*motion.light;
+      const cx=v.x+fx*.5+Math.cos(a)*w*.002*near/.38,cy=v.y+Math.sin(a)*h*.009*near/.38,rw=v.size*(.8+near*2.7),opacity=glint*(.22+v.lum*.46)*motion.light*(profile.night?.58:1);
       const glow=b.createLinearGradient(cx-rw,cy,cx+rw,cy);glow.addColorStop(0,'rgba(230,255,255,0)');glow.addColorStop(.5,`rgba(245,255,246,${opacity})`);glow.addColorStop(1,'rgba(230,255,255,0)');b.fillStyle=glow;b.fillRect(cx-rw,cy,rw*2,.8+near*2);
     }
     b.globalCompositeOperation='destination-in';b.drawImage(masks.water,0,0);b.globalCompositeOperation='source-over';g.drawImage(stage,0,0);

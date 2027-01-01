@@ -6,7 +6,7 @@ async function wait(p, predicate, label){for(let i=0;i<220;i++){if(await p.evalu
 try {
  for(const [width,height] of [[393,851],[851,393]]){
   const c=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
-  await c.addInitScript(()=>{sessionStorage.setItem('blacklace-audio','on');window.audioContexts=0;const Native=window.AudioContext;window.AudioContext=class extends Native{constructor(...a){super(...a);window.audioContexts++}}});
+  await c.addInitScript(()=>{Date.prototype.getHours=()=>12;sessionStorage.setItem('blacklace-audio','on');window.audioContexts=0;const Native=window.AudioContext;window.AudioContext=class extends Native{constructor(...a){super(...a);window.audioContexts++}}});
   await c.route('**/api/**',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{phase:'phase-signal',night:false,entries:0}}));
   const p=await c.newPage(), requests={ocean:0,wind:0,steps:0};
   p.on('request',r=>{if(r.url().endsWith('/assets/audio/ocean.ogg'))requests.ocean++;if(r.url().endsWith('/balade/son/vent.mp3'))requests.wind++;if(/\/balade\/son\/pas[0-3]\.mp3$/.test(r.url()))requests.steps++});
@@ -75,6 +75,7 @@ try {
   await c.close();
  }
  const reduced=await b.newContext({viewport:{width:393,height:851},reducedMotion:'reduce'});
+ await reduced.addInitScript(()=>{Date.prototype.getHours=()=>12;});
  const rp=await reduced.newPage();await rp.goto(base+'island/?qa=1#'+encodeURIComponent('rotas-cote/'));await rp.locator('#enter').click();
  await wait(rp,()=>{const s=blacklaceSharedAudio.nature.soundscapeSnapshot();return s.scene==='bay-houses'&&s.voices.courtyard?.gain>.07},'static ambient');
  await rp.waitForTimeout(1000);const calm=await rp.evaluate(()=>blacklaceSharedAudio.nature.soundscapeSnapshot());assert.equal(calm.bayProgress,0);assert.equal(calm.footstepCount,0);await reduced.close();

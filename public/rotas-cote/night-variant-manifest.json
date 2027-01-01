@@ -1,0 +1,55 @@
+{
+  "status": "private-review-candidates",
+  "source": "docs/rotas-homologous-night.md",
+  "files": {
+    "rotas-maisons-night.webp": {
+      "bytes": 407862,
+      "sha256": "46e6e931abe916450533b03c70255aec970d5dbb20f40704788b0d9094b49035",
+      "width": 1536,
+      "height": 870,
+      "mode": "RGB"
+    },
+    "rotas-retour-night.webp": {
+      "bytes": 442072,
+      "sha256": "6938c9ed69ceff9d727e2e5325fe68141c7fa2ea6bdf3ed270d7b80a79424da1",
+      "width": 1536,
+      "height": 870,
+      "mode": "RGB"
+    },
+    "bay/night/back.webp": {
+      "bytes": 231066,
+      "sha256": "165459ce984e13c9042395d235bd95ff7e3cf3bde8e281d9ebb95d35701af4aa",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    "bay/night/master.webp": {
+      "bytes": 420062,
+      "sha256": "884f9d66cbf0bc647b6c31b4a382bc3d037e508315b068030e16b563ebc5f196",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    "bay/night/middle.webp": {
+      "bytes": 71394,
+      "sha256": "8c25ad19bba34bae2ac5e0828d0f4734822808982c139986804b0c7ece900645",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGBA"
+    },
+    "bay/night/near.webp": {
+      "bytes": 257324,
+      "sha256": "ab3e9afe69b1e8cbd26cc322d821a1fc51ab28a0c7ef923e70e1b994b6de29c8",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGBA"
+    },
+    "bay/night/water-mask.webp": {
+      "bytes": 7998,
+      "sha256": "c9689b80cda5cd5cd546c840c59d25ee2218d37cbce628bd67f5949b3bb15981",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    }
+  }
+}
