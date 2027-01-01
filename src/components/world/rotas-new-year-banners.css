@@ -1,0 +1,4 @@
+/* One small, decorative SVG on the existing camera plane. Static fabric
+   keeps every attachment fixed and does not compete with Aloisia effects. */
+.rv-new-year-banners{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;user-select:none;filter:saturate(.87) brightness(.93);opacity:.97}
+.rv-new-year-banners[data-night="true"]{filter:brightness(.73) saturate(.72) sepia(.06);opacity:.95}
