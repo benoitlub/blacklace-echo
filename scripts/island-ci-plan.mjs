@@ -8,7 +8,7 @@ const smoke = file => ({args:[`scripts/${file}.mjs`]});
 const unit = file => ({args:['--test',`scripts/${file}.mjs`]});
 export const SECTORS = Object.freeze({
   journey: [smoke('island-immersion-smoke'),smoke('feuch-frequency-flyers-smoke')],
-  interiors: [smoke('semantic-interior-smoke'),smoke('rotas-interiors-smoke'),smoke('rotas-tea-reflection-smoke'),smoke('tea-depth-smoke'),smoke('immersion-camera-interiors-smoke')],
+  interiors: [smoke('semantic-interior-smoke'),smoke('rotas-interiors-smoke'),smoke('rotas-tea-reflection-smoke'),smoke('tea-depth-smoke'),smoke('violet-service-smoke'),smoke('immersion-camera-interiors-smoke')],
   rotas: [smoke('rotas-night-smoke'),smoke('rotas-boutique-smoke'),smoke('rotas-3d-smoke')],
   coast: [smoke('feuchroll-audio-smoke'),smoke('coastal-bag-smoke'),smoke('coastal-detours-smoke'),smoke('birdy-raccord-smoke'),smoke('route-institut-smoke')],
   panoramas: [unit('panorama360.test'),smoke('panorama360-smoke')],
@@ -45,7 +45,7 @@ const rules=[
   [/^(?:public\/port\/|public\/port-tour[^/]*\.js$|src\/port\/|port\/)/,['port','journey']],
   [/^(?:public\/grotte-splat\/|tools\/grotte-splat\/)/,['grotto','journey']],
   [/^public\/metaverse\/semantic-interiors\//,['interiors','rotas','residents','journey']],
-  [/^(?:public\/rotas\/|public\/assets\/rotas\/|metaverse\/rotas\/|src\/metaverse\/rotas[^/]*|src\/components\/world\/(?:Rotas(?:Plaza|ShopSignal)|TeaReflection|TeaDepth)\.tsx$|src\/styles\/(?:rotas-visit|tea-depth)\.css$|src\/data\/rotasLighting\.ts$)/,['rotas','interiors','coast','journey']],
+  [/^(?:public\/rotas\/|public\/assets\/rotas\/|metaverse\/rotas\/|src\/metaverse\/rotas[^/]*|src\/components\/world\/(?:Rotas(?:Plaza|ShopSignal)|TeaReflection|TeaDepth|TeaService)\.tsx$|src\/styles\/(?:rotas-visit|tea-depth|tea-service)\.css$|src\/data\/rotasLighting\.ts$)/,['rotas','interiors','coast','journey']],
   [/^(?:src\/components\/world\/(?:MaxLiberty\.tsx$|max-liberty\/|cocktail-[^/]+|Cocktail(?:Flow|Motif)\.tsx$)|src\/styles\/max-liberty\.css$)/,['max','journey']],
   [/^public\/experiments\/encounters\//,['residents','journey']]
 ];
