@@ -1,0 +1,11 @@
+/* Same art plane/face-flat overscan as TeaDepth; never a new hit target. */
+.rotas-visit[data-scene="tea-interior"] .rv-violette-service {
+ pointer-events:none; visibility:hidden; position:absolute; inset:0; width:100%; height:100%;
+ --violette-light:brightness(1);
+}
+.rotas-visit[data-scene="tea-interior"] .rv-violette-service[data-violette-ready="true"] { visibility:visible; }
+.rotas-visit[data-scene="tea-interior"] .rv-violette-service[data-violette-night="true"] { --violette-light:brightness(.82) saturate(.87) sepia(.13); }
+.rotas-visit[data-rotas-interior][data-scene="tea-interior"] .rv-canvas > canvas.rv-violette-service {
+ filter:var(--violette-light) var(--rv-interior-light) var(--roll-warm,brightness(1)) var(--liquid-middle,blur(0)) var(--rv-interior-cocktail);
+}
+@media (prefers-reduced-motion:reduce) {.rotas-visit[data-scene="tea-interior"] .rv-violette-service{transition:none;}}

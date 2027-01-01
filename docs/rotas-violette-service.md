@@ -1,0 +1,17 @@
+# Violette — salon de thé de Rotas
+
+Benoît a validé à 100 % l'apparence du pilote privé le 1er janvier 2027. Le nouvel atlas WebP transparent (1536×1024, 240752 octets, trois poses, SHA Git `93ec755606568994481070b1f07d4e663cf6feee`) reprend les poses approuvées, réencodées pour le chargement mobile. Aucune vidéo de référence privée ni master du salon n'est ajouté au dépôt. Violette est une mise en scène locale du Color Collective, indépendante du signal de présence et des conversations Sherlock ; elle ne figure pas artificiellement dans les habitants confirmés. Aucun changement Worker, requête de présence, IA, audio, compteur ni calendrier.
+
+## Intégration
+
+`VioletteService` se monte dans le vrai `.rv-canvas` du salon après `TeaDepth`, avant les contrôles et les autres détails du décor. Le canvas RGBA ne peint jamais le master : seules les poses/shadow/illustration du filet de thé sont dessinées ; le comptoir, la chaise et la table effacent la portion occultée du personnage via `destination-out`, dans les coordonnées natives 1672×941. Le calque partage le cadrage et la légère suréchelle de la scène, et les effets visuels existants. La lumière nocturne de l'actrice est un réglage provisoire sur son calque, pas une relumière du décor. Aucun nouveau compositeur de parallaxe.
+
+Le bouton de tasse existant déclenche l'infusion/réflexion immédiatement comme auparavant et, si l'atlas est chargé, la chorégraphie locale (accueil au comptoir, plateau, approche de la table, pose de service, repos à la table). Les poses sont fixes, les positions interpolées avec léger balancement : ce n'est pas une marche articulée. Le filet illustratif atteint le même centre natif que le reflet validé (757,5 / 647,5). Le bouton reste idempotent : pas de redémarrage ni d'événement réseau. Le libellé de la scène locale ne signifie pas que Sherlock a confirmé une présence. En portrait recadré, « Voir Violette » et « À table » utilisent la caméra existante ; aucune modification du cadrage initial, aucun suivi forcé. En cas d'échec de chargement, l'ancienne serveuse textuelle et le reflet restent inchangés. Le mouvement réduit montre directement l'état final immobile ; animation suspendue en arrière-plan, arrêt et désinscription au départ de la scène.
+
+## Vérification
+
+- 6 tests unitaires locaux : limites des poses, chronologie, ancrage du filet, réduction du mouvement, masques, aucun dessin de master. 8 tests du plan CI passent ; nouveau smoke et test unitaire au secteur intérieurs, aucune ancienne assertion supprimée.
+- Rendus Canvas locaux avec le WebP final, sur les deux masters Git vérifiés : 8 échantillons, 14 364–26 196 pixels alpha affectés par le personnage, régions lointaines et comptoir sous le personnage transparents. Le module TeaDepth et TeaReflection ne font pas partie du diff.
+- `violette-service-smoke.mjs` doit vérifier le shell réel en portrait jour et paysage nuit (réduit), le chargement de l'atlas, les pixels transparents, la caméra, la tasse existante, la séquence, la sortie, l'absence de mutation/caméra et le fallback en cas d'échec atlas. Le binaire Chromium et les dépendances TypeScript/React du projet n'étaient pas disponibles dans le conteneur local ; le build de l'application et le navigateur de CI sont nécessaires avant fusion. Pas de test physique Android/iOS.
+
+PR brouillon : aucune fusion, aucun déploiement. La validation artistique est distincte de la validation de la CI et de la mise en ligne. L'intégration future à Sherlock nécessite sa propre décision et données réelles.
